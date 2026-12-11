@@ -286,6 +286,13 @@ namespace GrandStrategy.Sim.Engine
         {
             Army army = World.ArmyById(command.ArmyId);
             if (army == null || army.Nation != actor.Id) return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
+            // a general who has refused his orders holds the army where it stands: loyalty is a real cost, not a number
+            General refusing = GeneralOf(army);
+            if (refusing != null && refusing.Refused)
+            {
+                World.Events.Append(new SimEvent(World.Tick, EventType.GeneralRefused, actor.Id, 0, army.ProvinceId, army.Id, refusing.Id, -1, Visibility.For(actor.Id)));
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            }
             int target = command.ProvinceId;
             if (target < 0 || target >= Map.ProvinceCount) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             if (!MovementSystem.CanReach(this, army.ProvinceId, target))
@@ -299,6 +306,14 @@ namespace GrandStrategy.Sim.Engine
             army.MoveTarget = target;
             army.MoveProgress = 0;
             return new CommandResult(CommandOutcome.Accepted, command, army.Id);
+        }
+
+        private General GeneralOf(Army army)
+        {
+            if (army.GeneralId <= 0) return null;
+            for (int i = 0; i < World.Generals.Count; i++)
+                if (World.Generals[i].Id == army.GeneralId) return World.Generals[i];
+            return null;
         }
 
         private CommandResult MergeArmies(SimCommand command, NationState actor)

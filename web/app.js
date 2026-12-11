@@ -2596,6 +2596,23 @@
           '<button class="btn tiny" id="army-disband">Disband</button></div>';
       }
 
+      var generals = p.generals || [];
+      var generalRows = '';
+      for (var g = 0; g < generals.length; g++) {
+        var gen = generals[g];
+        var where = gen.army > 0 ? 'Army ' + gen.army : 'Unassigned';
+        generalRows += '<div class="prow"><span class="pname">' + escapeHtml(gen.name) +
+          '<div class="muted">' + where + ' \u00b7 Skill ' + digits(gen.skill) + ' \u00b7 Battles ' + digits(gen.battles) +
+          (gen.refused ? ' \u00b7 <span class="st-bad">Refuses orders</span>' : '') + '</div></span>' +
+          '<span class="pval"><button class="btn tiny" data-general="' + gen.id + '"' +
+          (gen.army > 0 || armySelected == null ? ' disabled' : '') + '>Assign</button></span></div>' +
+          '<div class="prow"><span class="pname">' + barRow('Loyalty', '', gen.loyalty) + '</span>' +
+          '<span class="pval">' + digits(gen.loyalty) + '</span></div>';
+      }
+      var generalsBlock = block('Generals', ['Commanders'], generalRows
+        ? '<div class="plist">' + generalRows + '</div>'
+        : '<p class="muted">No general in service.</p>', true);
+
       var reserves = block('Reserves & Training', ['Now'], '<div class="bars">' +
         barRow('Manpower', dash(p.manpower), Math.min(100, (p.manpower || 0) / 10)) +
         barRow('Morale', dash(p.morale), p.morale || 0) +
@@ -2638,7 +2655,7 @@
         { label: 'Air', value: p.aircraft || 0, colour: '#7FD3E0' },
         { label: 'Naval', value: p.ships || 0, colour: '#6FA8E0' }]));
       openSheet('Armed Forces', '<div class="dash">' + head + composition + table + block('Selected unit', ['Details'], detail) +
-        reserves + procurement + development + nuke + ops + '</div>');
+        generalsBlock + reserves + procurement + development + nuke + ops + '</div>');
 
       var body = $('sheet-body');
       Array.prototype.forEach.call(body.querySelectorAll('button[data-army]'), function (button) {
@@ -2656,6 +2673,16 @@
           armySelected = null; showArmy();
         }).catch(function (error) { showError(error); });
       };
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-general]'), function (button) {
+        button.onclick = function () {
+          var generalId = parseInt(button.getAttribute('data-general'), 10);
+          GS.call('assigngeneral', { army: armySelected, general: generalId }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            if (res && res.message) setText('action-message', res.message);
+            showArmy();
+          }).catch(function (error) { showError(error); });
+        };
+      });
       var tech = $('army-tech');
       if (tech) tech.onclick = function () { showResearch(); };
       var nuc = $('army-nuclear');

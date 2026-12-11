@@ -92,6 +92,7 @@ namespace GrandStrategy.Presentation
                 case "peace": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1));
                 case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
                 case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
+                case "assigngeneral": return Json(Command(CommandType.AssignGeneral, 0, -1, Int(args, "army", -1), 0, Int(args, "general", -1)));
                 case "tax": return Json(Command(CommandType.SetTaxRate, 0, -1, -1, Int(args, "rate", 40)));
                 case "government": return Json(Command(CommandType.SetGovernment, 0, -1, -1, Int(args, "kind", 0)));
                 case "minister": return Json(Command(CommandType.AppointMinister, 0, -1, -1, Int(args, "portfolio", 0)));
@@ -1374,6 +1375,27 @@ namespace GrandStrategy.Presentation
                 if (world.AirWings[i].Nation == player.Id) { wings++; aircraft += world.AirWings[i].Planes; }
             result["wings"] = wings;
             result["aircraft"] = aircraft;
+            // the generals: who they are, how loyal they are, and which army each one holds
+            List<object> generals = new List<object>();
+            for (int i = 0; i < world.Generals.Count; i++)
+            {
+                GrandStrategy.Sim.World.General general = world.Generals[i];
+                if (general.Nation != player.Id) continue;
+                int heldArmy = -1;
+                for (int a = 0; a < world.Armies.Count; a++)
+                    if (world.Armies[a].GeneralId == general.Id) { heldArmy = world.Armies[a].Id; break; }
+                generals.Add(new Dictionary<string, object>
+                {
+                    { "id", general.Id },
+                    { "name", general.NameKey },
+                    { "skill", general.Skill },
+                    { "loyalty", general.Loyalty },
+                    { "battles", general.Battles },
+                    { "refused", general.Refused },
+                    { "army", heldArmy }
+                });
+            }
+            result["generals"] = generals;
             return result;
         }
 
