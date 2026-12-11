@@ -40,6 +40,7 @@ namespace GrandStrategy.Sim.Commands
         NuclearStrike = 38,
         AcceptSubmission = 39,
         RefuseSubmission = 48,
+        RefusePeace = 49,
 
         // diplomacy
         DeclareWar = 40,

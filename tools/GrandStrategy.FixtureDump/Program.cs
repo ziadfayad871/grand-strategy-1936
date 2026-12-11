@@ -118,6 +118,19 @@ internal static class Program
             bridge.Call("clearselection", "{}");
         }
 
+        // A state where a machine nation is offering the player peace
+        byte peaceFrom = 0;
+        for (int i = 1; i < world.Nations.Length && peaceFrom == 0; i++)
+            if (i != playerNation && !world.Nations[i].IsDefeated) peaceFrom = (byte)i;
+        if (peaceFrom != 0)
+        {
+            world.Nation((byte)playerNation).PendingPeaceFrom = peaceFrom;
+            world.Nation((byte)playerNation).PeaceExpiresTick = world.Tick + GrandStrategy.Sim.Diplomacy.PeaceTerms.OfferWindowTicks;
+            Save(outDir, "state-peace", bridge.Call("state", "{}"));
+            world.Nation((byte)playerNation).PendingPeaceFrom = GrandStrategy.Sim.World.Subjects.NoOverlord;
+            world.Nation((byte)playerNation).PeaceExpiresTick = 0;
+        }
+
         // A diplomacy sheet with a real subject of the player's in it
         byte vassal = 0;
         for (int i = 1; i < world.Nations.Length && vassal == 0; i++)

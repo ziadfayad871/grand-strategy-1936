@@ -86,6 +86,8 @@ namespace GrandStrategy.Sim.Diplomacy
             return new CommandResult(CommandOutcome.Accepted, command);
         }
 
+        /// <summary>Offer peace on stated terms. The other side weighs them against how the war is going: white
+        /// peace, a tribute, or one province handed over.</summary>
         public static CommandResult OfferPeace(Simulation simulation, SimCommand command, NationState actor)
         {
             WorldState world = simulation.World;
@@ -94,10 +96,43 @@ namespace GrandStrategy.Sim.Diplomacy
             if (target == null || !actor.IsAtWarWith(targetId))
                 return new CommandResult(CommandOutcome.RejectedNotAtWar, command);
 
-            if (!WouldAcceptPeace(simulation, target, actor))
+            PeaceTerm term = PeaceTerms.IsValid(command.Amount) ? (PeaceTerm)command.Amount : PeaceTerm.White;
+            int tribute = command.TextId;
+            int cede = command.ProvinceId;
+            if (term == PeaceTerm.Tribute)
+            {
+                if (tribute <= 0 || actor.Treasury < tribute)
+                    return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            }
+            if (term == PeaceTerm.CedeProvince)
+            {
+                if (cede < 0 || cede >= world.Provinces.Length) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+                ProvinceState province = world.Provinces[cede];
+                if (province.Owner != actor.Id || province.Controller != actor.Id || province.IsCapital)
+                    return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            }
+
+            if (!PeaceTerms.WouldAccept(simulation, target, actor, term, tribute, cede))
                 return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
 
+            if (term == PeaceTerm.Tribute)
+            {
+                actor.Treasury -= tribute;
+                target.Treasury += tribute;
+            }
+            else if (term == PeaceTerm.CedeProvince)
+            {
+                ProvinceState province = world.Provinces[cede];
+                province.Owner = target.Id;
+                province.Controller = target.Id;
+                province.OccupiedSince = -1;
+                province.OccupiedFrom = 255;
+                target.Grievances[actor.Id] = (byte)Math.Max(0, target.Grievances[actor.Id] - 20);
+            }
+
             SignPeace(simulation, actor.Id, targetId);
+            world.Events.Append(new SimEvent(world.Tick, EventType.PeaceSigned, actor.Id, targetId, cede, -1,
+                (int)term, -1, Visibility.Public));
             return new CommandResult(CommandOutcome.Accepted, command);
         }
 

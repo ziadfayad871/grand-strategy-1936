@@ -112,6 +112,9 @@ namespace GrandStrategy.Presentation
                 case "planes": return Json(Command(CommandType.BuyPlanes, 0, -1, Int(args, "army", -1)));
                 case "nukestrike": return Json(Command(CommandType.NuclearStrike, 0, Int(args, "province", -1)));
                 case "acceptsubmission": return Json(Command(CommandType.AcceptSubmission, 0, -1));
+                case "refusepeace": return Json(Command(CommandType.RefusePeace, 0, -1));
+                case "peacetribute": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1, -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Tribute, Int(args, "amount", 100)));
+                case "peacecede": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.CedeProvince));
                 case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
                 case "why": return Json(WhyPanel());
                 case "diplomacy": return Json(DiplomacyPanel());
@@ -322,7 +325,8 @@ namespace GrandStrategy.Presentation
                         { "ministerCost", GrandStrategy.Sim.World.Ministries.AppointCost },
                         { "stateReligion", GrandStrategy.Sim.Map.ReligionSlot.NameArabic[player.StateReligion] },
                         { "nuclear", NuclearPayload(world, player) },
-                        { "demand", DemandPayload(world, player) }
+                        { "demand", DemandPayload(world, player) },
+                        { "peaceOffer", PeaceOfferPayload(world, player) }
                     }
                 },
                 { "message", _lastMessage }
@@ -412,11 +416,12 @@ namespace GrandStrategy.Presentation
 
         // ------------------------------------------------------------------ commands
 
-        private Dictionary<string, object> Command(CommandType type, int targetNation, int provinceId, int armyId = -1, int amount = 0)
+        private Dictionary<string, object> Command(CommandType type, int targetNation, int provinceId, int armyId = -1,
+            int amount = 0, int textId = 0)
         {
             if (_sim == null) return Error("no game running");
             byte actor = _sim.World.PlayerNation;
-            SimCommand command = new SimCommand(type, actor, _sim.World.Tick, (byte)Math.Max(0, targetNation), provinceId, armyId, amount);
+            SimCommand command = new SimCommand(type, actor, _sim.World.Tick, (byte)Math.Max(0, targetNation), provinceId, armyId, amount, textId);
             CommandResult result = _sim.Apply(command);
             _lastMessage = result.Accepted ? "" : OutcomeText(result.Outcome);
             Dictionary<string, object> response = StateResponse();
@@ -584,6 +589,12 @@ namespace GrandStrategy.Presentation
             bool mine = player != null && province.Owner == player.Id;
             bool enemy = player != null && owner != null && owner.Id != player.Id && player.IsAtWarWith(owner.Id);
             actions.Add(Action("recruit", "جنّد جيش", mine, mine ? "جيش جديد في الولاية" : "ولاية مش بتاعتك"));
+            if (player != null && enemy)
+            {
+                bool canCede = province.Owner == player.Id && province.Controller == player.Id && !province.IsCapital;
+                actions.Add(Action("peacecede", "تنازل عن الولاية للسلام", canCede,
+                    canCede ? "بتسيب الولاية للعدو وبتوقف الحرب" : "مش ولاية بتاعتك أو دي العاصمة"));
+            }
             if (player != null)
             {
                 bool strikeOk = player.HasWarhead && enemy;
@@ -740,7 +751,9 @@ namespace GrandStrategy.Presentation
                 List<object> actions = new List<object>();
                 bool atWar = player.IsAtWarWith(otherByte);
                 bool allied = player.IsAlliedWith(otherByte);
-                actions.Add(Action("acceptpeace", "اقبل السلام", atWar, atWar ? "يسيب الأرض اللي خدها" : "مفيش حرب"));
+                actions.Add(Action("acceptpeace", "اعرض سلام أبيض", atWar, atWar ? "من غير فلوس ولا أرض" : "مفيش حرب"));
+                actions.Add(Action("peacetribute", "اعرض سلام بجزية", atWar && player.Treasury >= 100,
+                    atWar ? "١٠٠ من الخزينة هما بياخدوها" : "مفيش حرب"));
                 actions.Add(Action("acceptalliance", "اقبل التحالف", !allied && !atWar,
                     atWar ? "انتوا في حرب" : (allied ? "انتوا حلفاء بالفعل" : "هيخلي حد جنبك")));
                 actions.Add(Action("breaktreaty", "اقطع الاتفاق", allied, allied ? "هيسيب أثر" : "مفيش اتفاق"));
@@ -783,6 +796,21 @@ namespace GrandStrategy.Presentation
                 { "ok", true }, { "kind", "diplomacy" },
                 { "title", "الدبلوماسية" },
                 { "rows", rows }
+            };
+        }
+
+        /// <summary>A peace offer waiting for the player's answer.</summary>
+        private static Dictionary<string, object> PeaceOfferPayload(WorldState world, NationState player)
+        {
+            if (player.PendingPeaceFrom == Subjects.NoOverlord) return null;
+            NationState offerer = world.Nation(player.PendingPeaceFrom);
+            if (offerer == null) return null;
+            return new Dictionary<string, object>
+            {
+                { "tag", offerer.Tag },
+                { "nameArabic", offerer.NameArabic },
+                { "terms", "سلام أبيض: الحرب بتوقف وكل حد بيفضل في أرضه" },
+                { "daysLeft", player.PeaceExpiresTick > 0 ? (int)Math.Max(0, (player.PeaceExpiresTick - world.Tick) / 24) : -1 }
             };
         }
 

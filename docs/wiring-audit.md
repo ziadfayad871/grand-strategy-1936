@@ -31,6 +31,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | NuclearStrike | nukestrike | province drawer actions | reachable |
 | AcceptSubmission | acceptsubmission | nation drawer demand block | reachable |
 | RefuseSubmission | refusesubmission | nation drawer demand block | reachable |
+| RefusePeace | refusepeace | nation drawer peace offer block | reachable |
 | DeclareWar | war | province drawer actions | reachable |
 | OfferPeace | peace | province drawer actions | reachable |
 | AcceptPeace | acceptpeace | diplomacy sheet | reachable |
@@ -46,7 +47,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | ClaimNation | - | - | internal: single player: the nation is chosen at the start screen |
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 
-Commands reachable from a screen: 33 of 40.
+Commands reachable from a screen: 34 of 41.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

@@ -48,6 +48,7 @@ WIRED = {
     "BuyPlanes": ("planes", "army drawer actions"),
     "AcceptSubmission": ("acceptsubmission", "nation drawer demand block"),
     "RefuseSubmission": ("refusesubmission", "nation drawer demand block"),
+    "RefusePeace": ("refusepeace", "nation drawer peace offer block"),
     "FundRebels": ("rebels", "diplomacy sheet"),
     "RunSpyMission": ("spy", "province drawer actions"),
 }

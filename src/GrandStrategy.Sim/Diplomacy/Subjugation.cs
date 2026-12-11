@@ -64,6 +64,47 @@ namespace GrandStrategy.Sim.Diplomacy
             }
         }
 
+        /// <summary>A machine nation that is losing a war offers the player a white peace, once, and waits a month
+        /// for the answer. It does not do this while it is winning.</summary>
+        public static void OfferPeaceToPlayer(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            NationState player = world.Nation(world.PlayerNation);
+            if (player == null || player.PendingPeaceFrom != Subjects.NoOverlord) return;
+            if (player.PendingDemandFrom != Subjects.NoOverlord) return;
+            for (int w = 0; w < player.AtWarWith.Count; w++)
+            {
+                NationState enemy = world.Nation(player.AtWarWith[w]);
+                if (enemy == null || enemy.IsDefeated) continue;
+                if (enemy.IsHumanControlled && !enemy.IsAway) continue;
+                if (enemy.WarExhaustion < 50) continue;
+                int mine = world.CountControlledBy(player.Id);
+                int theirs = world.CountControlledBy(enemy.Id);
+                if (theirs > mine) continue;   // it is not losing, so it does not ask
+                player.PendingPeaceFrom = enemy.Id;
+                player.PeaceExpiresTick = world.Tick + PeaceTerms.OfferWindowTicks;
+                world.Events.Append(new SimEvent(world.Tick, EventType.PeaceOffered, enemy.Id, player.Id, -1, -1,
+                    (int)PeaceTerm.White, -1, Visibility.Public));
+                return;
+            }
+        }
+
+        /// <summary>An unanswered peace offer lapses like a demand does.</summary>
+        public static void ExpirePeaceOffers(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            for (int i = 1; i < world.Nations.Length; i++)
+            {
+                NationState nation = world.Nations[i];
+                if (nation.PendingPeaceFrom == Subjects.NoOverlord) continue;
+                if (nation.PeaceExpiresTick <= 0 || world.Tick < nation.PeaceExpiresTick) continue;
+                nation.PendingPeaceFrom = Subjects.NoOverlord;
+                nation.PeaceExpiresTick = 0;
+                world.Events.Append(new SimEvent(world.Tick, EventType.PeaceRefused, 0, nation.Id, -1, -1, 0, -1,
+                    Visibility.For(nation.Id)));
+            }
+        }
+
         /// <summary>An unanswered demand lapses. The demander treats silence as a refusal: the grievance stays,
         /// but the offer is gone and the war carries on.</summary>
         public static void ExpireDemands(Simulation simulation)

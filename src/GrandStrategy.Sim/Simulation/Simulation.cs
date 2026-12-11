@@ -123,6 +123,8 @@ namespace GrandStrategy.Sim.Engine
                     return AnswerDemand(command, actor, true);
                 case CommandType.RefuseSubmission:
                     return AnswerDemand(command, actor, false);
+                case CommandType.RefusePeace:
+                    return AnswerPeaceOffer(command, actor, false);
                 case CommandType.ToggleAutomation:
                     if (command.Amount == 1) actor.AutoBuild = !actor.AutoBuild;
                     else if (command.Amount == 2) actor.AutoArmy = !actor.AutoArmy;
@@ -141,6 +143,7 @@ namespace GrandStrategy.Sim.Engine
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:
+                    if (actor.PendingPeaceFrom != Subjects.NoOverlord) return AnswerPeaceOffer(command, actor, true);
                     return DiplomacySystem.AcceptPeace(this, command, actor);
                 case CommandType.ProposeAlliance:
                     return DiplomacySystem.ProposeAlliance(this, command, actor);
@@ -375,6 +378,24 @@ namespace GrandStrategy.Sim.Engine
             }
             if (any) return new CommandResult(CommandOutcome.Accepted, command);
             return firstRefusal ?? new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+        }
+
+        /// <summary>Answer a peace offer that is waiting: accept it and the war ends, refuse it and it is gone.</summary>
+        private CommandResult AnswerPeaceOffer(SimCommand command, NationState actor, bool accept)
+        {
+            if (actor.PendingPeaceFrom == Subjects.NoOverlord)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            NationState offerer = World.Nation(actor.PendingPeaceFrom);
+            actor.PendingPeaceFrom = Subjects.NoOverlord;
+            actor.PeaceExpiresTick = 0;
+            if (offerer == null || offerer.IsDefeated) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (accept && actor.IsAtWarWith(offerer.Id))
+                GrandStrategy.Sim.Diplomacy.DiplomacySystem.SignPeace(this, actor.Id, offerer.Id);
+            else
+                offerer.Grievances[actor.Id] = (byte)Math.Min(255, offerer.Grievances[actor.Id] + 30);
+            World.Events.Append(new SimEvent(World.Tick, accept ? EventType.PeaceSigned : EventType.PeaceRefused,
+                actor.Id, offerer.Id, -1, -1, accept ? 1 : 0, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
         }
 
         /// <summary>Answer a machine nation's demand: submit and keep the country, or refuse and keep the war

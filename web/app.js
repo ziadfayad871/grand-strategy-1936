@@ -406,7 +406,7 @@
       ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
     ];
     // the government block leads the drawer: what the country runs now, and what switching would change
-    var html = demandBlock(player) + governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
+    var html = peaceOfferBlock(player) + demandBlock(player) + governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
     for (var i = 0; i < cells.length; i++) {
       html += '<div class="stat"><span class="stat-label">' + cells[i][0] + '</span><span class="stat-value">' +
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
@@ -417,6 +417,15 @@
     $('drawer-nation-sub').textContent = state.date + ' · ' + digits(player.provinces) + ' ولاية';
     $('drawer-nation-flag').src = GS.flagUrl(player.tag);
     $('drawer-nation-body').innerHTML = html;
+    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-peace]'), function (button) {
+      button.onclick = function () {
+        var method = button.getAttribute('data-peace') === 'accept' ? 'acceptpeace' : 'refusepeace';
+        GS.call(method, {}).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          showNation();
+        });
+      };
+    });
     Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-demand]'), function (button) {
       button.onclick = function () {
         var method = button.getAttribute('data-demand') === 'accept' ? 'acceptsubmission' : 'refusesubmission';
@@ -476,6 +485,18 @@
     }
     html += '</div>';
     return html;
+  }
+
+  // a peace offer waiting for the player's answer
+  function peaceOfferBlock(player) {
+    var o = player.peaceOffer;
+    if (!o) return '';
+    return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(o.nameArabic) +
+      ' بتعرض سلام<span class="gov-cost">' + (o.daysLeft > 0 ? 'باقي ' + digits(o.daysLeft) + ' يوم' : '') + '</span></div>' +
+      '<div class="gov-explain">' + escapeHtml(o.terms) + '</div>' +
+      '<div class="gov-row"><div class="gov-titles"><span class="gov-name">قرارك</span></div>' +
+      '<button class="btn small" data-peace="accept">اقبل السلام</button>' +
+      '<button class="btn small warning" data-peace="refuse">كمّل الحرب</button></div></div>';
   }
 
   // a machine nation's demand for submission: the terms, the price of refusing, and the two answers
@@ -701,6 +722,7 @@
     var args = {};
     if (action.id === 'recruit') args = { province: selectedProvince };
     if (action.id === 'nukestrike') args = { province: selectedProvince };
+    if (action.id === 'peacecede') args = { tag: currentPanelOwner, province: selectedProvince };
     if (action.id === 'merge') args = { army: currentArmy, into: mergeInto };
     if (action.id === 'disband') args = { army: currentArmy };
     if (action.id === 'tanks' || action.id === 'planes') args = { army: currentArmy };

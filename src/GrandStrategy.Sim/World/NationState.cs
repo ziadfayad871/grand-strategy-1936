@@ -35,6 +35,8 @@ namespace GrandStrategy.Sim.World
         public byte Overlord = Subjects.NoOverlord;             // who it answers to, 255 when nobody
         public byte PendingDemandFrom = Subjects.NoOverlord;    // a machine nation waiting for this one's answer
         public long DemandExpiresTick;                          // when an unanswered demand lapses, 0 when none
+        public byte PendingPeaceFrom = Subjects.NoOverlord;      // a nation asking this one for peace
+        public long PeaceExpiresTick;
         public NationWeights Weights;
         public bool IsPlayer;
         public bool IsHumanControlled;   // claimed by a person in a shared world
