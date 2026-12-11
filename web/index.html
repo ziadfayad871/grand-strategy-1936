@@ -61,14 +61,32 @@
         <img class="brand-logo" src="assets/logo.png" alt="IMPERIUM" width="96" height="96">
         <div class="brand-line">RULE THE WORLD · SHAPE HISTORY</div>
       </div>
-      <div class="era-row" id="era-row"></div>
-      <div class="era-row"><button id="create-world" class="btn wide">Create World</button></div>
-      <button id="shared-button" class="btn wide">Shared world on a server</button>
-      <!-- the console is decided before the world exists: a world started without it refuses every cheat -->
-      <label id="cheats-toggle" class="cheats-toggle"><input type="checkbox" id="cheats-check"> Start with the console enabled (cheats)</label>
+      <div class="start-actions">
+        <button id="start-button" class="btn wide primary" data-tip="Start|Pick your nation on the map">START</button>
+        <div class="start-sub">
+          <button id="lang-button" class="btn" data-tip="Language|Switch between English and Arabic">العربية</button>
+          <button id="options-button" class="btn" data-tip="Options|Era, cheats and the shared world">Options</button>
+        </div>
+      </div>
+      <!-- the era and the console are decided before the world exists: a world started without it refuses every cheat -->
+      <div id="start-options" class="start-options hidden">
+        <div class="era-row" id="era-row"></div>
+        <label id="cheats-toggle" class="cheats-toggle"><input type="checkbox" id="cheats-check"> Start with the console enabled (cheats)</label>
+        <button id="shared-button" class="btn wide">Shared world on a server</button>
+      </div>
     </header>
-    <div id="nation-list" class="nation-list"></div>
+    <div id="nation-list" class="nation-list hidden"></div>
   </section>
+
+  <!-- picking a nation: the map is the list -->
+  <div id="pick-card" class="pick-card hidden">
+    <div class="pick-head"><img id="pick-flag" class="flag" alt=""><span id="pick-name">—</span></div>
+    <div id="pick-meta" class="pick-meta">—</div>
+    <div class="pick-actions">
+      <button id="pick-play" class="btn primary" data-tip="Play|Start the campaign as this nation">Play</button>
+      <button id="pick-back" class="btn" data-tip="Back|Return to the start screen">Back</button>
+    </div>
+  </div>
 
   <!-- game -->
   <section id="game" class="screen hidden">
@@ -135,7 +153,6 @@
       <button class="tab" id="tab-diplomacy" data-tip="Diplomacy|Every nation you can reach"><svg class="ic"><use href="#ic-rail-diplomacy"/></svg><span class="tab-label">Diplomacy</span></button>
       <button class="tab" id="tab-intel" data-tip="Intelligence|Run a spy mission against a nation"><svg class="ic"><use href="#ic-rail-intel"/></svg><span class="tab-label">Intelligence</span></button>
       <button class="tab" id="tab-menu" data-tip="More|The full menu of screens"><svg class="ic"><use href="#ic-more"/></svg><span class="tab-label">More</span></button>
-      <button class="tab tab-turn" id="tab-next-turn" data-tip="Next turn|Advance the clock one day"><svg class="ic"><use href="#ic-play"/></svg><span class="tab-label">Next turn</span></button>
     </nav>
     <div id="movebar" class="movebar hidden">
       <div class="movebar-line"><span id="movebar-text">Tap a destination on the map</span></div>

@@ -1275,3 +1275,53 @@ body.rail-collapsed .rail-handle { display: flex; }
 }
 .tip b { display: block; color: var(--gold); font-size: 10.5px; margin-bottom: 1px; }
 .tip.hidden { display: none; }
+
+
+/* the start screen is a door, not a menu: a logo, START, and the two small choices beside it */
+.start-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-top: 10px; }
+.start-sub { display: flex; gap: 6px; }
+.start-sub .btn { flex: 1 1 0; }
+.start-options { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.start-options.hidden { display: none; }
+
+/* picking a nation on the map */
+body.picking .hud,
+body.picking .rail,
+body.picking .bottom-bar,
+body.picking .rail-handle,
+body.picking .panel-host,
+body.picking .region-panel,
+body.picking .actionbar,
+body.picking .movebar { display: none !important; }
+.pick-card {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 22;
+  width: min(340px, calc(100% - 24px)); padding: 10px 12px;
+  background: var(--card); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.pick-card.hidden { display: none; }
+.pick-head { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+.pick-meta { font-size: 11px; color: var(--muted, #9AA6B2); margin: 4px 0 8px; }
+.pick-actions { display: flex; gap: 8px; }
+.pick-actions .btn { flex: 1 1 0; }
+
+
+.start-actions .btn.primary {
+  background: var(--gold); color: #1A1208; border-color: var(--gold);
+  font-size: 17px; letter-spacing: 1.5px; padding: 12px 0; font-weight: 700;
+}
+.start-head { justify-content: center; }
+
+
+/* the date and the turn stay in the bar at every width: they are the campaign's clock, never a hidden element */
+@media (max-width: 900px) {
+  .hud-dateblock { display: flex; align-items: center; gap: 4px; max-width: none; overflow: visible; padding: 0 2px; }
+  .hud-dateblock #hud-date { display: inline; white-space: nowrap; font-size: 9px; }
+  .hud-dateblock #hud-turn { display: inline; white-space: nowrap; font-size: 9px; opacity: 0.85; }
+  .hud-dateblock .hud-turn-ring { display: block; width: 14px; height: 14px; }
+  .hud-dateblock #hud-date::after { content: ' · '; opacity: 0.6; }
+}
+
+
+.pick-head .flag { width: 30px; height: 20px; object-fit: cover; border-radius: 2px; flex: 0 0 auto; }
+.pick-head { white-space: nowrap; overflow: hidden; }
+.pick-head span { overflow: hidden; text-overflow: ellipsis; }

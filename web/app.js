@@ -144,7 +144,53 @@
     });
   }
 
+  var nationList = [];
+  var pickingNation = false;
+  var pickedTag = '';
+
+  // START leads to the map, not to a list: the map is the nation picker, and a tap puts a small card up
+  function enterNationPick() {
+    var ready = (map && mapEra === era) ? Promise.resolve() : GS.call('map', { era: era }).then(function (payload) {
+      if (!payload || !payload.base64) throw new Error('map payload empty');
+      map = GSMap.parseBase64(payload.base64);
+      mapEra = era;
+      renderer = new GSMap.MapRenderer(map);
+      if (!canvas) setupCanvas(); else { canvas.width = 0; canvas.height = 0; resize(); }
+    });
+    ready.then(function () {
+      pickingNation = true;
+      document.body.classList.add('picking');
+      $('start').classList.add('hidden');
+      $('game').classList.remove('hidden');
+      $('pick-card').classList.add('hidden');
+      fitToScreen();
+      draw();
+    }).catch(function (error) { showError('Could not open the map: ' + error.message); });
+  }
+
+  function nationByTag(tag) {
+    for (var i = 0; i < nationList.length; i++) if (nationList[i].tag === tag) return nationList[i];
+    return null;
+  }
+
+  function pickProvinceNation(provinceId) {
+    var province = map && map.provinces[provinceId];
+    if (!province) return;
+    var owner = province.owner;
+    var nation = null;
+    for (var i = 0; i < map.nations.length; i++) if (map.nations[i].id === owner) nation = map.nations[i];
+    if (!nation) return;
+    pickedTag = nation.tag;
+    var info = nationByTag(nation.tag);
+    $('pick-flag').src = GS.flagUrl(nation.tag);
+    setText('pick-name', (info && info.name) || nation.name || nation.tag);
+    setText('pick-meta', (info && info.provinces != null ? digits(info.provinces) + ' provinces' : '') +
+      (info && info.capital ? ' · capital ' + info.capital : ''));
+    $('pick-card').classList.remove('hidden');
+  }
+
   function buildStart(nations) {
+    nationList = nations || [];
     var eraRow = $('era-row');
     eraRow.innerHTML = '';
     [['2026', '2026'], ['1936', '1936']].forEach(function (pair) {
@@ -162,6 +208,9 @@
 
     var list = $('nation-list');
     list.innerHTML = '';
+    if (!nations || !nations.length) { showError('No nations in this scenario.'); return; }
+    // the list is kept only as a fallback for the harness; the player picks on the map
+    return;
     (nations || []).forEach(function (nation) {
       var row = document.createElement('div');
       row.className = 'nation-row';
@@ -405,7 +454,7 @@
   }
 
   function draw() {
-    if (!ctx || !state) return;
+    if (!ctx) return;
     drawCount++;
     var rect = canvas.getBoundingClientRect();
     clampView(rect);
@@ -425,7 +474,7 @@
     }
 
     // above the zoom threshold the provinces are redrawn as vectors, so the edges stay crisp instead of blurring
-    if (view.scale > GSMap.MapRenderer.VectorThreshold) {
+    if (view.scale > GSMap.MapRenderer.VectorThreshold && state) {
       var ownersNow = state.owners ? ownersFromBase64(state.owners) : null;
       var controllersNow = state.controllers ? ownersFromBase64(state.controllers) : null;
       renderer.drawVectors(ctx, ownersNow, controllersNow, selectedProvince, view, rect, dpr);
@@ -438,7 +487,7 @@
     renderer.drawCanals(ctx, view.scale);
     ctx.restore();
 
-    drawProvinceLabels(ctx, rect);
+    if (state) drawProvinceLabels(ctx, rect);
     if (state.armies && state.armies.length) {
       var screenArmies = [];
       for (var a = 0; a < state.armies.length; a++) {
@@ -738,8 +787,7 @@
     $('hud-flag').src = GS.flagUrl(state.player.tag);
     var hour = state.tick % 24;
     var turn = Math.floor(state.tick / 24) + 1;
-    setText('hud-turn', 'Turn ' + digits(turn) + ' · ' +
-      digits(Math.floor(hour / 10)) + digits(hour % 10) + ':00');
+    setText('hud-turn', 'Turn ' + digits(turn));
     setText('clock-button', running ? '❚❚' : '▶');
     paintTurnRing(hour, turn);
     setHtml('speed-button', 'Speed <b>' + digits(speed) + '</b>');
@@ -1858,6 +1906,12 @@
     }
 
     var tapX = event.clientX - rect.left, tapY = event.clientY - rect.top;
+    if (pickingNation) {
+      var pickWorldX = (tapX - view.x) / view.scale, pickWorldY = (tapY - view.y) / view.scale;
+      var pickedProvince = renderer.pick(pickWorldX, pickWorldY);
+      if (pickedProvince >= 0) pickProvinceNation(pickedProvince);
+      return;
+    }
     var picked = armyAt(tapX, tapY);
     if (picked && pendingArmy < 0) {
       // an army is chosen: the map is now waiting for the ground it should march to
@@ -3766,26 +3820,27 @@
     if ($('menu-button')) $('menu-button').onclick = menu;   // the menu tab is the only entry point now
     $('hud-help').onclick = showLegend;
     wire('tab-menu', function () { setTab('tab-menu'); menu(); });
-    wire('tab-next-turn', function () {
-      if (advancing) return;
-      advancing = true;
-      var button = $('tab-next-turn');
-      if (button) button.classList.add('busy');
-      runTicks(30).then(function () {
-        advancing = false;
-        if (button) button.classList.remove('busy');
-        showDashboard();
-      }).catch(function (error) {
-        advancing = false;
-        if (button) button.classList.remove('busy');
-        showError(error);
-      });
-    });
     Array.prototype.forEach.call(document.querySelectorAll('.drawer-close'), function (button) {
       button.onclick = closeDrawers;
     });
     $('sheet-close').onclick = closeSheet;
     wire('sheet', function (event) { if (event.target === $('sheet')) closeSheet(); });
+    wire('start-button', function () { enterNationPick(); });
+    wire('options-button', function () { var box = $('start-options'); if (box) box.classList.toggle('hidden'); });
+    wire('pick-play', function () {
+      if (!pickedTag) return;
+      pickingNation = false;
+      document.body.classList.remove('picking');
+      $('pick-card').classList.add('hidden');
+      startGame(pickedTag);
+    });
+    wire('pick-back', function () {
+      pickingNation = false;
+      document.body.classList.remove('picking');
+      $('pick-card').classList.add('hidden');
+      $('game').classList.add('hidden');
+      $('start').classList.remove('hidden');
+    });
     wire('create-world', function () {
       openSheet('Shared world', '<p class="muted">The shared world runs on a server you host. Details are in the repo.</p>');
     });
@@ -3808,6 +3863,8 @@
       draw();
     },
     chooseNation: startGame,
+    enterPick: enterNationPick,
+    pickNationAt: pickProvinceNation,
     era: function () { return era; },
     selectProvince: selectProvince,
     brushState: function () { return { on: brushMode, count: Object.keys(brushSet).length }; },
