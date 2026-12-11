@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 22;
+        public const int Version = 23;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -40,6 +40,20 @@ namespace GrandStrategy.Sim.Persistence
             writer.WriteVarInt(world.NextTreatyId);
             writer.WriteVarInt(world.NextGeneralId);
             writer.WriteVarInt(world.NextLoanId);
+            writer.WriteVarUInt((uint)world.Sanctions.Count);
+            for (int i = 0; i < world.Sanctions.Count; i++)
+            {
+                writer.WriteByte(world.Sanctions[i].Imposer);
+                writer.WriteByte(world.Sanctions[i].Target);
+                writer.WriteInt64(world.Sanctions[i].SinceTick);
+            }
+            writer.WriteVarUInt((uint)world.TradePacts.Count);
+            for (int i = 0; i < world.TradePacts.Count; i++)
+            {
+                writer.WriteByte(world.TradePacts[i].First);
+                writer.WriteByte(world.TradePacts[i].Second);
+                writer.WriteInt64(world.TradePacts[i].SinceTick);
+            }
             writer.WriteVarUInt((uint)world.Loans.Count);
             for (int i = 0; i < world.Loans.Count; i++)
             {
@@ -309,6 +323,29 @@ namespace GrandStrategy.Sim.Persistence
             if (version >= 15)
             {
                 world.NextLoanId = reader.ReadVarInt();
+                if (version >= 23)
+                {
+                    int sanctionCount = (int)reader.ReadVarUInt();
+                    for (int i = 0; i < sanctionCount; i++)
+                    {
+                        world.Sanctions.Add(new GrandStrategy.Sim.Economy.Sanction
+                        {
+                            Imposer = reader.ReadByte(),
+                            Target = reader.ReadByte(),
+                            SinceTick = reader.ReadInt64()
+                        });
+                    }
+                    int pactCount = (int)reader.ReadVarUInt();
+                    for (int i = 0; i < pactCount; i++)
+                    {
+                        world.TradePacts.Add(new GrandStrategy.Sim.Economy.TradePact
+                        {
+                            First = reader.ReadByte(),
+                            Second = reader.ReadByte(),
+                            SinceTick = reader.ReadInt64()
+                        });
+                    }
+                }
                 int loanCount = (int)reader.ReadVarUInt();
                 for (int i = 0; i < loanCount; i++)
                 {

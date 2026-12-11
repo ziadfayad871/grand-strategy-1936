@@ -96,6 +96,12 @@ namespace GrandStrategy.Sim.Engine
                     return MergeArmies(command, actor);
                 case CommandType.DisbandArmy:
                     return Disband(command, actor);
+                case CommandType.ImposeSanctions:
+                    return GrandStrategy.Sim.Economy.TradeSystem.Impose(this, command, actor.Id);
+                case CommandType.LiftSanctions:
+                    return GrandStrategy.Sim.Economy.TradeSystem.Lift(this, command, actor.Id);
+                case CommandType.SignTradePact:
+                    return GrandStrategy.Sim.Economy.TradeSystem.SignPact(this, command, actor.Id);
                 case CommandType.BuildMissile:
                     return GrandStrategy.Sim.Military.Missiles.Build(this, command, actor.Id);
                 case CommandType.LaunchMissile:

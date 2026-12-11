@@ -79,6 +79,11 @@ namespace GrandStrategy.Sim.Commands
         // scenario and challenge
         SetScenarioGoal = 70,
 
+        // trade
+        ImposeSanctions = 91,
+        LiftSanctions = 92,
+        SignTradePact = 93,
+
         // missiles
         BuildMissile = 85,
         LaunchMissile = 86,

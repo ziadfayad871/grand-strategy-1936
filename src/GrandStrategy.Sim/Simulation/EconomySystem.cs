@@ -62,6 +62,8 @@ namespace GrandStrategy.Sim.Engine
                 // a blockade is a cut to the money, not a message on a screen
                 income *= GrandStrategy.Sim.Military.NavySystem.BlockadeMultiplier(world, nation.Id);
                 income *= GrandStrategy.Sim.Science.ResearchSystem.IncomeMultiplier(world, nation.Id);
+                // a sanction is a hole in the income, and a trade pact is a lift on it
+                income *= GrandStrategy.Sim.Economy.TradeSystem.IncomeMultiplier(world, nation.Id);
 
                 double upkeep = 0;
                 for (int a = 0; a < world.Armies.Count; a++)

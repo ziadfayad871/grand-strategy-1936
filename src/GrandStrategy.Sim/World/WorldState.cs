@@ -28,6 +28,8 @@ namespace GrandStrategy.Sim.World
         public List<Organization> Organizations = new List<Organization>();
         public List<GrandStrategy.Sim.Economy.Loan> Loans = new List<GrandStrategy.Sim.Economy.Loan>();
         public List<General> Generals = new List<General>();
+        public List<GrandStrategy.Sim.Economy.Sanction> Sanctions = new List<GrandStrategy.Sim.Economy.Sanction>();
+        public List<GrandStrategy.Sim.Economy.TradePact> TradePacts = new List<GrandStrategy.Sim.Economy.TradePact>();
         public List<MilitaryBase> Bases = new List<MilitaryBase>();
         public List<GrandStrategy.Sim.Military.Fleet> Fleets = new List<GrandStrategy.Sim.Military.Fleet>();
         public List<GrandStrategy.Sim.Military.AirWing> AirWings = new List<GrandStrategy.Sim.Military.AirWing>();

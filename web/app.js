@@ -1495,7 +1495,8 @@
     if (action.id === 'merge') args = { army: currentArmy, into: mergeInto };
     if (action.id === 'disband') args = { army: currentArmy };
     if (action.id === 'tanks' || action.id === 'planes') args = { army: currentArmy };
-    if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy') {
+    if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy' ||
+        action.id === 'sanction' || action.id === 'liftsanction' || action.id === 'tradepact') {
       args = { tag: currentPanelOwner || (state.player && state.player.tag) };
     }
     if (action.id === 'move') { openSheet('Move an army', '<p class="muted">Pick an army on the map first.</p>'); return; }

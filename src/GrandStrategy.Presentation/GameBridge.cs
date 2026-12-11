@@ -89,6 +89,9 @@ namespace GrandStrategy.Presentation
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1)));
                 case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")), -1));
+                case "sanction": return Json(Command(CommandType.ImposeSanctions, NationByTag(Str(args, "tag")), -1));
+                case "liftsanction": return Json(Command(CommandType.LiftSanctions, NationByTag(Str(args, "tag")), -1));
+                case "tradepact": return Json(Command(CommandType.SignTradePact, NationByTag(Str(args, "tag")), -1));
                 case "peace": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1));
                 case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
                 case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
@@ -664,6 +667,12 @@ namespace GrandStrategy.Presentation
                 actions.Add(Action("peace", "Offer peace", player.IsAtWarWith(owner.Id), owner.Name));
                 actions.Add(Action("alliance", "Alliance", !player.IsAlliedWith(owner.Id), owner.Name));
                 actions.Add(Action("spy", "Spies", true, "Around " + ArabicText.Digits(50) + " from the treasury"));
+                bool sanctioned = GrandStrategy.Sim.Economy.TradeSystem.IsSanctionedBy(_sim.World, owner.Id, player.Id);
+                actions.Add(Action(sanctioned ? "liftsanction" : "sanction", sanctioned ? "Lift the sanctions" : "Impose sanctions", true,
+                    sanctioned ? "Trade goes back to normal" : "A fifth of their income, and a twentieth of yours"));
+                bool pact = GrandStrategy.Sim.Economy.TradeSystem.HasPact(_sim.World, player.Id, owner.Id);
+                actions.Add(Action("tradepact", pact ? "Trade pact signed" : "Sign a trade pact", !pact && !player.IsAtWarWith(owner.Id),
+                    pact ? "Already in force" : (player.IsAtWarWith(owner.Id) ? "Not while at war" : "A twentieth more income for both")));
                 int arsenal = GrandStrategy.Sim.Military.Missiles.Count(_sim.World, player.Id);
                 bool canStrike = arsenal > 0 && enemy;
                 string missileHint;
