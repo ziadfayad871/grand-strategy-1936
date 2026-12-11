@@ -249,6 +249,8 @@
       map = GSMap.parseBase64(payload.base64);
       mapEra = era;
       renderer = new GSMap.MapRenderer(map);
+      registerNames();
+      registerNames();
     });
     ready.then(function () {
       pickingNation = true;
@@ -261,6 +263,21 @@
       fitToScreen(true);
       draw();
     }).catch(function (error) { showError('Could not open the map: ' + error.message); });
+  }
+
+  // the map carries the Arabic name of every nation and every province: hand them to the Arabic pass once
+  function registerNames() {
+    if (!global.GSAr || !global.GSAr.register || !map) return;
+    var pairs = {};
+    var i;
+    for (i = 0; i < map.nations.length; i++) {
+      if (map.nations[i].name && map.nations[i].nameArabic) pairs[map.nations[i].name] = map.nations[i].nameArabic;
+    }
+    for (i = 0; i < map.provinces.length; i++) {
+      var province = map.provinces[i];
+      if (province.name && province.nameArabic) pairs[province.name] = province.nameArabic;
+    }
+    global.GSAr.register(pairs);
   }
 
   function nationByTag(tag) {
@@ -445,6 +462,10 @@
     markSeg('#opt-size', 'data-size', settings.size);
     paintDifficultyNote();
     paintLanguage();
+    // the whole screen goes through the Arabic pass when the language is set, including the static chrome
+    if (global.GSAr && global.GSAr.pass) {
+      try { global.GSAr.pass(document.body); } catch (error) { if (global.console) global.console.error('ar pass: ' + error.message); }
+    }
   }
 
   function loadSettings() {
@@ -547,6 +568,7 @@
       map = GSMap.parseBase64(payload.base64);
       mapEra = era;
       renderer = new GSMap.MapRenderer(map);
+      registerNames();
     });
     return ready.then(function () {
       var cheatsBox = $('cheats-check');
@@ -1051,6 +1073,18 @@
     });
   }
 
+  // the screen repaints on every tick: the Arabic pass runs at most twice a second over what is on it
+  var arPassAt = 0;
+  function scheduleArPass() {
+    var now = Date.now();
+    if (now - arPassAt < 500) return;
+    arPassAt = now;
+    if (!global.GSAr || !global.GSAr.pass) return;
+    try {
+      global.GSAr.pass(document.body);
+    } catch (error) { if (global.console) global.console.error('ar pass: ' + error.message); }
+  }
+
   function refresh() {
     if (!state) return;
     if (interacting > 0) { pendingState = state; return; }
@@ -1099,7 +1133,9 @@
       }
     }
     draw();
-  }
+  
+    scheduleArPass();
+}
 
 
   // every number on the bar says what it is, and the ones that move say how fast and over what period
@@ -2841,8 +2877,8 @@
 
   function sparkline(values, colour) {
     var w = 100, h = 30;
-    if (!values || values.length === 0) return '';   // no history yet is no chart: an empty frame is a hole on the screen
-    if (values.length === 1) values = [values[0], values[0]];   // one reading is a flat line, not an empty box
+    // one reading is not a trend: a flat line in a tall frame reads as an empty box, so no chart at all
+    if (!values || values.length < 2) return '';
     var min = values[0], max = values[0];
     for (var i = 1; i < values.length; i++) { if (values[i] < min) min = values[i]; if (values[i] > max) max = values[i]; }
     var span = max - min || 1;
@@ -3676,6 +3712,7 @@
       var d = { armies: r[0] || {}, provs: r[1] || {}, allies: r[2] || {}, orgs: r[3] || {},
         research: r[4] || {}, scores: r[5] || {}, relations: r[6] || {} };
       setHtml('dock-panel', panelHtml(name, player, d));
+      if (global.GSAr && global.GSAr.pass) global.GSAr.pass($('dock-panel'));
       host.classList.remove('hidden', 'closing');
       host.classList.add('in');
       document.body.classList.add('panel-open');
@@ -3994,6 +4031,7 @@
   function openSheet(title, html) {
     setText('sheet-title', L(title));
     setHtml('sheet-body', html);
+    if (global.GSAr && global.GSAr.pass) global.GSAr.pass($('sheet'));
     wireSheetTaps();
     $('sheet').classList.remove('hidden');
     var bar = $('actionbar');
