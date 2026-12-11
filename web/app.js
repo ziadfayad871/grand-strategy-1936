@@ -22,6 +22,17 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // Wiring helper. A page and its script can drift (an older page cached in a WebView, a node renamed):
+  // a missing element must cost only its own button, never the handlers attached after it.
+  function wire(id, handler) {
+    var node = $(id);
+    if (!node) { if (global.console) global.console.warn('missing node: ' + id); return null; }
+    node.onclick = handler;
+    return node;
+  }
+
+
+
   // Every element write goes through this: a missing node must never break a screen, it must simply do nothing.
   function setText(id, text) {
     var node = $(id);
@@ -185,7 +196,8 @@
       state = payload.state;
       $('start').classList.add('hidden');
       $('game').classList.remove('hidden');
-      setupCanvas();
+      // one broken node must never take the whole interface down with it
+      try { setupCanvas(); } catch (error) { if (global.console) global.console.error('setup: ' + (error && error.message)); }
       centreOnPlayer();
       refresh();
       var fromScale = Math.max(MIN_SCALE, view.scale * 0.55);
@@ -210,38 +222,38 @@
     dpr = Math.min(global.devicePixelRatio || 1, 2);
     resize();
     global.addEventListener('resize', resize);
-    $('act-recruit').onclick = function () { runAction({ id: 'recruit', label: 'Recruit' }); };
-    $('act-move').onclick = function () { runAction({ id: 'move', label: 'Move' }); };
-    $('act-build').onclick = function () { setActionRow('build'); };
-    $('act-details').onclick = function () { showDetails(); };
-    $('action-close').onclick = function () { $('actionbar').classList.add('hidden'); };
-    $('act-select').onclick = function () { startBrush(); };
-    $('act-clear').onclick = function () {
+    wire('act-recruit', function () { runAction({ id: 'recruit', label: 'Recruit' }); });
+    wire('act-move', function () { runAction({ id: 'move', label: 'Move' }); });
+    wire('act-build', function () { setActionRow('build'); });
+    wire('act-details', function () { showDetails(); });
+    wire('action-close', function () { $('actionbar').classList.add('hidden'); });
+    wire('act-select', function () { startBrush(); });
+    wire('act-clear', function () {
       GS.call('clearselection', {}).then(function (payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
         $('act-clear').classList.add('hidden');
       });
-    };
-    $('hud-alliance').onclick = function () { showAlliance(); };
+    });
+    wire('hud-alliance', function () { showAlliance(); });
     Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
       button.onclick = function () { railSection(button.getAttribute('data-rail'), button); };
     });
-    $('tab-empire').onclick = function () { toggleDashboard(); };
-    $('tab-army').onclick = function () { railSection('military', null); };
-    $('tab-navy').onclick = function () { showFleets(); };
-    $('tab-air').onclick = function () { showAir(); };
-    $('tab-research').onclick = function () { showResearch(); };
-    $('tab-constitution').onclick = function () { railSection('politics', null); };
-    $('tab-diplomacy').onclick = function () { openDiplomacy(); };
-    $('tab-intel').onclick = function () { railSection('intel', null); };
-    $('hud-build').onclick = function () {
+    wire('tab-empire', function () { if (openPanelName) closePanel(); else paintPanel('economy'); });
+    wire('tab-army', function () { showArmy(); });
+    wire('tab-navy', function () { showFleets(); });
+    wire('tab-air', function () { showAir(); });
+    wire('tab-research', function () { showResearch(); });
+    wire('tab-constitution', function () { railSection('politics', null); });
+    wire('tab-diplomacy', function () { openDiplomacy(); });
+    wire('tab-intel', function () { railSection('intel', null); });
+    wire('hud-build', function () {
       if (!currentPanel) { openSheet('Construction', '<p class="muted">Pick a province on the map first, or use Select provinces.</p>'); return; }
       $('actionbar').classList.remove('hidden');
       setActionRow('build');
       renderBuildStrip();
-    };
-    $('brush-ok').onclick = function () { confirmBrush(); };
-    $('brush-cancel').onclick = function () { stopBrush(); };
+    });
+    wire('brush-ok', function () { confirmBrush(); });
+    wire('brush-cancel', function () { stopBrush(); });
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
@@ -541,6 +553,7 @@
   };
 
   function railSection(id, button) {
+    if (RAIL_PANEL[id]) { togglePanel(RAIL_PANEL[id]); return; }
     var section = SECTIONS[id];
     if (button) {
       Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (other) {
@@ -1989,143 +2002,7 @@
     return '<div class="dash">' + economy + forces + nukes + diplomacy + provinces + '</div>';
   }
 
-  // the dashboard: the same blocks, docked around the map instead of stacked in a sheet
-  function dashPanel(title, tabs, body) { return block(title, tabs, body); }
-
-  function renderDashboard(player, armies, provs, allies, orgs, research, scores) {
-    remember('treasury', player.treasury);
-    remember('income', (player.rates || {}).treasury || 0);
-    var rates = player.rates || {};
-
-    setHtml('dock-economy', dashPanel('Economy', ['Treasury', 'Budget', 'Debt'],
-      '<div class="tiles">' +
-      tile('Treasury', player.treasury, changeText(rates.treasury)) +
-      tile('Manpower', player.manpower, changeText(rates.manpower)) +
-      tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
-      tile('Stability', player.stability, '') +
-      '</div>' + sparkline(history.treasury, '#E8C572') +
-      '<div class="bars" style="margin-top:3px">' +
-      barRow('Stability', player.stability, player.stability) +
-      barRow('Reputation', player.reputation, player.reputation) +
-      '</div>'));
-
-    var prow = '';
-    var list = (provs.provinces || []).slice(0, 8);
-    for (var i = 0; i < list.length; i++) {
-      prow += '<div class="prow"><span class="pname">' + escapeHtml(list[i].name) + '</span>' +
-        '<span class="pval">' + list[i].population + 'k</span></div>';
-    }
-    setHtml('dock-provinces', dashPanel('Provinces', ['All', 'Coastal', 'Core'],
-      '<div class="tiles">' + tile('Held', dash(provs.held), '') + tile('Population', dash(provs.population), '') +
-      tile('Unrest', dash(provs.unrest), '') + tile('Supply', dash(provs.supply), '') + '</div>' +
-      '<div class="plist">' + (prow || '<p class="muted">Nothing held.</p>') + '</div>'));
-
-    setHtml('dock-military', dashPanel('Military', ['Army', 'Navy', 'Air'],
-      '<div class="tiles">' + tile('Armies', dash(armies.count), '') + tile('Men', dash(armies.strength), '') +
-      tile('Tanks', dash(armies.tanks), '') + tile('Aircraft', dash(armies.aircraft), '') +
-      tile('Ships', dash(armies.ships), '') + tile('Manpower', dash(armies.manpower), '') + '</div>' +
-      '<div class="bars" style="margin-top:3px">' +
-      barRow('Morale', dash(armies.morale), armies.morale || 0) +
-      barRow('Supply', dash(armies.supply), armies.supply || 0) +
-      '</div>'));
-
-    var orow = '';
-    var orgRows = (orgs.rows || []).slice(0, 5);
-    for (var j = 0; j < orgRows.length; j++) {
-      orow += '<div class="prow"><span class="pname">' + escapeHtml(orgRows[j].name) + '</span>' +
-        '<span class="pval">' + (orgRows[j].member ? 'Member' : '-') + '</span></div>';
-    }
-    setHtml('dock-diplomacy', dashPanel('Diplomacy', ['Relations', 'Alliances'],
-      '<div class="tiles">' + tile('Alliance', amount(allies.name), '') + tile('Members', amount(allies.members), '') +
-      tile('Power', amount(allies.power), '') + tile('Invite', amount(allies.inviteCost), '') + '</div>' +
-      '<div class="plist">' + (orow || '<p class="muted">No organisations.</p>') + '</div>'));
-
-    // government and parliament: the form of rule, the ministers who carry it out
-    var govRows = '';
-    var ministers = player.ministers || [];
-    for (var g = 0; g < ministers.length; g++) {
-      govRows += '<div class="prow"><span class="pname">' + escapeHtml(ministers[g].name) + '</span>' +
-        '<span class="pval">' + ministers[g].competence + '</span></div>' +
-        '<div class="pbar"><div class="pbar-fill" style="width:' + ministers[g].competence + '%"></div></div>';
-    }
-    setHtml('dock-government', dashPanel('Government', ['Rule', 'Ministers'],
-      '<div class="tiles">' + tile('Government', amount(player.governmentName), '') +
-      tile('Stability', dash(player.stability), '') + tile('Reputation', dash(player.reputation), '') +
-      tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') + '</div>' +
-      '<div class="plist">' + (govRows || '<p class="muted">No ministers appointed.</p>') + '</div>'));
-
-    // leaders: the same ministers read as people, competence and loyalty side by side
-    var leadRows = '';
-    for (var m = 0; m < ministers.length; m++) {
-      leadRows += '<div class="prow"><span class="pname">' + escapeHtml(ministers[m].name) + '</span>' +
-        '<span class="pval">' + ministers[m].competence + ' / ' + ministers[m].loyalty + '</span></div>';
-    }
-    setHtml('dock-leaders', dashPanel('Leaders & Ministers', ['Cabinet'],
-      '<div class="plist">' + (leadRows || '<p class="muted">-</p>') + '</div>'));
-
-    // statistics: what the score screen counts, read straight from the simulation
-    var statRowsHtml = '';
-    var scoreRows = (scores.rows || []);
-    for (var s2 = 0; s2 < scoreRows.length; s2++) {
-      statRowsHtml += '<div class="prow"><span class="pname">' + escapeHtml(scoreRows[s2].label) + '</span>' +
-        '<span class="pval">' + escapeHtml(String(scoreRows[s2].value)) + '</span></div>';
-    }
-    setHtml('dock-statistics', dashPanel('Statistics', ['Empire'],
-      '<div class="plist">' + (statRowsHtml || '<p class="muted">-</p>') + '</div>'));
-
-    // world: the organisations the country belongs to, and the blocs that shape the map
-    var wRows = '';
-    var orgsList = (orgs.rows || []);
-    for (var w = 0; w < orgsList.length; w++) {
-      wRows += '<div class="prow"><span class="pname">' + escapeHtml(orgsList[w].name) + '</span>' +
-        '<span class="pval">' + (orgsList[w].member ? 'Member' : '-') + '</span></div>';
-    }
-    setHtml('dock-world', dashPanel('World & Maps', ['Organisations'],
-      '<div class="plist">' + (wRows || '<p class="muted">-</p>') + '</div>'));
-
-    var tech = research && research.currentName ? research.currentName : '';
-    setHtml('dock-research', dashPanel('Research', ['Science', 'Technology'],
-      '<div class="tiles">' + tile('Points', dash(research && research.points), '') +
-      tile('Active', tech || '-', '') + tile('Progress', dash(research && research.progress, '%'), '') +
-      '</div>' + barRow(tech || 'No project', dash(research && research.progress, '%'), (research && research.progress) || 0)));
-  }
-
-  function showDashboard() {
-    if (!state || !state.player) { return; }
-    var player = state.player;
-    var calls = [GS.call('armies', {}), GS.call('provinces', {}), GS.call('alliancescreen', {}),
-      GS.call('organizations', {}), GS.call('research', {}), GS.call('score', {})];
-    return Promise.all(calls).then(function (r) {
-      renderDashboard(player, r[0] || {}, r[1] || {}, r[2] || {}, r[3] || {}, r[4] || {}, r[5] || {});
-      var hud = $('hud');
-      if (hud) $('dash').style.paddingTop = (hud.getBoundingClientRect().bottom + 4) + 'px';
-      $('dash').classList.remove('hidden');
-    }).catch(function (error) { showError(error); });
-  }
-
-  function toggleDashboard() {
-    var layer = $('dash');
-    if (!layer) return;
-    if (layer.classList.contains('hidden')) showDashboard();
-    else layer.classList.add('hidden');
-  }
-
-  function showCommand() {
-    if (!state || !state.player) { openSheet('Command', '<p class="muted">Start a game first.</p>'); return; }
-    var player = state.player;
-    var calls = [GS.call('armies', {}), GS.call('provinces', {}),
-      GS.call('alliancescreen', {}), GS.call('organizations', {})];
-    Promise.all(calls).then(function (r) {
-      openSheet('Command', commandBlocks(player, r[0] || {}, r[1] || {}, r[2] || {}, r[3] || {}));
-    }).catch(function (error) { showError(error); });
-  }
-
-  function changeText(rate) {
-    if (rate == null || rate === 0) return '';
-    return (rate > 0 ? '+' : '') + rate;
-  }
-
-  // military: tiles for the three services, then the armies themselves with morale and supply bars
+  // ---- the shared dashboard kit ----
   function showMilitary() {
     GS.call('armies', {}).then(function (p) {
       if (!p || !p.ok) { openSheet('Military', '<p class="muted">Could not read the armies.</p>'); return; }
@@ -2151,7 +2028,6 @@
     });
   }
 
-  // provinces: the ground actually held, richest first, with unrest and supply per province
   function showProvinces() {
     GS.call('provinces', {}).then(function (p) {
       if (!p || !p.ok) { openSheet('Provinces', '<p class="muted">Could not read the provinces.</p>'); return; }
@@ -2176,8 +2052,21 @@
     });
   }
 
-  // one shape for every sheet: a dense grid of tiles, the chosen one outlined in gold, details kept to two
-  // short lines underneath instead of a block
+  function showCommand() {
+    if (!state || !state.player) { openSheet('Command', '<p class="muted">Start a game first.</p>'); return; }
+    var player = state.player;
+    var calls = [GS.call('armies', {}), GS.call('provinces', {}),
+      GS.call('alliancescreen', {}), GS.call('organizations', {})];
+    Promise.all(calls).then(function (r) {
+      openSheet('Command', commandBlocks(player, r[0] || {}, r[1] || {}, r[2] || {}, r[3] || {}));
+    }).catch(function (error) { showError(error); });
+  }
+
+  function changeText(rate) {
+    if (rate == null || rate === 0) return '';
+    return (rate > 0 ? '+' : '') + rate;
+  }
+
   function cardStrip(cards, selected) {
     var html = '<div class="card-strip">';
     for (var i = 0; i < cards.length; i++) {
@@ -2194,10 +2083,6 @@
     return html + '</div>';
   }
 
-  // research: a strip of technologies, the chosen one opened underneath with its cost and its effect
-  var researchSelected = null;
-  // the armed forces screen: the totals, the units themselves with a status colour, the selected unit,
-  // and the reserves, procurement and development the simulation actually tracks
   var armyTab = 'Ground Forces';
   var armyPage = 0;
   var armySelected = null;
@@ -2335,6 +2220,166 @@
       });
     }).catch(function (error) { showError(error); });
   }
+
+  var researchSelected = null;
+
+  // One panel at a time beside the map, opened and closed from the icon bar on the right.
+  // Nothing is ever stacked: the map keeps the screen, and the panel you asked for is the only one on it.
+  var openPanelName = null;
+
+  var PANEL_TITLES = {
+    economy: 'Economy', provinces: 'Provinces', military: 'Military', diplomacy: 'Diplomacy',
+    government: 'Government', statistics: 'Statistics', leaders: 'Leaders & Ministers',
+    world: 'World & Maps', research: 'Research'
+  };
+
+  function panelHead(title, tabs, closeId) {
+    var html = '<div class="block-head"><span class="block-title">' + escapeHtml(title) + '</span>';
+    if (tabs && tabs.length) {
+      html += '<span class="block-tabs">';
+      for (var i = 0; i < tabs.length; i++)
+        html += '<button class="btab' + (i === 0 ? ' on' : '') + '">' + escapeHtml(tabs[i]) + '</button>';
+      html += '</span>';
+    }
+    return html + '<button class="panel-close" id="' + closeId + '" aria-label="Close">✕</button></div>';
+  }
+
+  function panelFrame(title, tabs, body) {
+    return '<div class="block">' + panelHead(title, tabs, 'panel-close') +
+      '<div class="block-body">' + body + '</div></div>';
+  }
+
+  function panelHtml(name, player, d) {
+    var rates = player.rates || {};
+    var rows = '', i;
+    if (name === 'economy') {
+      remember('treasury', player.treasury);
+      remember('income', rates.treasury || 0);
+      return panelFrame('Economy', ['Treasury', 'Budget'], '<div class="tiles">' +
+        tile('Treasury', player.treasury, changeText(rates.treasury)) +
+        tile('Manpower', player.manpower, changeText(rates.manpower)) +
+        tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
+        tile('Stability', player.stability, '') + '</div>' +
+        sparkline(history.treasury, '#E8C572') +
+        '<div class="bars" style="margin-top:4px">' +
+        barRow('Stability', dash(player.stability), player.stability || 0) +
+        barRow('Reputation', dash(player.reputation), player.reputation || 0) +
+        barRow('Food', dash(player.food), Math.min(100, player.food || 0)) +
+        barRow('Goods', dash(player.goods), Math.min(100, player.goods || 0)) +
+        '</div>');
+    }
+    if (name === 'provinces') {
+      var plist = (d.provs.provinces || []).slice(0, 20);
+      for (i = 0; i < plist.length; i++)
+        rows += '<button class="prow prow-btn" data-open-prov="' + plist[i].id + '">' +
+          '<span class="pname">' + escapeHtml(plist[i].name) + '</span>' +
+          '<span class="pval">' + plist[i].population + 'k</span></button>';
+      return panelFrame('Provinces', ['All'], '<div class="tiles">' +
+        tile('Held', dash(d.provs.held), '') + tile('Population', dash(d.provs.population), '') +
+        tile('Unrest', dash(d.provs.unrest), '') + tile('Supply', dash(d.provs.supply), '') + '</div>' +
+        '<div class="plist">' + (rows || '<p class="muted">Nothing held.</p>') + '</div>');
+    }
+    if (name === 'military') {
+      return panelFrame('Military', ['Army', 'Navy', 'Air'], '<div class="tiles">' +
+        tile('Armies', dash(d.armies.count), '') + tile('Men', dash(d.armies.strength), 'k') +
+        tile('Tanks', dash(d.armies.tanks), '') + tile('Aircraft', dash(d.armies.aircraft), '') +
+        tile('Ships', dash(d.armies.ships), '') + tile('Manpower', dash(d.armies.manpower), 'k') +
+        '</div><div class="bars" style="margin-top:4px">' +
+        barRow('Morale', dash(d.armies.morale), d.armies.morale || 0) +
+        barRow('Supply', dash(d.armies.supply), d.armies.supply || 0) + '</div>');
+    }
+    if (name === 'diplomacy') {
+      for (i = 0; i < (d.orgs.rows || []).length && i < 8; i++)
+        rows += '<div class="prow"><span class="pname">' + escapeHtml(d.orgs.rows[i].name) + '</span>' +
+          '<span class="pval">' + (d.orgs.rows[i].member ? 'Member' : '-') + '</span></div>';
+      return panelFrame('Diplomacy', ['Relations', 'Alliances'], '<div class="tiles">' +
+        tile('Alliance', amount(d.allies.name), '') + tile('Members', amount(d.allies.members), '') +
+        tile('Power', amount(d.allies.power), '') + tile('Invite', amount(d.allies.inviteCost), '') +
+        '</div><div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>');
+    }
+    if (name === 'government') {
+      var mins = player.ministers || [];
+      for (i = 0; i < mins.length; i++)
+        rows += '<div class="prow"><span class="pname">' + escapeHtml(mins[i].name) + '</span>' +
+          '<span class="pval">' + mins[i].competence + '</span></div>' +
+          '<div class="pbar"><div class="pbar-fill" style="width:' + mins[i].competence + '%"></div></div>';
+      return panelFrame('Government', ['Rule', 'Ministers'], '<div class="tiles">' +
+        tile('Government', amount(player.governmentName), '') + tile('Stability', dash(player.stability), '') +
+        tile('Reputation', dash(player.reputation), '') + tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
+        '</div><div class="plist">' + (rows || '<p class="muted">No ministers appointed.</p>') + '</div>');
+    }
+    if (name === 'statistics') {
+      for (i = 0; i < (d.scores.rows || []).length; i++)
+        rows += '<div class="prow"><span class="pname">' + escapeHtml(d.scores.rows[i].label) + '</span>' +
+          '<span class="pval">' + escapeHtml(String(d.scores.rows[i].value)) + '</span></div>';
+      return panelFrame('Statistics', ['Empire'], '<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>');
+    }
+    if (name === 'leaders') {
+      var min2 = player.ministers || [];
+      for (i = 0; i < min2.length; i++)
+        rows += '<div class="prow"><span class="pname">' + escapeHtml(min2[i].name) + '</span>' +
+          '<span class="pval">' + min2[i].competence + ' / ' + min2[i].loyalty + '</span></div>';
+      return panelFrame('Leaders & Ministers', ['Cabinet'], '<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>');
+    }
+    if (name === 'world') {
+      for (i = 0; i < (d.orgs.rows || []).length; i++)
+        rows += '<div class="prow"><span class="pname">' + escapeHtml(d.orgs.rows[i].name) + '</span>' +
+          '<span class="pval">' + (d.orgs.rows[i].member ? 'Member' : '-') + '</span></div>';
+      return panelFrame('World & Maps', ['Organisations'], '<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>');
+    }
+    // research
+    var tech = d.research.currentName || '';
+    var done = 0, list = d.research.techs || [];
+    for (i = 0; i < list.length; i++) if (list[i].done) done++;
+    return panelFrame('Research', ['Science', 'Technology'], '<div class="tiles">' +
+      tile('Points', dash(d.research.points), '') + tile('Active', tech || '-', '') +
+      tile('Completed', done, '') + tile('Progress', dash(d.research.progress, '%'), '') + '</div>' +
+      barRow(tech || 'No project', dash(d.research.progress, '%'), d.research.progress || 0));
+  }
+
+  function closePanel() {
+    openPanelName = null;
+    var host = $('dash');
+    if (host) host.classList.add('hidden');
+    Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
+      button.classList.remove('on');
+    });
+  }
+
+  function paintPanel(name) {
+    var host = $('dash');
+    if (!host || !state || !state.player) return;
+    openPanelName = name;
+    var player = state.player;
+    var calls = [GS.call('armies', {}), GS.call('provinces', {}), GS.call('alliancescreen', {}),
+      GS.call('organizations', {}), GS.call('research', {}), GS.call('score', {})];
+    Promise.all(calls).then(function (r) {
+      var d = { armies: r[0] || {}, provs: r[1] || {}, allies: r[2] || {}, orgs: r[3] || {},
+        research: r[4] || {}, scores: r[5] || {} };
+      setHtml('dock-panel', panelHtml(name, player, d));
+      host.classList.remove('hidden');
+      Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
+        button.classList.toggle('on', button.getAttribute('data-rail') === RAIL_PANEL[name]);
+      });
+      var close = $('panel-close');
+      if (close) close.onclick = closePanel;
+      Array.prototype.forEach.call($('dock-panel').querySelectorAll('button[data-open-prov]'), function (button) {
+        button.onclick = function () { closePanel(); selectProvince(parseInt(button.getAttribute('data-open-prov'), 10)); };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
+  function togglePanel(name) {
+    if (openPanelName === name) { closePanel(); return; }
+    paintPanel(name);
+  }
+
+  var RAIL_PANEL = {
+    economy: 'economy', military: 'military', diplomacy: 'diplomacy', politics: 'government',
+    society: 'statistics', world: 'world', research: 'research'
+  };
+
+  function showDashboard() { paintPanel(openPanelName || 'economy'); }
 
   // Provinces and Build: the province strip on the left, the province you picked and its build options on the right,
   // and the construction queue along the bottom. Every number comes from the simulation.
@@ -2669,32 +2714,32 @@
   }
 
   global.addEventListener('DOMContentLoaded', function () {
-    $('clock-button').onclick = function () { setRunning(!running); };
-    $('speed-button').onclick = function () {
+    wire('clock-button', function () { setRunning(!running); });
+    wire('speed-button', function () {
       speed = speed % 5 + 1;
       GS.call('speed', { speed: speed }).then(function (payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
       });
       setText('speed-button', 'Speed ' + digits(speed));
       if (running) setRunning(true);
-    };
+    });
     if ($('menu-button')) $('menu-button').onclick = menu;   // the menu tab is the only entry point now
     $('hud-help').onclick = showLegend;
-    $('tab-menu').onclick = function () { setTab('tab-menu'); menu(); };
-    $('tab-next-turn').onclick = function () {
+    wire('tab-menu', function () { setTab('tab-menu'); menu(); });
+    wire('tab-next-turn', function () {
       GS.call('tick', { ticks: 30 }).then(function (payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
         showDashboard();
       }).catch(function (error) { showError(error); });
-    };
+    });
     Array.prototype.forEach.call(document.querySelectorAll('.drawer-close'), function (button) {
       button.onclick = closeDrawers;
     });
     $('sheet-close').onclick = closeSheet;
-    $('sheet').onclick = function (event) { if (event.target === $('sheet')) closeSheet(); };
-    $('create-world').onclick = function () {
+    wire('sheet', function (event) { if (event.target === $('sheet')) closeSheet(); });
+    wire('create-world', function () {
       openSheet('Shared world', '<p class="muted">The shared world runs on a server you host. Details are in the repo.</p>');
-    };
+    });
     boot();
   });
 

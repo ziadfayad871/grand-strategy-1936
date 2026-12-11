@@ -113,7 +113,14 @@ namespace GrandStrategy.Android
                 try
                 {
                     Stream stream = _activity.Assets.Open(path);
-                    return new WebResourceResponse(MimeOf(path), null, stream);
+                    WebResourceResponse response = new WebResourceResponse(MimeOf(path), null, stream);
+                    // a new APK must never serve the previous page out of the WebView cache: a stale index.html
+                    // with a new app.js leaves every button wired to nodes that no longer exist
+                    Dictionary<string, string> headers = new Dictionary<string, string>();
+                    headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                    headers["Pragma"] = "no-cache";
+                    response.ResponseHeaders = headers;
+                    return response;
                 }
                 catch (Exception error)
                 {
