@@ -1115,3 +1115,26 @@ body.has-region .actionbar { bottom: calc(max(5px, env(safe-area-inset-bottom)) 
 .actionbar-head .act-lab { font-size: 8px; }
 .actionbar-head #act-select { width: auto; max-width: 96px; margin-top: 0; font-size: 9px; }
 .actionbar-head .action-title { flex: 1 1 auto; min-width: 40px; }
+
+/* relations and statistics read as ranked rows, not loose numbers */
+.rel-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.rel-row { display: grid; grid-template-columns: 26px 1fr auto 26px; grid-template-rows: auto auto;
+  align-items: center; gap: 1px 5px; padding: 2px 3px; border-radius: 4px; background: rgba(255,255,255,.02);
+  border: 1px solid transparent; font-size: 9.5px; }
+.rel-row .pbar { grid-column: 1 / -1; height: 3px; }
+.rel-flag { font-size: 8px; letter-spacing: .3px; color: #8D9AAB; }
+.rel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-tag { font-size: 8px; letter-spacing: .3px; padding: 0 3px; border-radius: 3px; }
+.rel-row.war { border-color: rgba(216,92,74,.55); }
+.rel-row.war .rel-tag { color: #E88C7D; }
+.rel-row.ally { border-color: rgba(143,217,160,.45); }
+.rel-row.ally .rel-tag { color: #8FD9A0; }
+.rel-row.bloc .rel-tag { color: #7FB2E5; }
+.rel-val { color: #E8EEF6; }
+.stat-row { margin-bottom: 3px; }
+.stat-row-top { display: flex; justify-content: space-between; font-size: 9.5px; }
+.stat-row-top .pval { color: #E8EEF6; }
+.stat-row .pbar { height: 3px; }
+.stat-row .pbar, .rel-row .pbar { height: 4px; background: rgba(255,255,255,.07); border-radius: 2px; }
+.stat-row .pbar-fill { background: linear-gradient(90deg, rgba(201,162,75,.55), #E8C572); }
+.rel-row .pbar-fill { background: linear-gradient(90deg, rgba(111,168,224,.5), #6FA8E0); }

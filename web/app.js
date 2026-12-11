@@ -2087,6 +2087,14 @@
     government: 'ic-rail-politics', weapons: 'ic-weapons', equipment: 'ic-weapons'
   };
 
+  // a plain long number becomes 327.6K; anything with a unit, a percent or a ratio is left exactly as given
+  function tileText(value) {
+    if (typeof value === 'number') return fmt(value);
+    var s = String(value == null ? '-' : value);
+    if (/^-?\d{5,}$/.test(s)) return fmt(Number(s));
+    return s;
+  }
+
   function tile(label, value, rate) {
     var cls = '';
     if (rate) cls = rate.charAt(0) === '-' ? ' down' : ' up';
@@ -2095,7 +2103,7 @@
     var colour = RESOURCE_COLOUR[key] || '#C8A25C';
     var mark = icon ? '<svg class="ic tile-ic" style="color:' + colour + '"><use href="#' + icon + '"/></svg>' : '';
     return '<div class="tile">' + mark + '<span class="tile-lab">' + escapeHtml(label) + '</span>' +
-      '<span class="tile-val">' + escapeHtml(String(value)) + '</span>' +
+      '<span class="tile-val">' + escapeHtml(tileText(value)) + '</span>' +
       (rate ? '<span class="tile-rate' + cls + '">' + escapeHtml(rate) + '</span>' : '') + '</div>';
   }
 
@@ -2639,6 +2647,20 @@
         '<div class="bars" style="margin-top:4px">' + barRow('Air readiness', dash(d.armies.morale), d.armies.morale || 0) + '</div>']);
     }
     if (name === 'diplomacy') {
+      var rels = d.relations.rows || [];
+      var relRows = '';
+      var powerMax = 1;
+      for (i = 0; i < rels.length; i++) powerMax = Math.max(powerMax, Number(rels[i].provinces) || 0);
+      for (i = 0; i < rels.length && i < 10; i++) {
+        var r = rels[i];
+        var flag = r.atWar ? 'war' : (r.ally ? 'ally' : (r.sameAlliance ? 'bloc' : ''));
+        relRows += '<div class="rel-row ' + flag + '"><span class="rel-flag">' + escapeHtml(r.tag || '-') + '</span>' +
+          '<span class="rel-name">' + escapeHtml(nameOf(r.tag) || r.tag || '-') + '</span>' +
+          '<span class="rel-tag">' + (r.atWar ? 'At war' : r.ally ? 'Ally' : r.sameAlliance ? 'Bloc' : '') + '</span>' +
+          '<span class="rel-val">' + fmt(r.provinces) + '</span>' +
+          '<div class="pbar"><div class="pbar-fill" style="width:' +
+          Math.round(Math.max(2, (Number(r.provinces) || 0) / powerMax * 100)) + '%"></div></div></div>';
+      }
       for (i = 0; i < (d.orgs.rows || []).length && i < 8; i++)
         rows += '<div class="prow"><span class="pname">' + escapeHtml(d.orgs.rows[i].name) + '</span>' +
           '<span class="pval">' + (d.orgs.rows[i].member ? 'Member' : '-') + '</span></div>';
@@ -2652,7 +2674,7 @@
       return panelFrame('Diplomacy', ['Relations', 'Alliances'], ['<div class="tiles">' +
         tile('Alliance', amount(d.allies.name), '') + tile('Members', amount(d.allies.members), '') +
         tile('Power', amount(d.allies.power), '') + tile('Invite', amount(d.allies.inviteCost), '') +
-        '</div><div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>',
+        '</div><div class="rel-list">' + (relRows || '<p class="muted">No neighbour known.</p>') + '</div>',
         '<div class="tiles">' + tile('Alliance', amount(d.allies.name), '') +
         tile('Members', amount(d.allies.members), '') + '</div>' +
         '<p class="member-line"><b>' + amount(members) + ' members:</b> ' + escapeHtml(namesOf(members, 6)) + '</p>' +
@@ -2673,9 +2695,16 @@
         '<div class="plist">' + (rows || '<p class="muted">No ministers appointed.</p>') + '</div>']);
     }
     if (name === 'statistics') {
-      for (i = 0; i < (d.scores.rows || []).length; i++)
-        rows += '<div class="prow"><span class="pname">' + escapeHtml(d.scores.rows[i].label) + '</span>' +
-          '<span class="pval">' + escapeHtml(String(d.scores.rows[i].value)) + '</span></div>';
+      var scoreRows = d.scores.rows || [];
+      var scoreMax = 1;
+      for (i = 0; i < scoreRows.length; i++) scoreMax = Math.max(scoreMax, Number(scoreRows[i].value) || 0);
+      for (i = 0; i < scoreRows.length; i++) {
+        var sv = Number(scoreRows[i].value) || 0;
+        rows += '<div class="stat-row"><div class="stat-row-top"><span class="pname">' +
+          escapeHtml(scoreRows[i].label) + '</span><span class="pval">' + escapeHtml(String(scoreRows[i].value)) +
+          '</span></div><div class="pbar"><div class="pbar-fill" style="width:' +
+          Math.round(Math.max(2, sv / scoreMax * 100)) + '%"></div></div></div>';
+      }
       return panelFrame('Statistics', ['Empire', 'Power'], ['<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>',
         '<div class="tiles">' + tile('Alliance power', amount(d.allies.power), '') +
         tile('Armies', dash(d.armies.count), '') + tile('Population', fmt((d.provs.population || 0) * 1000), '') +
@@ -2787,10 +2816,10 @@
     openPanelName = name;
     var player = state.player;
     var calls = [GS.call('armies', {}), GS.call('provinces', {}), GS.call('alliancescreen', {}),
-      GS.call('organizations', {}), GS.call('research', {}), GS.call('score', {})];
+      GS.call('organizations', {}), GS.call('research', {}), GS.call('score', {}), GS.call('diplomacy', {})];
     Promise.all(calls).then(function (r) {
       var d = { armies: r[0] || {}, provs: r[1] || {}, allies: r[2] || {}, orgs: r[3] || {},
-        research: r[4] || {}, scores: r[5] || {} };
+        research: r[4] || {}, scores: r[5] || {}, relations: r[6] || {} };
       setHtml('dock-panel', panelHtml(name, player, d));
       host.classList.remove('hidden', 'closing');
       host.classList.add('in');
