@@ -99,6 +99,16 @@
       case 'imfloan': return withState({ message: 'Loan disbursed.' });
       case 'invite': return withState({ message: 'Request sent.' });
       case 'aid': return withState({ message: 'Aid arrived.' });
+      case 'countrypanel':
+        return loadJson('country');
+      case 'relations': case 'propaganda': case 'demand': case 'tradepact': case 'alliance': case 'war':
+        return loadJson('country').then(function (payload) {
+          return withState({ accepted: true, message: '' }).then(function (next) {
+            if (next && next.state) next.state = next.state;
+            next.country = payload;
+            return next;
+          });
+        });
       case 'selectprovince': {
         // ?panel=batch replays the panel the engine dumped while two provinces were picked, so the batch order
         // can be rendered from real numbers. It is only served for the province that panel was taken on.

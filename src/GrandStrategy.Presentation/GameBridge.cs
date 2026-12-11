@@ -87,6 +87,10 @@ namespace GrandStrategy.Presentation
                 case "pause": return Json(SetPaused(true));
                 case "resume": return Json(SetPaused(false));
                 case "selectprovince": return Json(ProvincePanel(Int(args, "id", -1)));
+                case "countrypanel": return Json(CountryPanel(Str(args, "tag")));
+                case "relations": return Json(Command(CommandType.ImproveRelations, NationByTag(Str(args, "tag")), -1));
+                case "propaganda": return Json(Command(CommandType.Propaganda, NationByTag(Str(args, "tag")), -1));
+                case "demand": return Json(Command(CommandType.DemandSubmission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "kind", (int)SubjectKind.Vassal)));
                 case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
@@ -602,6 +606,87 @@ namespace GrandStrategy.Presentation
             List<object> selection = new List<object>();
             for (int i = 0; i < world.SelectedProvinces.Count; i++) selection.Add(world.SelectedProvinces[i]);
             return selection;
+        }
+
+
+        /// <summary>The card a foreign province opens: who owns it, how the two countries stand, and every
+        /// country-level move with its price, its effect, and the reason it is refused when it is refused.</summary>
+        private Dictionary<string, object> CountryPanel(string tag)
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            int id = NationByTag(tag);
+            NationState other = id < 0 ? null : world.Nation((byte)id);
+            NationState player = world.Nation(world.PlayerNation);
+            if (other == null || player == null) return Error("no such nation");
+
+            int relation = world.Relation(player.Id, other.Id);
+            bool atWar = player.IsAtWarWith(other.Id);
+            bool allied = player.Allies.Contains(other.Id);
+            int myProvinces = world.CountControlledBy(player.Id);
+            int theirProvinces = world.CountControlledBy(other.Id);
+
+            List<object> actions = new List<object>();
+            actions.Add(ActionRow("relations", "حسّن العلاقات", "العلاقة +" + ArabicText.Digits(DiplomacySystem.ImproveRelationsGain),
+                DiplomacySystem.ImproveRelationsCost, relation < 100,
+                relation >= 100 ? "العلاقة في أقصاها" : null, player.Treasury >= DiplomacySystem.ImproveRelationsCost, DiplomacySystem.ImproveRelationsCost));
+            actions.Add(ActionRow("propaganda", "دعاية ضدهم",
+                "استقرارهم −" + ArabicText.Digits(DiplomacySystem.PropagandaStabilityLoss) + "، العلاقة −" + ArabicText.Digits(DiplomacySystem.PropagandaRelationLoss),
+                DiplomacySystem.PropagandaCost, !atWar,
+                atWar ? "إحنا في حرب معاهم" : null, player.Treasury >= DiplomacySystem.PropagandaCost, DiplomacySystem.PropagandaCost));
+            actions.Add(ActionRow("tradepact", "اتفاق تجاري", "فتح التجارة بين البلدين", 40, !atWar,
+                atWar ? "إحنا في حرب معاهم" : null, player.Treasury >= 40, 40));
+            actions.Add(ActionRow("alliance", "حلف دفاعي", "يدخلوا معانا في حلف", 0, !atWar && !allied && relation >= 40,
+                atWar ? "إحنا في حرب معاهم" : allied ? "إحنا حلفاء بالفعل" : relation < 40 ? "العلاقة أقل من 40" : null, true, 0));
+            bool strongEnough = myProvinces >= theirProvinces * 2;
+            actions.Add(ActionRow("demand", "اطلب ضم أو تبعية", "يتبعونا لو إحنا أقوى منهم", Subjects.DemandCost, !atWar && strongEnough,
+                atWar ? "إحنا في حرب معاهم" : strongEnough ? null : "لازم ولاياتنا ضعف ولاياتهم",
+                player.Treasury >= Subjects.DemandCost, Subjects.DemandCost));
+            actions.Add(ActionRow("war", "أعلن الحرب", "حرب مفتوحة", 0, !atWar,
+                atWar ? "إحنا في حرب معاهم" : null, true, 0));
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "tag", other.Tag },
+                { "name", other.Name },
+                { "nameArabic", other.NameArabic ?? other.Name },
+                { "relation", relation },
+                { "relationLabel", RelationLabel(relation) },
+                { "provinces", theirProvinces },
+                { "mine", myProvinces },
+                { "atWar", atWar },
+                { "allied", allied },
+                { "stability", (int)other.Stability },
+                { "actions", actions },
+                { "state", StatePayload() }
+            };
+        }
+
+        /// <summary>One country-level action, with the words the card shows and the reason it is greyed out.</summary>
+        private static Dictionary<string, object> ActionRow(string verb, string label, string effect, int cost,
+            bool enabled, string reason, bool affordable, int price)
+        {
+            string why = reason;
+            if (why == null && !affordable) why = "الخزانة مش مكفية: محتاج " + ArabicText.Digits(price);
+            return new Dictionary<string, object>
+            {
+                { "verb", verb },
+                { "label", label },
+                { "effect", effect },
+                { "cost", cost },
+                { "enabled", enabled && affordable },
+                { "reason", why ?? "" }
+            };
+        }
+
+        private static string RelationLabel(int relation)
+        {
+            if (relation <= -60) return "حرب باردة";
+            if (relation <= -20) return "متوترة";
+            if (relation < 20) return "عادية";
+            if (relation < 60) return "ودّية";
+            return "تحالف قوي";
         }
 
         private Dictionary<string, object> ProvincePanel(int provinceId)

@@ -23,6 +23,7 @@
       'تعب البلد من الحرب. بيزيد وانت بتحارب، وبيقوّي عدوك، وبيقل لما تسيب الحرب.',
     'The small number': 'الرقم الصغير',
     'The change per month of game time': 'التغيير في الشهر',
+    'Relations': 'العلاقات', 'Ours': 'عندنا',
     'Treasury': 'الخزانة', 'Soldiers': 'الجنود', 'Provinces': 'الولايات', 'Stability': 'الاستقرار',
     'Exhaustion': 'الإجهاد', 'Manpower': 'القوى البشرية', 'Food': 'الغذاء', 'Goods': 'السلع',
     'Water': 'المية', 'Weapons': 'الأسلحة', 'War': 'الحرب', 'Money': 'الفلوس',

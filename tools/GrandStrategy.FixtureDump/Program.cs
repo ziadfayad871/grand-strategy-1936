@@ -113,6 +113,13 @@ internal static class Program
         if (own >= 0) Save(outDir, "province-own", bridge.Call("selectprovince", "{\"id\":" + own + "}"));
         if (other >= 0) Save(outDir, "province-other", bridge.Call("selectprovince", "{\"id\":" + other + "}"));
         if (third >= 0) Save(outDir, "province-third", bridge.Call("selectprovince", "{\"id\":" + third + "}"));
+        // the country card a foreign province opens, dumped from the engine with its own relation and prices
+        if (other >= 0)
+        {
+            GrandStrategy.Sim.World.NationState owner = world.Nation(world.Province(other).Owner);
+            if (owner != null && owner.Tag != playerTag)
+                Save(outDir, "country", bridge.Call("countrypanel", "{\"tag\":\"" + owner.Tag + "\"}"));
+        }
 
         // A province panel with a live multi-selection, dumped from the engine so the batch order is drawn from
         // its own numbers rather than from anything the harness made up.

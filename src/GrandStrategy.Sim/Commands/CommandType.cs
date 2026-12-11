@@ -88,6 +88,10 @@ namespace GrandStrategy.Sim.Commands
         SplitArmy = 95,
         SuppressUnrest = 96,
 
+        // country-level diplomacy
+        ImproveRelations = 97,
+        Propaganda = 98,
+
         // missiles
         BuildMissile = 85,
         LaunchMissile = 86,

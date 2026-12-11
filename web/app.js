@@ -1693,6 +1693,80 @@
   var brushSet = {};
   var brushLayer = null;
 
+
+  // ---- the country card: a foreign province shows the country that owns it, and what we can do to it
+  function selectCountry(tag) {
+    GS.call('countrypanel', { tag: tag }).then(function (payload) {
+      if (!payload || !payload.ok) return;
+      currentPanel = null;
+      currentCountry = payload;
+      if (payload.state) { state = payload.state; refresh(); }
+      $('actionbar').classList.remove('hidden');
+      setText('action-title', payload.nameArabic || payload.name);
+      $('action-flag').src = GS.flagUrl(payload.tag);
+      $('action-flag').style.visibility = 'visible';
+      setText('action-message', '');
+      paintCountry(payload);
+      $('act-clear').classList.add('hidden');
+      setActionRow('main');
+      var strip = $('action-build');
+      if (strip) strip.innerHTML = '';
+    });
+  }
+
+  function paintCountry(country) {
+    var host = $('region');
+    if (!host || !country) return;
+    setText('region-name', country.nameArabic || country.name);
+    var flag = $('region-flag');
+    if (flag) { flag.src = GS.flagUrl(country.tag); flag.style.visibility = 'visible'; }
+    var rows = '';
+    for (var i = 0; i < (country.actions || []).length; i++) {
+      var a = country.actions[i];
+      var price = a.cost > 0 ? '<span class="ca-cost">' + escapeHtml(L('Cost')) + ' ' + escapeHtml(String(a.cost)) + '</span>' : '';
+      // one line for the order, one for what it does or why it is refused: six of them fit without scrolling
+      rows += '<button class="ca' + (a.enabled ? '' : ' off') + '" data-verb="' + escapeHtml(a.verb) + '"' +
+        (a.enabled ? '' : ' disabled') + '>' +
+        '<b>' + escapeHtml(a.label) + '</b>' + price +
+        '<span class="ca-eff' + (a.reason ? ' why' : '') + '">' + escapeHtml(a.reason || a.effect) + '</span>' +
+        '</button>';
+    }
+    setHtml('region-body',
+      '<div class="country-head">' +
+      '<span class="ch-lab">' + escapeHtml(L('Relations')) + '</span><b>' + escapeHtml(country.relationLabel) + '</b>' +
+      '<span class="ch-num" dir="ltr">' + escapeHtml((country.relation >= 0 ? '+' : '−') + Math.abs(country.relation)) + '</span>' +
+      '</div>' +
+      '<div class="country-head">' +
+      '<span class="ch-lab">' + escapeHtml(L('Provinces')) + '</span><b>' + escapeHtml(String(country.provinces)) +
+      '</b><span class="ch-lab">' + escapeHtml(L('Ours')) + '</span><b>' + escapeHtml(String(country.mine)) + '</b>' +
+      '</div>' +
+      '<div class="country-actions">' + rows + '</div>');
+    host.classList.add('country-card');
+    var foot = host.querySelector('.region-actions');
+    if (foot) foot.classList.add('hidden');
+    host.classList.remove('hidden');
+    host.classList.add('in');
+    fitRegionCard();
+    var buttons = host.querySelectorAll('.country-actions .ca');
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].addEventListener('click', onCountryAction);
+    }
+  }
+
+  function onCountryAction(event) {
+    var verb = event.currentTarget.getAttribute('data-verb');
+    if (!verb || !currentCountry) return;
+    var tag = currentCountry.tag;
+    var args = { tag: tag };
+    if (verb === 'demand') args.kind = 2;
+    setText('action-message', '');
+    GS.call(verb, args).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      if (payload && payload.message) setText('action-message', payload.message);
+      selectCountry(tag);
+    });
+  }
+
   function showPanel(payload) {
     if (!payload || !payload.ok || !payload.panel) return;
     var panel = payload.panel;
@@ -1741,6 +1815,7 @@
   function paintRegion(panel) {
     var host = $('region');
     if (!host || !panel) return;
+    host.classList.remove('country-card');
     setText('region-name', panel.title || '-');
     var flag = $('region-flag');
     if (flag) {
@@ -1780,6 +1855,7 @@
 
   function hideRegion() {
     var host = $('region');
+    if (host) host.classList.remove('country-card');
     if (host) host.classList.add('hidden');
     document.body.classList.remove('has-region');
   }
@@ -2163,11 +2239,15 @@
     GS.call('selectprovince', { id: id }).then(function (payload) {
       if (!payload.ok) return;
       currentPanelOwner = payload.panel.ownerTag;
+      // a province that belongs to someone else opens that country's card, not the province card
+      var foreign = payload.panel.ownerTag && state && state.player && payload.panel.ownerTag !== state.player.tag;
+      if (foreign) { selectCountry(payload.panel.ownerTag); return; }
       showPanel(payload);
       refresh();
     });
   }
 
+  var currentCountry = null;
   var pointers = {};
   var pinch = null;
   // box selection: with the mode on, a drag picks provinces instead of panning the map

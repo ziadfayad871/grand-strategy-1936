@@ -1463,3 +1463,22 @@ body.ui-l #app { zoom: 1.08; }
 
 .book-lines { font-size: 11px; line-height: 1.5; }
 .book-gap { height: 6px; }
+
+/* the country card is wider than a province card: six country moves need two columns to fit without scrolling */
+.region-panel.country-card { width: 400px; }
+.region-panel.country-card .region-body { display: block; }
+.country-actions { display: grid; grid-template-columns: 1fr 1fr; }
+/* the country card: relation, weight, and one row per country-level move */
+.country-head { display: flex; align-items: baseline; gap: 6px; margin: 0 0 3px; }
+.country-head .ch-lab { color: var(--muted, #9a9a9a); font-size: 11px; }
+.country-head b { font-size: 14px; color: #E6D3A3; }
+.country-head .ch-num { font-size: 13px; color: #C8A25C; margin-inline-start: auto; }
+.country-actions { gap: 5px; }
+.ca { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "t c" "e e";
+  gap: 1px 8px; text-align: start; padding: 4px 8px; border-radius: 7px; line-height: 1.25;
+  background: rgba(40,40,40,0.72); border: 1px solid rgba(200,162,92,0.35); color: #EDE6D6; }
+.ca b { grid-area: t; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ca-cost { grid-area: c; font-size: 10px; color: #C8A25C; white-space: nowrap; }
+.ca-eff { grid-area: e; font-size: 10px; color: #B9B0A0; }
+.ca-eff.why { color: #E0A06F; }
+.ca.off { opacity: 0.55; }

@@ -12,6 +12,47 @@ namespace GrandStrategy.Sim.Diplomacy
     /// </summary>
     public static class DiplomacySystem
     {
+        /// <summary>What one round of courting a nation costs, in treasury.</summary>
+        public const int ImproveRelationsCost = 60;
+        /// <summary>How far one round of courting moves the relation.</summary>
+        public const int ImproveRelationsGain = 6;
+        /// <summary>What a propaganda campaign costs, in treasury.</summary>
+        public const int PropagandaCost = 90;
+        /// <summary>What a propaganda campaign takes off the target's stability.</summary>
+        public const int PropagandaStabilityLoss = 4;
+        /// <summary>How far a propaganda campaign pushes the relation down.</summary>
+        public const int PropagandaRelationLoss = 10;
+
+        /// <summary>Spending money on the relationship: it costs treasury, it buys goodwill, and it cannot
+        /// carry a relation past the ceiling.</summary>
+        public static CommandResult ImproveRelations(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            NationState other = world.Nation(command.TargetNation);
+            if (other == null || other.Id == actor.Id) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (actor.Treasury < ImproveRelationsCost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= ImproveRelationsCost;
+            world.SetRelation(actor.Id, other.Id, world.Relation(actor.Id, other.Id) + ImproveRelationsGain);
+            world.Events.Append(new SimEvent(world.Tick, EventType.AllianceFormed, actor.Id, other.Id, -1, -1, 0, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>Paying to make the other nation's people unhappy: the target loses stability, and the
+        /// relation between the two countries falls.</summary>
+        public static CommandResult Propaganda(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            NationState other = world.Nation(command.TargetNation);
+            if (other == null || other.Id == actor.Id) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (actor.Treasury < PropagandaCost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            if (actor.AtWarWith.Contains(other.Id)) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            actor.Treasury -= PropagandaCost;
+            other.Stability = (byte)Math.Max(0, other.Stability - PropagandaStabilityLoss);
+            world.SetRelation(actor.Id, other.Id, world.Relation(actor.Id, other.Id) - PropagandaRelationLoss);
+            world.Events.Append(new SimEvent(world.Tick, EventType.SpySucceeded, actor.Id, other.Id, -1, -1, 0, -1, Visibility.For(actor.Id)));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
         public static CommandResult DeclareWar(Simulation simulation, SimCommand command, NationState actor)
         {
             WorldState world = simulation.World;

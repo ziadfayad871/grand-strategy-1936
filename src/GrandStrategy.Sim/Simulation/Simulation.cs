@@ -158,6 +158,10 @@ namespace GrandStrategy.Sim.Engine
                     return AppointMinister(command, actor);
                 case CommandType.DeclareWar:
                     return DiplomacySystem.DeclareWar(this, command, actor);
+                case CommandType.ImproveRelations:
+                    return DiplomacySystem.ImproveRelations(this, command, actor);
+                case CommandType.Propaganda:
+                    return DiplomacySystem.Propaganda(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:
