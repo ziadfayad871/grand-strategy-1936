@@ -79,6 +79,13 @@
     return null;
   }
 
+  // The name a map label shows: Arabic when the interface is Arabic, and the map carries it for every province.
+  function mapLabelName(province) {
+    if (!province) return '';
+    if (settings.lang === 'ar') return province.nameArabic || province.name || '';
+    return province.name || province.nameArabic || '';
+  }
+
   function pressAt(x, y, kind) {
     var target = document.elementFromPoint(x, y);
     var button = pressableFrom(target);
@@ -89,15 +96,34 @@
       handled: false
     });
     if (touchLog.length > 12) touchLog.shift();
-    if (!button || !button.onclick) return;
+    if (!button) return;
     var key = button.id || button.className;
     var now = Date.now();
     if (lastPressAt[key] && now - lastPressAt[key] < 350) return;   // the click that follows this press
     lastPressAt[key] = now;
     touchLog[touchLog.length - 1].handled = true;
-    try { button.onclick({ target: button, currentTarget: button, preventDefault: function () {}, stopPropagation: function () {} }); }
-    catch (error) { recordError(error); }
+    try {
+      if (button.onclick) {
+        button.onclick({ target: button, currentTarget: button, preventDefault: function () {}, stopPropagation: function () {} });
+      } else {
+        // wired with addEventListener, not an onclick: a real click reaches those handlers
+        swallowClick = { element: button, at: now };
+        button.click();
+      }
+    } catch (error) { recordError(error); }
   }
+
+  var swallowClick = null;
+  document.addEventListener('click', function (event) {
+    if (!swallowClick) return;
+    if (Date.now() - swallowClick.at > 400) { swallowClick = null; return; }
+    var node = event.target;
+    while (node && node !== swallowClick.element) node = node.parentNode;
+    if (!node) return;
+    swallowClick = null;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
 
   function recordError(error) {
     var text = (error && (error.message || error.reason)) ? (error.message || error.reason) : String(error);
@@ -111,14 +137,35 @@
     if (global.console) global.console.error('caught: ' + text);
   }
 
+  // A finger that travelled is scrolling or panning, not pressing: 8px of movement cancels the press.
+  var TOUCH_SLOP = 8;
+  var pressOrigin = null;
+
+  function pressBegan(x, y) { pressOrigin = { x: x, y: y }; }
+
+  function pressEnded(x, y, kind) {
+    var origin = pressOrigin;
+    pressOrigin = null;
+    if (!origin) return;
+    var dx = x - origin.x, dy = y - origin.y;
+    if (dx * dx + dy * dy > TOUCH_SLOP * TOUCH_SLOP) return;
+    pressAt(x, y, kind);
+  }
+
+  document.addEventListener('pointerdown', function (event) { pressBegan(event.clientX, event.clientY); }, { passive: true });
   document.addEventListener('pointerup', function (event) {
-    pressAt(event.clientX, event.clientY, 'pointerup');
+    pressEnded(event.clientX, event.clientY, 'pointerup');
   }, { passive: true });
 
+  document.addEventListener('touchstart', function (event) {
+    var touch = (event.touches && event.touches[0]) || null;
+    if (touch) pressBegan(touch.clientX, touch.clientY);
+  }, { passive: true });
+  document.addEventListener('touchcancel', function () { pressOrigin = null; }, { passive: true });
   document.addEventListener('touchend', function (event) {
     var touch = (event.changedTouches && event.changedTouches[0]) || null;
     if (!touch) return;
-    pressAt(touch.clientX, touch.clientY, 'touchend');
+    pressEnded(touch.clientX, touch.clientY, 'touchend');
   }, { passive: true });
 
   global.addEventListener('error', function (event) { recordError(event.error || event.message); });
@@ -960,7 +1007,7 @@
         var pt = renderer.project(pv.cx, pv.cy, renderer.width, renderer.height);
         var lx = view.x + pt[0] * view.scale, ly = view.y + pt[1] * view.scale - 11;
         if (lx < 20 || ly < 20 || lx > rect.width - 20 || ly > rect.height - 20) continue;
-        var name = pv.name || pv.nameArabic;
+        var name = mapLabelName(pv);
         if (!name) continue;
         // two capitals can sit a few pixels apart: the first label keeps its cell and the second one waits for zoom
         var half = ctx.measureText(name).width / 2;
@@ -992,7 +1039,7 @@
       var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
       var x = view.x + point[0] * view.scale, y = view.y + point[1] * view.scale;
       if (x < 24 || y < 24 || x > rect.width - 24 || y > rect.height - 24) continue;
-      var label0 = province.name || province.nameArabic;
+      var label0 = mapLabelName(province);
       if (!label0) continue;
       var half = ctx.measureText(label0).width / 2;
       if (x - half < 2 || x + half > rect.width - 2) continue;
@@ -1001,7 +1048,7 @@
       if (cells[key]) continue;
       cells[key] = true;
       var owner = owners[i];
-      var label = province.name || province.nameArabic;
+      var label = mapLabelName(province);
       if (!label) continue;
       ctx.globalAlpha = owner === mine ? 0.95 : 0.72;
       ctx.lineWidth = 2.6;
@@ -1711,15 +1758,15 @@
     // the province card reads by shape and colour: a mark per resource, bars for the ones that carry a level
     setHtml('region-body',
       '<div class="region-gauges">' +
-      gauge(panel.population == null ? '-' : panel.population, Math.max(1, panel.population || 1), 'Population', '#9DB07A') +
-      gauge(panel.unrest == null ? '-' : panel.unrest, 100, 'Unrest', '#E0A06F') +
-      gauge(panel.supply == null ? '-' : panel.supply, 100, 'Supply', '#6FA8E0') +
+      gauge(panel.population == null ? '-' : panel.population, Math.max(1, panel.population || 1), L('Population'), '#9DB07A') +
+      gauge(panel.unrest == null ? '-' : panel.unrest, 100, L('Unrest'), '#E0A06F') +
+      gauge(panel.supply == null ? '-' : panel.supply, 100, L('Supply'), '#6FA8E0') +
       '</div>' +
       '<div class="region-icons">' +
       regionIconRow('food', 'Food', panel.food) + regionIconRow('water', 'Water', panel.water) +
       regionIconRow('goods', 'Goods', panel.goods) + regionIconRow('weapons', 'Weapons', panel.weapons) +
-      regionIconRow('building', 'Building', panel.building === 'Nothing' ? '-' : panel.building) +
-      regionIconRow('population', 'Owner', panel.ownerName || '-') +
+      regionIconRow('building', L('Building'), panel.building === 'Nothing' || !panel.building ? '-' : L(panel.building)) +
+      regionIconRow('population', L('Owner'), panel.ownerName || '-') +
       '</div>');
     host.classList.remove('hidden');
     host.classList.add('in');
@@ -2671,16 +2718,16 @@
   // Only in a world that was started with cheats on, and it says so plainly when it is not.
   function showConsole() {
     if (!state || !state.cheatsEnabled) {
-      openSheet('Console', '<p class="muted">This world started without cheats, so the console is locked. Start a new world and enable «Start with the console enabled».</p>');
+      openSheet('Console', '<p class="muted">' + escapeHtml(L('This world started without cheats, so the console is locked. Start a new world and enable «Start with the console enabled».')) + '</p>');
       return;
     }
-    var html = '<p class="muted">Type the number you want and press Confirm. The change is written to the log.</p>';
+    var html = '<p class="muted">' + escapeHtml(L('Type the number you want and press Confirm. The change is written to the log.')) + '</p>';
     (state.cheats || []).forEach(function (cheat) {
       html += '<div class="cheat-row">' +
         '<label class="cheat-label" for="cheat-' + cheat.which + '">' + escapeHtml(cheat.label) + '</label>' +
         '<input id="cheat-' + cheat.which + '" class="cheat-input" type="number" inputmode="numeric" min="0" max="' +
           cheat.max + '" placeholder="' + escapeHtml(cheat.hint) + '" value="">' +
-        '<button class="btn small" data-cheat="' + cheat.which + '">Confirm</button>' +
+        '<button class="btn small" data-cheat="' + cheat.which + '">' + escapeHtml(L('Confirm')) + '</button>' +
         '</div>';
     });
     openSheet('Console', html);
@@ -3034,7 +3081,11 @@
   function L(text) {
     if (settings.lang !== 'ar') return text;
     var key = String(text == null ? '' : text);
-    return Object.prototype.hasOwnProperty.call(AR_UI, key) ? AR_UI[key] : key;
+    if (Object.prototype.hasOwnProperty.call(AR_UI, key)) return AR_UI[key];
+    // one dictionary, two readers: the words ar.js carries are the same words the pass uses
+    var words = global.GSAr && global.GSAr.words ? global.GSAr.words() : null;
+    if (words && Object.prototype.hasOwnProperty.call(words, key)) return words[key];
+    return key;
   }
 
   function tile(label, value, rate) {
@@ -4136,25 +4187,26 @@
   }
 
   function menu() {
+    var onOff = function (value) { return L(value ? 'On' : 'Off'); };
     var rows = [
-      { id: 'diplomacy', label: 'Diplomacy' },
-      { id: 'orgs', label: 'International Organizations' },
-      { id: 'debts', label: 'Debt' },
-      { id: 'catchup', label: 'While you were away' },
-      { id: 'why', label: 'Why did they attack me?' },
-      { id: 'book', label: 'Campaign book' },
-      { id: 'score', label: 'Campaign score' },
-      { id: 'save', label: 'Save campaign' }
+      { id: 'diplomacy', label: L('Diplomacy') },
+      { id: 'orgs', label: L('International Organizations') },
+      { id: 'debts', label: L('Debt') },
+      { id: 'catchup', label: L('While you were away') },
+      { id: 'why', label: L('Why did they attack me?') },
+      { id: 'book', label: L('Campaign book') },
+      { id: 'score', label: L('Campaign score') },
+      { id: 'save', label: L('Save campaign') }
     ];
     var player = state && state.player;
     if (player) {
-      rows.push({ id: 'tax', label: 'Taxes: ' + digits(player.taxRate == null ? 40 : player.taxRate) + '%' });
-      rows.push({ id: 'autobuild', label: 'Auto-build: ' + (player.autoBuild ? 'On' : 'Off') });
+      rows.push({ id: 'tax', label: L('Taxes') + ': ' + ltr(digits(player.taxRate == null ? 40 : player.taxRate) + '%') });
+      rows.push({ id: 'autobuild', label: L('Auto-build') + ': ' + onOff(player.autoBuild) });
       // the console only exists in a world that was started with it, and the menu says so either way
-      rows.push({ id: 'console', label: state.cheatsEnabled ? 'Console (cheats)' : 'Console: Off' });
-      rows.push({ id: 'autoarmy', label: 'Auto-recruit: ' + (player.autoArmy ? 'On' : 'Off') });
-      rows.push({ id: 'reserveup', label: 'Treasury reserve: ' + digits(player.autoBuildReserve) + ' (+10)' });
-      rows.push({ id: 'reservedown', label: 'Treasury reserve: ' + digits(player.autoBuildReserve) + ' (−10)' });
+      rows.push({ id: 'console', label: state.cheatsEnabled ? L('Console (cheats)') : L('Console') + ': ' + L('Off') });
+      rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
+      rows.push({ id: 'reserveup', label: L('Treasury reserve') + ': ' + ltr(digits(player.autoBuildReserve)) + ' (+10)' });
+      rows.push({ id: 'reservedown', label: L('Treasury reserve') + ': ' + ltr(digits(player.autoBuildReserve)) + ' (-10)' });
     }
     var html = '';
     rows.forEach(function (row, index) {
@@ -4183,11 +4235,24 @@
     GS.call(id, {}).then(function (payload) {
       if (id === 'catchup') return showCatchUp(payload);
       if (id === 'why') return showWhy(payload);
-      if (id === 'book') return openSheet('Campaign book', '<div style="white-space:pre-wrap">' + escapeHtml(payload.text) + '</div>');
+      if (id === 'book') return openSheet('Campaign book', bookLines(payload.text));
       if (id === 'score') return showScore(payload);
       if (id === 'save') return openSheet('Save', '<p>' + (payload.message || 'Saved') + '</p>');
       openSheet('—', '<p class="muted">—</p>');
     });
+  }
+
+
+  // The campaign book comes from the simulation as plain lines; each line is shown in the interface language.
+  function bookLines(text) {
+    var lines = String(text == null ? '' : text).split('\n');
+    var html = '<div class="book-lines">';
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line.trim()) { html += '<div class="book-gap"></div>'; continue; }
+      html += '<div class="book-line">' + escapeHtml(L(line.trim())) + '</div>';
+    }
+    return html + '</div>';
   }
 
   function showWhy(payload) {
@@ -4197,29 +4262,29 @@
       html = '<p class="muted">' + (why.lines || [''])[0] + '</p>';
     } else {
       html += '<p>' + escapeHtml(why.summary || '') + '</p>';
-      html += '<div class="row"><span>Decision</span><span>' + escapeHtml(why.action) + ' · ' + escapeHtml(why.date) + '</span></div>';
-      html += '<div class="row"><span>Score</span><span>' + escapeHtml(why.score) + '</span></div>';
+      html += '<div class="row"><span>' + escapeHtml(L('Decision')) + '</span><span>' + escapeHtml(L(why.action)) + ' · ' + escapeHtml(why.date) + '</span></div>';
+      html += '<div class="row"><span>' + escapeHtml(L('Score')) + '</span><span>' + escapeHtml(why.score) + '</span></div>';
       if (why.weights) {
-        html += '<h4>Weights</h4>';
-        html += '<div class="row"><span>Aggression</span><span>' + number(why.weights.aggression, 2) + '</span></div>';
-        html += '<div class="row"><span>Caution</span><span>' + number(why.weights.caution, 2) + '</span></div>';
-        html += '<div class="row"><span>Trade</span><span>' + number(why.weights.trade, 2) + '</span></div>';
-        html += '<div class="row"><span>Revenge</span><span>' + number(why.weights.revenge, 2) + '</span></div>';
+        html += '<h4>' + escapeHtml(L('Weights')) + '</h4>';
+        html += '<div class="row"><span>' + escapeHtml(L('Aggression')) + '</span><span>' + number(why.weights.aggression, 2) + '</span></div>';
+        html += '<div class="row"><span>' + escapeHtml(L('Caution')) + '</span><span>' + number(why.weights.caution, 2) + '</span></div>';
+        html += '<div class="row"><span>' + escapeHtml(L('Trade')) + '</span><span>' + number(why.weights.trade, 2) + '</span></div>';
+        html += '<div class="row"><span>' + escapeHtml(L('Revenge')) + '</span><span>' + number(why.weights.revenge, 2) + '</span></div>';
       }
       if (why.factors && why.factors.length) {
-        html += '<h4>Factors</h4>';
+        html += '<h4>' + escapeHtml(L('Factors')) + '</h4>';
         why.factors.forEach(function (factor) {
-          html += '<div class="row"><span>' + escapeHtml(factor.label) + '</span><span>' + number(factor.points, 1) + '</span></div>';
+          html += '<div class="row"><span>' + escapeHtml(L(factor.label)) + '</span><span>' + number(factor.points, 1) + '</span></div>';
         });
       }
       if (why.alternatives && why.alternatives.length) {
-        html += '<h4>Alternatives</h4>';
+        html += '<h4>' + escapeHtml(L('Alternatives')) + '</h4>';
         why.alternatives.forEach(function (alternative) {
           html += '<div class="row"><span>' + escapeHtml(alternative.label) + '</span><span>' + number(alternative.score, 1) + '</span></div>';
         });
       }
       if (why.counterfactuals && why.counterfactuals.length) {
-        html += '<h4>What would have changed it</h4>';
+        html += '<h4>' + escapeHtml(L('What would have changed it')) + '</h4>';
         why.counterfactuals.forEach(function (line) {
           html += '<div class="item">' + escapeHtml(line) + '</div>';
         });
@@ -4230,19 +4295,19 @@
 
   function showCatchUp(payload) {
     var report = payload.report || {};
-    var html = '<div class="row"><span>of</span><span>' + escapeHtml(report.fromDate) + '</span></div>';
-    html += '<div class="row"><span>To</span><span>' + escapeHtml(report.toDate) + '</span></div>';
-    html += '<div class="row"><span>Wars</span><span>' + digits(report.wars) + '</span></div>';
-    html += '<div class="row"><span>Provinces taken</span><span>' + digits(report.provinces) + '</span></div>';
-    html += '<div class="row"><span>Battles</span><span>' + digits(report.battles) + '</span></div>';
-    html += '<div class="row"><span>Treaties broken</span><span>' + digits(report.treaties) + '</span></div>';
+    var html = '<div class="row"><span>' + escapeHtml(L('From')) + '</span><span>' + escapeHtml(report.fromDate) + '</span></div>';
+    html += '<div class="row"><span>' + escapeHtml(L('To')) + '</span><span>' + escapeHtml(report.toDate) + '</span></div>';
+    html += '<div class="row"><span>' + escapeHtml(L('Wars')) + '</span><span>' + digits(report.wars) + '</span></div>';
+    html += '<div class="row"><span>' + escapeHtml(L('Provinces taken')) + '</span><span>' + digits(report.provinces) + '</span></div>';
+    html += '<div class="row"><span>' + escapeHtml(L('Battles')) + '</span><span>' + digits(report.battles) + '</span></div>';
+    html += '<div class="row"><span>' + escapeHtml(L('Treaties broken')) + '</span><span>' + digits(report.treaties) + '</span></div>';
     if (report.items && report.items.length) {
-      html += '<h4>What happened</h4>';
+      html += '<h4>' + escapeHtml(L('What happened')) + '</h4>';
       report.items.forEach(function (item) {
         html += '<div class="item">' + escapeHtml(item.when) + ' · ' + escapeHtml(item.text) + '</div>';
       });
     } else {
-      html += '<p class="muted">Nothing major happened while you were away.</p>';
+      html += '<p class="muted">' + escapeHtml(L('Nothing major happened while you were away.')) + '</p>';
     }
     openSheet('Away report', html);
   }
@@ -4250,7 +4315,7 @@
   function showScore(payload) {
     var html = '';
     (payload.rows || []).forEach(function (row) {
-      html += '<div class="row"><span>' + escapeHtml(row.label) + '</span><span>' + escapeHtml(row.value) + '</span></div>';
+      html += '<div class="row"><span>' + escapeHtml(L(row.label)) + '</span><span>' + escapeHtml(L(row.value)) + '</span></div>';
     });
     openSheet(payload.title || 'Campaign score', html);
   }

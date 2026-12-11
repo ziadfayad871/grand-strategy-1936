@@ -1457,3 +1457,9 @@ body.ui-l #app { zoom: 1.08; }
 .sheet-card { width: min(94vw, 720px); max-width: calc(100vw - 16px); margin: 0 auto; }
 .res-line { display: inline-block; margin: 3px 0 0; padding: 2px 6px; font-size: 10px; line-height: 1.3;
   border: 1px solid var(--line); border-radius: 5px; opacity: 0.9; }
+
+/* a panel or list that scrolls says so to the touch layer, so a drag scrolls instead of being read as a press */
+.sheet-body, .block-body, .plist, .region-body, .rec-gens, .rel-list, #dock-panel { touch-action: pan-y; }
+
+.book-lines { font-size: 11px; line-height: 1.5; }
+.book-gap { height: 6px; }

@@ -72,6 +72,42 @@
     'Not enough in the treasury.': 'الخزانة مش كفاية.', 'Not enough manpower.': 'القوى البشرية مش كفاية.',
     'Every commander already leads an army.': 'كل القادة بيقودوا جيوش بالفعل.',
     'Pick one of your provinces on the map first.': 'اختار ولاية من ولاياتك على الخريطة الأول.',
+    'Menu': 'القائمة', 'International Organizations': 'المنظمات الدولية', 'Debt': 'الديون',
+    'While you were away': 'وانت بعيد', 'Why did they attack me?': 'ليه هجم عليّ؟', 'Campaign book': 'سجل الحملة',
+    'Campaign score': 'نتيجة الحملة', 'Save campaign': 'حفظ الحملة', 'Taxes': 'الضرايب',
+    'Auto-build': 'بناء تلقائي', 'Console (cheats)': 'الكونسول (غش)', 'Console': 'الكونسول',
+    'Auto-recruit': 'تجنيد تلقائي', 'Treasury reserve': 'احتياطي الخزانة', 'On': 'مفتوح', 'Off': 'مقفول',
+    'Population': 'السكان', 'Owner': 'صاحب الولاية', 'Building': 'المبنى', 'Nothing': 'مفيش',
+    'Decision': 'القرار', 'Score': 'النقاط', 'Weights': 'الأوزان', 'Aggression': 'العدوانية',
+    'Caution': 'الحذر', 'Trade': 'التجارة', 'Revenge': 'الانتقام', 'Factors': 'العوامل',
+    'Alternatives': 'البدائل', 'What would have changed it': 'اللي كان ممكن يغيّر القرار',
+    'Away report': 'تقرير الغياب', 'From': 'من', 'To': 'إلى', 'Wars': 'الحروب',
+    'Provinces taken': 'ولايات اتاخدت', 'Battles': 'معارك', 'Treaties broken': 'معاهدات اتنقضت',
+    'What happened': 'اللي حصل', 'Nothing major happened while you were away.': 'مفيش حاجة كبيرة حصلت وانت بعيد.',
+    'Wars declared': 'حروب اتعلنت', 'Nothing worth recording happened in this period.': 'مفيش حاجة تستاهل تتسجل في الفترة دي.',
+    'No turning point yet.': 'مفيش نقطة تحول لسه.', 'You owe': 'انت مدين', 'Owed to you': 'مستحق لك',
+    'Rate offered to you': 'الفايدة المعروضة لك', 'You can lend to': 'تقدر تقرض',
+    'Fund condition: taxes 45% or more, and no war.': 'شرط الصندوق: الضرايب 45% أو أكتر، ومفيش حرب.',
+    'Income multiplier from memberships': 'مضاعف الدخل من العضويات', 'Member': 'عضو', 'Not a member': 'مش عضو',
+    'United Nations': 'الأمم المتحدة', 'International Monetary Fund': 'صندوق النقد الدولي',
+    'World Bank': 'البنك الدولي', 'European Union': 'الاتحاد الأوروبي',
+    'Start with the console enabled': 'ابدأ بالكونسول مفتوح',
+    'This world started without cheats, so the console is locked. Start a new world and enable it there.':
+      'العالم ده بدأ من غير غش، فالكونسول مقفول. ابدأ عالم جديد وفعّله من هناك.',
+    'Why did it attack me': 'ليه هجم عليّ؟', 'attack': 'هجوم', 'Military superiority': 'التفوق العسكري',
+    'No allies for the enemy': 'مفيش حلفاء للعدو', 'Border pressure': 'ضغط الحدود',
+    'Province wealth': 'ثروة الولايات', 'Supply risk': 'خطر الإمداد',
+    'OPEC': 'أوبك', 'NATO': 'الناتو', 'World Trade Organization': 'منظمة التجارة العالمية',
+    'Arab League': 'جامعة الدول العربية', 'African Union': 'الاتحاد الأفريقي', 'ASEAN': 'آسيان',
+    'BRICS': 'بريكس', 'G20': 'مجموعة العشرين', 'G7': 'مجموعة السبع', 'SCO': 'منظمة شنغهاي',
+    'Confirm': 'تأكيد', 'Type the number you want and press Confirm. The change is written to the log.':
+      'اكتب الرقم اللي عايزه واضغط تأكيد. التغيير بيتكتب في السجل.',
+    'This world started without cheats, so the console is locked. Start a new world and enable «Start with the console enabled».':
+      'العالم ده بدأ من غير غش، فالكونسول مقفول. ابدأ عالم جديد وفعّل «ابدأ بالكونسول مفتوح».',
+    'Campaign book:': 'سجل الحملة:', 'No direct benefit': 'مفيش فايدة مباشرة',
+    'Coalition risk': 'خطر التحالفات', 'recruit an army': 'جنّد جيش', 'wait': 'استنى',
+    'raise taxes': 'ارفع الضرايب',
+    'build fortifications in': 'بني تحصينات في',
     'OK': 'تمام', 'Recruit': 'تجنيد', 'Move': 'تحريك', 'Select provinces': 'تحديد ولايات',
     'Clear selection': 'إلغاء التحديد', 'Hide this rail': 'اقفل الشريط',
     'Show the rail': 'افتح الشريط', 'Tap a destination on the map': 'اضغط على الوجهة على الخريطة',
@@ -196,6 +232,20 @@
   };
 
   var PATTERNS = [
+    [/^Wars (\d+)$/, 'حروب $1'],
+    [/^Provinces taken (\d+)$/, 'ولايات اتاخدت $1'],
+    [/^Treaties broken (\d+)$/, 'معاهدات اتنقضت $1'],
+    [/^From (.+) to (.+)$/, function (whole, from, to) {
+      return 'من ' + (translate(from) || from) + ' إلى ' + (translate(to) || to);
+    }],
+    [/^build fortifications in (.*)$/, 'بني تحصينات في $1'],
+    [/^Founded (\d+)$/, 'تأسست $1'],
+    [/^Income ([+-]?[\d.]+)%$/, 'الدخل $1%'],
+    [/^Stability \+(\d+) a month$/, 'الاستقرار +$1 شهريًا'],
+    [/^Stability ([+-]?\d+) a month$/, 'الاستقرار $1 شهريًا'],
+    [/^(\d{1,2}) ([A-Z][a-z]+) (\d{4})$/, function (whole, day, month, year) {
+      return day + ' ' + (MONTHS[month] || month) + ' ' + year;
+    }],
     [/^(\d+) provinces$/, '$1 ولاية'],
     [/^(\d+) province$/, '$1 ولاية'],
     [/^Level (\d+) of (\d+)$/, 'المستوى $1 من $2'],
