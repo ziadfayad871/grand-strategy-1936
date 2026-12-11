@@ -18,6 +18,8 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | DisbandArmy | disband | army drawer | reachable |
 | AssignGeneral | - | - | internal: no generals in the simulation yet: the field exists, nothing produces one |
 | SetStance | - | - | internal: standing orders are set by the AI policy, not by the player, until the stance screen lands |
+| BuyTanks | tanks | army drawer actions | reachable |
+| BuyPlanes | planes | army drawer actions | reachable |
 | SetTaxRate | tax | menu | reachable |
 | BuildFortification | fort | province drawer build row | reachable |
 | BuildBuilding | build | province drawer build row | reachable |
@@ -42,7 +44,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | ClaimNation | - | - | internal: single player: the nation is chosen at the start screen |
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 
-Commands reachable from a screen: 29 of 36.
+Commands reachable from a screen: 31 of 38.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

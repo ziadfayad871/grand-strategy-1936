@@ -112,7 +112,7 @@ namespace GrandStrategy.Sim.Military
         {
             double morale = army.Morale / 100.0;
             double supply = 0.45 + 0.55 * (army.Supply / 100.0);
-            double power = army.Strength * morale * supply;
+            double power = army.Strength * morale * supply * army.EquipmentMultiplier;
             if (defending)
             {
                 power *= simulation.Config.CombatDefenderBonus;

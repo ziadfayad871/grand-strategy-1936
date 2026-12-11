@@ -25,6 +25,8 @@ namespace GrandStrategy.Sim.Commands
         DisbandArmy = 23,
         AssignGeneral = 24,
         SetStance = 25,
+        BuyTanks = 26,
+        BuyPlanes = 27,
 
         // economy and policy
         SetTaxRate = 30,

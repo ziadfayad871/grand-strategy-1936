@@ -108,6 +108,8 @@ namespace GrandStrategy.Presentation
                 case "rebels": return Json(Command(CommandType.FundRebels, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
                 case "submit": return Json(Command(CommandType.DemandSubmission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "kind", 1)));
                 case "fundnuclear": return Json(Command(CommandType.FundNuclearProgramme, 0, -1));
+                case "tanks": return Json(Command(CommandType.BuyTanks, 0, -1, Int(args, "army", -1)));
+                case "planes": return Json(Command(CommandType.BuyPlanes, 0, -1, Int(args, "army", -1)));
                 case "nukestrike": return Json(Command(CommandType.NuclearStrike, 0, Int(args, "province", -1)));
                 case "why": return Json(WhyPanel());
                 case "diplomacy": return Json(DiplomacyPanel());
@@ -203,6 +205,8 @@ namespace GrandStrategy.Presentation
                 NationState owner = world.Nation(army.Nation);
                 armies.Add(new Dictionary<string, object>
                 {
+                    { "tanks", army.Tanks },
+                    { "planes", army.Planes },
                     { "id", army.Id },
                     { "nation", army.Nation },
                     { "tag", owner != null ? owner.Tag : "" },
@@ -482,8 +486,9 @@ namespace GrandStrategy.Presentation
                 "تحصين " + ArabicText.Digits(province.Fortification) + "/١٠" + "   ·   " + "إمداد " + ArabicText.Digits(province.SupplyLevel),
                 "قلاقل " + ArabicText.Digits(province.Unrest) + "/١٠٠"
             };
-            lines.Add("بناء " + Buildings.NameOf((BuildingKind)province.Building) +
-                      (province.BuildProgress > 0 ? " · " + ArabicText.Digits(province.BuildProgress) + "%" : ""));
+            if (province.Building != 0 || province.BuildProgress > 0)
+                lines.Add("بناء " + Buildings.NameOf((BuildingKind)province.Building) +
+                          (province.BuildProgress > 0 ? " · " + ArabicText.Digits(province.BuildProgress) + "%" : ""));
             lines.Add("غذاء " + ArabicText.Digits(province.Food) + " · مياه " + ArabicText.Digits(province.Water) +
                       " · سلع " + ArabicText.Digits(province.Goods) + " · سلاح " + ArabicText.Digits(province.Weapons));
             if (province.IsOccupied && controller != null)
@@ -637,6 +642,8 @@ namespace GrandStrategy.Presentation
             List<object> lines = new List<object>
             {
                 "قوة " + ArabicText.Digits(army.Strength) + " ألف",
+                "دبابات " + ArabicText.Digits(army.Tanks) + " · طيارات " + ArabicText.Digits(army.Planes) +
+                    " · مضاعف القوة ×" + army.EquipmentMultiplier.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
                 "روح " + ArabicText.Digits(army.Morale) + "/١٠٠" + "   ·   " + "إمداد " + ArabicText.Digits(army.Supply) + "/١٠٠",
                 "مكان " + (at != null ? (at.NameArabic ?? at.Name) : "?"),
                 army.IsMoving && army.MoveTarget >= 0 && _map.Provinces[army.MoveTarget] != null
@@ -671,6 +678,24 @@ namespace GrandStrategy.Presentation
             actions.Add(Action("merge", "ادمج مع الجيش التاني", mine && other != null,
                 other == null ? "مفيش جيش تاني هنا" : "هيضم قوته لجيشك"));
             actions.Add(Action("disband", "سرّح الجيش", mine, mine ? "الرجالة ترجع للسكان" : "مش جيشك"));
+            if (player != null)
+            {
+                bool industry = Armament.HasMilitaryIndustry(world, player.Id);
+                bool tankFull = army.Tanks >= Armament.MaxTanks;
+                bool planeFull = army.Planes >= Armament.MaxPlanes;
+                string tankHint = !mine ? "مش جيشك"
+                    : (!industry ? "محتاج مصنع عسكري في ولاية بتاعتك"
+                    : (tankFull ? "أقصى عدد دبابات في الجيش"
+                    : (player.Treasury < Armament.TankCost ? "الخزينة مش كفاية: محتاج " + ArabicText.Digits(Armament.TankCost)
+                    : Armament.Explain(true))));
+                string planeHint = !mine ? "مش جيشك"
+                    : (!industry ? "محتاج مصنع عسكري في ولاية بتاعتك"
+                    : (planeFull ? "أقصى عدد طيارات في الجيش"
+                    : (player.Treasury < Armament.PlaneCost ? "الخزينة مش كفاية: محتاج " + ArabicText.Digits(Armament.PlaneCost)
+                    : Armament.Explain(false))));
+                actions.Add(Action("tanks", "اشتري دبابة", mine && industry && !tankFull && player.Treasury >= Armament.TankCost, tankHint));
+                actions.Add(Action("planes", "اشتري طيارة", mine && industry && !planeFull && player.Treasury >= Armament.PlaneCost, planeHint));
+            }
             if (other != null)
                 ((Dictionary<string, object>)actions[0])["into"] = other.Id;
             return actions;

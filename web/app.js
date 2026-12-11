@@ -236,6 +236,7 @@
         var army = state.armies[a];
         screenArmies.push({
           id: army.id, nation: army.nation, province: army.province, strength: army.strength,
+          tanks: army.tanks || 0, planes: army.planes || 0,
           moveTarget: army.moveTarget == null ? -1 : army.moveTarget,
           progress: army.progress || 0, mine: !!army.mine
         });
@@ -535,6 +536,7 @@
     buildList.innerHTML = '';
     // the multi-selection lives in the simulation, so the count here is the engine's, not a client-side tally
     var selected = panel.selectionCount || 0;
+    var isProvincePanel = panel.province != null;
     var selRow = document.createElement('div');
     selRow.className = 'sel-row';
     var selText = document.createElement('span');
@@ -555,7 +557,7 @@
       selClear.onclick = function () { selectionCall('clearselection', {}); };
       selRow.appendChild(selClear);
     }
-    buildList.appendChild(selRow);
+    if (isProvincePanel) buildList.appendChild(selRow);
     // grouped by category, and inside a group the affordable ones come first: what he can act on now is on top
     var groups = {};
     var order = [];
@@ -634,6 +636,7 @@
     if (action.id === 'nukestrike') args = { province: selectedProvince };
     if (action.id === 'merge') args = { army: currentArmy, into: mergeInto };
     if (action.id === 'disband') args = { army: currentArmy };
+    if (action.id === 'tanks' || action.id === 'planes') args = { army: currentArmy };
     if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy') {
       args = { tag: currentPanelOwner || (state.player && state.player.tag) };
     }
@@ -1049,6 +1052,7 @@
     zoom: zoomAt,
     chooseNation: startGame,
     selectProvince: selectProvince,
+    selectArmy: function (id) { GS.call('selectarmy', { id: id }).then(showPanel); },
     openMenu: menu,
     openPanel: menuAction,
     state: function () { return state; },

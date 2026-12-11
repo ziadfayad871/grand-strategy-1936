@@ -49,7 +49,7 @@
       });
       case 'boot': return loadJson('boot');
       case 'newgame': return loadJson('newgame');
-      case 'state': return loadJson('state');
+      case 'state': return params.get('armed') === '1' ? loadJson('state-armed') : loadJson('state');
       case 'tick': return loadJson('state');
       case 'resume': return withState({});
       case 'pause': return withState({});
@@ -67,7 +67,11 @@
         if (args.id === 1) wanted = 'province-other';
         return loadJson(wanted).catch(function () { return loadJson('province-other'); });
       }
-      case 'selectarmy': return Promise.resolve({ ok: false, error: 'stub' });
+      case 'selectarmy':
+        if (params.get('armed') === '1') {
+          return loadJson('army-armed').catch(function () { return { ok: false, error: 'stub' }; });
+        }
+        return Promise.resolve({ ok: false, error: 'stub' });
       case 'why': return loadJson('why');
       case 'catchup': return loadJson('catchup');
       case 'book': return loadJson('book');

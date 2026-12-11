@@ -50,6 +50,7 @@ namespace GrandStrategy.Sim.Events
         SubjectDeclared = 45,
         NuclearProgrammeFunded = 46,
         NuclearStrike = 47,
+        EquipmentPurchased = 48,
 
         SituationRaised = 50,
         GoalAchieved = 51,

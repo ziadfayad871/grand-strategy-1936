@@ -118,6 +118,26 @@ internal static class Program
             bridge.Call("clearselection", "{}");
         }
 
+        // A state with armour and aircraft bought through the real commands, so the map badge and the army drawer
+        // can be rendered with equipment on them. The numbers come from the engine, not from the harness.
+        Army armed = null;
+        for (int i = 0; i < world.Armies.Count && armed == null; i++)
+            if (world.Armies[i].Nation == playerNation) armed = world.Armies[i];
+        if (armed != null)
+        {
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                if (world.Provinces[i].Controller != playerNation) continue;
+                world.Provinces[i].Building = (byte)GrandStrategy.Sim.Economy.BuildingKind.MilitaryIndustry;
+                world.Provinces[i].BuildProgress = 100;
+                break;
+            }
+            for (int i = 0; i < 6; i++) bridge.Call("tanks", "{\"army\":" + armed.Id + "}");
+            for (int i = 0; i < 3; i++) bridge.Call("planes", "{\"army\":" + armed.Id + "}");
+            Save(outDir, "state-armed", bridge.Call("state", "{}"));
+            Save(outDir, "army-armed", bridge.Call("selectarmy", "{\"id\":" + armed.Id + "}"));
+        }
+
         // Put the player's strongest army on a real border and send it in, so the catch-up report and the book
         // contain a battle that actually happened instead of an empty page.
         string warTag = args.Length >= 4 ? args[3] : "";

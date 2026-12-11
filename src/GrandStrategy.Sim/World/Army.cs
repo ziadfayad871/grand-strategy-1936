@@ -27,6 +27,22 @@ namespace GrandStrategy.Sim.World
         public int Experience;      // battle count, feeds general and army quality
         public long CreatedTick;
 
+        /// <summary>Armour and aircraft in this army. They multiply what the men can do instead of adding to the
+        /// head count, so a smaller modern force can beat a larger old one.</summary>
+        public int Tanks;
+        public int Planes;
+
+        /// <summary>What the armour and aircraft are worth on top of the men: 2% a tank group, 5% a plane
+        /// group, and armour means more when the army is defending open ground.</summary>
+        public double EquipmentMultiplier
+        {
+            get
+            {
+                double bonus = 1.0 + Tanks * 0.02 + Planes * 0.05;
+                return bonus > 2.0 ? 2.0 : bonus;
+            }
+        }
+
         public bool IsMoving { get { return MoveTarget >= 0; } }
     }
 }

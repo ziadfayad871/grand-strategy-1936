@@ -584,6 +584,25 @@
         ctx.fill();
         ctx.fillRect(x - r * 0.26, y + r * 0.02, r * 0.52, r * 0.4);
       }
+      // armour and aircraft are drawn on the badge itself: one bar per tank group, a chevron for aircraft
+      var tanks = army.tanks || 0;
+      var planes = army.planes || 0;
+      if (tanks > 0) {
+        var bars = Math.min(3, Math.ceil(tanks / 4));
+        for (var b = 0; b < bars; b++) {
+          ctx.fillStyle = army.mine ? '#8C5A24' : 'rgba(56,52,42,.6)';
+          ctx.fillRect(x - r * 0.55 + b * (r * 0.4), y + r * 0.42, r * 0.3, r * 0.16);
+        }
+      }
+      if (planes > 0) {
+        ctx.fillStyle = army.mine ? '#A8442F' : 'rgba(56,52,42,.7)';
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.55, y - r * 0.75);
+        ctx.lineTo(x - r * 0.15, y - r * 0.9);
+        ctx.lineTo(x - r * 0.55, y - r * 1.05);
+        ctx.closePath();
+        ctx.fill();
+      }
       if (target) {
         ctx.beginPath();
         ctx.moveTo(x + r * 0.55, y - r * 0.6);

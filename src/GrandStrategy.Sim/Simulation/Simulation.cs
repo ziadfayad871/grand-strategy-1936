@@ -124,6 +124,10 @@ namespace GrandStrategy.Sim.Engine
                     else if (command.Amount == 2) actor.AutoArmy = !actor.AutoArmy;
                     else return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
                     return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.BuyTanks:
+                    return BuyEquipment(command, actor, true);
+                case CommandType.BuyPlanes:
+                    return BuyEquipment(command, actor, false);
                 case CommandType.SetGovernment:
                     return SetGovernment(command, actor);
                 case CommandType.AppointMinister:
@@ -367,6 +371,28 @@ namespace GrandStrategy.Sim.Engine
             }
             if (any) return new CommandResult(CommandOutcome.Accepted, command);
             return firstRefusal ?? new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+        }
+
+        /// <summary>Armour or aircraft for one of your armies. Both are bought out of the treasury and need a
+        /// military industry somewhere in the country, so a nation with no industry cannot field a modern army.</summary>
+        private CommandResult BuyEquipment(SimCommand command, NationState actor, bool tanks)
+        {
+            Army army = World.ArmyById(command.ArmyId);
+            if (army == null || army.Nation != actor.Id)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            int cost = tanks ? Armament.TankCost : Armament.PlaneCost;
+            int max = tanks ? Armament.MaxTanks : Armament.MaxPlanes;
+            if ((tanks ? army.Tanks : army.Planes) >= max)
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (!Armament.HasMilitaryIndustry(World, actor.Id))
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < cost)
+                return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= cost;
+            if (tanks) army.Tanks++; else army.Planes++;
+            World.Events.Append(new SimEvent(World.Tick, EventType.EquipmentPurchased, actor.Id, 0, army.ProvinceId, army.Id,
+                tanks ? army.Tanks : army.Planes, -1, Visibility.For(actor.Id)));
+            return new CommandResult(CommandOutcome.Accepted, command);
         }
 
         /// <summary>One step of the nuclear programme: paid for, gated behind real industry, and slow.</summary>
