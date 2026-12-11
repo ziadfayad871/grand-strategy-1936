@@ -79,6 +79,7 @@ namespace GrandStrategy.Presentation
             {
                 case "boot": return Json(Boot());
                 case "newgame": return Json(NewGame(Str(args, "tag"), Bool(args, "cheats"), Int(args, "difficulty", Difficulty.Normal)));
+                case "setcheats": return Json(SetCheats(Bool(args, "on")));
                 case "difficulty": return Json(DifficultyRows());
                 case "state": return Json(StateResponse());
                 case "tick": return Json(Tick(Int(args, "ticks", 1)));
@@ -224,6 +225,18 @@ namespace GrandStrategy.Presentation
                 });
             }
             return new Dictionary<string, object> { { "ok", true }, { "kind", "difficulty" }, { "levels", rows }, { "count", Difficulty.Count } };
+        }
+
+
+        /// <summary>Turns the console on or off inside the world that is already running: the setting is a switch
+        /// the player owns, not a property of how the campaign was created.</summary>
+        private Dictionary<string, object> SetCheats(bool on)
+        {
+            if (_sim == null) return Error("no game running");
+            _sim.World.CheatsEnabled = on;
+            Dictionary<string, object> payload = StatePayload();
+            payload["message"] = on ? "Cheats on. The console is open." : "Cheats off. The console is locked.";
+            return payload;
         }
 
         /// <summary>The bill for one recruitment order, before it is given.</summary>

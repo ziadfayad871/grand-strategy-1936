@@ -109,6 +109,11 @@
     'raise taxes': 'ارفع الضرايب',
     'build fortifications in': 'بني تحصينات في',
     '/mo': 'شهريًا', '/month': 'شهريًا',
+    'Cheats': 'الغش', 'Turn cheats on': 'شغّل الغش', 'Open the menu': 'افتح القائمة',
+    'Cheats are off, so the console is locked. Turn cheats on from here or from the menu.':
+      'الغش مقفول، فالكونسول مقفول. شغّل الغش من هنا أو من القائمة.',
+    'Cheats on. The console is open.': 'الغش شغال. الكونسول مفتوح.',
+    'Cheats off. The console is locked.': 'الغش مقفول. الكونسول مقفول.',
     'OK': 'تمام', 'Recruit': 'تجنيد', 'Move': 'تحريك', 'Select provinces': 'تحديد ولايات',
     'Clear selection': 'إلغاء التحديد', 'Hide this rail': 'اقفل الشريط',
     'Show the rail': 'افتح الشريط', 'Tap a destination on the map': 'اضغط على الوجهة على الخريطة',

@@ -19,6 +19,7 @@ namespace GrandStrategy.Sim.Engine
 
             WorldState world = new WorldState { Seed = seed, Tick = 0, RngState = rng.State };
             world.Nations = new NationState[map.Nations.Length];
+            world.ResizeRelations();
             for (int i = 0; i < map.Nations.Length; i++)
             {
                 NationDefinition definition = map.Nations[i];

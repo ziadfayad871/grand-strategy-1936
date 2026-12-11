@@ -59,7 +59,38 @@ namespace GrandStrategy.Sim.World
         /// <summary>Hops from a supply source per province, -1 when cut off. Recomputed, never authored.</summary>
         public int[] SupplyDistance = Array.Empty<int>();
 
+        /// <summary>How each pair of nations stands with the other, -100 (war to the knife) to +100 (union in all
+        /// but name). Stored flat: A * Nations.Length + B, and B * Nations.Length + A holds the same value.</summary>
+        public sbyte[] Relations = Array.Empty<sbyte>();
+
         public NationState Nation(byte id) { return id < Nations.Length ? Nations[id] : null; }
+
+        /// <summary>The relation between two nations, 0 when they have never dealt with each other.</summary>
+        public int Relation(byte a, byte b)
+        {
+            if (a == b) return 100;
+            int index = a * Nations.Length + b;
+            return index >= 0 && index < Relations.Length ? Relations[index] : 0;
+        }
+
+        /// <summary>Sets the relation both ways, clamped to what a relation can be.</summary>
+        public void SetRelation(byte a, byte b, int value)
+        {
+            if (a == b) return;
+            if (value > 100) value = 100;
+            if (value < -100) value = -100;
+            int forward = a * Nations.Length + b;
+            int backward = b * Nations.Length + a;
+            if (forward < 0 || forward >= Relations.Length) return;
+            Relations[forward] = (sbyte)value;
+            Relations[backward] = (sbyte)value;
+        }
+
+        /// <summary>Sizes the relation grid to the nations the world holds.</summary>
+        public void ResizeRelations()
+        {
+            Relations = new sbyte[Nations.Length * Nations.Length];
+        }
 
         /// <summary>The body with this id, or null.</summary>
         public Organization Organization(string id)

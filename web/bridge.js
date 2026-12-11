@@ -74,6 +74,11 @@
       case 'research': return loadJson('research');
       case 'armies': return loadJson('armies');
       case 'recruit': return withState({ message: 'Army raised.' });
+      case 'setcheats': {
+        var on = args.on === true || args.on === 'true';
+        return withState({ message: on ? 'Cheats on. The console is open.' : 'Cheats off. The console is locked.' })
+          .then(function (payload) { if (payload.state) payload.state.cheatsEnabled = on; return payload; });
+      }
       // the same arithmetic the simulation uses for an order it has not been given yet
       case 'recruitquote': {
         var strength = Math.max(1, Math.min(200, parseInt(args.strength, 10) || 10));

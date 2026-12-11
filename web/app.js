@@ -2726,7 +2726,16 @@
   // Only in a world that was started with cheats on, and it says so plainly when it is not.
   function showConsole() {
     if (!state || !state.cheatsEnabled) {
-      openSheet('Console', '<p class="muted">' + escapeHtml(L('This world started without cheats, so the console is locked. Start a new world and enable «Start with the console enabled».')) + '</p>');
+      openSheet('Console', '<p class="muted">' + escapeHtml(L('Cheats are off, so the console is locked. Turn cheats on from here or from the menu.')) + '</p>' +
+        '<div class="alliance-actions"><button class="btn small" id="console-unlock">' + escapeHtml(L('Turn cheats on')) + '</button>' +
+        '<button class="btn small" id="console-menu">' + escapeHtml(L('Open the menu')) + '</button></div>');
+      if ($('console-unlock')) $('console-unlock').onclick = function () {
+        GS.call('setcheats', { on: true }).then(function (payload) {
+          if (payload.state) { state = payload.state; refresh(); }
+          showConsole();
+        });
+      };
+      if ($('console-menu')) $('console-menu').onclick = menu;
       return;
     }
     var html = '<p class="muted">' + escapeHtml(L('Type the number you want and press Confirm. The change is written to the log.')) + '</p>';
@@ -4211,7 +4220,8 @@
       rows.push({ id: 'tax', label: L('Taxes') + ': ' + ltr(digits(player.taxRate == null ? 40 : player.taxRate) + '%') });
       rows.push({ id: 'autobuild', label: L('Auto-build') + ': ' + onOff(player.autoBuild) });
       // the console only exists in a world that was started with it, and the menu says so either way
-      rows.push({ id: 'console', label: state.cheatsEnabled ? L('Console (cheats)') : L('Console') + ': ' + L('Off') });
+      rows.push({ id: 'console', label: L('Console') });
+      rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
       rows.push({ id: 'reserveup', label: L('Treasury reserve') + ': ' + ltr(digits(player.autoBuildReserve)) + ' (+10)' });
       rows.push({ id: 'reservedown', label: L('Treasury reserve') + ': ' + ltr(digits(player.autoBuildReserve)) + ' (-10)' });
@@ -4232,6 +4242,13 @@
     if (id === 'debts') { showDebts(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });
     if (id === 'console') return showConsole();
+    if (id === 'cheats') {
+      return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {
+        if (payload.state) { state = payload.state; refresh(); }
+        if (payload.message) setText('action-message', L(payload.message));
+        menu();
+      });
+    }
     if (id === 'autoarmy') return simpleCall('automation', { which: 2 });
     if (id === 'tax') {
       var next = player && player.taxRate != null ? (player.taxRate % 60) + 10 : 40;

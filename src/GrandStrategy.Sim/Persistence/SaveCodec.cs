@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 24;
+        public const int Version = 25;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -272,6 +272,21 @@ namespace GrandStrategy.Sim.Persistence
             writer.WriteVarUInt((uint)world.SupplyDistance.Length);
             for (int i = 0; i < world.SupplyDistance.Length; i++) writer.WriteVarInt(world.SupplyDistance[i]);
 
+            // only the pairs that were ever set: a fresh world writes one zero and reads it back the same
+            int relationPairs = 0;
+            for (int i = 0; i < world.Relations.Length; i++) if (world.Relations[i] != 0) relationPairs++;
+            writer.WriteVarUInt((uint)relationPairs);
+            for (int a = 0; a < world.Nations.Length; a++)
+            {
+                for (int b = a + 1; b < world.Nations.Length; b++)
+                {
+                    sbyte value = world.Relations[a * world.Nations.Length + b];
+                    if (value == 0) continue;
+                    writer.WriteByte((byte)a);
+                    writer.WriteByte((byte)b);
+                    writer.WriteByte((byte)(value < 0 ? value + 256 : value));
+                }
+            }
             world.Events.Write(writer);
             world.Decisions.Write(writer);
 
@@ -623,6 +638,19 @@ namespace GrandStrategy.Sim.Persistence
             int supplyCount = (int)reader.ReadVarUInt();
             world.SupplyDistance = new int[supplyCount];
             for (int i = 0; i < supplyCount; i++) world.SupplyDistance[i] = reader.ReadVarInt();
+
+            if (version >= 25)
+            {
+                world.ResizeRelations();
+                int relationPairs = (int)reader.ReadVarUInt();
+                for (int i = 0; i < relationPairs; i++)
+                {
+                    byte a = reader.ReadByte();
+                    byte b = reader.ReadByte();
+                    int raw = reader.ReadByte();
+                    world.SetRelation(a, b, raw > 127 ? raw - 256 : raw);
+                }
+            }
 
             EventLog events = EventLog.Read(reader);
             for (int i = 0; i < events.Count; i++) world.Events.Append(events[i]);
