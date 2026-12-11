@@ -22,6 +22,21 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // one ripple per press, on the element itself, drawn with a transform so it stays on the GPU
+  document.addEventListener('pointerdown', function (event) {
+    var button = event.target && event.target.closest ? event.target.closest('.btn, .hud-btn, .hud-stat') : null;
+    if (!button) return;
+    var rect = button.getBoundingClientRect();
+    var ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    var size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (event.clientX - rect.left - size / 2) + 'px';
+    ripple.style.top = (event.clientY - rect.top - size / 2) + 'px';
+    button.appendChild(ripple);
+    global.setTimeout(function () { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 460);
+  }, { passive: true });
+
   function digits(value) {
     var text = String(value);
     var out = '';
@@ -160,6 +175,14 @@
       setupCanvas();
       centreOnPlayer();
       refresh();
+      var fromScale = Math.max(MIN_SCALE, view.scale * 0.55);
+      var targetX = view.x, targetY = view.y, targetScale = view.scale;
+      var rectNow = canvas.getBoundingClientRect();
+      view.scale = fromScale;
+      view.x = rectNow.width / 2 - (rectNow.width / 2 - targetX) * (fromScale / targetScale);
+      view.y = rectNow.height / 2 - (rectNow.height / 2 - targetY) * (fromScale / targetScale);
+      draw();
+      animateView(targetScale, targetX, targetY, 900);
       // the vector paths are only needed once the player zooms in; build them while the first frame settles
       global.setTimeout(function () { if (renderer) renderer.warmPaths(); }, 600);
     }).catch(function (error) {
@@ -259,6 +282,7 @@
     renderer.drawCanals(ctx, view.scale);
     ctx.restore();
 
+    drawProvinceLabels(ctx, rect);
     if (state.armies && state.armies.length) {
       var screenArmies = [];
       for (var a = 0; a < state.armies.length; a++) {
@@ -324,6 +348,45 @@
     }
   }
 
+  // Province names are on the map all the time, not only after a tap. The labels thin out as you zoom out so the
+  // map stays readable and the frame stays cheap: one label per screen cell, nearest to the centre first.
+  function drawProvinceLabels(ctx, rect) {
+    if (!map || !state || !state.owners) return;
+    if (view.scale < 0.42) return;
+    var owners = ownersFromBase64(state.owners);
+    var mine = myNationId();
+    var cells = {};
+    var drawn = 0;
+    var fontSize = view.scale > 2.2 ? 11 : 9.5;
+    ctx.save();
+    ctx.font = '600 ' + fontSize + 'px Cairo, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var budget = view.scale < 0.9 ? 40 : 70;
+    for (var i = 0; i < map.provinces.length && drawn < budget; i++) {
+      var province = map.provinces[i];
+      if (province.cx == null) continue;
+      var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+      var x = view.x + point[0] * view.scale, y = view.y + point[1] * view.scale;
+      if (x < 24 || y < 24 || x > rect.width - 24 || y > rect.height - 24) continue;
+      var cellX = Math.floor(x / (view.scale < 0.9 ? 96 : 78)), cellY = Math.floor(y / (view.scale < 0.9 ? 30 : 26));
+      var key = cellX + ':' + cellY;
+      if (cells[key]) continue;
+      cells[key] = true;
+      var owner = owners[i];
+      var label = province.nameArabic || province.name;
+      if (!label) continue;
+      ctx.globalAlpha = owner === mine ? 0.95 : 0.72;
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = 'rgba(12, 16, 20, 0.55)';
+      ctx.strokeText(label, x, y);
+      ctx.fillStyle = owner === mine ? '#F6EEDC' : '#E7DFD0';
+      ctx.fillText(label, x, y);
+      drawn++;
+    }
+    ctx.restore();
+  }
+
   function ownersFromBase64(base64) {
     var binary = atob(base64);
     var bytes = new Uint8Array(binary.length);
@@ -354,7 +417,13 @@
     $('hud-date').textContent = state.date;
     $('hud-stats').innerHTML = statRows(state.player);
     Array.prototype.forEach.call($('hud-stats').querySelectorAll('button[data-stat]'), function (button) {
-      button.onclick = function () { showStat(button.getAttribute('data-stat')); };
+      var key = button.getAttribute('data-stat');
+      button.onclick = function () { showStat(key); };
+      var valueEl = button.querySelector('.stat-value');
+      var current = valueEl ? parseInt(valueEl.textContent.replace(/[^0-9]/g, ''), 10) : NaN;
+      var previous = lastStatValues[key];
+      if (previous != null && !isNaN(current) && current !== previous) animateStat(button, key, previous, current);
+      if (!isNaN(current)) lastStatValues[key] = current;
     });
     if (state.atWar && state.atWar.length) $('hud-war').textContent = 'حرب: ' + state.atWar.join('، ');
     else $('hud-war').textContent = '';
@@ -366,11 +435,44 @@
     $('clock-button').textContent = running ? '❚❚' : '▶';
     $('speed-button').innerHTML = 'السرعة <b>' + digits(speed) + '</b>';
     if (state.message) $('action-message').textContent = state.message;
+    var ticker = $('ticker');
+    if (ticker) {
+      var line = (state.atWar && state.atWar.length ? 'حرب مع ' + state.atWar.join('، ') + ' · ' : '') +
+        (state.message || ('الدورة ' + digits(Math.floor(state.tick / 24) + 1) + ' · ' + state.date));
+      if (ticker.getAttribute('data-line') !== line) {
+        ticker.setAttribute('data-line', line);
+        ticker.innerHTML = '<span>' + escapeHtml(line) + '</span>';
+      }
+    }
     draw();
   }
 
 
   // every number on the bar says what it is, and the ones that move say how fast and over what period
+  var lastStatValues = {};
+
+  function animateStat(button, key, from, to) {
+    if (from === to || !isFinite(from) || !isFinite(to)) return;
+    var valueEl = button.querySelector('.stat-value');
+    if (!valueEl) return;
+    valueEl.classList.add('counting');
+    valueEl.classList.add(to > from ? 'up' : 'down');
+    var start = 0;
+    var step = function (now) {
+      if (!start) start = now;
+      var t = Math.min(1, (now - start) / 420);
+      var eased = 1 - Math.pow(1 - t, 2);
+      valueEl.textContent = digits(Math.round(from + (to - from) * eased));
+      if (t < 1) global.requestAnimationFrame(step);
+      else {
+        valueEl.textContent = digits(to);
+        valueEl.classList.remove('counting');
+        global.setTimeout(function () { valueEl.classList.remove('up', 'down'); }, 700);
+      }
+    };
+    global.requestAnimationFrame(step);
+  }
+
   function statRows(player) {
     var rates = player.rates || { period: 'شهرياً', treasury: 0, manpower: 0 };
     var rows = [
@@ -1127,6 +1229,27 @@
     view.x = (rect.width - renderer.width * view.scale) / 2;
     view.y = (rect.height - renderer.height * view.scale) / 2;
     draw();
+  }
+
+  var viewAnim = null;
+
+  // one animation loop for the map: scale and position ease together, and every frame is a normal draw
+  function animateView(toScale, toX, toY, ms) {
+    if (viewAnim) global.cancelAnimationFrame(viewAnim.frame);
+    var from = { scale: view.scale, x: view.x, y: view.y };
+    var start = 0;
+    var step = function (now) {
+      if (!start) start = now;
+      var t = Math.min(1, (now - start) / Math.max(1, ms));
+      var eased = 1 - Math.pow(1 - t, 3);
+      view.scale = from.scale + (toScale - from.scale) * eased;
+      view.x = from.x + (toX - from.x) * eased;
+      view.y = from.y + (toY - from.y) * eased;
+      draw();
+      if (t < 1) viewAnim.frame = global.requestAnimationFrame(step);
+      else viewAnim = null;
+    };
+    viewAnim = { frame: global.requestAnimationFrame(step) };
   }
 
   function zoomAt(x, y, factor) {

@@ -135,7 +135,7 @@ html, body {
   top: max(8px, env(safe-area-inset-top));
   right: 8px;
   left: 8px;
-  height: 44px;
+  height: 38px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -145,6 +145,7 @@ html, body {
   border-radius: 12px;
 }
 .hud-btn {
+  transform: translateZ(0);
   flex: 0 0 auto; width: 30px; height: 28px; min-height: 0; padding: 0;
   border: 1.5px solid var(--ink); border-radius: 8px; background: transparent;
   color: var(--ink); font: inherit; font-size: 12px; line-height: 1; cursor: pointer;
@@ -347,7 +348,7 @@ body.has-error #start { padding-top: 64px; }
   right: 8px;
   left: 8px;
   bottom: max(8px, env(safe-area-inset-bottom));
-  height: 44px;
+  height: 38px;
   display: flex;
   gap: 4px;
   padding: 0 8px;
@@ -455,32 +456,32 @@ body.has-error #start { padding-top: 64px; }
 
 .actionbar {
   position: absolute;
-  right: 8px;
-  left: 8px;
-  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 46px);
+  right: 6px;
+  left: 6px;
+  bottom: calc(max(5px, env(safe-area-inset-bottom)) + 40px);
   z-index: 6;
   background: var(--card);
   border: 2px solid var(--ink);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 8px 10px 10px;
+  padding: 5px 7px 7px;
 }
 .actionbar-head { display: flex; align-items: center; gap: 8px; }
-.action-title { flex: 1; font-size: var(--fs-data); font-weight: 700; line-height: var(--lh-tight); }
+.action-title { flex: 1; font-size: 13px; font-weight: 700; line-height: 1.2; }
 .action-row { display: flex; gap: 6px; margin-top: 6px; }
-.action-row .btn.act { flex: 1 1 0; min-width: 0; font-size: var(--fs-button); font-weight: 700; min-height: 40px; padding: 8px 10px; }
+.action-row .btn.act { flex: 1 1 0; min-width: 0; font-size: 12.5px; font-weight: 700; min-height: 34px; padding: 5px 8px; }
 .action-build { flex-wrap: wrap; gap: 6px; }
 .action-row .btn.tile {
   flex: 0 0 calc(25% - 6px);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-  min-height: 42px; padding: 5px 8px; text-align: right;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0;
+  min-height: 36px; padding: 3px 6px; text-align: right;
 }
 .action-row .btn.tile b { font-size: 13.5px; font-weight: 700; }
 .action-row .btn.tile span { font-size: var(--fs-label); opacity: 0.75; }
 .action-row .btn.tile.off { opacity: 0.45; }
 .action-row .btn.tile.done { border-style: dashed; }
 .action-row .btn.tile.back { background: transparent; }
-.select-button { width: 100%; margin-top: 6px; font-size: var(--fs-button); min-height: 36px; padding: 6px 10px; }
+.select-button { width: 100%; margin-top: 5px; font-size: 12px; min-height: 30px; padding: 4px 8px; }
 
 .brushbar {
   position: absolute;
@@ -524,11 +525,80 @@ body.has-error #start { padding-top: 64px; }
 
 /* icons carry the meaning, the label under them carries the word: legible at 40 dp */
 .btn.act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.btn.act .ic { width: 22px; height: 22px; }
-.btn.act span { font-size: 12px; font-weight: 700; line-height: 1.1; }
+.btn.act .ic { width: 18px; height: 18px; }
+.btn.act span { font-size: 10.5px; font-weight: 700; line-height: 1.1; }
 .hud-btn.hud-icon { padding: 4px 8px; }
 .hud-btn.hud-icon .ic { width: 20px; height: 20px; }
 .action-row .btn.tile .ic { width: 20px; height: 20px; opacity: 0.95; }
 .action-row .btn.tile b { font-size: 11.5px; font-weight: 700; }
 .action-row .btn.tile span { font-size: 10.5px; }
 .alliance-emblem img { width: 34px; height: 23px; border-radius: 3px; border: 1px solid var(--line); }
+
+
+/* ---------------- motion: transforms and opacity only, so the GPU does the work ---------------- */
+
+.sheet { transition: opacity 160ms ease-out; }
+.sheet.hidden { opacity: 0; }
+.sheet-card { animation: sheet-in 260ms cubic-bezier(.2, 1.15, .35, 1); will-change: transform; }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.actionbar { animation: bar-in 180ms ease-out; will-change: transform; }
+@keyframes bar-in { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.btn { transition: transform 90ms ease-out, background-color 140ms ease-out; position: relative; overflow: hidden; }
+.btn:active { transform: scale(.98); }
+.btn .ripple {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: rgba(226, 178, 95, 0.45); transform: scale(0); animation: ripple 420ms ease-out forwards;
+}
+@keyframes ripple { to { transform: scale(3.2); opacity: 0; } }
+
+/* the build list arrives one tile after another */
+.action-build .tile { animation: tile-in 220ms ease-out backwards; }
+.action-build .tile:nth-child(1) { animation-delay: 0ms; }
+.action-build .tile:nth-child(2) { animation-delay: 35ms; }
+.action-build .tile:nth-child(3) { animation-delay: 70ms; }
+.action-build .tile:nth-child(4) { animation-delay: 105ms; }
+.action-build .tile:nth-child(5) { animation-delay: 140ms; }
+.action-build .tile:nth-child(6) { animation-delay: 175ms; }
+.action-build .tile:nth-child(7) { animation-delay: 210ms; }
+.action-build .tile:nth-child(8) { animation-delay: 245ms; }
+@keyframes tile-in { from { transform: translateY(-6px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.brushbar { animation: bar-in 180ms ease-out; }
+.brushbar.brush-live .brush-count { animation: pulse 900ms ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { color: var(--gold); } 50% { color: var(--ink); } }
+
+.hud-stat .stat-value.counting { color: var(--gold); }
+.hud-stat .stat-value.up { color: var(--teal); }
+.hud-stat .stat-value.down { color: var(--warning); }
+
+/* the news ticker: one line that moves, and a card that slides in under it */
+.ticker {
+  position: absolute; right: 8px; left: 8px; top: 44px; z-index: 5;
+  overflow: hidden; white-space: nowrap; pointer-events: none;
+  font-size: 11.5px; color: var(--ink); opacity: 0.9;
+}
+.ticker span { display: inline-block; padding-inline-start: 100%; animation: ticker 18s linear infinite; }
+@keyframes ticker { to { transform: translateX(-100%); } }
+.event-card {
+  position: absolute; left: 8px; top: 64px; z-index: 6; max-width: 300px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 7px 10px; font-size: 12.5px; box-shadow: var(--shadow);
+  animation: card-in 240ms ease-out;
+}
+@keyframes card-in { from { transform: translateX(-14px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* a strike: the screen shakes, the blast flashes, the counters run */
+.shake { animation: shake 420ms ease-in-out; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(3px, -3px); }
+  60% { transform: translate(-2px, 3px); }
+  80% { transform: translate(2px, -1px); }
+}
+.blast { position: absolute; border-radius: 50%; pointer-events: none; z-index: 7;
+  background: radial-gradient(circle, rgba(255,240,200,.95) 0%, rgba(226,178,95,.75) 35%, rgba(224,113,90,.35) 60%, transparent 72%);
+  animation: blast 900ms ease-out forwards; }
+@keyframes blast { from { transform: scale(.2); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
