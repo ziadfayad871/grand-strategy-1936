@@ -327,10 +327,22 @@
     drawFrame = global.requestAnimationFrame(function () { drawFrame = 0; draw(); });
   }
 
+  // The map is bigger than the screen at every zoom, so a pan can slide its edge inside the canvas and leave a dark
+  // band where the world simply is not. Clamping keeps the drawn map covering the whole canvas at all times.
+  function clampView(rect) {
+    if (!renderer || !renderer.width) return;
+    var w = renderer.width * view.scale, h = renderer.height * view.scale;
+    if (w <= rect.width) view.x = (rect.width - w) / 2;
+    else view.x = Math.min(0, Math.max(rect.width - w, view.x));
+    if (h <= rect.height) view.y = (rect.height - h) / 2;
+    else view.y = Math.min(0, Math.max(rect.height - h, view.y));
+  }
+
   function draw() {
     if (!ctx || !state) return;
     drawCount++;
     var rect = canvas.getBoundingClientRect();
+    clampView(rect);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var theme = document.documentElement.getAttribute('data-theme');
     var night = theme === 'night' || theme === 'navy';
@@ -417,10 +429,59 @@
 
   // Province names are on the map all the time, not only after a tap. The labels thin out as you zoom out so the
   // map stays readable and the frame stays cheap: one label per screen cell, nearest to the centre first.
+  var headlineLabels = null;
+  function headlineProvinceIds(owners) {
+    if (headlineLabels) return headlineLabels;
+    var counts = {};
+    for (var i = 0; i < owners.length; i++) {
+      var o = owners[i];
+      if (o == null || o < 0) continue;
+      counts[o] = (counts[o] || 0) + 1;
+    }
+    var ranked = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 10);
+    var ids = [];
+    // the player's own capital always earns a label: it is the one the opening view is centred on
+    if (state.player) {
+      var own = map.nations.find(function (n) { return n.tag === state.player.tag; });
+      if (own && own.capital != null && map.provinces[own.capital] && map.provinces[own.capital].cx != null) ids.push(own.capital);
+    }
+    for (var j = 0; j < ranked.length; j++) {
+      var nation = map.nations[Number(ranked[j])];
+      if (!nation || nation.capital == null) continue;
+      var prov = map.provinces[nation.capital];
+      if (prov && prov.cx != null) ids.push(nation.capital);
+    }
+    headlineLabels = ids;
+    return ids;
+  }
+
   function drawProvinceLabels(ctx, rect) {
     if (!map || !state || !state.owners) return;
-    if (view.scale < 0.95) return;
     var owners = ownersFromBase64(state.owners);
+    if (view.scale < 0.95) {
+      // zoomed out: only the biggest nations' capitals, so the world still reads as a world and not a blank sheet
+      var ids = headlineProvinceIds(owners);
+      ctx.save();
+      ctx.font = '600 8.5px Cairo, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (var k = 0; k < ids.length; k++) {
+        var pv = map.provinces[ids[k]];
+        var pt = renderer.project(pv.cx, pv.cy, renderer.width, renderer.height);
+        var lx = view.x + pt[0] * view.scale, ly = view.y + pt[1] * view.scale - 11;
+        if (lx < 20 || ly < 20 || lx > rect.width - 20 || ly > rect.height - 20) continue;
+        var name = pv.name || pv.nameArabic;
+        if (!name) continue;
+        ctx.globalAlpha = owners[ids[k]] === myNationId() ? 0.95 : 0.7;
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(12, 16, 20, 0.6)';
+        ctx.strokeText(name, lx, ly);
+        ctx.fillStyle = '#EDE6D6';
+        ctx.fillText(name, lx, ly);
+      }
+      ctx.restore();
+      return;
+    }
     var mine = myNationId();
     var cells = {};
     var drawn = 0;

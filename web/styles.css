@@ -1208,3 +1208,14 @@ body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { v
 @media (max-width: 900px) {
   #ticker { display: none; }
 }
+
+/* the toolbar sits on the bottom edge; the map runs underneath it instead of showing a strip below */
+.bottom-bar {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 42px;
+  border-radius: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.plist.scroll { padding-bottom: 22px; }
