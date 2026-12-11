@@ -14,6 +14,8 @@ namespace GrandStrategy.Sim.Ai
         RunSpyMission = 8,
         RaiseTaxes = 9,
         LowerTaxes = 10,
-        MergeArmies = 11
+        MergeArmies = 11,
+        BuyEquipment = 12,
+        FundNuclear = 13
     }
 }

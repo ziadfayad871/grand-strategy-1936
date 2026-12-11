@@ -12,6 +12,17 @@ namespace GrandStrategy.Sim.Economy
     /// </summary>
     public static class AutoBuilder
     {
+        private static bool HasCivilianFactory(WorldState world, byte nation)
+        {
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != nation) continue;
+                if (province.Building == (byte)BuildingKind.CivilianFactory) return true;
+            }
+            return false;
+        }
+
         public static void Monthly(Simulation simulation)
         {
             WorldState world = simulation.World;
@@ -37,7 +48,38 @@ namespace GrandStrategy.Sim.Economy
                     if (foodGap > worstGap) { worstGap = foodGap; worstProvince = p; worstKind = BuildingKind.Farm; }
                     if (waterGap > worstGap) { worstGap = waterGap; worstProvince = p; worstKind = BuildingKind.WaterWorks; }
                 }
-                if (worstProvince < 0) continue;
+                // with food and water covered, the next thing a machine builds is industry: factories are what
+                // pay for armour, aircraft and a nuclear programme later
+                if (worstProvince < 0)
+                {
+                    int factoryHere = -1;
+                    for (int p = 0; p < world.Provinces.Length && factoryHere < 0; p++)
+                    {
+                        ProvinceState province = world.Provinces[p];
+                        if (province.Controller != nation.Id) continue;
+                        if (province.Building != 0) continue;
+                        if (province.Food <= 0 || province.Water <= 0) continue;
+                        factoryHere = p;
+                    }
+                    if (factoryHere >= 0 && nation.Treasury - floor >= 90)
+                    {
+                        // once a nation has a civilian factory, the next one it wants is a military one: armour and
+                        // aircraft need it, and a nation that cannot arm itself is a nation that only loses wars
+                        BuildingSpec factory = Buildings.Of(HasCivilianFactory(world, nation.Id) &&
+                                                           nation.Treasury - floor >= 140
+                            ? BuildingKind.MilitaryIndustry
+                            : BuildingKind.CivilianFactory);
+                        if (factory != null && nation.Treasury - floor >= factory.Cost)
+                        {
+                            world.Provinces[factoryHere].Building = (byte)factory.Kind;
+                            world.Provinces[factoryHere].BuildProgress = 0;
+                            nation.Treasury -= factory.Cost;
+                            world.Events.Append(new SimEvent(world.Tick, EventType.BuildingStarted, nation.Id, 0,
+                                factoryHere, -1, (int)factory.Kind, -1, Visibility.Player(nation.Id)));
+                        }
+                    }
+                    continue;
+                }
 
                 BuildingSpec spec = Buildings.Of(worstKind);
                 if (spec == null || nation.Treasury - floor < spec.Cost) continue;

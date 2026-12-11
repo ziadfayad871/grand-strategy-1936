@@ -82,6 +82,9 @@ namespace GrandStrategy.Sim.Engine
                 NationState nation = world.Nations[i];
                 for (int m = 0; m < Ministries.Count; m++)
                     nation.Ministers[m] = new Minister((byte)(25 + rng.NextUInt() % 60), (byte)(35 + rng.NextUInt() % 60));
+                // the machines run their own economy and their own building programme; a world where only the
+                // player builds is a world standing still
+                if (i != playerNation) nation.AutoBuild = true;
                 int capital = nation.CapitalProvince;
                 if (capital < 0) continue;
                 world.Provinces[capital].IsCapital = true;

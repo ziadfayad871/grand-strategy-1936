@@ -90,6 +90,8 @@ namespace GrandStrategy.Sim.Ai
 
             candidates.Add(ScoreRecruit(simulation, nation));
             candidates.Add(ScoreFortify(simulation, nation, border));
+            candidates.Add(ScoreEquipment(simulation, nation));
+            candidates.Add(ScoreNuclear(simulation, nation));
             Candidate peace = ScorePeace(simulation, nation);
             if (peace != null) candidates.Add(peace);
             Candidate alliance = ScoreAlliance(simulation, nation, border);
@@ -174,6 +176,10 @@ namespace GrandStrategy.Sim.Ai
             Add(candidate, ScoreFactor.Caution, risk, -caution * 4, ref points);
             Add(candidate, ScoreFactor.CoalitionRisk, coalitionRisk, -caution * 3, ref points);
             Add(candidate, ScoreFactor.SupplyRisk, 1.0 - province.SupplyLevel / 100.0, -caution * 2, ref points);
+            // a war is picked against an enemy it can plausibly beat: the whole enemy army counts, not just what
+            // stands in the province being attacked
+            double odds = TotalStrength(world, nation.Id) / Math.Max(1.0, TotalStrength(world, ownerId));
+            if (odds < 1.0) Add(candidate, ScoreFactor.Caution, 1.0 - odds, -caution * 8, ref points);
             candidate.Score = points;
             return candidate;
         }
@@ -198,11 +204,71 @@ namespace GrandStrategy.Sim.Ai
             return candidate;
         }
 
+        /// <summary>Every man this nation has under arms, anywhere.</summary>
+        public static double TotalStrength(WorldState world, byte nation)
+        {
+            double total = 0;
+            for (int i = 0; i < world.Armies.Count; i++)
+                if (world.Armies[i].Nation == nation) total += world.Armies[i].Strength;
+            return total;
+        }
+
         private static int CountArmies(WorldState world, byte nation)
         {
             int count = 0;
             for (int i = 0; i < world.Armies.Count; i++) if (world.Armies[i].Nation == nation) count++;
             return count;
+        }
+
+        /// <summary>The score the machine gives buying equipment right now: below zero means it will not.</summary>
+        public static double EquipmentScore(Simulation simulation, NationState nation)
+        {
+            return ScoreEquipment(simulation, nation).Score;
+        }
+
+        /// <summary>The score the machine gives funding the nuclear programme right now.</summary>
+        public static double NuclearScore(Simulation simulation, NationState nation)
+        {
+            return ScoreNuclear(simulation, nation).Score;
+        }
+
+        /// <summary>Armour and aircraft for a nation that already has the industry to buy them.</summary>
+        private static Candidate ScoreEquipment(Simulation simulation, NationState nation)
+        {
+            WorldState world = simulation.World;
+            if (!Armament.HasMilitaryIndustry(world, nation.Id)) return new Candidate { Action = ActionType.BuyEquipment, Score = -50 };
+            Army army = StrongestArmy(simulation, nation.Id);
+            if (army == null) return new Candidate { Action = ActionType.BuyEquipment, Score = -50 };
+            if (army.Tanks >= Armament.MaxTanks && army.Planes >= Armament.MaxPlanes)
+                return new Candidate { Action = ActionType.BuyEquipment, Score = -50 };
+            // it needs money left over after the army is paid for, not just the price of one tank
+            if (nation.Treasury < Armament.TankCost + 80)
+                return new Candidate { Action = ActionType.BuyEquipment, Score = -50 };
+            Candidate candidate = new Candidate { Action = ActionType.BuyEquipment, TargetProvince = army.ProvinceId };
+            double points = 0;
+            double atWar = nation.AtWarWith.Count > 0 ? 1.0 : 0.4;
+            double affordable = Math.Min(1.5, nation.Treasury / (double)Armament.PlaneCost);
+            Add(candidate, ScoreFactor.Manpower, atWar, nation.Weights.Aggression * 3, ref points);
+            Add(candidate, ScoreFactor.Treasury, affordable, nation.Weights.Caution * 2, ref points);
+            candidate.Score = points + 4.0;
+            return candidate;
+        }
+
+        /// <summary>The nuclear programme, only for a nation that already has the industry and the money behind
+        /// it: it is the most expensive thing in the game and the machine treats it that way.</summary>
+        private static Candidate ScoreNuclear(Simulation simulation, NationState nation)
+        {
+            WorldState world = simulation.World;
+            string reason;
+            if (!Nuclear.PrerequisiteMet(world, nation, out reason))
+                return new Candidate { Action = ActionType.FundNuclear, Score = -50 };
+            if (nation.Treasury < Nuclear.FundCost * 12)
+                return new Candidate { Action = ActionType.FundNuclear, Score = -50 };
+            Candidate candidate = new Candidate { Action = ActionType.FundNuclear, TargetProvince = nation.CapitalProvince };
+            double points = 0;
+            Add(candidate, ScoreFactor.Treasury, Math.Min(2.0, nation.Treasury / 400.0), nation.Weights.Aggression * 2, ref points);
+            candidate.Score = points + 1.0;
+            return candidate;
         }
 
         private static Candidate ScoreFortify(Simulation simulation, NationState nation, List<int> border)
@@ -398,6 +464,21 @@ namespace GrandStrategy.Sim.Ai
                 {
                     if (nation.Treasury < 15) return;
                     simulation.Apply(new SimCommand(CommandType.RunSpyMission, nation.Id, tick, 0, choice.TargetProvince, -1, 0, (int)SpyMission.Scout));
+                    return;
+                }
+                case ActionType.BuyEquipment:
+                {
+                    Army army = StrongestArmy(simulation, nation.Id);
+                    if (army == null) return;
+                    // aircraft first when the treasury allows it: it is the bigger multiplier
+                    bool plane = nation.Treasury >= Armament.PlaneCost + 60 && army.Planes < Armament.MaxPlanes;
+                    CommandType kind = plane ? CommandType.BuyPlanes : CommandType.BuyTanks;
+                    simulation.Apply(new SimCommand(kind, nation.Id, tick, 0, -1, army.Id));
+                    return;
+                }
+                case ActionType.FundNuclear:
+                {
+                    simulation.Apply(new SimCommand(CommandType.FundNuclearProgramme, nation.Id, tick));
                     return;
                 }
                 case ActionType.RaiseTaxes:
