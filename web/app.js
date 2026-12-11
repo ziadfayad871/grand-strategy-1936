@@ -1923,13 +1923,16 @@
       (rate ? '<span class="tile-rate' + cls + '">' + escapeHtml(rate) + '</span>' : '') + '</div>';
   }
 
-  function block(title, tabs, body, wide) {
+  function block(title, tabs, body, wide, liveTabs) {
     var html = '<div class="block' + (wide ? ' wide' : '') + '"><div class="block-head">' +
       '<span class="block-title">' + escapeHtml(title) + '</span>';
     if (tabs && tabs.length) {
       html += '<span class="block-tabs">';
-      for (var i = 0; i < tabs.length; i++)
-        html += '<button class="btab' + (i === 0 ? ' on' : '') + '">' + escapeHtml(tabs[i]) + '</button>';
+      for (var i = 0; i < tabs.length; i++) {
+        var cls = 'btab' + (i === 0 ? ' on' : '') + (liveTabs ? '' : ' static');
+        html += (liveTabs ? '<button class="' + cls + '">' : '<span class="' + cls + '">') + escapeHtml(tabs[i]) +
+          (liveTabs ? '</button>' : '</span>');
+      }
       html += '</span>';
     }
     return html + '</div><div class="block-body">' + body + '</div></div>';
@@ -1983,6 +1986,18 @@
       }
     }
     return tag || '';
+  }
+
+  // a list of people or countries reads as names, never as [object Object]
+  function namesOf(list, limit) {
+    if (!list || !list.length) return '-';
+    var names = [];
+    for (var i = 0; i < list.length && i < (limit || 4); i++) {
+      var item = list[i];
+      names.push(item && typeof item === 'object' ? (item.name || item.tag || '-') : String(item));
+    }
+    var rest = list.length - names.length;
+    return names.join(', ') + (rest > 0 ? ' +' + rest : '');
   }
 
   function amount(value) {
@@ -2049,7 +2064,7 @@
     }
     var diplomacy = block('Diplomacy & Alliances', ['Alliances', 'Organisations'],
       '<div class="tiles">' + tile('Alliance', dash(allies.name), '') +
-      tile('Members', dash(allies.members), '') + tile('Power', dash(allies.power), '') +
+      tile('Members', amount(allies.members), '') + tile('Power', dash(allies.power), '') +
       tile('Invite cost', dash(allies.inviteCost), '') + '</div>' +
       (relRows ? '<div class="plist" style="margin-top:4px">' + relRows + '</div>' : '') +
       (orgRows ? '<div class="plist">' + orgRows + '</div>' : ''));
@@ -2181,22 +2196,26 @@
         barRow('Average supply', dash(p.supply), p.supply || 0) +
         '</div>');
 
-      // the units, page by page, with the status colour the client asked for
+      // the units as a dense comparison table: one row per unit, the columns the simulation really holds
       var pageCount = Math.max(1, Math.ceil(list.length / PAGE));
       if (armyPage >= pageCount) armyPage = pageCount - 1;
-      var rows = '';
+      var rows = '<div class="utable-head"><span>Unit</span><span>Type</span><span>Men</span><span>Morale</span>' +
+        '<span>Supply</span><span>Tanks</span><span>Location</span><span>Status</span></div>';
       var from = armyPage * PAGE;
       for (var i = from; i < list.length && i < from + PAGE; i++) {
         var a = list[i], st = unitStatus(a.morale);
-        rows += '<button class="prow prow-btn' + (a.id === armySelected ? ' sel' : '') + '" data-army="' + a.id + '">' +
-          '<span class="pname">Army ' + a.id + ' · ' + escapeHtml(a.place) + (a.moving ? ' → ' + escapeHtml(a.target) : '') + '</span>' +
-          '<span class="pval">' + a.strength + 'k · <span class="st-' + st.cls + '">' + st.text + '</span></span></button>';
+        var type = (a.planes > 0 ? 'Air' : (a.tanks > 0 ? 'Armour' : 'Infantry'));
+        rows += '<button class="utable-row' + (a.id === armySelected ? ' sel' : '') + '" data-army="' + a.id + '">' +
+          '<span>Army ' + a.id + '</span><span>' + type + '</span><span>' + a.strength + 'k</span>' +
+          '<span>' + a.morale + '</span><span>' + a.supply + '</span><span>' + a.tanks + '</span>' +
+          '<span>' + escapeHtml(a.place) + (a.moving ? ' \u2192 ' + escapeHtml(a.target) : '') + '</span>' +
+          '<span class="st-' + st.cls + '">' + st.text + '</span></button>';
       }
       if (!list.length) rows = '<p class="muted">No unit in the field.</p>';
-      var pager = '<div class="pager"><button class="btn tiny" id="army-prev"' + (armyPage === 0 ? ' disabled' : '') + '>‹</button>' +
+      var pager = '<div class="pager"><button class="btn tiny" id="army-prev"' + (armyPage === 0 ? ' disabled' : '') + '>&#8249;</button>' +
         '<span class="muted">' + (armyPage + 1) + ' / ' + pageCount + '</span>' +
-        '<button class="btn tiny" id="army-next"' + (armyPage >= pageCount - 1 ? ' disabled' : '') + '>›</button></div>';
-      var table = block('Units', ['All units'], '<div class="plist scroll">' + rows + '</div>' + pager);
+        '<button class="btn tiny" id="army-next"' + (armyPage >= pageCount - 1 ? ' disabled' : '') + '>&#8250;</button></div>';
+      var table = block('Units', ['All units'], '<div class="utable">' + rows + '</div>' + pager, true, true);
 
       var chosen = null;
       for (var c = 0; c < list.length; c++) if (list[c].id === armySelected) chosen = list[c];
@@ -2302,20 +2321,37 @@
     world: 'World & Maps', research: 'Research'
   };
 
-  function panelHead(title, tabs, closeId) {
+  var panelTabBodies = [];
+
+  function panelHead(title, tabs, closeId, liveTabs) {
     var html = '<div class="block-head"><span class="block-title">' + escapeHtml(title) + '</span>';
     if (tabs && tabs.length) {
       html += '<span class="block-tabs">';
-      for (var i = 0; i < tabs.length; i++)
-        html += '<button class="btab' + (i === 0 ? ' on' : '') + '">' + escapeHtml(tabs[i]) + '</button>';
+      for (var i = 0; i < tabs.length; i++) {
+        var cls = 'btab' + (i === 0 ? ' on' : '') + (liveTabs ? '' : ' static');
+        html += liveTabs
+          ? '<button class="' + cls + '" data-ptab="' + i + '">' + escapeHtml(tabs[i]) + '</button>'
+          : '<span class="' + cls + '">' + escapeHtml(tabs[i]) + '</span>';
+      }
       html += '</span>';
     }
     return html + '<button class="panel-close" id="' + closeId + '" aria-label="Close">✕</button></div>';
   }
 
-  function panelFrame(title, tabs, body) {
-    return '<div class="block">' + panelHead(title, tabs, 'panel-close') +
-      '<div class="block-body">' + body + '</div></div>';
+  function panelFrame(title, tabs, bodies) {
+    if (typeof bodies === 'string') bodies = [bodies];
+    if (!bodies || !bodies.length) bodies = ['<p class="muted">-</p>'];
+    panelTabBodies = bodies;
+    return '<div class="block">' + panelHead(title, tabs, 'panel-close', bodies.length > 1) +
+      '<div class="block-body" id="panel-tab-body">' + bodies[0] + '</div></div>';
+  }
+
+  function rowsOf(items, valueOf) {
+    var html = '';
+    for (var i = 0; i < (items || []).length; i++)
+      html += '<div class="prow"><span class="pname">' + escapeHtml(String(items[i].name == null ? items[i] : items[i].name)) +
+        '</span><span class="pval">' + escapeHtml(String(valueOf(items[i]))) + '</span></div>';
+    return html || '<p class="muted">-</p>';
   }
 
   function panelHtml(name, player, d) {
@@ -2324,7 +2360,15 @@
     if (name === 'economy') {
       remember('treasury', player.treasury);
       remember('income', rates.treasury || 0);
-      return panelFrame('Economy', ['Treasury', 'Budget'], '<div class="tiles">' +
+      var rateRows = '';
+      var rateNames = { treasury: 'Treasury / month', manpower: 'Manpower / month', research: 'Research points / month',
+        income: 'Income / month', expense: 'Expense / month' };
+      for (var key in rates) if (Object.prototype.hasOwnProperty.call(rates, key)) {
+        if (typeof rates[key] !== 'number') continue;
+        rateRows += barRow(rateNames[key] || key, (rates[key] > 0 ? '+' : '') + rates[key],
+          Math.min(100, Math.abs(rates[key] || 0)));
+      }
+      return panelFrame('Economy', ['Treasury', 'Budget'], ['<div class="tiles">' +
         tile('Treasury', player.treasury, changeText(rates.treasury)) +
         tile('Manpower', player.manpower, changeText(rates.manpower)) +
         tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
@@ -2335,7 +2379,9 @@
         barRow('Reputation', dash(player.reputation), player.reputation || 0) +
         barRow('Food', dash(player.food), Math.min(100, player.food || 0)) +
         barRow('Goods', dash(player.goods), Math.min(100, player.goods || 0)) +
-        '</div>');
+        '</div>',
+        '<div class="bars">' + (rateRows || '<p class="muted">No rates yet.</p>') + '</div>' +
+        '<p class="muted">Every figure is the rate the simulation applied on the last turn.</p>']);
     }
     if (name === 'provinces') {
       var plist = (d.provs.provinces || []).slice(0, 20);
@@ -2349,22 +2395,40 @@
         '<div class="plist">' + (rows || '<p class="muted">Nothing held.</p>') + '</div>');
     }
     if (name === 'military') {
-      return panelFrame('Military', ['Army', 'Navy', 'Air'], '<div class="tiles">' +
+      return panelFrame('Military', ['Army', 'Navy', 'Air'], ['<div class="tiles">' +
         tile('Armies', dash(d.armies.count), '') + tile('Men', dash(d.armies.strength), 'k') +
         tile('Tanks', dash(d.armies.tanks), '') + tile('Aircraft', dash(d.armies.aircraft), '') +
         tile('Ships', dash(d.armies.ships), '') + tile('Manpower', dash(d.armies.manpower), 'k') +
         '</div><div class="bars" style="margin-top:4px">' +
         barRow('Morale', dash(d.armies.morale), d.armies.morale || 0) +
-        barRow('Supply', dash(d.armies.supply), d.armies.supply || 0) + '</div>');
+        barRow('Supply', dash(d.armies.supply), d.armies.supply || 0) + '</div>',
+        '<div class="tiles">' + tile('Ships', dash(d.armies.ships), '') +
+        tile('Supply', dash(d.armies.supply), '') + '</div>' +
+        '<div class="bars" style="margin-top:4px">' + barRow('Naval supply', dash(d.armies.supply), d.armies.supply || 0) + '</div>' +
+        '<p class="muted">Fleet strength comes from the armies the simulation holds.</p>',
+        '<div class="tiles">' + tile('Aircraft', dash(d.armies.aircraft), '') +
+        tile('Morale', dash(d.armies.morale), '') + '</div>' +
+        '<div class="bars" style="margin-top:4px">' + barRow('Air readiness', dash(d.armies.morale), d.armies.morale || 0) + '</div>']);
     }
     if (name === 'diplomacy') {
       for (i = 0; i < (d.orgs.rows || []).length && i < 8; i++)
         rows += '<div class="prow"><span class="pname">' + escapeHtml(d.orgs.rows[i].name) + '</span>' +
           '<span class="pval">' + (d.orgs.rows[i].member ? 'Member' : '-') + '</span></div>';
-      return panelFrame('Diplomacy', ['Relations', 'Alliances'], '<div class="tiles">' +
+      var memberList = '';
+      var members = d.allies.members || [];
+      for (i = 0; i < members.length; i++) {
+        var mname = members[i] && typeof members[i] === 'object' ? (members[i].name || '-') : String(members[i]);
+        memberList += '<div class="prow"><span class="pname">' + escapeHtml(mname) + '</span>' +
+          '<span class="pval">' + escapeHtml(members[i] && members[i].tag ? members[i].tag : 'member') + '</span></div>';
+      }
+      return panelFrame('Diplomacy', ['Relations', 'Alliances'], ['<div class="tiles">' +
         tile('Alliance', amount(d.allies.name), '') + tile('Members', amount(d.allies.members), '') +
         tile('Power', amount(d.allies.power), '') + tile('Invite', amount(d.allies.inviteCost), '') +
-        '</div><div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>');
+        '</div><div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>',
+        '<div class="tiles">' + tile('Alliance', amount(d.allies.name), '') +
+        tile('Members', amount(d.allies.members), '') + '</div>' +
+        '<p class="member-line"><b>' + amount(members) + ' members:</b> ' + escapeHtml(namesOf(members, 6)) + '</p>' +
+        '<div class="plist">' + (memberList || '<p class="muted">No members.</p>') + '</div>']);
     }
     if (name === 'government') {
       var mins = player.ministers || [];
@@ -2372,16 +2436,23 @@
         rows += '<div class="prow"><span class="pname">' + escapeHtml(mins[i].name) + '</span>' +
           '<span class="pval">' + mins[i].competence + '</span></div>' +
           '<div class="pbar"><div class="pbar-fill" style="width:' + mins[i].competence + '%"></div></div>';
-      return panelFrame('Government', ['Rule', 'Ministers'], '<div class="tiles">' +
+      return panelFrame('Government', ['Rule', 'Ministers'], ['<div class="tiles">' +
         tile('Government', amount(player.governmentName), '') + tile('Stability', dash(player.stability), '') +
         tile('Reputation', dash(player.reputation), '') + tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
-        '</div><div class="plist">' + (rows || '<p class="muted">No ministers appointed.</p>') + '</div>');
+        '</div><div class="bars" style="margin-top:4px">' +
+        barRow('Stability', dash(player.stability), player.stability || 0) +
+        barRow('Reputation', dash(player.reputation), player.reputation || 0) + '</div>',
+        '<div class="plist">' + (rows || '<p class="muted">No ministers appointed.</p>') + '</div>']);
     }
     if (name === 'statistics') {
       for (i = 0; i < (d.scores.rows || []).length; i++)
         rows += '<div class="prow"><span class="pname">' + escapeHtml(d.scores.rows[i].label) + '</span>' +
           '<span class="pval">' + escapeHtml(String(d.scores.rows[i].value)) + '</span></div>';
-      return panelFrame('Statistics', ['Empire'], '<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>');
+      return panelFrame('Statistics', ['Empire', 'Power'], ['<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>',
+        '<div class="tiles">' + tile('Alliance power', amount(d.allies.power), '') +
+        tile('Armies', dash(d.armies.count), '') + tile('Population', dash(d.provs.population), '') +
+        tile('Provinces', dash(d.provs.held), '') + '</div>' +
+        '<div class="bars" style="margin-top:4px">' + barRow('Morale', dash(d.armies.morale), d.armies.morale || 0) + '</div>']);
     }
     if (name === 'leaders') {
       var min2 = player.ministers || [];
@@ -2394,16 +2465,32 @@
       for (i = 0; i < (d.orgs.rows || []).length; i++)
         rows += '<div class="prow"><span class="pname">' + escapeHtml(d.orgs.rows[i].name) + '</span>' +
           '<span class="pval">' + (d.orgs.rows[i].member ? 'Member' : '-') + '</span></div>';
-      return panelFrame('World & Maps', ['Organisations'], '<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>');
+      return panelFrame('World & Maps', ['Organisations', 'Alliances'], ['<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>',
+        '<p class="member-line"><b>' + amount(d.allies.members) + ' members:</b> ' + escapeHtml(namesOf(d.allies.members, 6)) + '</p>' +
+        '<p class="muted">' + escapeHtml(amount(d.allies.name)) + ' · ' + amount(d.allies.members) + ' members</p>']);
     }
-    // research
+    // research: the science readout, then the technology list with a live Start button per tech
     var tech = d.research.currentName || '';
     var done = 0, list = d.research.techs || [];
     for (i = 0; i < list.length; i++) if (list[i].done) done++;
-    return panelFrame('Research', ['Science', 'Technology'], '<div class="tiles">' +
+    var techRows = '';
+    for (i = 0; i < list.length; i++) {
+      var t = list[i];
+      var state = t.done ? 'Researched' : (t.running ? 'Researching' : (t.available ? 'Available' : 'Locked'));
+      var meta = (t.cost ? t.cost + ' pts' : '') + (t.effect ? ' \u00b7 ' + t.effect : '');
+      techRows += '<div class="tech-row' + (t.done ? ' done' : '') + (t.available && !t.done && !t.running ? ' avail' : '') + '">' +
+        '<div class="tech-row-top"><span class="tech-row-name">' + escapeHtml(t.name) + '</span>' +
+        '<span class="tech-state ' + (t.done ? 'ok' : t.running ? 'run' : t.available ? 'ready' : 'lock') + '">' + state + '</span></div>' +
+        '<div class="tech-row-meta">' + escapeHtml(meta) + (t.needs ? ' \u00b7 needs ' + escapeHtml(t.needs) : '') + '</div>' +
+        (t.running || t.done ? barRow('Progress', (t.progress || (t.done ? 100 : 0)) + '%', t.progress || (t.done ? 100 : 0)) : '') +
+        (t.available && !t.done && !t.running
+          ? '<button class="btn tiny tech-start" data-tech-start="' + escapeHtml(t.id) + '">Start research</button>' : '') + '</div>';
+    }
+    return panelFrame('Research', ['Science', 'Technology'], ['<div class="tiles">' +
       tile('Points', dash(d.research.points), '') + tile('Active', tech || '-', '') +
       tile('Completed', done, '') + tile('Progress', dash(d.research.progress, '%'), '') + '</div>' +
-      barRow(tech || 'No project', dash(d.research.progress, '%'), d.research.progress || 0));
+      barRow(tech || 'No project', dash(d.research.progress, '%'), d.research.progress || 0),
+      '<div class="tech-list">' + (techRows || '<p class="muted">No technologies.</p>') + '</div>']);
   }
 
   function closePanel() {
@@ -2416,6 +2503,51 @@
     Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
       button.classList.remove('on');
     });
+  }
+
+  // One delegated listener for everything inside the docked panel, so a re-render never leaves a dead button.
+  function wirePanelTaps() {
+    var host = $('dock-panel');
+    if (!host || host.dataset.taps === '1') return;
+    host.dataset.taps = '1';
+    host.addEventListener('click', function (event) {
+      var node = event.target;
+      while (node && node !== host && !node.getAttribute) node = node.parentNode;
+      var tab = closestAttr(event.target, host, 'data-ptab');
+      if (tab) {
+        var index = parseInt(tab.getAttribute('data-ptab'), 10) || 0;
+        var body = $('panel-tab-body');
+        if (body && panelTabBodies[index] != null) {
+          body.innerHTML = panelTabBodies[index];
+          body.scrollTop = 0;
+          Array.prototype.forEach.call(host.querySelectorAll('[data-ptab]'), function (button) {
+            button.classList.toggle('on', button === tab);
+          });
+        }
+        return;
+      }
+      var tech = closestAttr(event.target, host, 'data-tech-start');
+      if (tech) {
+        var id = parseInt(tech.getAttribute('data-tech-start'), 10);
+        tech.classList.add('busy');
+        GS.call('startresearch', { tech: isNaN(id) ? tech.getAttribute('data-tech-start') : id }).then(function (res) {
+          if (res && res.state) { state = res.state; refresh(); }
+          if (res && res.message) setText('action-message', res.message);
+          paintPanel(openPanelName || 'research');
+        }).catch(function (error) { showError(error); });
+        return;
+      }
+      var prov = closestAttr(event.target, host, 'data-open-prov');
+      if (prov) { closePanel(); selectProvince(parseInt(prov.getAttribute('data-open-prov'), 10)); }
+    });
+  }
+
+  function closestAttr(node, stop, attr) {
+    while (node && node !== stop) {
+      if (node.getAttribute && node.getAttribute(attr) != null) return node;
+      node = node.parentNode;
+    }
+    return null;
   }
 
   function paintPanel(name) {
@@ -2436,9 +2568,7 @@
       });
       var close = $('panel-close');
       if (close) close.onclick = closePanel;
-      Array.prototype.forEach.call($('dock-panel').querySelectorAll('button[data-open-prov]'), function (button) {
-        button.onclick = function () { closePanel(); selectProvince(parseInt(button.getAttribute('data-open-prov'), 10)); };
-      });
+      wirePanelTaps();
     }).catch(function (error) { showError(error); });
   }
 
@@ -2484,7 +2614,7 @@
       var list = provs.provinces || [];
       if (!panel && list.length) { buildProvince = list[0].id; showBuild(); return; }
 
-      var left = block('Provinces', ['All', 'Building'], '<div class="prow-search">' +
+      var left = block('Provinces', ['All', 'Building'],  '<div class="prow-search">' +
         '<input id="prov-search" type="search" placeholder="Search province" value="' + escapeHtml(buildQuery) + '"></div>' +
         '<div class="plist scroll">' + provinceRows(list) + '</div>');
 
@@ -2538,7 +2668,7 @@
 
       openSheet('Provinces & Build', '<div class="dash">' + left +
         block('Province', ['Overview'], details) +
-        block('Build', cats, build) +
+        block('Build', cats, build, false, true) +
         block('Construction', ['Queue'], queue || '<p class="muted">Nothing under construction.</p>', true) +
         block('Units in province', ['All'], units || '<p class="muted">No army here.</p>') +
         '</div>');
@@ -2725,9 +2855,20 @@
     setText('sheet-title', title);
     setHtml('sheet-body', html);
     $('sheet').classList.remove('hidden');
+    var bar = $('actionbar');
+    if (bar && !bar.classList.contains('hidden')) { bar.dataset.wasOpen = '1'; bar.classList.add('hidden'); }
+    var body = $('sheet-body');
+    if (body) body.scrollTop = 0;
   }
 
-  function closeSheet() { $('sheet').classList.add('hidden'); }
+  function closeSheet() {
+    $('sheet').classList.add('hidden');
+    var bar = $('actionbar');
+    if (bar && bar.dataset && bar.dataset.wasOpen === '1') {
+      bar.classList.remove('hidden');
+      delete bar.dataset.wasOpen;
+    }
+  }
 
   function menu() {
     var rows = [

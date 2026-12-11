@@ -933,3 +933,44 @@ body.has-error #start { padding-top: 64px; }
   .panel-host.in .block, .sheet:not(.hidden) .sheet-card, .region-panel.in, #game::after,
   .tech-node.avail, .tech-node.running::after, .btn.primary, #tab-next-turn, .tab-turn, #ring { animation: none; }
 }
+
+/* the dense unit table: one row per unit, eight columns, header fixed to the same grid */
+.utable { display: flex; flex-direction: column; gap: 2px; }
+.utable-head, .utable-row { display: grid; grid-template-columns: 44px 34px 26px 32px 32px 28px minmax(40px,1fr) 38px;
+  gap: 2px; align-items: center; font-size: 8.5px; }
+.utable-head { opacity: 0.65; text-transform: uppercase; letter-spacing: 0.4px; font-size: 8px;
+  border-bottom: 1px solid rgba(201,162,75,0.25); padding-bottom: 2px; }
+.utable-row { background: rgba(255,255,255,0.02); border: 1px solid transparent; border-radius: 4px;
+  color: var(--text); font: inherit; text-align: left; padding: 2px 3px; width: 100%; }
+.utable-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.utable-row.sel { border-color: var(--gold); background: rgba(201,162,75,0.14); }
+
+/* a tab that is only a label must not look like a button */
+.btab.static { cursor: default; opacity: .75; }
+.btab.static.on { opacity: 1; }
+
+/* sheets scroll inside themselves: the header stays put, the body scrolls, nothing is clipped */
+.sheet-card { max-height: 92vh; display: flex; flex-direction: column; }
+.sheet-head { flex: 0 0 auto; }
+.sheet-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sheet-body .dash { grid-auto-rows: min-content; }
+.sheet-body .block { height: auto; }
+.sheet-body .block-body { overflow: visible; }
+
+/* docked panel: technology list and member names */
+.member-line { margin: 4px 0 2px; font-size: 10px; line-height: 1.35; color: var(--gold-bright); }
+.tech-list { display: flex; flex-direction: column; gap: 5px; }
+.tech-row { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; background: rgba(255,255,255,0.02); }
+.tech-row.avail { border-color: rgba(201,162,75,0.55); }
+.tech-row.done { opacity: .8; }
+.tech-row-top { display: flex; align-items: center; gap: 6px; }
+.tech-row-name { font-size: 10.5px; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tech-state { font-size: 8.5px; letter-spacing: .5px; padding: 1px 4px; border-radius: 3px; border: 1px solid var(--line); }
+.tech-state.ok { color: #8FD9A0; border-color: rgba(143,217,160,.5); }
+.tech-state.run { color: #E8C572; border-color: rgba(232,197,114,.6); }
+.tech-state.ready { color: #7FB2E5; border-color: rgba(127,178,229,.55); }
+.tech-state.lock { color: #7A8798; }
+.tech-row .tech-start { margin-top: 3px; width: 100%; }
+.tech-row { padding: 3px 6px; }
+.tech-row-meta { font-size: 9px; color: #8D9AAB; margin: 1px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tech-row .tech-start { margin-top: 2px; }
