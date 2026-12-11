@@ -847,6 +847,7 @@ namespace GrandStrategy.Presentation
                         ? world.Nation(other.Overlord).Tag : "" },
                     { "overlordName", other.Overlord != Subjects.NoOverlord && world.Nation(other.Overlord) != null
                         ? world.Nation(other.Overlord).Name : "" },
+                    { "name", other.Name },
                     { "nameArabic", other.NameArabic },
                     { "provinces", other.Id == player.Id ? 0 : CountProvinces(world, otherByte) },
                     { "grievance", other.Grievances[player.Id] },

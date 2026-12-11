@@ -262,6 +262,8 @@
     wire('tab-constitution', function () { railSection('politics', null); });
     wire('tab-diplomacy', function () { openDiplomacy(); });
     wire('tab-intel', function () { railSection('intel', null); });
+    // the nation chip in the top bar opens the nation sheet: it was the one dead control on the screen
+    wire('hud-nation', function () { showNationSheet(); });
     wire('hud-build', function () {
       if (!currentPanel) { openSheet('Construction', '<p class="muted">Pick a province on the map first, or use Select provinces.</p>'); return; }
       $('actionbar').classList.remove('hidden');
@@ -461,6 +463,7 @@
     if (view.scale < 0.95) {
       // zoomed out: only the biggest nations' capitals, so the world still reads as a world and not a blank sheet
       var ids = headlineProvinceIds(owners);
+      var used = {};
       ctx.save();
       ctx.font = '600 8.5px Cairo, system-ui, sans-serif';
       ctx.textAlign = 'center';
@@ -472,6 +475,11 @@
         if (lx < 20 || ly < 20 || lx > rect.width - 20 || ly > rect.height - 20) continue;
         var name = pv.name || pv.nameArabic;
         if (!name) continue;
+        // two capitals can sit a few pixels apart: the first label keeps its cell and the second one waits for zoom
+        var half = ctx.measureText(name).width / 2;
+        var cellKey = Math.floor(lx / Math.max(96, half * 2 + 12)) + ':' + Math.floor(ly / 26);
+        if (used[cellKey]) continue;
+        used[cellKey] = true;
         ctx.globalAlpha = owners[ids[k]] === myNationId() ? 0.95 : 0.7;
         ctx.lineWidth = 2.4;
         ctx.strokeStyle = 'rgba(12, 16, 20, 0.6)';
@@ -497,7 +505,11 @@
       var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
       var x = view.x + point[0] * view.scale, y = view.y + point[1] * view.scale;
       if (x < 24 || y < 24 || x > rect.width - 24 || y > rect.height - 24) continue;
-      var cellX = Math.floor(x / (view.scale < 1.6 ? 132 : 108)), cellY = Math.floor(y / (view.scale < 1.6 ? 34 : 28));
+      var label0 = province.name || province.nameArabic;
+      if (!label0) continue;
+      var half = ctx.measureText(label0).width / 2;
+      if (x - half < 2 || x + half > rect.width - 2) continue;
+      var cellX = Math.floor(x / Math.max(view.scale < 1.6 ? 132 : 108, half * 2 + 8)), cellY = Math.floor(y / (view.scale < 1.6 ? 34 : 28));
       var key = cellX + ':' + cellY;
       if (cells[key]) continue;
       cells[key] = true;
@@ -721,7 +733,7 @@
     politics: { name: 'Politics', open: function () { showNationSheet(); } },
     society: { name: 'Society', soon: 'constitution, elections and the press' },
     world: { name: 'World', open: function () { showOrganizations(); } },
-    intel: { name: 'Intelligence', soon: 'spies and covert operations' },
+    intel: { name: 'Intelligence', open: function () { showIntel(); } },
     settings: { name: 'Settings', open: function () { menu(); } }
   };
 
@@ -1736,6 +1748,44 @@
       if (payload && payload.message) setText('action-message', payload.message);
       closeSheet();
     });
+  }
+
+  // Spies are a real engine command (RunSpyMission), so the screen lists the nations you can reach and spends the
+  // engine's own price. Nothing here invents a target or a cost the simulation does not have.
+  var SPY_COST = 50;
+
+  function showIntel() {
+    GS.call('diplomacy', {}).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('Intelligence', '<p class="muted">Could not reach the intelligence service.</p>'); return; }
+      var rows = (payload.rows || []).slice();
+      var treasury = state && state.player ? (state.player.treasury || 0) : 0;
+      var html = '<p class="muted">A mission costs ' + digits(SPY_COST) + ' from the treasury, runs against the nation you pick, and can be exposed.</p>';
+      if (!rows.length) {
+        html += '<p class="muted">No nation within reach yet. Take a province next to someone first.</p>';
+        openSheet('Intelligence', html);
+        return;
+      }
+      rows.sort(function (a, b) { return (b.grievance || 0) - (a.grievance || 0); });
+      rows.forEach(function (row) {
+        var name = row.name || row.nameArabic || row.tag;
+        var mood = row.atWar ? 'At war' : (row.ally ? 'Ally' : (row.grievance ? 'Anger ' + digits(row.grievance) : 'Quiet'));
+        var can = treasury >= SPY_COST;
+        html += '<div class="row"><span>' + escapeHtml(name) + '</span><span>' + mood + '</span>' +
+          '<button class="btn small" data-spy="' + escapeHtml(row.tag) + '"' + (can ? '' : ' disabled') + '>Spy</button></div>';
+      });
+      openSheet('Intelligence', html);
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-spy]'), function (element) {
+        element.onclick = function () {
+          var tag = element.getAttribute('data-spy');
+          element.disabled = true;
+          GS.call('spy', { tag: tag, budget: SPY_COST }).then(function (response) {
+            if (response && response.state) { state = response.state; refresh(); }
+            openSheet('Intelligence', '<p>' + escapeHtml((response && response.message) || 'Mission sent.') + '</p>' +
+              '<p class="muted">Open Intelligence again to run another.</p>');
+          }).catch(function (error) { showError(error); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
   }
 
   function openDiplomacy() {

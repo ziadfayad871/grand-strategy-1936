@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GrandStrategy.Sim.Ai;
+using GrandStrategy.Sim.Core;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.World;
 
@@ -59,11 +60,11 @@ namespace GrandStrategy.Sim.Narrative
             Explanation explanation = new Explanation
             {
                 DecisionId = record.Id,
-                NationName = actor != null ? actor.NameArabic : "",
-                TargetName = other != null ? other.NameArabic : "",
+                NationName = actor != null ? DisplayName(actor) : "",
+                TargetName = other != null ? DisplayName(other) : "",
                 ActionLabel = ActionLabel(record.Action),
-                DateText = ArabicText.DateAt(record.Tick),
-                ScoreText = ArabicText.Signed(record.Score),
+                DateText = DateEnglish(record.Tick),
+                ScoreText = SignedEnglish(record.Score),
                 WeightAggression = record.WeightAggression,
                 WeightCaution = record.WeightCaution,
                 WeightTrade = record.WeightTrade,
@@ -102,6 +103,32 @@ namespace GrandStrategy.Sim.Narrative
             return explanation;
         }
 
+        /// <summary>The interface is English, so the panel names a nation by its English name and prints plain digits.</summary>
+        private static string DisplayName(NationState nation)
+        {
+            return string.IsNullOrEmpty(nation.Name) ? nation.NameArabic : nation.Name;
+        }
+
+        private static readonly string[] MonthsEnglish =
+        {
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        };
+
+        private static string DateEnglish(long tick)
+        {
+            GameDate date = GameTime.DateAt(tick);
+            int index = date.Month - 1;
+            string month = index >= 0 && index < MonthsEnglish.Length ? MonthsEnglish[index] : "";
+            return date.Day + " " + month + " " + date.Year;
+        }
+
+        private static string SignedEnglish(double value)
+        {
+            long rounded = (long)System.Math.Round(value);
+            return (rounded >= 0 ? "+" : "-") + System.Math.Abs(rounded).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         private static string BuildSummary(Explanation explanation, DecisionRecord record)
         {
             if (explanation.Factors.Count == 0) return "";
@@ -135,8 +162,8 @@ namespace GrandStrategy.Sim.Narrative
                 double swing = factor.Points * 0.5;
                 double changed = record.Score - swing;
                 result.Add("If " + factor.Label + (factor.Points > 0 ? " had been halved" : " had risen") +
-                           ", the score would have been " + ArabicText.Signed(changed) +
-                           " instead of " + ArabicText.Signed(record.Score) + ".");
+                           ", the score would have been " + SignedEnglish(changed) +
+                           " instead of " + SignedEnglish(record.Score) + ".");
             }
             if (result.Count == 0)
                 result.Add("No single factor was enough to change the decision: the gap between the best alternative and the chosen score " +

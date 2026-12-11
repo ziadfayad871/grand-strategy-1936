@@ -1219,3 +1219,9 @@ body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { v
   padding-bottom: env(safe-area-inset-bottom);
 }
 .plist.scroll { padding-bottom: 22px; }
+
+/* at phone width the day ring has no room for its number, and a bare circle reads as a dead control */
+@media (max-width: 900px) {
+  .hud-dateblock .hud-turn-ring { display: none; }
+  .hud-dateblock { max-width: 0; padding: 0; margin: 0; }
+}
