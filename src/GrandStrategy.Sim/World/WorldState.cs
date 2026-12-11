@@ -29,12 +29,14 @@ namespace GrandStrategy.Sim.World
         public List<GrandStrategy.Sim.Economy.Loan> Loans = new List<GrandStrategy.Sim.Economy.Loan>();
         public List<General> Generals = new List<General>();
         public List<MilitaryBase> Bases = new List<MilitaryBase>();
+        public List<GrandStrategy.Sim.Military.Fleet> Fleets = new List<GrandStrategy.Sim.Military.Fleet>();
 
         public int NextArmyId = 1;
         public int NextTreatyId = 1;
         public int NextGeneralId = 1;
         public int NextLoanId = 1;
         public int NextBaseId = 1;
+        public int NextFleetId = 1;
 
         public readonly EventLog Events = new EventLog();
         public readonly DecisionLog Decisions = new DecisionLog();

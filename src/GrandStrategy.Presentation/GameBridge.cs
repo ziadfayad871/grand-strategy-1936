@@ -12,6 +12,7 @@ using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.Diplomacy;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.Narrative;
+using GrandStrategy.Sim.Military;
 using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Presentation
@@ -107,6 +108,11 @@ namespace GrandStrategy.Presentation
                 case "requestbase": return Json(Command(CommandType.RequestBase, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, Int(args, "kind", 1)));
                 case "closebase": return Json(Command(CommandType.CloseBase, 0, Int(args, "province", -1)));
                 case "bases": return Json(BasesPanel(Int(args, "province", -1)));
+                case "fleets": return Json(FleetsPanel(Int(args, "province", -1)));
+                case "buildfleet": return Json(Command(CommandType.BuildFleet, 0, Int(args, "province", -1)));
+                case "movefleet": return Json(Command(CommandType.MoveFleet, 0, Int(args, "province", -1), Int(args, "fleet", -1)));
+                case "fleetmission": return Json(Command(CommandType.SetFleetMission, 0, -1, Int(args, "fleet", -1), Int(args, "mission", 1)));
+                case "disbandfleet": return Json(Command(CommandType.DisbandFleet, 0, -1, Int(args, "fleet", -1)));
                 case "invite": return Json(Command(CommandType.InviteAlliance, NationByTag(Str(args, "tag")), -1));
                 case "aid": return Json(Command(CommandType.AidAlly, NationByTag(Str(args, "tag")), -1, -1,
                     Int(args, "amount", 40), Int(args, "kind", 0)));
@@ -1300,6 +1306,74 @@ namespace GrandStrategy.Presentation
 
 
         /// <summary>What you owe, what you are owed, and what the market would charge you today.</summary>
+        /// <summary>
+        /// The navy sheet: your fleets, what each one is doing, who is blockading whom, and where a new fleet
+        /// could be laid down. Numbers come from the simulation, never from the screen.
+        /// </summary>
+        private Dictionary<string, object> FleetsPanel(int provinceId)
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["buildCost"] = NavySystem.ShipCost * NavySystem.ShipsPerBuild;
+            result["shipsPerBuild"] = NavySystem.ShipsPerBuild;
+            result["blockade"] = Math.Round((1.0 - NavySystem.BlockadeMultiplier(world, player.Id)) * 100.0, 1);
+            result["seaControl"] = NavySystem.Of(world, player.Id).Count;
+
+            List<object> mine = new List<object>();
+            for (int i = 0; i < world.Fleets.Count; i++)
+            {
+                Fleet fleet = world.Fleets[i];
+                if (fleet.Nation != player.Id) continue;
+                mine.Add(new Dictionary<string, object>
+                {
+                    { "id", fleet.Id },
+                    { "province", fleet.ProvinceId },
+                    { "place", world.Provinces[fleet.ProvinceId].NameArabic },
+                    { "ships", fleet.Ships },
+                    { "strength", fleet.Strength },
+                    { "mission", FleetMission.Name(fleet.Mission) },
+                    { "moving", fleet.IsMoving },
+                    { "target", fleet.MoveTarget >= 0 ? world.Provinces[fleet.MoveTarget].NameArabic : "" }
+                });
+            }
+            result["fleets"] = mine;
+
+            List<object> targets = new List<object>();
+            if (provinceId >= 0 && provinceId < world.Provinces.Length)
+            {
+                List<int> reach = NavySystem.Reachable(_sim, provinceId);
+                for (int i = 0; i < reach.Count && targets.Count < 8; i++)
+                    targets.Add(new Dictionary<string, object>
+                    {
+                        { "province", reach[i] },
+                        { "place", world.Provinces[reach[i]].NameArabic }
+                    });
+                result["coastal"] = _sim.Map.Provinces[provinceId].IsCoastal;
+                result["mine"] = world.Provinces[provinceId].Controller == player.Id;
+            }
+            result["targets"] = targets;
+
+            List<object> blockading = new List<object>();
+            for (int i = 0; i < world.Fleets.Count; i++)
+            {
+                Fleet fleet = world.Fleets[i];
+                if (fleet.Nation == player.Id || fleet.Mission != FleetMission.Blockade) continue;
+                if (!player.IsAtWarWith(fleet.Nation)) continue;
+                if (world.Provinces[fleet.ProvinceId].Controller != player.Id) continue;
+                NationState holder = world.Nation(fleet.Nation);
+                blockading.Add(new Dictionary<string, object>
+                {
+                    { "place", world.Provinces[fleet.ProvinceId].NameArabic },
+                    { "nation", holder != null ? holder.NameArabic : "" }
+                });
+            }
+            result["blockaders"] = blockading;
+            return result;
+        }
+
         /// <summary>
         /// The base sheet: what stands in this province, what it would cost to build here, who to ask when the
         /// ground is not ours, and every base we already hold.

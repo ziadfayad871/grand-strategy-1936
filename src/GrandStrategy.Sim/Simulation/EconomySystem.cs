@@ -59,6 +59,8 @@ namespace GrandStrategy.Sim.Engine
 
                 // membership pays or costs before anything else touches the ledger
                 income *= OrganizationSystem.IncomeMultiplier(world, nation.Id);
+                // a blockade is a cut to the money, not a message on a screen
+                income *= GrandStrategy.Sim.Military.NavySystem.BlockadeMultiplier(world, nation.Id);
 
                 double upkeep = 0;
                 for (int a = 0; a < world.Armies.Count; a++)

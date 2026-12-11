@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 16;
+        public const int Version = 17;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -71,6 +71,20 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteString(b.Name);
                 writer.WriteVarInt((int)b.BuiltTick);
                 writer.WriteBool(b.Granted);
+            }
+            writer.WriteVarInt(world.NextFleetId);
+            writer.WriteVarUInt((uint)world.Fleets.Count);
+            for (int i = 0; i < world.Fleets.Count; i++)
+            {
+                GrandStrategy.Sim.Military.Fleet fleet = world.Fleets[i];
+                writer.WriteVarInt(fleet.Id);
+                writer.WriteByte(fleet.Nation);
+                writer.WriteVarInt(fleet.ProvinceId);
+                writer.WriteVarInt(fleet.Ships);
+                writer.WriteVarInt(fleet.Strength);
+                writer.WriteByte(fleet.Mission);
+                writer.WriteVarInt(fleet.MoveTarget);
+                writer.WriteByte(fleet.MoveProgress);
             }
 
             writer.WriteVarUInt((uint)world.Nations.Length);
@@ -312,6 +326,25 @@ namespace GrandStrategy.Sim.Persistence
                         Name = reader.ReadString(),
                         BuiltTick = reader.ReadVarInt(),
                         Granted = reader.ReadBool()
+                    });
+                }
+            }
+            if (version >= 17)
+            {
+                world.NextFleetId = reader.ReadVarInt();
+                int fleetCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < fleetCount; i++)
+                {
+                    world.Fleets.Add(new GrandStrategy.Sim.Military.Fleet
+                    {
+                        Id = reader.ReadVarInt(),
+                        Nation = reader.ReadByte(),
+                        ProvinceId = reader.ReadVarInt(),
+                        Ships = reader.ReadVarInt(),
+                        Strength = reader.ReadVarInt(),
+                        Mission = reader.ReadByte(),
+                        MoveTarget = reader.ReadVarInt(),
+                        MoveProgress = reader.ReadByte()
                     });
                 }
             }

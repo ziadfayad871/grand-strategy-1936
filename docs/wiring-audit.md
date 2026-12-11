@@ -45,6 +45,10 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | LendToNation | lend | debts sheet: lend a nation | reachable |
 | TakeImfLoan | imfloan | debts sheet: Fund programme | reachable |
 | BuildBase | buildbase | province drawer base sheet | reachable |
+| BuildFleet | buildfleet | bottom bar navy sheet | reachable |
+| MoveFleet | movefleet | bottom bar navy sheet | reachable |
+| SetFleetMission | fleetmission | bottom bar navy sheet | reachable |
+| DisbandFleet | disbandfleet | bottom bar navy sheet | reachable |
 | RequestBase | requestbase | province drawer base sheet | reachable |
 | CloseBase | closebase | province drawer base sheet | reachable |
 | FundRebels | rebels | diplomacy sheet | reachable |
@@ -55,7 +59,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 | ApplyCheat | cheat | console sheet (menu) | reachable |
 
-Commands reachable from a screen: 42 of 49.
+Commands reachable from a screen: 46 of 53.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

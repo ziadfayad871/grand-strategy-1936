@@ -171,6 +171,14 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.World.BaseSystem.Request(this, command, actor.Id);
                 case CommandType.CloseBase:
                     return GrandStrategy.Sim.World.BaseSystem.Close(this, command, actor.Id);
+                case CommandType.BuildFleet:
+                    return Military.NavySystem.Build(this, command, actor.Id);
+                case CommandType.MoveFleet:
+                    return Military.NavySystem.Move(this, command, actor.Id);
+                case CommandType.SetFleetMission:
+                    return Military.NavySystem.SetMission(this, command, actor.Id);
+                case CommandType.DisbandFleet:
+                    return Military.NavySystem.Disband(this, command, actor.Id);
                 case CommandType.FundRebels:
                     return EspionageSystem.FundRebels(this, command, actor);
                 case CommandType.RunSpyMission:
@@ -273,6 +281,9 @@ namespace GrandStrategy.Sim.Engine
             int target = command.ProvinceId;
             if (target < 0 || target >= Map.ProvinceCount) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             if (!MovementSystem.CanReach(this, army.ProvinceId, target))
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            // a sea crossing needs the water: no fleet holding that coast, no landing
+            if (!Map.AreAdjacent(army.ProvinceId, target) && !NavySystem.SeaControl(this, target, actor.Id))
                 return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
             ProvinceState targetState = World.Provinces[target];
             if (targetState.Controller != actor.Id && !actor.IsAtWarWith(targetState.Controller))
@@ -635,6 +646,7 @@ namespace GrandStrategy.Sim.Engine
         {
             World.Tick++;
             MovementSystem.Tick(this);
+            NavySystem.Tick(this);
             CombatSystem.Tick(this);
             if (World.Tick % Config.SupplyRecalcTicks == 0) SupplySystem.Recalculate(this);
             if (World.Tick % Config.AiDecisionTicks == 0) UtilityBrain.RunAll(this);

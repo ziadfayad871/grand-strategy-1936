@@ -69,6 +69,8 @@ namespace GrandStrategy.Sim.Events
 
         BaseBuilt = 70,
         BaseRequested = 71,
-        BaseClosed = 72
+        BaseClosed = 72,
+        FleetBuilt = 73,
+        NavalBattle = 74
     }
 }

@@ -56,6 +56,10 @@ namespace GrandStrategy.Sim.Commands
         LendToNation = 57,
         TakeImfLoan = 58,
         BuildBase = 59,
+        BuildFleet = 65,
+        MoveFleet = 66,
+        SetFleetMission = 67,
+        DisbandFleet = 68,
         RequestBase = 63,
         CloseBase = 64,
 

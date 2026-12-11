@@ -227,7 +227,7 @@
       button.onclick = function () { railSection(button.getAttribute('data-rail'), button); };
     });
     $('tab-army').onclick = function () { railSection('military', null); };
-    $('tab-navy').onclick = function () { railSection('navy', null); };
+    $('tab-navy').onclick = function () { showFleets(); };
     $('tab-air').onclick = function () { railSection('air', null); };
     $('tab-research').onclick = function () { railSection('research', null); };
     $('tab-constitution').onclick = function () { railSection('politics', null); };
@@ -1672,6 +1672,70 @@
     });
   }
 
+  // navy: the fleets you have, what they are doing, and where the next one can be laid down
+  function showFleets() {
+    var province = selectedProvince >= 0 ? selectedProvince : -1;
+    GS.call('fleets', { province: province }).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('Navy', '<p class="muted">Could not read the fleets.</p>'); return; }
+      var html = '';
+      html += '<div class="row"><span>Blockade on you</span><span>' + payload.blockade + '%</span></div>';
+      var blockaders = payload.blockaders || [];
+      for (var b = 0; b < blockaders.length; b++)
+        html += '<div class="muted">' + escapeHtml(blockaders[b].nation) + ' is blockading ' + escapeHtml(blockaders[b].place) + '</div>';
+      if (province >= 0 && payload.coastal && payload.mine) {
+        html += '<h4>Lay down a fleet here · ' + payload.buildCost + '</h4>' +
+          '<div class="alliance-actions"><button class="btn small" data-fleetbuild="' + province + '">' +
+          payload.shipsPerBuild + ' ships</button></div>';
+      } else if (province >= 0 && !payload.coastal) {
+        html += '<p class="muted">That province has no coast.</p>';
+      }
+      var fleets = payload.fleets || [];
+      html += '<h4>Your fleets (' + fleets.length + ')</h4>';
+      if (!fleets.length) html += '<p class="muted">You have no fleet at sea.</p>';
+      for (var i = 0; i < fleets.length; i++) {
+        var f = fleets[i];
+        html += '<div class="row"><span>' + escapeHtml(f.place) + ' · ' + f.ships + ' ships' + (f.moving ? ' → ' + escapeHtml(f.target) : '') +
+          '</span><span>' + escapeHtml(f.mission) + '</span></div>';
+        html += '<div class="alliance-actions">' +
+          '<button class="btn small" data-fleetmission="1" data-fleet="' + f.id + '">Patrol</button>' +
+          '<button class="btn small" data-fleetmission="2" data-fleet="' + f.id + '">Blockade</button>' +
+          '<button class="btn small" data-fleetmission="3" data-fleet="' + f.id + '">Escort</button>' +
+          '<button class="btn small warning" data-fleetdisband="' + f.id + '">Scrap</button></div>';
+      }
+      var targets = payload.targets || [];
+      if (fleets.length && targets.length) {
+        html += '<h4>Sail to</h4><div class="alliance-actions">';
+        for (var k = 0; k < targets.length; k++)
+          html += '<button class="btn small" data-fleetsail="' + targets[k].province + '">' + escapeHtml(targets[k].place) + '</button>';
+        html += '</div>';
+      }
+      openSheet('Navy', html);
+      var body = $('sheet-body');
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-fleetbuild]'), function (button) {
+        button.onclick = function () { GS.call('buildfleet', { province: province }).then(after); };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-fleetmission]'), function (button) {
+        button.onclick = function () {
+          GS.call('fleetmission', { fleet: parseInt(button.getAttribute('data-fleet'), 10), mission: parseInt(button.getAttribute('data-fleetmission'), 10) }).then(after);
+        };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-fleetdisband]'), function (button) {
+        button.onclick = function () { GS.call('disbandfleet', { fleet: parseInt(button.getAttribute('data-fleetdisband'), 10) }).then(after); };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-fleetsail]'), function (button) {
+        button.onclick = function () {
+          if (!fleets.length) return;
+          GS.call('movefleet', { fleet: fleets[0].id, province: parseInt(button.getAttribute('data-fleetsail'), 10) }).then(after);
+        };
+      });
+      function after(payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        if (payload && payload.message) setText('action-message', payload.message);
+        showFleets();
+      }
+    });
+  }
+
   function openSheet(title, html) {
     setText('sheet-title', title);
     setHtml('sheet-body', html);
@@ -1843,6 +1907,7 @@
     openMenu: menu,
     openPanel: menuAction,
     showBases: showBases,
+    showFleets: showFleets,
     state: function () { return state; },
     map: function () { return map; },
     renderer: function () { return renderer; },
