@@ -96,6 +96,10 @@ namespace GrandStrategy.Sim.Engine
                     return MergeArmies(command, actor);
                 case CommandType.DisbandArmy:
                     return Disband(command, actor);
+                case CommandType.BuildMissile:
+                    return GrandStrategy.Sim.Military.Missiles.Build(this, command, actor.Id);
+                case CommandType.LaunchMissile:
+                    return GrandStrategy.Sim.Military.Missiles.Launch(this, command, actor.Id);
                 case CommandType.AssignGeneral:
                     return AssignGeneral(command, actor);
                 case CommandType.SetStance:

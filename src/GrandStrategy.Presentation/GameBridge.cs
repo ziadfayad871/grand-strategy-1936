@@ -150,6 +150,9 @@ namespace GrandStrategy.Presentation
                 case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
                 case "why": return Json(WhyPanel());
                 case "politics": return Json(PoliticsPanel());
+                case "missiles": return Json(MissilesPanel());
+                case "buildmissile": return Json(Command(CommandType.BuildMissile, 0, -1, -1, Int(args, "kind", 1)));
+                case "launchmissile": return Json(Command(CommandType.LaunchMissile, 0, Int(args, "province", -1)));
                 case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
                 case "book": return Json(Book());
@@ -661,6 +664,13 @@ namespace GrandStrategy.Presentation
                 actions.Add(Action("peace", "Offer peace", player.IsAtWarWith(owner.Id), owner.Name));
                 actions.Add(Action("alliance", "Alliance", !player.IsAlliedWith(owner.Id), owner.Name));
                 actions.Add(Action("spy", "Spies", true, "Around " + ArabicText.Digits(50) + " from the treasury"));
+                int arsenal = GrandStrategy.Sim.Military.Missiles.Count(_sim.World, player.Id);
+                bool canStrike = arsenal > 0 && enemy;
+                string missileHint;
+                if (arsenal <= 0) missileHint = "No missile in the arsenal";
+                else if (!enemy) missileHint = "Not at war with them";
+                else missileHint = "One missile: unrest, casualties, and a reputation cost";
+                actions.Add(Action("missile", "Missile strike", canStrike, missileHint));
             }
             if (enemy && player != null && player.ArmyIds.Count > 0)
                 actions.Add(Action("move", "Move army", true, "Pick an army on the map first"));
@@ -1127,6 +1137,46 @@ namespace GrandStrategy.Presentation
             return result;
         }
 
+        /// <summary>The arsenal: what the nation holds, what each kind costs and reaches, and what it could hit now.</summary>
+        private Dictionary<string, object> MissilesPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "missiles";
+            result["short"] = player.MissilesShort;
+            result["long"] = player.MissilesLong;
+            result["shortCost"] = GrandStrategy.Sim.Military.Missiles.ShortRangeCost;
+            result["longCost"] = GrandStrategy.Sim.Military.Missiles.LongRangeCost;
+            result["shortRange"] = GrandStrategy.Sim.Military.Missiles.ShortRangeHops;
+            result["longRange"] = GrandStrategy.Sim.Military.Missiles.LongRangeHops;
+            List<object> targets = new List<object>();
+            if (player.MissilesShort + player.MissilesLong > 0)
+            {
+                int reach = player.MissilesLong > 0 ? GrandStrategy.Sim.Military.Missiles.LongRangeHops
+                    : GrandStrategy.Sim.Military.Missiles.ShortRangeHops;
+                for (int i = 0; i < world.Provinces.Length && targets.Count < 8; i++)
+                {
+                    ProvinceState province = world.Provinces[i];
+                    if (province.Controller == player.Id || province.Controller == 0) continue;
+                    if (!player.IsAtWarWith(province.Controller)) continue;
+                    int hops = GrandStrategy.Sim.Military.Missiles.HopsFromOwnGround(_sim, player.Id, i, reach);
+                    if (hops < 0 || hops > reach) continue;
+                    targets.Add(new Dictionary<string, object>
+                    {
+                        { "province", i },
+                        { "name", province.Name },
+                        { "owner", world.Nation(province.Controller) != null ? world.Nation(province.Controller).Name : "" },
+                        { "hops", hops }
+                    });
+                }
+            }
+            result["targets"] = targets;
+            return result;
+        }
+
         private Dictionary<string, object> CatchUp(int hours)
         {
             if (_sim == null) return Error("no game running");
@@ -1452,6 +1502,10 @@ namespace GrandStrategy.Presentation
                 });
             }
             result["generals"] = generals;
+            result["missilesShort"] = player.MissilesShort;
+            result["missilesLong"] = player.MissilesLong;
+            result["missileShortCost"] = GrandStrategy.Sim.Military.Missiles.ShortRangeCost;
+            result["missileLongCost"] = GrandStrategy.Sim.Military.Missiles.LongRangeCost;
             return result;
         }
 

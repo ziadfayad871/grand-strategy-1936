@@ -29,6 +29,9 @@ namespace GrandStrategy.Sim.World
         public Government Government;  // the form of government, see Governments for what it changes
 
         // the parliament: who holds the most seats, how the seats split, and when the next election is due
+        public int MissilesShort;
+        public int MissilesLong;
+
         public byte RulingParty;
         public byte[] PartyShare = { 40, 30, 20, 10 };
         public long NextElectionTick;

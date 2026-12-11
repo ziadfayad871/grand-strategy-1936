@@ -43,6 +43,9 @@ namespace GrandStrategy.Sim.Events
         NationDefeated = 39,
 
         ElectionHeld = 84,
+        MissileBuilt = 85,
+        MissileStrike = 86,
+        MissileIntercepted = 87,
         Strike = 40,
         Coup = 41,
         WarExhaustionMilestone = 42,

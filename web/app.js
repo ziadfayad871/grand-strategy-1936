@@ -1490,6 +1490,7 @@
     var args = {};
     if (action.id === 'recruit') args = { province: selectedProvince };
     if (action.id === 'nukestrike') args = { province: selectedProvince };
+    if (action.id === 'missile') args = { province: selectedProvince };
     if (action.id === 'peacecede') args = { tag: currentPanelOwner, province: selectedProvince };
     if (action.id === 'merge') args = { army: currentArmy, into: mergeInto };
     if (action.id === 'disband') args = { army: currentArmy };
@@ -2692,6 +2693,14 @@
         '</div><div class="row-actions"><button class="btn tiny" id="army-tech">View tech tree</button></div>');
 
       var nuclear = (player.nuclear || {});
+      var arsenal = block('Strategic arsenal', ['Missiles'],
+        '<div class="plist">' +
+        '<div class="prow"><span class="pname">Short-range missiles</span><span class="pval">' + digits(p.missilesShort || 0) + '</span></div>' +
+        '<div class="prow"><span class="pname">Long-range missiles</span><span class="pval">' + digits(p.missilesLong || 0) + '</span></div>' +
+        '</div><div class="row-actions">' +
+        '<button class="btn tiny" data-missile="1">Build short (' + digits(p.missileShortCost || 0) + ')</button>' +
+        '<button class="btn tiny" data-missile="2">Build long (' + digits(p.missileLongCost || 0) + ')</button></div>', true);
+
       var nuke = block('Nuclear capabilities', ['Programme'], '<div class="plist">' +
         '<div class="prow"><span class="pname">Programme</span><span class="pval">' + dash(nuclear.progress, '%') + '</span></div>' +
         '<div class="prow"><span class="pname">Factories</span><span class="pval">' +
@@ -2712,7 +2721,7 @@
         { label: 'Air', value: p.aircraft || 0, colour: '#7FD3E0' },
         { label: 'Naval', value: p.ships || 0, colour: '#6FA8E0' }]));
       openSheet('Armed Forces', '<div class="dash">' + head + composition + table + block('Selected unit', ['Details'], detail) +
-        generalsBlock + reserves + procurement + development + nuke + ops + '</div>');
+        generalsBlock + reserves + procurement + development + arsenal + nuke + ops + '</div>');
 
       var body = $('sheet-body');
       Array.prototype.forEach.call(body.querySelectorAll('button[data-army]'), function (button) {
@@ -2734,6 +2743,15 @@
         button.onclick = function () {
           var generalId = parseInt(button.getAttribute('data-general'), 10);
           GS.call('assigngeneral', { army: armySelected, general: generalId }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            if (res && res.message) setText('action-message', res.message);
+            showArmy();
+          }).catch(function (error) { showError(error); });
+        };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-missile]'), function (button) {
+        button.onclick = function () {
+          GS.call('buildmissile', { kind: parseInt(button.getAttribute('data-missile'), 10) }).then(function (res) {
             if (res && res.state) { state = res.state; refresh(); }
             if (res && res.message) setText('action-message', res.message);
             showArmy();

@@ -79,6 +79,10 @@ namespace GrandStrategy.Sim.Commands
         // scenario and challenge
         SetScenarioGoal = 70,
 
+        // missiles
+        BuildMissile = 85,
+        LaunchMissile = 86,
+
         // console: only accepted in a world that was started with cheats on
         ApplyCheat = 80
     }
