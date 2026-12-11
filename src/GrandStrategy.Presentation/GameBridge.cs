@@ -1105,6 +1105,7 @@ namespace GrandStrategy.Presentation
                             { "title", "Why did it attack me?" },
                             { "empty", true },
                             { "lines", new List<object> { "No hostile decision against you yet.. Every decision any nation takes is logged, so when it happens the details show up here.." } },
+                            { "linesArabic", new List<object> { "مفيش قرار عدائي ضدك لحد دلوقتي. كل قرار أي دولة بتاخده بيتسجل، فلما يحصل هتلاقي تفاصيله هنا." } },
                             { "factors", new List<object>() },
                             { "alternatives", new List<object>() },
                             { "counterfactuals", new List<object>() }
@@ -1119,6 +1120,7 @@ namespace GrandStrategy.Presentation
                 factors.Add(new Dictionary<string, object>
                 {
                     { "label", explanation.Factors[i].Label },
+                    { "labelArabic", explanation.Factors[i].LabelArabic },
                     { "points", Math.Round(explanation.Factors[i].Points, 1) }
                 });
             }
@@ -1128,6 +1130,7 @@ namespace GrandStrategy.Presentation
                 alternatives.Add(new Dictionary<string, object>
                 {
                     { "label", explanation.Alternatives[i].Label },
+                    { "labelArabic", explanation.Alternatives[i].LabelArabic },
                     { "score", Math.Round(explanation.Alternatives[i].Score, 1) }
                 });
             }
@@ -1139,9 +1142,11 @@ namespace GrandStrategy.Presentation
                         { "title", "Why did it attack me?" },
                         { "empty", false },
                         { "summary", explanation.Summary },
+                        { "summaryArabic", explanation.SummaryArabic },
                         { "actor", explanation.NationName },
                         { "target", explanation.TargetName },
                         { "action", explanation.ActionLabel },
+                        { "actionArabic", explanation.ActionLabelArabic },
                         { "date", explanation.DateText },
                         { "score", explanation.ScoreText },
                         { "weights", new Dictionary<string, object>
@@ -1155,7 +1160,9 @@ namespace GrandStrategy.Presentation
                         { "factors", factors },
                         { "alternatives", alternatives },
                         { "counterfactuals", explanation.Counterfactuals },
-                        { "lines", new List<object> { explanation.Summary } }
+                        { "counterfactualsArabic", explanation.CounterfactualsArabic },
+                        { "lines", new List<object> { explanation.Summary } },
+                        { "linesArabic", new List<object> { explanation.SummaryArabic } }
                     }
                 }
             };

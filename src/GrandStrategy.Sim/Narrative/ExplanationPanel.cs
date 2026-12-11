@@ -10,6 +10,8 @@ namespace GrandStrategy.Sim.Narrative
     public sealed class ExplainedFactor
     {
         public string Label;
+        /// <summary>The same factor in Arabic, for the Arabic interface.</summary>
+        public string LabelArabic;
         public double RawValue;
         public double Weight;
         public double Points;
@@ -19,6 +21,8 @@ namespace GrandStrategy.Sim.Narrative
     public sealed class ExplainedAlternative
     {
         public string Label;
+        /// <summary>The same alternative in Arabic.</summary>
+        public string LabelArabic;
         public double Score;
         public bool Chosen;
         public string ScoreText;
@@ -32,10 +36,16 @@ namespace GrandStrategy.Sim.Narrative
     public sealed class Explanation
     {
         public string NationName;
+        public string NationNameArabic;
         public string TargetName;
+        public string TargetNameArabic;
         public string ActionLabel;
+        /// <summary>The action in Arabic, so the Arabic screen never prints an English verb.</summary>
+        public string ActionLabelArabic;
         public string DateText;
         public string Summary;
+        /// <summary>The same explanation written in Arabic: the interface shows one or the other, never a mix.</summary>
+        public string SummaryArabic;
         public string ScoreText;
         public double WeightAggression;
         public double WeightCaution;
@@ -44,6 +54,7 @@ namespace GrandStrategy.Sim.Narrative
         public List<ExplainedFactor> Factors = new List<ExplainedFactor>();
         public List<ExplainedAlternative> Alternatives = new List<ExplainedAlternative>();
         public List<string> Counterfactuals = new List<string>();
+        public List<string> CounterfactualsArabic = new List<string>();
         public int DecisionId;
     }
 
@@ -61,8 +72,11 @@ namespace GrandStrategy.Sim.Narrative
             {
                 DecisionId = record.Id,
                 NationName = actor != null ? DisplayName(actor) : "",
+                NationNameArabic = actor != null ? DisplayNameArabic(actor) : "",
                 TargetName = other != null ? DisplayName(other) : "",
+                TargetNameArabic = other != null ? DisplayNameArabic(other) : "",
                 ActionLabel = ActionLabel(record.Action),
+                ActionLabelArabic = ActionLabelArabic(record.Action),
                 DateText = DateEnglish(record.Tick),
                 ScoreText = SignedEnglish(record.Score),
                 WeightAggression = record.WeightAggression,
@@ -78,6 +92,7 @@ namespace GrandStrategy.Sim.Narrative
                 explanation.Factors.Add(new ExplainedFactor
                 {
                     Label = FactorLabel(sorted[i].Factor),
+                    LabelArabic = FactorLabelArabic(sorted[i].Factor),
                     RawValue = sorted[i].RawValue,
                     Weight = sorted[i].Weight,
                     Points = sorted[i].Points,
@@ -91,6 +106,7 @@ namespace GrandStrategy.Sim.Narrative
                 explanation.Alternatives.Add(new ExplainedAlternative
                 {
                     Label = ActionLabel(alternative.Action),
+                    LabelArabic = ActionLabelArabic(alternative.Action),
                     Score = alternative.Score,
                     Chosen = alternative.Action == record.Action && alternative.TargetProvince == record.TargetProvince,
                     ScoreText = ArabicText.Signed(alternative.Score)
@@ -99,7 +115,9 @@ namespace GrandStrategy.Sim.Narrative
             explanation.Alternatives.Sort((a, b) => b.Score.CompareTo(a.Score));
 
             explanation.Summary = BuildSummary(explanation, record);
+            explanation.SummaryArabic = BuildSummaryArabic(explanation, record);
             explanation.Counterfactuals = BuildCounterfactuals(explanation, record);
+            explanation.CounterfactualsArabic = BuildCounterfactualsArabic(explanation, record);
             return explanation;
         }
 
@@ -169,6 +187,115 @@ namespace GrandStrategy.Sim.Narrative
                 result.Add("No single factor was enough to change the decision: the gap between the best alternative and the chosen score " +
                            ArabicText.Signed(record.Score - HighestAlternative(record)) + ".");
             return result;
+        }
+
+
+        private static readonly string[] MonthsArabic =
+        {
+            "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+            "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+        };
+
+        private static string DateArabic(long tick)
+        {
+            GameDate date = GameTime.DateAt(tick);
+            int index = date.Month - 1;
+            string month = index >= 0 && index < MonthsArabic.Length ? MonthsArabic[index] : "";
+            return date.Day + " " + month + " " + date.Year;
+        }
+
+        private static string DisplayNameArabic(NationState nation)
+        {
+            return string.IsNullOrEmpty(nation.NameArabic) ? nation.Name : nation.NameArabic;
+        }
+
+        /// <summary>The summary in Arabic, built from the same record: the same factors, the same numbers.</summary>
+        private static string BuildSummaryArabic(Explanation explanation, DecisionRecord record)
+        {
+            if (explanation.Factors.Count == 0) return "";
+            ExplainedFactor first = explanation.Factors[0];
+            string text = explanation.NationNameArabic + " قرر " + explanation.ActionLabelArabic;
+            if (!string.IsNullOrEmpty(explanation.TargetNameArabic)) text += " " + explanation.TargetNameArabic;
+            text += " لأن " + first.LabelArabic + " أعطت " + first.PointsText;
+            int positive = 0;
+            for (int i = 0; i < explanation.Factors.Count; i++)
+            {
+                if (explanation.Factors[i].Points <= 0) continue;
+                if (positive == 0) { positive++; continue; }
+                text += "، و" + explanation.Factors[i].LabelArabic + " " + explanation.Factors[i].PointsText;
+                positive++;
+                if (positive >= 3) break;
+            }
+            return text + ". المجموع " + explanation.ScoreText + " في " + DateArabic(record.Tick) + ".";
+        }
+
+        private static List<string> BuildCounterfactualsArabic(Explanation explanation, DecisionRecord record)
+        {
+            List<string> result = new List<string>();
+            for (int i = 0; i < explanation.Factors.Count && result.Count < 3; i++)
+            {
+                ExplainedFactor factor = explanation.Factors[i];
+                if (Math.Abs(factor.Points) < 3) continue;
+                double swing = factor.Points * 0.5;
+                double changed = record.Score - swing;
+                result.Add(factor.Points > 0
+                    ? "لو " + factor.LabelArabic + " بقت النص، كانت النقاط بقت " + SignedEnglish(changed) +
+                      " بدل " + SignedEnglish(record.Score) + "."
+                    : "لو " + factor.LabelArabic + " زادت، كانت النقاط بقت " + SignedEnglish(changed) +
+                      " بدل " + SignedEnglish(record.Score) + ".");
+            }
+            if (result.Count == 0)
+                result.Add("مفيش عامل واحد كان كفاية يغيّر القرار: الفرق بين أحسن بديل والقرار اللي اتاخد " +
+                           ArabicText.Signed(record.Score - HighestAlternative(record)) + ".");
+            return result;
+        }
+
+        /// <summary>The action in Arabic: the Arabic screen prints this one.</summary>
+        public static string ActionLabelArabic(ActionType action)
+        {
+            switch (action)
+            {
+                case ActionType.AttackProvince: return "يهجم على";
+                case ActionType.MoveArmy: return "يحرّك جيش ناحية";
+                case ActionType.RecruitArmy: return "يجنّد جيش";
+                case ActionType.BuildFortification: return "يبني تحصينات في";
+                case ActionType.OfferPeace: return "يطلب السلام من";
+                case ActionType.ProposeAlliance: return "يعرض تحالف على";
+                case ActionType.FundRebels: return "يموّل متمردين في";
+                case ActionType.RunSpyMission: return "يبعت جاسوس إلى";
+                case ActionType.RaiseTaxes: return "يرفع الضرايب";
+                case ActionType.LowerTaxes: return "يقلل الضرايب";
+                case ActionType.MergeArmies: return "يضم الجيوش";
+                default: return "يستنى";
+            }
+        }
+
+        public static string FactorLabelArabic(ScoreFactor factor)
+        {
+            switch (factor)
+            {
+                case ScoreFactor.ForceBalance: return "التفوق العسكري";
+                case ScoreFactor.ProvinceWealth: return "ثروة الولايات";
+                case ScoreFactor.NoAlly: return "مفيش حلفاء للعدو";
+                case ScoreFactor.BorderPressure: return "ضغط الحدود";
+                case ScoreFactor.Revenge: return "الانتقام";
+                case ScoreFactor.TradeValue: return "قيمة التجارة";
+                case ScoreFactor.Caution: return "الحذر";
+                case ScoreFactor.SupplyRisk: return "خطر الإمداد";
+                case ScoreFactor.CoalitionRisk: return "خطر التحالفات";
+                case ScoreFactor.WarExhaustion: return "إجهاد الحرب";
+                case ScoreFactor.EnemyWeakness: return "ضعف العدو";
+                case ScoreFactor.Distance: return "المسافة";
+                case ScoreFactor.Fortification: return "التحصينات";
+                case ScoreFactor.Reputation: return "السمعة";
+                case ScoreFactor.Treasury: return "الخزانة";
+                case ScoreFactor.Manpower: return "القوى البشرية";
+                case ScoreFactor.AllySupport: return "دعم الحلفاء";
+                case ScoreFactor.BetrayalMemory: return "ذاكرة الخيانة";
+                case ScoreFactor.GoalAlignment: return "الهدف الوطني";
+                case ScoreFactor.Aggression: return "العدوانية";
+                default: return "عامل تاني";
+            }
         }
 
         private static double HighestAlternative(DecisionRecord record)

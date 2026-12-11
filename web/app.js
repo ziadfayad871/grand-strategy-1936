@@ -757,6 +757,11 @@
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
+    // a finger the system took away (a call, a gesture, the window losing focus) must not stay "down":
+    // a stale pointer leaves the map thinking one finger is still on it, and every later tap is ignored
+    canvas.addEventListener('pointercancel', onPointerCancel);
+    canvas.addEventListener('lostpointercapture', onPointerCancel);
+    global.addEventListener('blur', forgetPointers);
     canvas.addEventListener('wheel', function (event) {
       event.preventDefault();
       zoomAt(event.offsetX, event.offsetY, event.deltaY > 0 ? 0.9 : 1.1);
@@ -2205,6 +2210,21 @@
     };
   }
 
+
+  // Any pointer that never reported an up is dropped, so the next tap is a tap again.
+  function forgetPointers() {
+    for (var id in pointers) if (pointers.hasOwnProperty(id)) delete pointers[id];
+    drag = null;
+    pinch = null;
+    boxDrag = null;
+    brushDown = false;
+  }
+
+  function onPointerCancel(event) {
+    if (event && event.pointerId != null) delete pointers[event.pointerId];
+    if (pointerCount() === 0) { drag = null; pinch = null; boxDrag = null; brushDown = false; }
+  }
+
   function onPointerDown(event) {
     markInteraction();
     if (brushMode) { brushDown = true; paintAt(event.clientX, event.clientY); return; }
@@ -2367,6 +2387,7 @@
     var moved = drag.moved;
     drag = null;
     if (moved) return;
+    if (pointerCount() !== 0) { forgetPointers(); return; }   // another pointer is still registered: this is not a tap
 
     var now = Date.now();
     var isDoubleTap = (now - lastTap.time) < 320 &&
@@ -4255,14 +4276,25 @@
     return html + '</div>';
   }
 
+
+  // A signed number inside an Arabic sentence keeps its sign on the left: +2, never 2+.
+  function signedLtr(text) {
+    return String(text == null ? '' : text).replace(/([+-]\d+(?:\.\d+)?)/g, '<bdi dir="ltr">$1</bdi>');
+  }
+
   function showWhy(payload) {
     var why = payload.why || {};
+    var arabic = settings.lang === 'ar';
     var html = '';
     if (why.empty) {
-      html = '<p class="muted">' + (why.lines || [''])[0] + '</p>';
+      var emptyLines = (arabic && why.linesArabic && why.linesArabic.length) ? why.linesArabic : (why.lines || ['']);
+      html = '<p class="muted">' + escapeHtml(emptyLines[0]) + '</p>';
     } else {
-      html += '<p>' + escapeHtml(why.summary || '') + '</p>';
-      html += '<div class="row"><span>' + escapeHtml(L('Decision')) + '</span><span>' + escapeHtml(L(why.action)) + ' · ' + escapeHtml(why.date) + '</span></div>';
+      // the simulation writes this screen in both languages; the Arabic screen shows the Arabic it wrote
+      var summary = (arabic && why.summaryArabic) ? why.summaryArabic : (why.summary || '');
+      var action = (arabic && why.actionArabic) ? why.actionArabic : L(why.action);
+      html += '<p>' + signedLtr(escapeHtml(summary)) + '</p>';
+      html += '<div class="row"><span>' + escapeHtml(L('Decision')) + '</span><span>' + escapeHtml(action) + ' · ' + escapeHtml(why.date) + '</span></div>';
       html += '<div class="row"><span>' + escapeHtml(L('Score')) + '</span><span>' + escapeHtml(why.score) + '</span></div>';
       if (why.weights) {
         html += '<h4>' + escapeHtml(L('Weights')) + '</h4>';
@@ -4274,23 +4306,27 @@
       if (why.factors && why.factors.length) {
         html += '<h4>' + escapeHtml(L('Factors')) + '</h4>';
         why.factors.forEach(function (factor) {
-          html += '<div class="row"><span>' + escapeHtml(L(factor.label)) + '</span><span>' + number(factor.points, 1) + '</span></div>';
+          var factorLabel = (arabic && factor.labelArabic) ? factor.labelArabic : L(factor.label);
+          html += '<div class="row"><span>' + escapeHtml(factorLabel) + '</span><span>' + number(factor.points, 1) + '</span></div>';
         });
       }
       if (why.alternatives && why.alternatives.length) {
         html += '<h4>' + escapeHtml(L('Alternatives')) + '</h4>';
         why.alternatives.forEach(function (alternative) {
-          html += '<div class="row"><span>' + escapeHtml(alternative.label) + '</span><span>' + number(alternative.score, 1) + '</span></div>';
+          var altLabel = (arabic && alternative.labelArabic) ? alternative.labelArabic : L(alternative.label);
+          html += '<div class="row"><span>' + escapeHtml(altLabel) + '</span><span>' + number(alternative.score, 1) + '</span></div>';
         });
       }
       if (why.counterfactuals && why.counterfactuals.length) {
         html += '<h4>' + escapeHtml(L('What would have changed it')) + '</h4>';
-        why.counterfactuals.forEach(function (line) {
-          html += '<div class="item">' + escapeHtml(line) + '</div>';
+        var counterfactuals = (arabic && why.counterfactualsArabic && why.counterfactualsArabic.length)
+          ? why.counterfactualsArabic : (why.counterfactuals || []);
+        counterfactuals.forEach(function (line) {
+          html += '<div class="item">' + signedLtr(escapeHtml(line)) + '</div>';
         });
       }
     }
-    openSheet('Why did it attack me?', html);
+    openSheet('Why did it attack me', html);
   }
 
   function showCatchUp(payload) {
