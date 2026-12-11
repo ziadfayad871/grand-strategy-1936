@@ -855,3 +855,17 @@ body.has-error #start { padding-top: 64px; }
   font-size: 10px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 5px; }
 .tech-cat.on { border-color: var(--gold); color: var(--gold-bright); background: rgba(201,162,75,0.12); }
 .tech-cat .tc-count { opacity: 0.7; }
+
+/* the small region panel over the map: the map stays the whole screen */
+.region-panel { position: absolute; left: 8px; top: 58px; width: 198px; z-index: 6;
+  background: #0A1220; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+  padding: 5px 6px 6px; }
+.region-head { display: flex; align-items: center; gap: 5px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.region-head #region-name { font-size: 11px; font-weight: 700; color: var(--gold-bright); flex: 1 1 auto;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.region-body { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; padding-top: 4px; }
+.region-body .rb { display: flex; justify-content: space-between; font-size: 9px; opacity: 0.9; }
+.region-body .rb b { font-weight: 700; }
+.region-body .rb.wide { grid-column: 1 / -1; }
+.region-body .rb.wide b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 118px; }
+.region-actions { display: flex; gap: 4px; padding-top: 5px; }

@@ -235,6 +235,9 @@
       });
     });
     wire('hud-alliance', function () { showAlliance(); });
+    wire('region-close', function () { hideRegion(); });
+    wire('region-build', function () { setActionRow('build'); });
+    wire('region-details', function () { showDetails(); });
     Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
       button.onclick = function () { railSection(button.getAttribute('data-rail'), button); };
     });
@@ -996,9 +999,42 @@
       $('action-flag').style.visibility = 'hidden';
     }
     setText('action-message', '');
+    paintRegion(panel);
     $('act-clear').classList.toggle('hidden', !(panel.selectionCount > 0));
     setActionRow(buildOpen ? 'build' : 'main');
     renderBuildStrip();
+  }
+
+  // the region panel: a small card over the map with what the tapped province actually holds
+  function regionRow(label, value, wide) {
+    return '<span class="rb' + (wide ? ' wide' : '') + '">' + escapeHtml(label) + '<b>' +
+      escapeHtml(String(value == null ? '-' : value)) + '</b></span>';
+  }
+
+  function paintRegion(panel) {
+    var host = $('region');
+    if (!host || !panel) return;
+    setText('region-name', panel.title || '-');
+    var flag = $('region-flag');
+    if (flag) {
+      if (panel.ownerTag) { flag.src = GS.flagUrl(panel.ownerTag); flag.style.visibility = 'visible'; }
+      else flag.style.visibility = 'hidden';
+    }
+    setHtml('region-body',
+      regionRow('Population', (panel.population == null ? '-' : panel.population + 'k')) +
+      regionRow('Unrest', (panel.unrest == null ? '-' : panel.unrest + '%')) +
+      regionRow('Supply', panel.supply) +
+      regionRow('Fort', panel.fortification) +
+      regionRow('Building', panel.building === 'Nothing' ? '-' : panel.building) +
+      regionRow('Owner', panel.ownerName || '-', true) +
+      regionRow('Food', panel.food) + regionRow('Water', panel.water) +
+      regionRow('Goods', panel.goods) + regionRow('Weapons', panel.weapons));
+    host.classList.remove('hidden');
+  }
+
+  function hideRegion() {
+    var host = $('region');
+    if (host) host.classList.add('hidden');
   }
 
   function setActionRow(which) {
