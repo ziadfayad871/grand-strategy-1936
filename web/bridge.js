@@ -67,10 +67,10 @@
       case 'alliancescreen': return loadJson('alliancescreen');
       case 'organizations': return loadJson('organizations');
       case 'debts': return loadJson('debts');
-      case 'lend': return withState({ message: 'القرض اتسجل.' });
-      case 'imfloan': return withState({ message: 'القرض اتصرف.' });
-      case 'invite': return withState({ message: 'الطلب اتبعت.' });
-      case 'aid': return withState({ message: 'المساعدة وصلت.' });
+      case 'lend': return withState({ message: 'Loan recorded.' });
+      case 'imfloan': return withState({ message: 'Loan disbursed.' });
+      case 'invite': return withState({ message: 'Request sent.' });
+      case 'aid': return withState({ message: 'Aid arrived.' });
       case 'selectprovince': {
         // ?panel=batch replays the panel the engine dumped while two provinces were picked, so the batch order
         // can be rendered from real numbers. It is only served for the province that panel was taken on.
@@ -97,7 +97,7 @@
       case 'diplomacy':
         return params.get('vassal') === '1' ? loadJson('diplomacy-vassal') : loadJson('diplomacy');
       case 'log': return loadJson('log');
-      case 'save': return Promise.resolve({ ok: true, kind: 'save', message: 'الحملة اتحفظت', bytes: 0 });
+      case 'save': return Promise.resolve({ ok: true, kind: 'save', message: 'Campaign saved', bytes: 0 });
       case 'load': return loadJson('state');
       default: return withState({ accepted: true, message: '' });
     }

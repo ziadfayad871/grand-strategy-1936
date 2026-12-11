@@ -50,12 +50,12 @@
     global.setTimeout(function () { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 460);
   }, { passive: true });
 
+  // the interface is English, so numbers keep Western digits everywhere
   function digits(value) {
     var text = String(value);
     var out = '';
     for (var i = 0; i < text.length; i++) {
-      var code = text.charCodeAt(i);
-      out += (code >= 48 && code <= 57) ? String.fromCharCode(0x0660 + (code - 48)) : text[i];
+      out += text[i];
     }
     return out;
   }
