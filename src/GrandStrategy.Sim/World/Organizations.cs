@@ -44,6 +44,8 @@ namespace GrandStrategy.Sim.World
         public bool CanSanction;
         public List<byte> Members = new List<byte>();
         public List<byte> Suspended = new List<byte>();
+        /// <summary>Members under this body's sanctions: set by OrganizationSystem, saved with the world.</summary>
+        public List<byte> Sanctioned = new List<byte>();
 
         public bool Contains(byte nation) { return Members.Contains(nation); }
         public bool IsSuspended(byte nation) { return Suspended.Contains(nation); }
