@@ -71,10 +71,12 @@ namespace GrandStrategy.Sim.Engine
                     Population = population,
                     Wealth = Math.Max(1, population / 120),
                     OccupiedSince = -1,
-                    OccupiedFrom = 255
+                    OccupiedFrom = 255,
+                    Religion = definition.Religion == null ? new byte[GrandStrategy.Sim.Map.ReligionSlot.Count] : (byte[])definition.Religion.Clone()
                 };
             }
 
+            world.RecalculateStateReligions();
             for (int i = 1; i < world.Nations.Length; i++)
             {
                 NationState nation = world.Nations[i];

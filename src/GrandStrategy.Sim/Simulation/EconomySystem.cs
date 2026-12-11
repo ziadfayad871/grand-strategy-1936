@@ -49,9 +49,11 @@ namespace GrandStrategy.Sim.Engine
                 {
                     ProvinceState province = world.Provinces[p];
                     if (province.Controller != nation.Id) continue;
+                    // unrest costs money: a province at 100 unrest collects half of what a quiet one would
                     income += province.Wealth * (nation.TaxRate / 100.0) * config.TaxIncomePerWealth *
                               GrandStrategy.Sim.World.Governments.TaxMultiplier(nation.Government) *
-                              GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[0].Competence);
+                              GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[0].Competence) *
+                              (1.0 - province.Unrest / 200.0);
                     population += province.Population;
                 }
 
@@ -84,6 +86,7 @@ namespace GrandStrategy.Sim.Engine
                 if (nation.WarExhaustion > 0 && nation.AtWarWith.Count == 0) nation.WarExhaustion--;
             }
 
+            ReligionSystem.Monthly(simulation);
             GrandStrategy.Sim.Economy.ProductionSystem.Monthly(simulation);
             GrandStrategy.Sim.Economy.Chokepoints.Monthly(simulation);
             GrandStrategy.Sim.Economy.AutoBuilder.Monthly(simulation);

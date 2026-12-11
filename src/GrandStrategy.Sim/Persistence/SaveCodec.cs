@@ -314,6 +314,9 @@ namespace GrandStrategy.Sim.Persistence
                 province.OccupiedFrom = reader.ReadByte();
                 province.IsCapital = reader.ReadBool();
                 if (version >= 2) province.NameArabic = reader.ReadString();
+                // religion is map data, not save data: copy it back from the map the save was loaded with
+                if (map != null && province.Id >= 0 && province.Id < map.ProvinceCount && map.Provinces[province.Id].Religion != null)
+                    province.Religion = (byte[])map.Provinces[province.Id].Religion.Clone();
                 if (version >= 3)
                 {
                     province.Building = reader.ReadByte();
@@ -392,6 +395,7 @@ namespace GrandStrategy.Sim.Persistence
             for (int i = 0; i < events.Count; i++) world.Events.Append(events[i]);
             DecisionLog decisions = DecisionLog.Read(reader);
             for (int i = 0; i < decisions.Count; i++) world.Decisions.Add(decisions.All[i]);
+            world.RecalculateStateReligions();
             return world;
         }
     }

@@ -27,6 +27,7 @@ namespace GrandStrategy.Sim.World
         public byte WarExhaustion;    // 0..100
         public byte TaxRate;          // 0..100, percent
         public Government Government;  // the form of government, see Governments for what it changes
+        public byte StateReligion;     // the faith most of this nation's people follow, read by ReligionSystem
         public Minister[] Ministers = new Minister[Ministries.Count];   // finance, defence, interior, foreign
         public SubjectKind Subject = SubjectKind.Independent;   // its own nation, or under one
         public byte Overlord = Subjects.NoOverlord;             // who it answers to, 255 when nobody

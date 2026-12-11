@@ -311,7 +311,8 @@ namespace GrandStrategy.Presentation
                         { "governmentCost", GrandStrategy.Sim.World.Governments.ChangeCost },
                         { "governments", GovernmentChoices() },
                         { "ministers", MinisterRows(player) },
-                        { "ministerCost", GrandStrategy.Sim.World.Ministries.AppointCost }
+                        { "ministerCost", GrandStrategy.Sim.World.Ministries.AppointCost },
+                        { "stateReligion", GrandStrategy.Sim.Map.ReligionSlot.NameArabic[player.StateReligion] }
                     }
                 },
                 { "message", _lastMessage }
@@ -469,6 +470,7 @@ namespace GrandStrategy.Presentation
             NationState controller = world.Nation(province.Controller);
             NationState player = world.Nation(world.PlayerNation);
 
+            List<object> panelReligion = new List<object>();
             List<object> lines = new List<object>
             {
                 "المالك: " + (owner != null ? owner.NameArabic : "محايد"),
@@ -483,6 +485,29 @@ namespace GrandStrategy.Presentation
                       " · سلع " + ArabicText.Digits(province.Goods) + " · سلاح " + ArabicText.Digits(province.Weapons));
             if (province.IsOccupied && controller != null)
                 lines.Add("محتلة من " + controller.NameArabic + (owner != null ? " بدل " + owner.NameArabic : ""));
+            // the faith the province actually holds, and whether it is the ruler's own faith
+            int religionTotal = GrandStrategy.Sim.Engine.ReligionSystem.Total(province);
+            if (religionTotal > 0)
+            {
+                List<object> faiths = new List<object>();
+                for (int slot = 0; slot < province.Religion.Length; slot++)
+                {
+                    if (province.Religion[slot] <= 0) continue;
+                    faiths.Add(new Dictionary<string, object>
+                    {
+                        { "slot", slot },
+                        { "name", GrandStrategy.Sim.Map.ReligionSlot.NameArabic[slot] },
+                        { "percent", province.Religion[slot] }
+                    });
+                }
+                // the ruler's faith is only worth saying when it is not the province's own: that is the friction
+                int dominant = GrandStrategy.Sim.Engine.ReligionSystem.Dominant(province);
+                string rulerNote = controller != null && dominant >= 0 && dominant != controller.StateReligion
+                    ? " · حاكمها " + GrandStrategy.Sim.Map.ReligionSlot.NameArabic[controller.StateReligion]
+                    : "";
+                lines.Add("الديانة: " + ReligionLine(province, religionTotal) + rulerNote);
+                panelReligion = faiths;
+            }
 
             List<Army> here = world.ArmiesIn(provinceId);
             if (here.Count > 0)
@@ -575,6 +600,9 @@ namespace GrandStrategy.Presentation
                         { "goods", province.Goods },
                         { "weapons", province.Weapons },
                         { "grievance", owner != null && player != null ? owner.Grievances[player.Id] : (byte)0 },
+                        { "unrest", province.Unrest },
+                        { "religion", panelReligion },
+                        { "religionPressure", controller == null ? 0 : GrandStrategy.Sim.Engine.ReligionSystem.Pressure(province, controller.StateReligion) },
                         { "lines", lines },
                         { "build", build },
                         { "selectionCount", world.SelectedProvinces.Count },
@@ -708,6 +736,24 @@ namespace GrandStrategy.Presentation
                 { "title", "الدبلوماسية" },
                 { "rows", rows }
             };
+        }
+
+        /// <summary>The province's faith breakdown as one Arabic line: the two largest, then the rest.</summary>
+        private static string ReligionLine(ProvinceState province, int total)
+        {
+            List<int> order = new List<int>();
+            for (int slot = 0; slot < province.Religion.Length; slot++)
+                if (province.Religion[slot] > 0) order.Add(slot);
+            order.Sort(delegate (int a, int b) { return province.Religion[b].CompareTo(province.Religion[a]); });
+            string text = "";
+            for (int i = 0; i < order.Count && i < 2; i++)
+            {
+                if (i > 0) text += " · ";
+                text += GrandStrategy.Sim.Map.ReligionSlot.NameArabic[order[i]] + " " +
+                        ArabicText.Digits(province.Religion[order[i]] * 100 / total) + "٪";
+            }
+            if (order.Count > 2) text += " · غيرهم " + ArabicText.Digits(order.Count - 2) + " طوائف";
+            return text;
         }
 
         private static int CountProvinces(WorldState world, byte nation)

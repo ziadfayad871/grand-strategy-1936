@@ -44,6 +44,31 @@ namespace GrandStrategy.Sim.World
 
         public NationState Nation(byte id) { return id < Nations.Length ? Nations[id] : null; }
 
+        /// <summary>The faith most of each nation's people follow, summed over the provinces it owns. Derived
+        /// from the map every time a world is created or loaded, so it never has to be saved.</summary>
+        public void RecalculateStateReligions()
+        {
+            int slots = Map.ReligionSlot.Count;
+            long[] totals = new long[Nations.Length * slots];
+            for (int p = 0; p < Provinces.Length; p++)
+            {
+                ProvinceState province = Provinces[p];
+                if (province.Religion == null) continue;
+                int nation = province.Owner;
+                if (nation <= 0 || nation >= Nations.Length) continue;
+                for (int slot = 0; slot < slots && slot < province.Religion.Length; slot++)
+                    totals[nation * slots + slot] += province.Religion[slot] * (long)Math.Max(1, province.Population);
+            }
+            for (int n = 1; n < Nations.Length; n++)
+            {
+                int best = 0;
+                long bestValue = -1;
+                for (int slot = 0; slot < slots; slot++)
+                    if (totals[n * slots + slot] > bestValue) { bestValue = totals[n * slots + slot]; best = slot; }
+                Nations[n].StateReligion = (byte)best;
+            }
+        }
+
         public ProvinceState Province(int id) { return id >= 0 && id < Provinces.Length ? Provinces[id] : null; }
 
         public Army ArmyById(int id)

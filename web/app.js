@@ -397,7 +397,9 @@
     var forms = player.governments || [];
     var cost = player.governmentCost || 0;
     var html = '<div class="gov-block"><div class="gov-now">الحكم: <b>' + (player.governmentName || '—') +
-      '</b><span class="gov-cost">التغيير بيكلّف ' + digits(cost) + '</span></div>';
+      '</b><span class="gov-cost">التغيير بيكلّف ' + digits(cost) + '</span></div>' +
+      (player.stateReligion ? '<div class="gov-now">دين الدولة: <b>' + player.stateReligion + '</b>' +
+        '<span class="gov-cost">الولايات اللي على دين تاني بتقلق</span></div>' : '');
     for (var i = 0; i < forms.length; i++) {
       var form = forms[i];
       var current = form.kind === player.government;

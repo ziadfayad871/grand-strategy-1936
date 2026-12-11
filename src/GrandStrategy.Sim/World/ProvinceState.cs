@@ -14,6 +14,7 @@ namespace GrandStrategy.Sim.World
         public byte SupplyLevel;     // 0..100, recomputed from the supply network
         public int Population;       // thousands, derived from province area at world creation
         public int Wealth;           // abstract income points per month
+        public byte[] Religion = new byte[GrandStrategy.Sim.Map.ReligionSlot.Count];   // percent shares from the map
         public byte Building;        // GrandStrategy.Sim.Economy.BuildingKind
         public byte BuildProgress;   // 0..100 while under construction
         public int Food;             // stocks this month, before they are eaten
