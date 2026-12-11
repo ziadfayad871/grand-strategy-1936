@@ -159,3 +159,39 @@ html, body {
 
 /* the error banner is fixed, so the start screen moves down instead of hiding its year under the banner */
 body.has-error #start { padding-top: 64px; }
+
+/* Landscape is the only orientation the phone runs in, so the bars get slim and the province panel becomes a
+   drawer on the right edge: the map keeps the middle of a wide screen instead of being squeezed between bars. */
+@media (orientation: landscape) {
+  .hud {
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    padding: 5px 10px;
+    gap: 8px;
+  }
+  .hud .flag { width: 28px; height: 19px; }
+  .hud-nation { font-size: 14px; }
+  .hud-date { font-size: 11.5px; }
+  .hud-stats { font-size: 11px; max-width: 52%; }
+
+  .panel {
+    top: 64px;
+    bottom: 8px;
+    right: 8px;
+    left: auto;
+    width: 42%;
+    max-width: 420px;
+    max-height: none;
+    padding: 10px 12px 12px;
+  }
+  .panel-title { font-size: 17px; }
+  .panel-lines { font-size: 12.5px; line-height: 1.5; }
+  .panel-actions { grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+  .panel-actions .btn { font-size: 13px; padding: 8px 4px; }
+  .panel-clock { margin-top: 8px; }
+
+  .sheet-card { max-height: 92%; }
+  .start-head { padding-top: 8px; }
+  .year { font-size: 30px; }
+}

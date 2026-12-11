@@ -18,7 +18,10 @@ namespace GrandStrategy.Android
     /// number and every order crosses the javascript bridge into the same C# simulation the tests run, so there
     /// is exactly one implementation of the game and one implementation of the UI.
     /// </summary>
+    // Landscape only: the map and the two side drawers need the width, and a rotation mid-game would throw away
+    // the fit scale and the pan position the player had set up.
     [Activity(Label = "IMPERIUM", MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen",
+        ScreenOrientation = global::Android.Content.PM.ScreenOrientation.Landscape,
         ConfigurationChanges = global::Android.Content.PM.ConfigChanges.Orientation | global::Android.Content.PM.ConfigChanges.ScreenSize)]
     public class MainActivity : Activity
     {

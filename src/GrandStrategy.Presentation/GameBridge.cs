@@ -7,6 +7,7 @@ using GrandStrategy.Sim.Ai;
 using GrandStrategy.Sim.CatchUp;
 using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Core;
+using GrandStrategy.Sim.Economy;
 using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.Narrative;
@@ -209,6 +210,45 @@ namespace GrandStrategy.Presentation
                 }
             }
 
+            List<object> relations = new List<object>();
+            if (player != null)
+            {
+                // The diplomacy sheet lists the nations a player can act on: everyone sharing a border, plus
+                // anyone already at war or allied. Sending all 236 would be most of the payload for no gain.
+                HashSet<int> seen = new HashSet<int>();
+                for (int i = 0; i < world.Provinces.Length; i++)
+                {
+                    ProvinceState province = world.Provinces[i];
+                    if (province.Owner != player.Id) continue;
+                    int[] neighbours = _map.Neighbors(i);
+                    for (int n = 0; n < neighbours.Length; n++)
+                    {
+                        int other = world.Provinces[neighbours[n]].Owner;
+                        if (other != player.Id && other > 0) seen.Add(other);
+                    }
+                }
+                for (int i = 0; i < player.AtWarWith.Count; i++) seen.Add(player.AtWarWith[i]);
+                for (int i = 0; i < player.Allies.Count; i++) seen.Add(player.Allies[i]);
+                foreach (int otherId in seen)
+                {
+                    byte otherByte = (byte)otherId;
+                    NationState other = world.Nation(otherByte);
+                    if (other == null) continue;
+                    relations.Add(new Dictionary<string, object>
+                    {
+                        { "tag", other.Tag },
+                        { "name", other.Name },
+                        { "nameArabic", other.NameArabic },
+                        { "provinces", counts[otherId] },
+                        { "grievance", other.Grievances[player.Id] },
+                        { "ourGrievance", player.Grievances[otherByte] },
+                        { "atWar", player.IsAtWarWith(otherByte) },
+                        { "ally", player.IsAlliedWith(otherByte) },
+                        { "stability", other.Stability }
+                    });
+                }
+            }
+
             Dictionary<string, object> payload = new Dictionary<string, object>
             {
                 { "tick", world.Tick },
@@ -224,6 +264,7 @@ namespace GrandStrategy.Presentation
                 { "foreignArmies", foreign },
                 { "atWar", atWar },
                 { "allies", allies },
+                { "relations", relations },
                 { "player", player == null ? null : new Dictionary<string, object>
                     {
                         { "tag", player.Tag },
@@ -235,7 +276,14 @@ namespace GrandStrategy.Presentation
                         { "stability", player.Stability },
                         { "exhaustion", player.WarExhaustion },
                         { "reputation", Math.Round(player.ReputationScore(), 2) },
-                        { "defeated", player.IsDefeated }
+                        { "defeated", player.IsDefeated },
+                        { "food", player.Food },
+                        { "water", player.Water },
+                        { "goods", player.Goods },
+                        { "weapons", player.Weapons },
+                        { "autoBuild", player.AutoBuild },
+                        { "autoArmy", player.AutoArmy },
+                        { "autoBuildReserve", player.AutoBuildReserve }
                     }
                 },
                 { "message", _lastMessage }
@@ -329,6 +377,10 @@ namespace GrandStrategy.Presentation
                 "تحصين " + ArabicText.Digits(province.Fortification) + "/١٠" + "   ·   " + "إمداد " + ArabicText.Digits(province.SupplyLevel),
                 "قلاقل " + ArabicText.Digits(province.Unrest) + "/١٠٠"
             };
+            lines.Add("بناء " + Buildings.NameOf((BuildingKind)province.Building) +
+                      (province.BuildProgress > 0 ? " · " + ArabicText.Digits(province.BuildProgress) + "%" : ""));
+            lines.Add("غذاء " + ArabicText.Digits(province.Food) + " · مياه " + ArabicText.Digits(province.Water) +
+                      " · سلع " + ArabicText.Digits(province.Goods) + " · سلاح " + ArabicText.Digits(province.Weapons));
             if (province.IsOccupied && controller != null)
                 lines.Add("محتلة من " + controller.NameArabic + (owner != null ? " بدل " + owner.NameArabic : ""));
 
@@ -367,6 +419,14 @@ namespace GrandStrategy.Presentation
                         { "ownerTag", owner != null ? owner.Tag : "" },
                         { "ownerName", owner != null ? owner.NameArabic : "محايد" },
                         { "controllerTag", controller != null ? controller.Tag : "" },
+                        { "building", Buildings.NameOf((BuildingKind)province.Building) },
+                        { "buildingKind", province.Building },
+                        { "buildProgress", province.BuildProgress },
+                        { "food", province.Food },
+                        { "water", province.Water },
+                        { "goods", province.Goods },
+                        { "weapons", province.Weapons },
+                        { "grievance", owner != null && player != null ? owner.Grievances[player.Id] : (byte)0 },
                         { "lines", lines },
                         { "actions", actions },
                         { "memory", MemoryLines(provinceId) }
