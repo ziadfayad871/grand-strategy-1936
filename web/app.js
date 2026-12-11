@@ -473,7 +473,24 @@
     });
     var buildList = $('panel-build');
     buildList.innerHTML = '';
+    // grouped by category, and inside a group the affordable ones come first: what he can act on now is on top
+    var groups = {};
+    var order = [];
     (panel.build || []).forEach(function (item) {
+      var key = item.categoryName || 'غيرها';
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(item);
+    });
+    order.forEach(function (key) {
+      var heading = document.createElement('div');
+      heading.className = 'build-group';
+      heading.textContent = key;
+      buildList.appendChild(heading);
+      groups[key].sort(function (a, b) {
+        if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
+        return a.cost - b.cost;
+      });
+      groups[key].forEach(function (item) {
       var row = document.createElement('button');
       row.className = 'build-row' + (item.enabled ? '' : ' off') + (item.built ? ' done' : '');
       row.disabled = !item.enabled;
@@ -509,6 +526,7 @@
         }).then(function (next) { if (next && next.panel) showPanel(next); });
       };
       buildList.appendChild(row);
+      });
     });
 
     var actions = $('panel-actions');

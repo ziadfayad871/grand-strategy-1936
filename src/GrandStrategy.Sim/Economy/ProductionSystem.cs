@@ -130,8 +130,12 @@ namespace GrandStrategy.Sim.Economy
             int months = spec == null ? 4 : Math.Max(1, spec.Months);
             province.BuildProgress = (byte)Math.Min(100, province.BuildProgress + (byte)Math.Max(1, (int)Math.Ceiling(100.0 / months)));
             if (province.BuildProgress >= 100)
+            {
+                if (spec != null && spec.Defense > 0)
+                    province.Fortification = (byte)Math.Min(10, province.Fortification + spec.Defense);
                 simulation.World.Events.Append(new SimEvent(simulation.World.Tick, EventType.BuildingCompleted, province.Controller, 0,
                     province.Id, -1, province.Building, -1, Visibility.Public));
+            }
         }
     }
 }

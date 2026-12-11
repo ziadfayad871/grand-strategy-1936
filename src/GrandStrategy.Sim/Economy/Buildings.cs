@@ -16,7 +16,20 @@ namespace GrandStrategy.Sim.Economy
         MilitaryIndustry = 4,
         Port = 5,
         Market = 6,
-        Administration = 7
+        Administration = 7,
+        Walls = 8,
+        Roads = 9,
+        Railway = 10,
+        Barracks = 11
+    }
+
+    /// <summary>How the catalogue is grouped in the build list.</summary>
+    public enum BuildingCategory : byte
+    {
+        Economy = 0,
+        Military = 1,
+        Infrastructure = 2,
+        Civic = 3
     }
 
     public sealed class BuildingSpec
@@ -32,25 +45,64 @@ namespace GrandStrategy.Sim.Economy
         public double Trade;
         public double Tax;
         public bool NeedsCoast;
+        public BuildingCategory Category;
+        public string CategoryArabic;      // the group heading in the build list
+        public double Movement;            // march speed bonus for armies entering this province, as a fraction
+        public int Defense;                // fortification points granted when it is finished
+        public int NeedsPopulation;        // thousands of people the province must already have
     }
 
     public static class Buildings
     {
         public static readonly BuildingSpec[] All = new BuildingSpec[]
         {
-            new BuildingSpec { Kind = BuildingKind.Farm, NameArabic = "مزرعة", Cost = 40, Months = 4, Food = 0.6 },
-            new BuildingSpec { Kind = BuildingKind.WaterWorks, NameArabic = "شبكة مياه", Cost = 45, Months = 5, Water = 0.6 },
-            new BuildingSpec { Kind = BuildingKind.CivilianFactory, NameArabic = "مصنع مدني", Cost = 70, Months = 6, Goods = 0.8 },
-            new BuildingSpec { Kind = BuildingKind.MilitaryIndustry, NameArabic = "صناعة عسكرية", Cost = 85, Months = 7, Weapons = 0.8 },
-            new BuildingSpec { Kind = BuildingKind.Port, NameArabic = "ميناء", Cost = 90, Months = 8, Goods = 0.2, Trade = 0.6, NeedsCoast = true },
-            new BuildingSpec { Kind = BuildingKind.Market, NameArabic = "سوق", Cost = 55, Months = 5, Goods = 0.15, Trade = 0.4 },
-            new BuildingSpec { Kind = BuildingKind.Administration, NameArabic = "إدارة محلية", Cost = 50, Months = 5, Tax = 0.25 }
+            new BuildingSpec { Kind = BuildingKind.Farm, NameArabic = "مزرعة", Cost = 40, Months = 4, Food = 0.6,
+                Category = BuildingCategory.Economy },
+            new BuildingSpec { Kind = BuildingKind.WaterWorks, NameArabic = "شبكة مياه", Cost = 45, Months = 5, Water = 0.6,
+                Category = BuildingCategory.Economy },
+            new BuildingSpec { Kind = BuildingKind.CivilianFactory, NameArabic = "مصنع مدني", Cost = 70, Months = 6, Goods = 0.8,
+                Category = BuildingCategory.Economy },
+            new BuildingSpec { Kind = BuildingKind.Market, NameArabic = "سوق", Cost = 55, Months = 5, Goods = 0.15, Trade = 0.4,
+                Category = BuildingCategory.Economy },
+            new BuildingSpec { Kind = BuildingKind.Port, NameArabic = "ميناء", Cost = 90, Months = 8, Goods = 0.2, Trade = 0.6,
+                NeedsCoast = true, Category = BuildingCategory.Economy },
+            new BuildingSpec { Kind = BuildingKind.MilitaryIndustry, NameArabic = "صناعة عسكرية", Cost = 85, Months = 7,
+                Weapons = 0.8, Category = BuildingCategory.Military },
+            new BuildingSpec { Kind = BuildingKind.Barracks, NameArabic = "ثكنات", Cost = 60, Months = 5, Defense = 3,
+                Category = BuildingCategory.Military },
+            new BuildingSpec { Kind = BuildingKind.Roads, NameArabic = "طرق", Cost = 45, Months = 4, Movement = 0.5,
+                Category = BuildingCategory.Infrastructure },
+            new BuildingSpec { Kind = BuildingKind.Railway, NameArabic = "سكة حديد", Cost = 80, Months = 8, Movement = 1.0,
+                NeedsPopulation = 500, Category = BuildingCategory.Infrastructure },
+            new BuildingSpec { Kind = BuildingKind.Walls, NameArabic = "أسوار", Cost = 65, Months = 6, Defense = 5,
+                Category = BuildingCategory.Civic },
+            new BuildingSpec { Kind = BuildingKind.Administration, NameArabic = "إدارة محلية", Cost = 50, Months = 5, Tax = 0.25,
+                Category = BuildingCategory.Civic }
         };
 
         public static BuildingSpec Of(BuildingKind kind)
         {
             for (int i = 0; i < All.Length; i++) if (All[i].Kind == kind) return All[i];
             return null;
+        }
+
+        /// <summary>Arabic heading for a category, used by the build list.</summary>
+        public static string CategoryName(BuildingCategory category)
+        {
+            switch (category)
+            {
+                case BuildingCategory.Economy: return "اقتصاد";
+                case BuildingCategory.Military: return "جيش";
+                case BuildingCategory.Infrastructure: return "بنية تحتية";
+                default: return "مدني";
+            }
+        }
+
+        /// <summary>The march speed bonus a province's building gives an army entering it.</summary>
+        public static double MovementBonus(byte building)
+        {
+            BuildingSpec spec = Of((BuildingKind)building);
+            return spec == null ? 0 : spec.Movement;
         }
 
         public static string NameOf(BuildingKind kind)

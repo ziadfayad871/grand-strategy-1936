@@ -467,12 +467,14 @@ namespace GrandStrategy.Presentation
             {
                 BuildingSpec spec = Buildings.All[b];
                 bool coastOk = !spec.NeedsCoast || geo.IsCoastal;
+                bool bigEnough = spec.NeedsPopulation <= 0 || province.Population >= spec.NeedsPopulation;
                 bool built = province.Building == (byte)spec.Kind;
                 bool affordable = player != null && player.Treasury >= spec.Cost;
                 string hint;
                 if (!canBuildHere) hint = "الولاية مش تحت يدك";
                 else if (busy) hint = "في بناء شغال هنا";
                 else if (!coastOk) hint = "ولاية داخلية";
+                else if (!bigEnough) hint = "السكان قليلين: محتاج " + ArabicText.Digits(spec.NeedsPopulation) + " ألف";
                 else if (built) hint = "مبني بالفعل";
                 else if (!affordable) hint = "الخزينة مش كفاية: محتاج " + ArabicText.Digits(spec.Cost);
                 else hint = "يخلص في " + ArabicText.Digits(spec.Months) + " شهر";
@@ -483,9 +485,11 @@ namespace GrandStrategy.Presentation
                     { "cost", spec.Cost },
                     { "months", spec.Months },
                     { "effect", EffectText(spec) },
+                    { "category", (int)spec.Category },
+                    { "categoryName", Buildings.CategoryName(spec.Category) },
                     { "built", built },
                     { "progress", built ? province.BuildProgress : 0 },
-                    { "enabled", canBuildHere && !busy && coastOk && !built && affordable }
+                    { "enabled", canBuildHere && !busy && coastOk && bigEnough && !built && affordable }
                 });
                 ((Dictionary<string, object>)build[build.Count - 1])["hint"] = hint;
             }
@@ -496,6 +500,8 @@ namespace GrandStrategy.Presentation
                 { "cost", 30 },
                 { "months", 0 },
                 { "effect", "تحصين +١" },
+                { "category", (int)BuildingCategory.Civic },
+                { "categoryName", "مدني" },
                 { "built", false },
                 { "progress", 0 },
                 { "enabled", canBuildHere && province.Fortification < 10 && player != null && player.Treasury >= 30 },
@@ -927,6 +933,8 @@ namespace GrandStrategy.Presentation
         private static string EffectText(BuildingSpec spec)
         {
             List<string> parts = new List<string>();
+            if (spec.Movement > 0) parts.Add("سرعة الجيش +" + Percent(spec.Movement));
+            if (spec.Defense > 0) parts.Add("تحصين +" + ArabicText.Digits(spec.Defense));
             if (spec.Food > 0) parts.Add("غذاء +" + Percent(spec.Food));
             if (spec.Water > 0) parts.Add("مياه +" + Percent(spec.Water));
             if (spec.Goods > 0) parts.Add("سلع +" + Percent(spec.Goods));

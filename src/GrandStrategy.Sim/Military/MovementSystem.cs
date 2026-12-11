@@ -30,7 +30,13 @@ namespace GrandStrategy.Sim.Military
             {
                 Army army = world.Armies[i];
                 if (!army.IsMoving) continue;
-                army.MoveProgress = (byte)Math.Min(100, army.MoveProgress + step);
+                // roads and railways in the province the army is walking into get it there sooner
+                int targetProvince = army.MoveTarget;
+                double bonus = targetProvince >= 0 && targetProvince < world.Provinces.Length
+                    ? GrandStrategy.Sim.Economy.Buildings.MovementBonus(world.Provinces[targetProvince].Building)
+                    : 0;
+                int speed = bonus <= 0 ? step : Math.Max(1, (int)Math.Round(step * (1.0 + bonus)));
+                army.MoveProgress = (byte)Math.Min(100, army.MoveProgress + speed);
                 if (army.MoveProgress < 100) continue;
 
                 int target = army.MoveTarget;
