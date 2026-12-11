@@ -52,7 +52,11 @@ namespace GrandStrategy.Sim.Engine
             for (int i = 0; i < map.ProvinceCount; i++)
             {
                 ProvinceDefinition definition = map.Provinces[i];
-                int population = (int)Math.Round(definition.AreaDeg2 * config.PopulationPerSquareDegree);
+                // the map carries the real population, split from the country's published total; the area estimate
+                // is only the fallback for a province whose country the demography sources do not cover
+                int population = definition.Population > 0
+                    ? definition.Population
+                    : (int)Math.Round(definition.AreaDeg2 * config.PopulationPerSquareDegree);
                 if (population < config.MinProvincePopulation) population = config.MinProvincePopulation;
                 if (population > config.MaxProvincePopulation) population = config.MaxProvincePopulation;
                 world.Provinces[i] = new ProvinceState

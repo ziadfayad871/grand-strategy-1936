@@ -9,7 +9,7 @@ namespace GrandStrategy.Sim.Map
     /// </summary>
     public sealed class ProvinceMap
     {
-        public const int FormatVersion = 2;
+        public const int FormatVersion = 3;
         public const byte NeutralNation = 0;
 
         private const double CellSize = 4.0; // degrees; 90 x 45 cells over the world

@@ -1,262 +1,262 @@
-iso3,country,population,year,source,retrieved
-ABW,Aruba,108785,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AFE,Africa Eastern and Southern,788844284,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AFG,Afghanistan,43844111,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AFW,Africa Western and Central,532809933,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AGO,Angola,39040039,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ALB,Albania,2349580,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AND,Andorra,82904,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ARB,Arab World,503356133,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ARE,United Arab Emirates,11513149,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ARG,Argentina,45851378,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ARM,Armenia,3086700,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ASM,American Samoa,46029,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ATG,Antigua and Barbuda,94209,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AUS,Australia,27614411,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AUT,Austria,9208163,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-AZE,Azerbaijan,10246996,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BDI,Burundi,14390003,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BEL,Belgium,11941781,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BEN,Benin,14814460,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BFA,Burkina Faso,24074580,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BGD,Bangladesh,175686899,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BGR,Bulgaria,6433302,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BHR,Bahrain,1600366,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BHS,"Bahamas, The",403033,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BIH,Bosnia and Herzegovina,3140095,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BLR,Belarus,9085991,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BLZ,Belize,422924,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BMU,Bermuda,64555,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BOL,Bolivia,12581843,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BRA,Brazil,212812405,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BRB,Barbados,282623,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BRN,Brunei Darussalam,466330,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BTN,Bhutan,796682,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-BWA,Botswana,2562122,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CAF,Central African Republic,5513282,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CAN,Canada,41651653,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CEB,Central Europe and the Baltics,99814596,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CHE,Switzerland,9092436,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CHI,Channel Islands,168466,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CHL,Chile,19859921,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CHN,China,1406585000,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CIV,Cote d'Ivoire,32711547,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CMR,Cameroon,29879337,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-COD,"Congo, Dem. Rep.",112832473,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-COG,"Congo, Rep.",6484437,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-COL,Colombia,53425635,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-COM,Comoros,882847,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CPV,Cabo Verde,527326,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CRI,Costa Rica,5152950,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CSS,Caribbean small states,4556558,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CUB,Cuba,10937203,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CUW,Curacao,156263,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CYM,Cayman Islands,75844,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CYP,Cyprus,1370754,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-CZE,Czechia,10886878,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-DEU,Germany,83491249,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-DJI,Djibouti,1184076,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-DMA,Dominica,65871,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-DNK,Denmark,6009169,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-DOM,Dominican Republic,11520487,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-DZA,Algeria,47435312,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-EAP,East Asia & Pacific (excluding high income),2143908411,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-EAR,Early-demographic dividend,3592750579,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-EAS,East Asia & Pacific,2390873921,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ECA,Europe & Central Asia (excluding high income),253280471,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ECS,Europe & Central Asia,932525035,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ECU,Ecuador,18289896,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-EGY,"Egypt, Arab Rep.",118365995,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-EMU,Euro area,358664361,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ERI,Eritrea,3607003,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ESP,Spain,49355143,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-EST,Estonia,1366475,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ETH,Ethiopia,135472051,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-EUU,European Union,451127411,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-FCV,"Fragility, Conflict, and Violence (FCV) situations",1103451863,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-FIN,Finland,5646436,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-FJI,Fiji,933154,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-FRA,France,68720337,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-FRO,Faroe Islands,54900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-FSM,"Micronesia, Fed. Sts.",113683,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GAB,Gabon,2593130,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GBR,United Kingdom,69487000,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GEO,Georgia,3935766,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GHA,Ghana,35064272,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GIB,Gibraltar,40126,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GIN,Guinea,15099727,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GMB,"Gambia, The",2822093,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GNB,Guinea-Bissau,2249515,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GNQ,Equatorial Guinea,1938431,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GRC,Greece,10413962,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GRD,Grenada,117303,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GRL,Greenland,56831,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GTM,Guatemala,18687881,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GUM,Guam,168999,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-GUY,Guyana,835986,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-HKG,"Hong Kong SAR, China",7498900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-HND,Honduras,11005850,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-HPC,Heavily indebted poor countries (HIPC),965148593,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-HRV,Croatia,3876200,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-HTI,Haiti,11906095,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-HUN,Hungary,9514251,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IBD,IBRD only,5006926951,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IBT,IDA & IBRD total,6993790788,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IDA,IDA total,1986863837,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IDB,IDA blend,689783382,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IDN,Indonesia,285721236,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IDX,IDA only,1297080455,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IMN,Isle of Man,84118,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IND,India,1463865525,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IRL,Ireland,5484367,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IRN,"Iran, Islamic Rep.",92417681,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-IRQ,Iraq,47020774,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ISL,Iceland,392404,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ISR,Israel,10122800,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ITA,Italy,58915656,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-JAM,Jamaica,2837077,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-JOR,Jordan,11520684,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-JPN,Japan,123366734,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KAZ,Kazakhstan,20843754,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KEN,Kenya,57532493,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KGZ,Kyrgyz Republic,7343064,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KHM,Cambodia,17847982,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KIR,Kiribati,136488,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KNA,St. Kitts and Nevis,46922,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KOR,"Korea, Rep.",51684564,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-KWT,Kuwait,4865298,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LAC,Latin America & Caribbean (excluding high income),626808315,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LAO,Lao PDR,7873046,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LBN,Lebanon,5849421,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LBR,Liberia,5731206,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LBY,Libya,7458555,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LCA,St. Lucia,180149,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LCN,Latin America & Caribbean,666592570,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LDC,Least developed countries: UN classification,1214167506,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LIE,Liechtenstein,41024,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LKA,Sri Lanka,21756000,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LMY,Low & middle income,6791684991,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LSO,Lesotho,2363325,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LTE,Late-demographic dividend,2330425681,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LTU,Lithuania,2888774,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LUX,Luxembourg,686970,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-LVA,Latvia,1847785,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MAC,"Macao SAR, China",685900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MAF,St. Martin (French part),24941,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MAR,Morocco,38430770,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MCO,Monaco,38341,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MDA,Moldova,2360527,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MDG,Madagascar,32740678,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MDV,Maldives,529676,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MEA,"Middle East, North Africa, Afghanistan & Pakistan",828025185,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MEX,Mexico,131946900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MHL,Marshall Islands,36282,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MIC,Middle income,6024194822,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MKD,North Macedonia,1820909,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MLI,Mali,25198821,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MLT,Malta,579704,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MMR,Myanmar,54850648,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MNA,"Middle East, North Africa, Afghanistan & Pakistan (excluding high income)",753903407,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MNE,Montenegro,623129,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MNG,Mongolia,3568978,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MNP,Northern Mariana Islands,43541,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MOZ,Mozambique,35631653,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MRT,Mauritania,5315065,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MUS,Mauritius,1243741,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MWI,Malawi,22216120,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-MYS,Malaysia,35977838,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NAC,North America,383501065,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NAM,Namibia,3092816,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NCL,New Caledonia,295333,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NER,Niger,27917831,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NGA,Nigeria,237527782,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NIC,Nicaragua,7007502,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NLD,Netherlands,18087633,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NOR,Norway,5610870,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NPL,Nepal,29618118,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NRU,Naoero,12025,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-NZL,New Zealand,5324700,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-OED,OECD members,1402243571,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-OMN,Oman,5494691,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-OSS,Other small states,13034928,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PAK,Pakistan,255219554,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PAN,Panama,4571189,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PER,Peru,34576665,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PHL,Philippines,116786962,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PLW,Palau,17663,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PNG,Papua New Guinea,10762817,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-POL,Poland,36435861,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PRE,Pre-demographic dividend,1133132223,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PRI,Puerto Rico (US),3184835,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PRK,"Korea, Dem. People's Rep.",26571036,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PRT,Portugal,10804871,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PRY,Paraguay,7013078,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PSE,West Bank and Gaza,5413596,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PSS,Pacific island small states,2755649,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PST,Post-demographic dividend,1132621782,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-PYF,French Polynesia,282465,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-QAT,Qatar,2972215,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ROU,Romania,19020271,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-RUS,Russian Federation,143513328,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-RWA,Rwanda,14569341,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SAS,South Asia,1692252900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SAU,Saudi Arabia,36973555,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SDN,Sudan,51662147,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SEN,Senegal,18931966,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SGP,Singapore,6111175,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SLB,Solomon Islands,838645,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SLE,Sierra Leone,8819794,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SLV,El Salvador,6365503,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SMR,San Marino,34109,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SOM,"Somalia, Fed. Rep.",19654739,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SRB,Serbia,6549143,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SSA,Sub-Saharan Africa (excluding high income),1321531487,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SSD,South Sudan,12188788,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SSF,Sub-Saharan Africa,1321654217,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SST,Small states,20347135,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-STP,Sao Tome and Principe,240254,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SUR,Suriname,639850,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SVK,Slovak Republic,5413813,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SVN,Slovenia,2130986,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SWE,Sweden,10596620,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SWZ,Eswatini,1256174,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SXM,Sint Maarten (Dutch part),43923,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SYC,Seychelles,122730,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-SYR,Syrian Arab Republic,25620427,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TCA,Turks and Caicos Islands,46855,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TCD,Chad,21003705,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TEA,East Asia & Pacific (IDA & IBRD countries),2117367063,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TEC,Europe & Central Asia (IDA & IBRD countries),462559433,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TGO,Togo,8591626,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-THA,Thailand,71619863,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TJK,Tajikistan,10786734,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TKM,Turkmenistan,7618847,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TLA,Latin America & the Caribbean (IDA & IBRD countries),651467364,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TLS,Timor-Leste,1418517,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TMN,"Middle East, North Africa, Afghanistan & Pakistan (IDA & IBRD)",748489811,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TON,Tonga,103742,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TSA,South Asia (IDA & IBRD),1692252900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TSS,Sub-Saharan Africa (IDA & IBRD countries),1321654217,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TTO,Trinidad and Tobago,1367764,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TUN,Tunisia,12348573,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TUR,Turkiye,85878556,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TUV,Tuvalu,9492,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-TZA,Tanzania,70545865,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-UGA,Uganda,51384894,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-UKR,Ukraine,38980376,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-URY,Uruguay,3384688,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-USA,United States,341784857,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-UZB,Uzbekistan,37053428,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-VCT,St. Vincent and the Grenadines,99924,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-VEN,"Venezuela, RB",28516896,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-VGB,British Virgin Islands,39732,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-VIR,Virgin Islands (U.S.),103792,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-VNM,Viet Nam,101598527,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-VUT,Vanuatu,335169,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-WLD,World,8215424893,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-WSM,Samoa,219306,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-XKX,Kosovo,1576876,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-YEM,"Yemen, Rep.",41773878,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ZAF,South Africa,64747319,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ZMB,Zambia,21913874,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
-ZWE,Zimbabwe,16950795,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+iso3,iso2,country,population,year,source,retrieved
+ABW,AW,Aruba,108785,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AFE,ZH,Africa Eastern and Southern,788844284,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AFG,AF,Afghanistan,43844111,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AFW,ZI,Africa Western and Central,532809933,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AGO,AO,Angola,39040039,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ALB,AL,Albania,2349580,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AND,AD,Andorra,82904,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ARB,1A,Arab World,503356133,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ARE,AE,United Arab Emirates,11513149,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ARG,AR,Argentina,45851378,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ARM,AM,Armenia,3086700,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ASM,AS,American Samoa,46029,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ATG,AG,Antigua and Barbuda,94209,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AUS,AU,Australia,27614411,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AUT,AT,Austria,9208163,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+AZE,AZ,Azerbaijan,10246996,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BDI,BI,Burundi,14390003,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BEL,BE,Belgium,11941781,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BEN,BJ,Benin,14814460,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BFA,BF,Burkina Faso,24074580,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BGD,BD,Bangladesh,175686899,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BGR,BG,Bulgaria,6433302,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BHR,BH,Bahrain,1600366,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BHS,BS,"Bahamas, The",403033,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BIH,BA,Bosnia and Herzegovina,3140095,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BLR,BY,Belarus,9085991,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BLZ,BZ,Belize,422924,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BMU,BM,Bermuda,64555,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BOL,BO,Bolivia,12581843,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BRA,BR,Brazil,212812405,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BRB,BB,Barbados,282623,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BRN,BN,Brunei Darussalam,466330,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BTN,BT,Bhutan,796682,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+BWA,BW,Botswana,2562122,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CAF,CF,Central African Republic,5513282,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CAN,CA,Canada,41651653,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CEB,B8,Central Europe and the Baltics,99814596,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CHE,CH,Switzerland,9092436,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CHI,JG,Channel Islands,168466,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CHL,CL,Chile,19859921,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CHN,CN,China,1406585000,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CIV,CI,Cote d'Ivoire,32711547,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CMR,CM,Cameroon,29879337,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+COD,CD,"Congo, Dem. Rep.",112832473,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+COG,CG,"Congo, Rep.",6484437,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+COL,CO,Colombia,53425635,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+COM,KM,Comoros,882847,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CPV,CV,Cabo Verde,527326,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CRI,CR,Costa Rica,5152950,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CSS,S3,Caribbean small states,4556558,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CUB,CU,Cuba,10937203,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CUW,CW,Curacao,156263,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CYM,KY,Cayman Islands,75844,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CYP,CY,Cyprus,1370754,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+CZE,CZ,Czechia,10886878,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+DEU,DE,Germany,83491249,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+DJI,DJ,Djibouti,1184076,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+DMA,DM,Dominica,65871,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+DNK,DK,Denmark,6009169,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+DOM,DO,Dominican Republic,11520487,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+DZA,DZ,Algeria,47435312,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+EAP,4E,East Asia & Pacific (excluding high income),2143908411,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+EAR,V2,Early-demographic dividend,3592750579,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+EAS,Z4,East Asia & Pacific,2390873921,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ECA,7E,Europe & Central Asia (excluding high income),253280471,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ECS,Z7,Europe & Central Asia,932525035,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ECU,EC,Ecuador,18289896,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+EGY,EG,"Egypt, Arab Rep.",118365995,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+EMU,XC,Euro area,358664361,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ERI,ER,Eritrea,3607003,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ESP,ES,Spain,49355143,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+EST,EE,Estonia,1366475,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ETH,ET,Ethiopia,135472051,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+EUU,EU,European Union,451127411,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+FCV,F2,"Fragility, Conflict, and Violence (FCV) situations",1103451863,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+FIN,FI,Finland,5646436,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+FJI,FJ,Fiji,933154,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+FRA,FR,France,68720337,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+FRO,FO,Faroe Islands,54900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+FSM,FM,"Micronesia, Fed. Sts.",113683,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GAB,GA,Gabon,2593130,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GBR,GB,United Kingdom,69487000,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GEO,GE,Georgia,3935766,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GHA,GH,Ghana,35064272,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GIB,GI,Gibraltar,40126,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GIN,GN,Guinea,15099727,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GMB,GM,"Gambia, The",2822093,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GNB,GW,Guinea-Bissau,2249515,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GNQ,GQ,Equatorial Guinea,1938431,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GRC,GR,Greece,10413962,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GRD,GD,Grenada,117303,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GRL,GL,Greenland,56831,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GTM,GT,Guatemala,18687881,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GUM,GU,Guam,168999,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+GUY,GY,Guyana,835986,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+HKG,HK,"Hong Kong SAR, China",7498900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+HND,HN,Honduras,11005850,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+HPC,XE,Heavily indebted poor countries (HIPC),965148593,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+HRV,HR,Croatia,3876200,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+HTI,HT,Haiti,11906095,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+HUN,HU,Hungary,9514251,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IBD,XF,IBRD only,5006926951,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IBT,ZT,IDA & IBRD total,6993790788,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IDA,XG,IDA total,1986863837,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IDB,XH,IDA blend,689783382,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IDN,ID,Indonesia,285721236,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IDX,XI,IDA only,1297080455,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IMN,IM,Isle of Man,84118,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IND,IN,India,1463865525,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IRL,IE,Ireland,5484367,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IRN,IR,"Iran, Islamic Rep.",92417681,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+IRQ,IQ,Iraq,47020774,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ISL,IS,Iceland,392404,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ISR,IL,Israel,10122800,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ITA,IT,Italy,58915656,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+JAM,JM,Jamaica,2837077,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+JOR,JO,Jordan,11520684,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+JPN,JP,Japan,123366734,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KAZ,KZ,Kazakhstan,20843754,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KEN,KE,Kenya,57532493,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KGZ,KG,Kyrgyz Republic,7343064,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KHM,KH,Cambodia,17847982,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KIR,KI,Kiribati,136488,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KNA,KN,St. Kitts and Nevis,46922,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KOR,KR,"Korea, Rep.",51684564,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+KWT,KW,Kuwait,4865298,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LAC,XJ,Latin America & Caribbean (excluding high income),626808315,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LAO,LA,Lao PDR,7873046,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LBN,LB,Lebanon,5849421,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LBR,LR,Liberia,5731206,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LBY,LY,Libya,7458555,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LCA,LC,St. Lucia,180149,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LCN,ZJ,Latin America & Caribbean,666592570,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LDC,XL,Least developed countries: UN classification,1214167506,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LIE,LI,Liechtenstein,41024,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LKA,LK,Sri Lanka,21756000,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LMY,XO,Low & middle income,6791684991,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LSO,LS,Lesotho,2363325,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LTE,V3,Late-demographic dividend,2330425681,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LTU,LT,Lithuania,2888774,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LUX,LU,Luxembourg,686970,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+LVA,LV,Latvia,1847785,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MAC,MO,"Macao SAR, China",685900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MAF,MF,St. Martin (French part),24941,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MAR,MA,Morocco,38430770,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MCO,MC,Monaco,38341,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MDA,MD,Moldova,2360527,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MDG,MG,Madagascar,32740678,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MDV,MV,Maldives,529676,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MEA,ZQ,"Middle East, North Africa, Afghanistan & Pakistan",828025185,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MEX,MX,Mexico,131946900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MHL,MH,Marshall Islands,36282,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MIC,XP,Middle income,6024194822,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MKD,MK,North Macedonia,1820909,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MLI,ML,Mali,25198821,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MLT,MT,Malta,579704,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MMR,MM,Myanmar,54850648,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MNA,XQ,"Middle East, North Africa, Afghanistan & Pakistan (excluding high income)",753903407,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MNE,ME,Montenegro,623129,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MNG,MN,Mongolia,3568978,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MNP,MP,Northern Mariana Islands,43541,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MOZ,MZ,Mozambique,35631653,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MRT,MR,Mauritania,5315065,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MUS,MU,Mauritius,1243741,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MWI,MW,Malawi,22216120,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+MYS,MY,Malaysia,35977838,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NAC,XU,North America,383501065,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NAM,NA,Namibia,3092816,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NCL,NC,New Caledonia,295333,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NER,NE,Niger,27917831,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NGA,NG,Nigeria,237527782,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NIC,NI,Nicaragua,7007502,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NLD,NL,Netherlands,18087633,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NOR,NO,Norway,5610870,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NPL,NP,Nepal,29618118,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NRU,NR,Naoero,12025,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+NZL,NZ,New Zealand,5324700,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+OED,OE,OECD members,1402243571,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+OMN,OM,Oman,5494691,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+OSS,S4,Other small states,13034928,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PAK,PK,Pakistan,255219554,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PAN,PA,Panama,4571189,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PER,PE,Peru,34576665,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PHL,PH,Philippines,116786962,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PLW,PW,Palau,17663,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PNG,PG,Papua New Guinea,10762817,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+POL,PL,Poland,36435861,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PRE,V1,Pre-demographic dividend,1133132223,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PRI,PR,Puerto Rico (US),3184835,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PRK,KP,"Korea, Dem. People's Rep.",26571036,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PRT,PT,Portugal,10804871,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PRY,PY,Paraguay,7013078,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PSE,PS,West Bank and Gaza,5413596,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PSS,S2,Pacific island small states,2755649,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PST,V4,Post-demographic dividend,1132621782,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+PYF,PF,French Polynesia,282465,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+QAT,QA,Qatar,2972215,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ROU,RO,Romania,19020271,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+RUS,RU,Russian Federation,143513328,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+RWA,RW,Rwanda,14569341,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SAS,8S,South Asia,1692252900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SAU,SA,Saudi Arabia,36973555,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SDN,SD,Sudan,51662147,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SEN,SN,Senegal,18931966,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SGP,SG,Singapore,6111175,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SLB,SB,Solomon Islands,838645,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SLE,SL,Sierra Leone,8819794,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SLV,SV,El Salvador,6365503,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SMR,SM,San Marino,34109,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SOM,SO,"Somalia, Fed. Rep.",19654739,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SRB,RS,Serbia,6549143,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SSA,ZF,Sub-Saharan Africa (excluding high income),1321531487,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SSD,SS,South Sudan,12188788,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SSF,ZG,Sub-Saharan Africa,1321654217,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SST,S1,Small states,20347135,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+STP,ST,Sao Tome and Principe,240254,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SUR,SR,Suriname,639850,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SVK,SK,Slovak Republic,5413813,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SVN,SI,Slovenia,2130986,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SWE,SE,Sweden,10596620,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SWZ,SZ,Eswatini,1256174,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SXM,SX,Sint Maarten (Dutch part),43923,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SYC,SC,Seychelles,122730,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+SYR,SY,Syrian Arab Republic,25620427,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TCA,TC,Turks and Caicos Islands,46855,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TCD,TD,Chad,21003705,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TEA,T4,East Asia & Pacific (IDA & IBRD countries),2117367063,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TEC,T7,Europe & Central Asia (IDA & IBRD countries),462559433,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TGO,TG,Togo,8591626,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+THA,TH,Thailand,71619863,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TJK,TJ,Tajikistan,10786734,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TKM,TM,Turkmenistan,7618847,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TLA,T2,Latin America & the Caribbean (IDA & IBRD countries),651467364,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TLS,TL,Timor-Leste,1418517,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TMN,T3,"Middle East, North Africa, Afghanistan & Pakistan (IDA & IBRD)",748489811,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TON,TO,Tonga,103742,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TSA,T5,South Asia (IDA & IBRD),1692252900,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TSS,T6,Sub-Saharan Africa (IDA & IBRD countries),1321654217,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TTO,TT,Trinidad and Tobago,1367764,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TUN,TN,Tunisia,12348573,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TUR,TR,Turkiye,85878556,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TUV,TV,Tuvalu,9492,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+TZA,TZ,Tanzania,70545865,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+UGA,UG,Uganda,51384894,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+UKR,UA,Ukraine,38980376,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+URY,UY,Uruguay,3384688,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+USA,US,United States,341784857,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+UZB,UZ,Uzbekistan,37053428,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+VCT,VC,St. Vincent and the Grenadines,99924,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+VEN,VE,"Venezuela, RB",28516896,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+VGB,VG,British Virgin Islands,39732,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+VIR,VI,Virgin Islands (U.S.),103792,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+VNM,VN,Viet Nam,101598527,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+VUT,VU,Vanuatu,335169,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+WLD,1W,World,8215424893,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+WSM,WS,Samoa,219306,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+XKX,XK,Kosovo,1576876,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+YEM,YE,"Yemen, Rep.",41773878,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ZAF,ZA,South Africa,64747319,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ZMB,ZM,Zambia,21913874,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11
+ZWE,ZW,Zimbabwe,16950795,2025,https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=400&mrnev=1,2026-12-11

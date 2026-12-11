@@ -74,6 +74,9 @@ namespace GrandStrategy.Sim.Map
                 w.WriteString(p.Name ?? "");
                 w.WriteString(p.NameArabic ?? p.Name ?? "");
                 w.WriteByte(p.Flags);
+                w.WriteVarInt(p.Population);
+                for (int slot = 0; slot < ReligionSlot.Count; slot++)
+                    w.WriteByte(p.Religion != null && slot < p.Religion.Length ? p.Religion[slot] : (byte)0);
                 double pMinLon = double.MaxValue, pMinLat = double.MaxValue, pMaxLon = double.MinValue, pMaxLat = double.MinValue;
                 for (int r = 0; r < p.Rings.Count; r++)
                 {
@@ -151,7 +154,9 @@ namespace GrandStrategy.Sim.Map
             ByteReader r = new ByteReader(data);
             r.ReadRaw(4);
             int version = r.ReadUInt16();
-            if (version != ProvinceMap.FormatVersion)
+            // older maps stay readable: the 1936 map predates the demography fields and simply has none, which the
+            // simulation treats as "no source figure" rather than as zero people
+            if (version < 1 || version > ProvinceMap.FormatVersion)
                 throw new InvalidOperationException("unsupported map format version " + version);
             r.ReadUInt16();
 
@@ -191,6 +196,11 @@ namespace GrandStrategy.Sim.Map
                 p.NameArabic = r.ReadString();
                 if (string.IsNullOrEmpty(p.NameArabic)) p.NameArabic = p.Name;
                 p.Flags = r.ReadByte();
+                if (version >= 3)
+                {
+                    p.Population = r.ReadVarInt();
+                    for (int slot = 0; slot < ReligionSlot.Count; slot++) p.Religion[slot] = r.ReadByte();
+                }
                 p.CenterLon = Dequantize(r.ReadInt32());
                 p.CenterLat = Dequantize(r.ReadInt32());
                 p.MinLon = Dequantize(r.ReadInt32());

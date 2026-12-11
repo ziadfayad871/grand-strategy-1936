@@ -1,11 +1,11 @@
 {
   "era": "2026",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "provinceCount": 4558,
   "nationCount": 235,
   "pointCount": 423550,
-  "byteSize": 2220026,
-  "sha256": "45637bc493bb98c9e52014efdd1edf3a0de8a1f31bd901d27f0d7e53f090c33d",
+  "byteSize": 2263660,
+  "sha256": "54d4d8cbcc6b5f2544377d3ebb0c411d870ded2b9b73a6d5f1ce6706fbca87b0",
   "simplifyToleranceDegrees": 0.008,
   "minRingAreaDeg2": 0.0005,
   "provincesWithNoNeighbour": 231,
@@ -20,7 +20,7 @@
     "placesUrl": "https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_populated_places.geojson",
     "mapping": "data/mappings/nations-1936.json",
     "licence": "Natural Earth is public domain",
-    "generatedUtc": "2026-12-11T05:16:26Z"
+    "generatedUtc": "2026-12-11T06:14:42Z"
   },
   "provincesPerNation": {
     "ABW": 1,

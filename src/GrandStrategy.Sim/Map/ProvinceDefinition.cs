@@ -2,6 +2,40 @@ using System;
 
 namespace GrandStrategy.Sim.Map
 {
+    /// <summary>The religions a province can be counted in. The order is part of the map format.</summary>
+    public static class ReligionSlot
+    {
+        public const int Muslim = 0;
+        public const int Christian = 1;
+        public const int Jewish = 2;
+        public const int Hindu = 3;
+        public const int Buddhist = 4;
+        public const int Folk = 5;
+        public const int None = 6;
+        public const int Other = 7;
+        public const int Count = 8;
+
+        public static readonly string[] NameArabic =
+        {
+            "مسلمون", "مسيحيون", "يهود", "هندوس", "بوذيون", "أديان شعبية", "بلا دين", "غيرهم"
+        };
+
+        public static int SlotOf(string bucket)
+        {
+            switch ((bucket ?? "").Trim().ToLowerInvariant())
+            {
+                case "muslim": return Muslim;
+                case "christian": return Christian;
+                case "jewish": return Jewish;
+                case "hindu": return Hindu;
+                case "buddhist": return Buddhist;
+                case "folk": return Folk;
+                case "none": return None;
+                default: return Other;
+            }
+        }
+    }
+
     /// <summary>
     /// One province: its 1936 owner, its real name from the source data, and its rings in degrees.
     /// Rings are stored flat (lon, lat, lon, lat ...) because that is what the Unity mesh builder uploads.
@@ -24,6 +58,19 @@ namespace GrandStrategy.Sim.Map
         public float[] Points;    // flat lon/lat pairs
         public double AreaDeg2;
         public byte Flags;
+        public int Population;      // real people, split from the country total by the pipeline
+        public byte[] Religion = new byte[ReligionSlot.Count];   // percent shares, 0 when the source has no data
+
+        /// <summary>True when the pipeline had a religious breakdown for this province's country.</summary>
+        public bool HasReligion
+        {
+            get
+            {
+                int total = 0;
+                for (int i = 0; i < Religion.Length; i++) total += Religion[i];
+                return total > 0;
+            }
+        }
 
         public const byte FlagCoastal = 1;
 

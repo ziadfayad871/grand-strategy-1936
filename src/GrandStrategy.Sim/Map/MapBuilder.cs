@@ -14,6 +14,8 @@ namespace GrandStrategy.Sim.Map
         public double CenterLat;
         public List<double[]> Rings = new List<double[]>(); // each ring: [lon0, lat0, lon1, lat1, ...]
         public byte Flags;
+        public int Population;                                          // filled by the demography step
+        public byte[] Religion = new byte[ReligionSlot.Count];
     }
 
     /// <summary>

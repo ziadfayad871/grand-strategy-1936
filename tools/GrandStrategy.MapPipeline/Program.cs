@@ -130,6 +130,22 @@ namespace GrandStrategy.MapPipeline
             int removedNations = builder.RemoveEmptyNations();
             Console.WriteLine("nations: " + (builder.Nations.Count - 1) + " with territory, " + removedNations + " dropped (no province)");
 
+            // real people, split from each country's published total across its own provinces
+            string demographyDir = options.ContainsKey("demography") ? options["demography"] : "data/demography";
+            Dictionary<string, Demography.Country> countries = Demography.LoadCountries(Path.Combine(demographyDir, "country-population.csv"));
+            Dictionary<string, byte[]> religion = Demography.LoadReligion(Path.Combine(demographyDir, "country-religion.csv"), countries);
+            List<Demography.City> cities = Demography.LoadCities(placesPath);
+            double ruralWeight = options.ContainsKey("rural-weight")
+                ? double.Parse(options["rural-weight"], CultureInfo.InvariantCulture)
+                : 50.0;
+            Console.WriteLine("demography: " + countries.Count + " countries, " + religion.Count + " with religion, " + cities.Count + " cities");
+            double cityExponent = options.ContainsKey("city-exponent")
+                ? double.Parse(options["city-exponent"], CultureInfo.InvariantCulture)
+                : 1.0;
+            Dictionary<string, int> admin1 = Demography.LoadAdmin1(Path.Combine(demographyDir, "admin1-population.csv"));
+            Console.WriteLine("demography: " + admin1.Count + " published admin-1 divisions");
+            Demography.Apply(builder, countries, religion, cities, ruralWeight, cityExponent, admin1);
+
             AssignCapitals(builder, mapping, capitals, provinceIds, provinceTags);
             BuildAdjacency(builder);
 

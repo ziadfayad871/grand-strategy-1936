@@ -61,7 +61,8 @@ def population_rows(offline):
         # the API also returns regional aggregates; they carry a non-standard iso code and no country id digits
         if len(iso3) != 3 or not iso3.isalpha():
             continue
-        rows.append((iso3, entry.get("country", {}).get("value", ""), int(value), int(entry["date"])))
+        iso2 = entry.get("country", {}).get("id", "")
+        rows.append((iso3, iso2, entry.get("country", {}).get("value", ""), int(value), int(entry["date"])))
         year = max(year or 0, int(entry["date"]))
     return rows, year, POP_URL
 
@@ -146,9 +147,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with (OUT / "country-population.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["iso3", "country", "population", "year", "source", "retrieved"])
-        for iso3, country, value, row_year in sorted(population):
-            writer.writerow([iso3, country, value, row_year, pop_url, today])
+        writer.writerow(["iso3", "iso2", "country", "population", "year", "source", "retrieved"])
+        for iso3, iso2, country, value, row_year in sorted(population):
+            writer.writerow([iso3, iso2, country, value, row_year, pop_url, today])
 
     religions, missing, tree_url = religion_rows(args.offline)
     with (OUT / "country-religion.csv").open("w", encoding="utf-8", newline="") as handle:
