@@ -3007,17 +3007,10 @@
 
     var tiles = tile('Treasury', player.treasury, changeText(rates.treasury)) +
       tile('Manpower', player.manpower, changeText(rates.manpower)) +
-      tile('Provinces', player.provinces, '') +
       tile('Stability', player.stability, '') +
-      tile('Tax rate', (player.taxRate == null ? 40 : player.taxRate) + '%', '') +
-      tile('Reputation', player.reputation, '');
+      tile('Tax rate', (player.taxRate == null ? 40 : player.taxRate) + '%', '');
 
-    var left = block('Budget', ['Month'], '<div class="tiles">' + tiles + '</div>' +
-      '<div class="bars" style="margin-top:6px">' +
-      barRow('Treasury', player.treasury, Math.min(100, Math.abs(player.treasury) / 40)) +
-      barRow('Stability', player.stability, player.stability) +
-      barRow('Reputation', player.reputation, player.reputation) +
-      '</div>');
+    var left = block('Budget', ['Month'], '<div class="tiles">' + tiles + '</div>');
 
     var right = block('Treasury over time', [], sparkline(history.treasury, '#E8C572') +
       '<div class="plist">' +
@@ -3500,12 +3493,7 @@
         tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
         tile('Stability', player.stability, '') + '</div>' + budget +
         sparkline(history.treasury, '#E8C572') +
-        '<div class="bars" style="margin-top:4px">' +
-        iconBar('stability', 'Stability', dash(player.stability), player.stability || 0) +
-        iconBar('reputation', 'Reputation', dash(player.reputation), player.reputation || 0) +
-        iconBar('food', 'Food', dash(player.food), Math.min(100, player.food || 0)) +
-        iconBar('goods', 'Goods', dash(player.goods), Math.min(100, player.goods || 0)) +
-        '</div>',
+        '',
         '<div class="bars">' + (rateRows || '<p class="muted">No rates yet.</p>') + '</div>' +
         '<p class="muted">Every figure is the rate the simulation applied on the last turn.</p>']);
     }

@@ -88,7 +88,8 @@ namespace GrandStrategy.Presentation
                 case "selectprovince": return Json(ProvincePanel(Int(args, "id", -1)));
                 case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
-                case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1)));
+                case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
+                case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
                 case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")), -1));
                 case "sanction": return Json(Command(CommandType.ImposeSanctions, NationByTag(Str(args, "tag")), -1));
                 case "liftsanction": return Json(Command(CommandType.LiftSanctions, NationByTag(Str(args, "tag")), -1));
@@ -223,6 +224,44 @@ namespace GrandStrategy.Presentation
                 });
             }
             return new Dictionary<string, object> { { "ok", true }, { "kind", "difficulty" }, { "levels", rows }, { "count", Difficulty.Count } };
+        }
+
+        /// <summary>The bill for one recruitment order, before it is given.</summary>
+        private Dictionary<string, object> RecruitQuotePayload(int strength)
+        {
+            if (_sim == null) return Error("no game running");
+            int treasury, manpower;
+            GrandStrategy.Sim.Engine.Simulation.RecruitQuote(_config, strength, out treasury, out manpower);
+            NationState player = _sim.World.Nation(_sim.World.PlayerNation);
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "recruitquote" },
+                { "strength", strength > 0 ? strength : _config.StartingArmyStrength },
+                { "max", _config.MaxRecruitPerOrder },
+                { "treasury", treasury }, { "manpower", manpower },
+                { "affordable", player != null && player.Treasury >= treasury && player.Manpower >= manpower },
+                { "generals", FreeGenerals() }
+            };
+        }
+
+        /// <summary>The commanders that could lead a new army: his, and not already leading one.</summary>
+        private List<object> FreeGenerals()
+        {
+            List<object> rows = new List<object>();
+            WorldState world = _sim.World;
+            for (int g = 0; g < world.Generals.Count; g++)
+            {
+                General general = world.Generals[g];
+                if (general.Nation != world.PlayerNation) continue;
+                bool taken = false;
+                for (int a = 0; a < world.Armies.Count; a++) if (world.Armies[a].GeneralId == general.Id) taken = true;
+                if (taken) continue;
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "id", general.Id }, { "name", general.NameKey }, { "skill", general.Skill }, { "loyalty", general.Loyalty }
+                });
+            }
+            return rows;
         }
 
         private Dictionary<string, object> NewGame(string tag, bool cheats, int difficulty)

@@ -805,7 +805,7 @@ body.has-error #start { padding-top: 64px; }
 .row-actions { display: flex; gap: 4px; padding-top: 4px; }
 
 /* one docked panel beside the map, opened and closed from the icon bar: the map keeps the screen */
-.panel-host { position: absolute; top: 58px; right: 78px; bottom: 46px; width: 330px;
+.panel-host { position: absolute; top: 58px; right: 78px; bottom: 58px; width: 330px;
   display: flex; flex-direction: column; pointer-events: auto; z-index: 4; }
 .panel-host .dock-slot { flex: 1 1 auto; min-height: 0; display: flex; }
 .panel-host .block { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0;
@@ -813,10 +813,11 @@ body.has-error #start { padding-top: 64px; }
 .panel-host .block-head { padding: 5px 7px; }
 .panel-host .block-title { font-size: 11px; letter-spacing: 0.6px; }
 .panel-host .block-body { flex: 1 1 auto; overflow-y: auto; padding: 6px 7px; }
-.panel-host .tiles { gap: 4px; }
-.panel-host .tile { padding: 4px 5px; }
+.panel-host .tiles { gap: 4px; display: flex; flex-wrap: wrap; align-content: flex-start; }
+.panel-host .tiles > .tile { flex: 1 1 calc(50% - 2px); min-width: 0; }
+.panel-host .tile { padding: 3px 5px; }
 .panel-host .tile-lab { font-size: 9px; }
-.panel-host .tile-val { font-size: 13px; }
+.panel-host .tile-val { font-size: 12px; }
 .panel-host .prow { font-size: 10px; padding: 1px 0; }
 .panel-host .bar-row { font-size: 10px; }
 .panel-host .spark { height: 40px; }
@@ -1409,3 +1410,19 @@ body.ui-l #app { zoom: 1.08; }
 .diag-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: var(--gold-bright, #E4C77A); }
 .diag-body { overflow-y: auto; margin-top: 6px; }
 .dbg-title { font-size: 9.5px; letter-spacing: 1.4px; color: rgba(244,238,226,.55); margin: 6px 0 3px; text-transform: uppercase; }
+
+/* no frame without content: the donut and the tiles are content, not boxes inside boxes */
+.donut-wrap { border: 0 !important; background: none !important; padding: 0 !important; }
+.tiles { border: 0 !important; background: none !important; padding: 0 !important; align-content: start; }
+/* the panel body scrolls instead of cutting its last line */
+.block-body { overflow-y: auto; padding-bottom: 12px; }
+.dlegend { justify-content: center; }
+
+.panel-host .donut-wrap { height: 54px; }
+.panel-host .donut-wrap svg { width: 48px; height: 48px; }
+.panel-host .dlegend { font-size: 9px; justify-content: flex-start; }
+.panel-host .dlegend-row { gap: 4px; }
+.panel-host .dlegend-row span { flex: 0 0 auto; }
+
+.sheet-body .tiles { display: flex; flex-wrap: wrap; align-content: flex-start; }
+.sheet-body .tiles > .tile { flex: 1 1 calc(33.33% - 4px); min-width: 0; }

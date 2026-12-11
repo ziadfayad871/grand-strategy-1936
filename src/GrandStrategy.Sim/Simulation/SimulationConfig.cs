@@ -15,6 +15,8 @@ namespace GrandStrategy.Sim.Engine
         public int StartingManpower = 60;
         public int StartingArmyStrength = 6;             // thousands of men
         public int StartingArmyPerProvinces = 12;        // one extra thousand per this many provinces
+        public int RecruitCostPerThousand = 4;           // treasury for one thousand men, so the size he picks sets the bill
+        public int MaxRecruitPerOrder = 200;             // thousands in one order: a ceiling a typo cannot pass
 
         // --- clock ----------------------------------------------------------
         public int TicksPerDay = 24;                     // one tick is one in-game hour

@@ -265,20 +265,43 @@ namespace GrandStrategy.Sim.Engine
             return new CommandResult(CommandOutcome.Accepted, command);
         }
 
+        /// <summary>What one order costs before it is given: the size he picks sets the bill, and the screen and the
+        /// simulation read the same arithmetic, so the quote can never disagree with the charge.</summary>
+        public static void RecruitQuote(SimulationConfig config, int strength, out int treasury, out int manpower)
+        {
+            int size = strength > 0 ? strength : config.StartingArmyStrength;
+            if (size > config.MaxRecruitPerOrder) size = config.MaxRecruitPerOrder;
+            treasury = size * config.RecruitCostPerThousand;
+            manpower = size;
+        }
+
         private CommandResult Recruit(SimCommand command, NationState actor)
         {
-            const int cost = 20;
-            const int manpowerCost = 2;
             int province = command.ProvinceId >= 0 ? command.ProvinceId : actor.CapitalProvince;
             if (province < 0 || province >= Map.ProvinceCount) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             ProvinceState state = World.Provinces[province];
             if (state.Controller != actor.Id) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            int strength = Math.Max(1, command.Amount > 0 ? command.Amount : Config.StartingArmyStrength);
+            if (strength > Config.MaxRecruitPerOrder) strength = Config.MaxRecruitPerOrder;
+            int cost, manpowerCost;
+            RecruitQuote(Config, strength, out cost, out manpowerCost);
             if (actor.Treasury < cost || actor.Manpower < manpowerCost)
                 return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
 
             actor.Treasury -= cost;
             actor.Manpower -= manpowerCost;
-            int strength = Math.Max(1, command.Amount > 0 ? command.Amount : Config.StartingArmyStrength);
+            // the commander he picks is the commander the army gets, and only if it is his and not already leading
+            int generalId = -1;
+            if (command.TextId > 0)
+            {
+                bool mine = false;
+                for (int g = 0; g < World.Generals.Count; g++)
+                    if (World.Generals[g].Id == command.TextId && World.Generals[g].Nation == actor.Id) mine = true;
+                bool taken = false;
+                for (int a = 0; a < World.Armies.Count; a++)
+                    if (World.Armies[a].GeneralId == command.TextId) taken = true;
+                if (mine && !taken) generalId = command.TextId;
+            }
             Army army = new Army
             {
                 Id = World.NextArmyId++,
@@ -289,7 +312,7 @@ namespace GrandStrategy.Sim.Engine
                 Supply = state.SupplyLevel,
                 Stance = ArmyStance.Defensive,
                 MoveTarget = -1,
-                GeneralId = -1,
+                GeneralId = generalId,
                 CreatedTick = World.Tick
             };
             World.Armies.Add(army);
