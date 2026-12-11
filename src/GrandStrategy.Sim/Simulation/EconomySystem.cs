@@ -24,7 +24,8 @@ namespace GrandStrategy.Sim.Engine
                 ProvinceState province = world.Provinces[p];
                 if (province.Controller != nation.Id) continue;
                 income += province.Wealth * (nation.TaxRate / 100.0) * config.TaxIncomePerWealth *
-                          GrandStrategy.Sim.World.Governments.TaxMultiplier(nation.Government);
+                          GrandStrategy.Sim.World.Governments.TaxMultiplier(nation.Government) *
+                          GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[0].Competence);
                 population += province.Population;
             }
             for (int a = 0; a < world.Armies.Count; a++)
@@ -49,7 +50,8 @@ namespace GrandStrategy.Sim.Engine
                     ProvinceState province = world.Provinces[p];
                     if (province.Controller != nation.Id) continue;
                     income += province.Wealth * (nation.TaxRate / 100.0) * config.TaxIncomePerWealth *
-                              GrandStrategy.Sim.World.Governments.TaxMultiplier(nation.Government);
+                              GrandStrategy.Sim.World.Governments.TaxMultiplier(nation.Government) *
+                              GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[0].Competence);
                     population += province.Population;
                 }
 
@@ -65,7 +67,8 @@ namespace GrandStrategy.Sim.Engine
                 }
                 if (nation.Treasury > config.MaxTreasury) nation.Treasury = config.MaxTreasury;
 
-                nation.Manpower += (int)Math.Max(1, population / 4000);
+                nation.Manpower += (int)Math.Max(1, population / 4000 *
+                    GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[1].Competence));
                 if (nation.WarExhaustion > 0 && nation.AtWarWith.Count == 0) nation.WarExhaustion--;
             }
 

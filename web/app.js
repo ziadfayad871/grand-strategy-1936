@@ -362,7 +362,7 @@
       ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
     ];
     // the government block leads the drawer: what the country runs now, and what switching would change
-    var html = governmentBlock(player) + '<div class="nation-grid">';
+    var html = governmentBlock(player) + ministryBlock(player) + '<div class="nation-grid">';
     for (var i = 0; i < cells.length; i++) {
       html += '<div class="stat"><span class="stat-label">' + cells[i][0] + '</span><span class="stat-value">' +
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
@@ -373,6 +373,14 @@
     $('drawer-nation-sub').textContent = state.date + ' · ' + digits(player.provinces) + ' ولاية';
     $('drawer-nation-flag').src = GS.flagUrl(player.tag);
     $('drawer-nation-body').innerHTML = html;
+    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-minister]'), function (button) {
+      button.onclick = function () {
+        GS.call('minister', { portfolio: parseInt(button.getAttribute('data-minister'), 10) }).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          showNation();
+        });
+      };
+    });
     Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-gov]'), function (button) {
       button.onclick = function () {
         GS.call('government', { kind: parseInt(button.getAttribute('data-gov'), 10) }).then(function (response) {
@@ -400,6 +408,26 @@
           '<button class="btn small" data-gov="' + form.kind + '"' + (affordable ? '' : ' disabled') +
           ' title="' + (affordable ? 'غيّر لـ' + form.name : 'الخزينة مش كفاية') + '">غيّر</button>') +
         '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // the cabinet: each post with the two numbers that decide whether it helps, and what it touches
+  function ministryBlock(player) {
+    var rows = player.ministers || [];
+    if (!rows.length) return '';
+    var cost = player.ministerCost || 0;
+    var affordable = player.treasury >= cost;
+    var html = '<div class="gov-block"><div class="gov-now">الوزرا<span class="gov-cost">تغيير الوزير بيكلّف ' +
+      digits(cost) + '</span></div>';
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      html += '<div class="gov-row"><div class="gov-titles">' +
+        '<span class="gov-name">' + row.name + ' · كفاءة ' + digits(row.competence) + ' · ولاء ' + digits(row.loyalty) + '</span>' +
+        '<span class="gov-explain">' + row.explain + '</span></div>' +
+        '<button class="btn small" data-minister="' + row.portfolio + '"' + (affordable ? '' : ' disabled') +
+        ' title="' + (affordable ? 'وزير جديد في ' + row.name : 'الخزينة مش كفاية') + '">غيّر</button></div>';
     }
     html += '</div>';
     return html;

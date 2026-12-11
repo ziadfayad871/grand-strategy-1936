@@ -91,6 +91,7 @@ namespace GrandStrategy.Presentation
                 case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
                 case "tax": return Json(Command(CommandType.SetTaxRate, 0, -1, -1, Int(args, "rate", 40)));
                 case "government": return Json(Command(CommandType.SetGovernment, 0, -1, -1, Int(args, "kind", 0)));
+                case "minister": return Json(Command(CommandType.AppointMinister, 0, -1, -1, Int(args, "portfolio", 0)));
                 case "build": return Json(Command(CommandType.BuildBuilding, 0, Int(args, "province", -1), -1, Int(args, "kind", 0)));
                 case "fort": return Json(Command(CommandType.BuildFortification, 0, Int(args, "province", -1)));
                 case "automation": return Json(Command(CommandType.ToggleAutomation, 0, -1, -1, Int(args, "which", 1)));
@@ -303,12 +304,33 @@ namespace GrandStrategy.Presentation
                         { "government", (int)player.Government },
                         { "governmentName", GrandStrategy.Sim.World.Governments.NameOf(player.Government) },
                         { "governmentCost", GrandStrategy.Sim.World.Governments.ChangeCost },
-                        { "governments", GovernmentChoices() }
+                        { "governments", GovernmentChoices() },
+                        { "ministers", MinisterRows(player) },
+                        { "ministerCost", GrandStrategy.Sim.World.Ministries.AppointCost }
                     }
                 },
                 { "message", _lastMessage }
             };
             return payload;
+        }
+
+        /// <summary>The four posts with the numbers that matter: competence, loyalty, and what the post touches.</summary>
+        private List<object> MinisterRows(NationState player)
+        {
+            List<object> rows = new List<object>();
+            for (int i = 0; i < GrandStrategy.Sim.World.Ministries.Count; i++)
+            {
+                GrandStrategy.Sim.World.Minister minister = player.Ministers[i];
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "portfolio", i },
+                    { "name", GrandStrategy.Sim.World.Ministries.NameOf(i) },
+                    { "competence", minister == null ? 0 : (int)minister.Competence },
+                    { "loyalty", minister == null ? 0 : (int)minister.Loyalty },
+                    { "explain", GrandStrategy.Sim.World.Ministries.Explain((GrandStrategy.Sim.World.Portfolio)i) }
+                });
+            }
+            return rows;
         }
 
         /// <summary>The forms a player can switch to, each with the line that says what it changes.</summary>

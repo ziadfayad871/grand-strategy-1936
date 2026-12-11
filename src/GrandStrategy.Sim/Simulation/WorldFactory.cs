@@ -78,6 +78,8 @@ namespace GrandStrategy.Sim.Engine
             for (int i = 1; i < world.Nations.Length; i++)
             {
                 NationState nation = world.Nations[i];
+                for (int m = 0; m < Ministries.Count; m++)
+                    nation.Ministers[m] = new Minister((byte)(25 + rng.NextUInt() % 60), (byte)(35 + rng.NextUInt() % 60));
                 int capital = nation.CapitalProvince;
                 if (capital < 0) continue;
                 world.Provinces[capital].IsCapital = true;

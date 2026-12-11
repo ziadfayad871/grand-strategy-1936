@@ -46,6 +46,7 @@ namespace GrandStrategy.Sim.Events
         Coup = 41,
         WarExhaustionMilestone = 42,
         GovernmentChanged = 43,
+        MinisterAppointed = 44,
 
         SituationRaised = 50,
         GoalAchieved = 51,

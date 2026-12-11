@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 5;
+        public const int Version = 6;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -52,6 +52,12 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(nation.WarExhaustion);
                 writer.WriteByte(nation.TaxRate);
                 writer.WriteByte((byte)nation.Government);
+                for (int m = 0; m < GrandStrategy.Sim.World.Ministries.Count; m++)
+                {
+                    Minister minister = nation.Ministers[m];
+                    writer.WriteByte(minister == null ? (byte)0 : minister.Competence);
+                    writer.WriteByte(minister == null ? (byte)0 : minister.Loyalty);
+                }
                 writer.WriteDouble(nation.Weights.Aggression);
                 writer.WriteDouble(nation.Weights.Caution);
                 writer.WriteDouble(nation.Weights.Trade);
@@ -231,6 +237,12 @@ namespace GrandStrategy.Sim.Persistence
                 nation.WarExhaustion = reader.ReadByte();
                 nation.TaxRate = reader.ReadByte();
                 nation.Government = version >= 5 ? (Government)reader.ReadByte() : Government.Monarchy;
+                for (int m = 0; m < GrandStrategy.Sim.World.Ministries.Count; m++)
+                {
+                    byte competence = version >= 6 ? reader.ReadByte() : (byte)50;
+                    byte loyalty = version >= 6 ? reader.ReadByte() : (byte)50;
+                    nation.Ministers[m] = new Minister(competence, loyalty);
+                }
                 nation.Weights = new NationWeights(reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble());
                 nation.IsPlayer = reader.ReadBool();
                 nation.IsHumanControlled = reader.ReadBool();

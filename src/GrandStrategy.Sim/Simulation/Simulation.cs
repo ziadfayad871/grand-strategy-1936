@@ -115,6 +115,8 @@ namespace GrandStrategy.Sim.Engine
                     return new CommandResult(CommandOutcome.Accepted, command);
                 case CommandType.SetGovernment:
                     return SetGovernment(command, actor);
+                case CommandType.AppointMinister:
+                    return AppointMinister(command, actor);
                 case CommandType.DeclareWar:
                     return DiplomacySystem.DeclareWar(this, command, actor);
                 case CommandType.OfferPeace:
@@ -162,6 +164,21 @@ namespace GrandStrategy.Sim.Engine
             actor.Government = wanted;
             actor.Stability = (byte)Math.Max(0, actor.Stability - Governments.ChangeStabilityHit);
             World.Events.Append(new SimEvent(World.Tick, EventType.GovernmentChanged, actor.Id, 0, -1, -1,
+                command.Amount, -1, Visibility.For(actor.Id)));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>Appoint a new minister to one post: costs treasury and draws a fresh competence and loyalty
+        /// from the simulation's own generator, so the same seed still produces the same cabinet.</summary>
+        private CommandResult AppointMinister(SimCommand command, NationState actor)
+        {
+            if (!Ministries.IsValid(command.Amount))
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (actor.Treasury < Ministries.AppointCost)
+                return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= Ministries.AppointCost;
+            actor.Ministers[command.Amount] = new Minister((byte)(20 + Rng.NextUInt() % 75), (byte)(30 + Rng.NextUInt() % 65));
+            World.Events.Append(new SimEvent(World.Tick, EventType.MinisterAppointed, actor.Id, 0, -1, -1,
                 command.Amount, -1, Visibility.For(actor.Id)));
             return new CommandResult(CommandOutcome.Accepted, command);
         }

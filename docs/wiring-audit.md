@@ -21,6 +21,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | BuildBuilding | build | province drawer build row | reachable |
 | ToggleAutomation | automation | menu toggles | reachable |
 | SetGovernment | government | nation drawer government row | reachable |
+| AppointMinister | minister | nation drawer ministry row | reachable |
 | DeclareWar | war | province drawer actions | reachable |
 | OfferPeace | peace | province drawer actions | reachable |
 | AcceptPeace | acceptpeace | diplomacy sheet | reachable |
@@ -35,7 +36,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | ClaimNation | - | - | internal: single player: the nation is chosen at the start screen |
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 
-Commands reachable from a screen: 22 of 29.
+Commands reachable from a screen: 23 of 30.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

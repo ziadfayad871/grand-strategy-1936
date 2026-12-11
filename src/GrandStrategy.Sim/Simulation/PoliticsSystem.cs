@@ -20,8 +20,9 @@ namespace GrandStrategy.Sim.Engine
                 NationState nation = world.Nations[i];
                 if (nation.IsDefeated) continue;
 
-                // the form of government pushes stability on its own, every month
+                // the form of government and the interior minister both push stability every month
                 int drift = GrandStrategy.Sim.World.Governments.StabilityPerMonth(nation.Government);
+                if (nation.Ministers[2] != null && nation.Ministers[2].Competence >= 65) drift += 1;
                 if (drift != 0)
                     nation.Stability = (byte)Math.Max(0, Math.Min(100, nation.Stability + drift));
 
