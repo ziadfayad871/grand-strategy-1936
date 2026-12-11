@@ -31,7 +31,8 @@
     <AndroidAsset Include="..\..\web\map.js" Link="web\map.js" />
     <AndroidAsset Include="..\..\web\app.js" Link="web\app.js" />
     <AndroidAsset Include="..\..\web\bridge.js" Link="web\bridge.js" />
-    <AndroidAsset Include="..\..\web\fonts\Cairo-Regular.ttf" Link="web\fonts\Cairo-Regular.ttf" />
+    <AndroidAsset Include="..\..\web\fonts\cairo-arabic.woff2" Link="web\fonts\cairo-arabic.woff2" />
+    <AndroidAsset Include="..\..\web\fonts\cairo-latin.woff2" Link="web\fonts\cairo-latin.woff2" />
     <AndroidAsset Include="..\..\web\nations-data.js" Link="web\nations-data.js" />
   </ItemGroup>
   <ItemGroup>
