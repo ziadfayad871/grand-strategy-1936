@@ -14,6 +14,13 @@ namespace GrandStrategy.Sim.World
         public string NameArabic;
         public int CapitalProvince;
         public int Treasury;
+        public int Food;
+        public int Water;
+        public int Goods;
+        public int Weapons;
+        public bool AutoBuild;
+        public int AutoBuildReserve = 60;   // the treasury the machine will never spend below
+        public bool AutoArmy;
         public int Manpower;          // thousands available
         public byte Stability;        // 0..100
         public byte WarExhaustion;    // 0..100

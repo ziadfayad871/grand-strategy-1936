@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 2;
+        public const int Version = 3;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -78,6 +78,13 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteBool(nation.Standing.RecruitWhenRich);
                 writer.WriteByte(nation.Standing.AggressionOverride);
                 writer.WriteVarInt(nation.Standing.MinimumGarrison);
+                writer.WriteVarInt(nation.Food);
+                writer.WriteVarInt(nation.Water);
+                writer.WriteVarInt(nation.Goods);
+                writer.WriteVarInt(nation.Weapons);
+                writer.WriteBool(nation.AutoBuild);
+                writer.WriteBool(nation.AutoArmy);
+                writer.WriteVarInt(nation.AutoBuildReserve);
             }
 
             writer.WriteVarUInt((uint)world.Provinces.Length);
@@ -96,6 +103,12 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(province.OccupiedFrom);
                 writer.WriteBool(province.IsCapital);
                 writer.WriteString(province.NameArabic ?? "");
+                writer.WriteByte(province.Building);
+                writer.WriteByte(province.BuildProgress);
+                writer.WriteVarInt(province.Food);
+                writer.WriteVarInt(province.Water);
+                writer.WriteVarInt(province.Goods);
+                writer.WriteVarInt(province.Weapons);
                 writer.WriteVarUInt((uint)province.Memory.Count);
                 for (int k = 0; k < province.Memory.Count; k++)
                 {
@@ -241,6 +254,16 @@ namespace GrandStrategy.Sim.Persistence
                     AggressionOverride = reader.ReadByte(),
                     MinimumGarrison = reader.ReadVarInt()
                 };
+                if (version >= 3)
+                {
+                    nation.Food = reader.ReadVarInt();
+                    nation.Water = reader.ReadVarInt();
+                    nation.Goods = reader.ReadVarInt();
+                    nation.Weapons = reader.ReadVarInt();
+                    nation.AutoBuild = reader.ReadBool();
+                    nation.AutoArmy = reader.ReadBool();
+                    nation.AutoBuildReserve = reader.ReadVarInt();
+                }
                 world.Nations[i] = nation;
             }
 
@@ -261,6 +284,15 @@ namespace GrandStrategy.Sim.Persistence
                 province.OccupiedFrom = reader.ReadByte();
                 province.IsCapital = reader.ReadBool();
                 if (version >= 2) province.NameArabic = reader.ReadString();
+                if (version >= 3)
+                {
+                    province.Building = reader.ReadByte();
+                    province.BuildProgress = reader.ReadByte();
+                    province.Food = reader.ReadVarInt();
+                    province.Water = reader.ReadVarInt();
+                    province.Goods = reader.ReadVarInt();
+                    province.Weapons = reader.ReadVarInt();
+                }
                 int memory = (int)reader.ReadVarUInt();
                 for (int k = 0; k < memory; k++)
                 {

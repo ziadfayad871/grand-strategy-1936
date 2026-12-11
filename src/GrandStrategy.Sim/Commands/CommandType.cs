@@ -27,6 +27,8 @@ namespace GrandStrategy.Sim.Commands
         // economy and policy
         SetTaxRate = 30,
         BuildFortification = 31,
+        BuildBuilding = 32,
+        ToggleAutomation = 33,
 
         // diplomacy
         DeclareWar = 40,

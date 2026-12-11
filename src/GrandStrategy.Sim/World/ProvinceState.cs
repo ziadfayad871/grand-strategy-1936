@@ -14,6 +14,12 @@ namespace GrandStrategy.Sim.World
         public byte SupplyLevel;     // 0..100, recomputed from the supply network
         public int Population;       // thousands, derived from province area at world creation
         public int Wealth;           // abstract income points per month
+        public byte Building;        // GrandStrategy.Sim.Economy.BuildingKind
+        public byte BuildProgress;   // 0..100 while under construction
+        public int Food;             // stocks this month, before they are eaten
+        public int Water;
+        public int Goods;
+        public int Weapons;
         public long OccupiedSince;   // tick the current controller took it, -1 when the owner holds it
         public byte OccupiedFrom;    // the owner it was taken from
         public List<ProvinceMemoryEntry> Memory = new List<ProvinceMemoryEntry>();

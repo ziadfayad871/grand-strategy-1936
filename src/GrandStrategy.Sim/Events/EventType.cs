@@ -28,6 +28,8 @@ namespace GrandStrategy.Sim.Events
         SupplyRestored = 21,
         Attrition = 22,
         ProvinceStarving = 23,
+        BuildingStarted = 24,
+        BuildingCompleted = 25,
 
         WarDeclared = 30,
         PeaceSigned = 31,

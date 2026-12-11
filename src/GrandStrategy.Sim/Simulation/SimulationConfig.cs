@@ -21,7 +21,18 @@ namespace GrandStrategy.Sim.Engine
         public int EconomyTicks = 720;                   // a month of 30 days
         public int AiDecisionTicks = 24;                 // every nation re-scores its options once a day
         public int SituationCheckTicks = 48;
-        public int ResistanceIntervalTicks = 6;         // local resistance fights four times a day, not every tick
+        public int ResistanceIntervalTicks = 6;
+        public double FoodSelfSufficiency = 0.8;      // a province without a farm feeds four fifths of its people
+        public double WaterSelfSufficiency = 0.85;
+        public int PeoplePerWeaponsUnit = 2000;
+        public double GoodsPerWealth = 0.12;
+        public double WeaponsPerThousandPeople = 0.05;
+        public int PeoplePerFoodUnit = 900;
+        public int PeoplePerWaterUnit = 1200;
+        public int ShortageUnrest = 4;
+        public double GoodsValuePerUnit = 1.2;
+        public int BuildMonthsToComplete = 100;
+        public int AutoBuildReserve = 60;         // local resistance fights four times a day, not every tick
 
         // --- economy --------------------------------------------------------
         public double TaxIncomePerWealth = 0.6;

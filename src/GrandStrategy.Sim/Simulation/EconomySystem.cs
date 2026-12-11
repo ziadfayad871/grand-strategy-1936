@@ -42,6 +42,8 @@ namespace GrandStrategy.Sim.Engine
                 if (nation.WarExhaustion > 0 && nation.AtWarWith.Count == 0) nation.WarExhaustion--;
             }
 
+            GrandStrategy.Sim.Economy.ProductionSystem.Monthly(simulation);
+            GrandStrategy.Sim.Economy.AutoBuilder.Monthly(simulation);
             GrandStrategy.Sim.Diplomacy.Coalitions.Monthly(simulation);
             GoalSystem.Monthly(simulation);
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GrandStrategy.Sim.Ai;
 using GrandStrategy.Sim.Commands;
+using GrandStrategy.Sim.Economy;
 using GrandStrategy.Sim.Core;
 using GrandStrategy.Sim.Diplomacy;
 using GrandStrategy.Sim.Events;
@@ -105,6 +106,13 @@ namespace GrandStrategy.Sim.Engine
                     return new CommandResult(CommandOutcome.Accepted, command);
                 case CommandType.BuildFortification:
                     return BuildFort(command, actor);
+                case CommandType.BuildBuilding:
+                    return BuildStructure(command, actor);
+                case CommandType.ToggleAutomation:
+                    if (command.Amount == 1) actor.AutoBuild = !actor.AutoBuild;
+                    else if (command.Amount == 2) actor.AutoArmy = !actor.AutoArmy;
+                    else return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+                    return new CommandResult(CommandOutcome.Accepted, command);
                 case CommandType.DeclareWar:
                     return DiplomacySystem.DeclareWar(this, command, actor);
                 case CommandType.OfferPeace:
@@ -241,6 +249,25 @@ namespace GrandStrategy.Sim.Engine
             if (army == null || army.Nation != actor.Id) return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
             army.Stance = (ArmyStance)Math.Max(0, Math.Min(3, command.Amount));
             return new CommandResult(CommandOutcome.Accepted, command, army.Id);
+        }
+
+        private CommandResult BuildStructure(SimCommand command, NationState actor)
+        {
+            int provinceId = command.ProvinceId;
+            if (provinceId < 0 || provinceId >= World.Provinces.Length) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            ProvinceState province = World.Provinces[provinceId];
+            if (province.Controller != actor.Id) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            BuildingKind kind = (BuildingKind)command.Amount;
+            BuildingSpec spec = Buildings.Of(kind);
+            if (spec == null) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (province.Building != 0 && province.BuildProgress < 100) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (spec.NeedsCoast && !Map.Provinces[provinceId].IsCoastal) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (actor.Treasury < spec.Cost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= spec.Cost;
+            province.Building = (byte)kind;
+            province.BuildProgress = 0;
+            World.Events.Append(new SimEvent(World.Tick, EventType.BuildingStarted, actor.Id, 0, provinceId, -1, (int)kind, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
         }
 
         private CommandResult BuildFort(SimCommand command, NationState actor)
