@@ -234,6 +234,26 @@
 
   function words() { return WORDS[settings.lang] || WORDS.en; }
 
+  var AR_MONTHS = {
+    January: 'يناير', February: 'فبراير', March: 'مارس', April: 'أبريل', May: 'مايو', June: 'يونيو',
+    July: 'يوليو', August: 'أغسطس', September: 'سبتمبر', October: 'أكتوبر', November: 'نوفمبر', December: 'ديسمبر'
+  };
+
+  // "1 January 2026" reads backwards inside an Arabic sentence unless the day and the year are isolated,
+  // so each number is wrapped in its own left-to-right island and the month carries the Arabic name
+  function localDate(text) {
+    var raw = String(text == null ? '' : text);
+    if (settings.lang !== 'ar') return escapeHtml(raw);
+    var parts = raw.split(' ');
+    if (parts.length < 3) return escapeHtml(raw);
+    return '<bdi dir="ltr">' + escapeHtml(parts[0]) + '</bdi> ' +
+           escapeHtml(AR_MONTHS[parts[1]] || parts[1]) + ' ' +
+           '<bdi dir="ltr">' + escapeHtml(parts[2]) + '</bdi>';
+  }
+
+  // every figure, unit and percentage is a left-to-right island: Arabic word order must never reverse a number
+  function ltr(html) { return '<bdi dir="ltr">' + html + '</bdi>'; }
+
   function markSeg(selector, attribute, value) {
     var box = document.querySelector(selector);
     if (!box) return;
@@ -922,14 +942,17 @@
     var controllers = ownersFromBase64(state.controllers);
     renderer.buildOwners(owners, controllers, selectedProvince);
 
-    var nationName = state.player.name || state.player.nameArabic || '';
+    var playerInfo = nationByTag(state.player.tag);
+    var nationName = settings.lang === 'ar'
+      ? ((playerInfo && (playerInfo.nameArabic || playerInfo.name)) || state.player.nameArabic || state.player.name || '')
+      : ((state.player.name || state.player.nameArabic || ''));
     setText('hud-nation', nationName);
     var nationEl = $('hud-nation');
     if (nationEl) {
       nationEl.classList.toggle('long', nationName.length > 13 && nationName.length <= 18);
       nationEl.classList.toggle('xlong', nationName.length > 18);
     }
-    setHtml('hud-date', '<svg class="ic"><use href="#ic-clock"/></svg>' + escapeHtml(state.date));
+    setHtml('hud-date', '<svg class="ic"><use href="#ic-clock"/></svg>' + localDate(state.date));
     setHtml('hud-stats', statRows(state.player));
     bumpRates();
     Array.prototype.forEach.call($('hud-stats').querySelectorAll('button[data-stat]'), function (button) {
@@ -946,10 +969,10 @@
     $('hud-flag').src = GS.flagUrl(state.player.tag);
     var hour = state.tick % 24;
     var turn = Math.floor(state.tick / 24) + 1;
-    setText('hud-turn', words().turnLabel + ' ' + digits(turn));
+    setHtml('hud-turn', words().turnLabel + ' ' + ltr(digits(turn)));
     setText('clock-button', running ? '❚❚' : '▶');
     paintTurnRing(hour, turn);
-    setHtml('speed-button', words().speedLabel + ' <b>' + digits(speed) + '</b>');
+    setHtml('speed-button', words().speedLabel + ' <b>' + ltr(digits(speed)) + '</b>');
     if (state.message) setText('action-message', state.message);
     var ticker = $('ticker');
     if (ticker) {
@@ -1005,11 +1028,11 @@
       var row = rows[i];
       html += '<button class="hud-stat" data-stat="' + row.label + '" aria-label="' + row.label + '">' +
               '<svg class="ic"><use href="#' + row.icon + '"/></svg>' +
-              '<span class="stat-value">' + digits(row.value) + '</span>';
+              '<span class="stat-value">' + ltr(digits(row.value)) + '</span>';
       if (row.rate != null && row.rate !== 0) {
         var sign = row.rate > 0 ? '+' : '−';
-        html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '" data-rate="' + row.label + '">' + sign + digits(Math.abs(row.rate)) +
-                (rates.periodShort || (' ' + rates.period)) + '</span>';
+        html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '" data-rate="' + row.label + '">' +
+                ltr(sign + digits(Math.abs(row.rate)) + escapeHtml(rates.periodShort || (' ' + rates.period))) + '</span>';
       }
       if (row.label === 'Treasury') {
         if (!history.treasury.length && row.value != null) history.treasury.push(row.value);
