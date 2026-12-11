@@ -14,6 +14,7 @@ using GrandStrategy.Sim.Narrative;
 using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Ai;
 using GrandStrategy.Sim.World;
+using GrandStrategy.Sim.CatchUp;
 
 namespace GrandStrategy.Android
 {
@@ -28,7 +29,7 @@ namespace GrandStrategy.Android
         private MapView _mapView;
         private FrameLayout _root;
         private TextView _dateText, _statsText, _provinceTitle, _provinceSub, _clockButton, _whyButton, _warButton;
-        private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton;
+        private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton, _menuButton;
         private bool _running;
         private int _selectedArmyId = -1;
         private Handler _handler;
@@ -112,6 +113,10 @@ namespace GrandStrategy.Android
                 _statsText = UiTheme.Label(this, "", 15f, UiTheme.Ink);
                 _statsText.Gravity = GravityFlags.Right;
                 hud.AddView(_statsText);
+                _menuButton = UiTheme.Button(this, "☰", UiTheme.Ink);
+                _menuButton.SetPadding(22, 6, 22, 6);
+                _menuButton.Click += delegate { ShowMenu(); };
+                hud.AddView(_menuButton);
                 FrameLayout.LayoutParams hudParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
                 hudParams.SetMargins(24, 30, 24, 0);
                 _root.AddView(hud, hudParams);
@@ -337,6 +342,97 @@ namespace GrandStrategy.Android
                 _simulation.World.Tick, 0, provinceId, -1, 0, 0));
             _provinceSub.Text = result.Accepted ? "اتبعت جاسوس - التكلفة ١٥" : "الجاسوس مرفوض - الخزينة مش كفاية";
             Refresh();
+        }
+
+        private void ShowMenu()
+        {
+            if (_simulation == null) return;
+            string[] items = new string[]
+            {
+                "قدّم ٣٠ يوم واحكيلي إيه اللي حصل",
+                "كتاب الحملة",
+                "احفظ اللعبة",
+                "حمّل آخر حفظ",
+                "نتيجتي في التحدي"
+            };
+            AlertDialog dialog = new AlertDialog.Builder(this).SetTitle("القائمة").SetItems(items, delegate (object sender, global::Android.Content.DialogClickEventArgs e)
+            {
+                try
+                {
+                    if (e.Which == 0) FastForward();
+                    else if (e.Which == 1) ShowCampaignBook();
+                    else if (e.Which == 2) SaveGame();
+                    else if (e.Which == 3) LoadGame();
+                    else if (e.Which == 4) ShowScore();
+                }
+                catch (Exception ex)
+                {
+                    ShowError("Menu", ex);
+                }
+            }).Create();
+            dialog.Show();
+        }
+
+        private void FastForward()
+        {
+            WorldState world = _simulation.World;
+            long target = world.Tick + 720;
+            CatchUpReport report = CatchUpRunner.Run(_simulation, target, 240);
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine("من " + ArabicText.DateAt(report.FromTick) + " إلى " + ArabicText.DateAt(report.ToTick));
+            builder.AppendLine("حروب اتعملت: " + ArabicText.Digits(report.WarsDeclared));
+            builder.AppendLine("ولايات اتاخدت: " + ArabicText.Digits(report.ProvincesTaken));
+            builder.AppendLine("معارك: " + ArabicText.Digits(report.BattlesFought));
+            builder.AppendLine("دول انتهت: " + ArabicText.Digits(report.NationsDefeated));
+            if (report.Items.Count > 0)
+            {
+                builder.AppendLine("");
+                int shown = 0;
+                for (int i = 0; i < report.Items.Count && shown < 12; i++)
+                {
+                    CatchUpItem item = report.Items[i];
+                    builder.AppendLine("• " + item.When + " — " + item.ActorName + (item.TargetName != null ? " ← " + item.TargetName : ""));
+                    shown++;
+                }
+            }
+            new AlertDialog.Builder(this).SetTitle("اللي حصل وانت بعيد").SetMessage(builder.ToString()).SetPositiveButton("تمام", delegate { }).Show();
+            Refresh();
+            _mapView.Invalidate();
+        }
+
+        private void ShowCampaignBook()
+        {
+            string book = CampaignBook.Build(_simulation.World, _simulation.World.PlayerNation);
+            ScrollView scroll = new ScrollView(this);
+            scroll.SetBackgroundColor(UiTheme.Paper);
+            TextView view = UiTheme.Label(this, book, 15f, UiTheme.Ink);
+            view.SetPadding(28, 28, 28, 28);
+            scroll.AddView(view);
+            new AlertDialog.Builder(this).SetTitle("كتاب الحملة").SetView(scroll).SetPositiveButton("تمام", delegate { }).Show();
+        }
+
+        private void SaveGame()
+        {
+            byte[] bytes = _simulation.Save();
+            File.WriteAllBytes(System.IO.Path.Combine(FilesDir.AbsolutePath, "campaign.gsav"), bytes);
+            _provinceSub.Text = "اتحفظت اللعبة · " + ArabicText.Digits(bytes.Length) + " بايت";
+        }
+
+        private void LoadGame()
+        {
+            string path = System.IO.Path.Combine(FilesDir.AbsolutePath, "campaign.gsav");
+            if (!File.Exists(path)) { _provinceSub.Text = "مافيش حفظ قديم"; return; }
+            byte[] bytes = File.ReadAllBytes(path);
+            Simulation loaded = Simulation.Load(bytes, _map, new SimulationConfig());
+            BuildGameView(loaded);
+            _provinceSub.Text = "اتحمّلت اللعبة";
+        }
+
+        private void ShowScore()
+        {
+            GrandStrategy.Sim.Challenges.ChallengeResult score =
+                GrandStrategy.Sim.Challenges.ChallengeMode.Score(_simulation.World, "زياد");
+            new AlertDialog.Builder(this).SetTitle("نتيجتك").SetMessage(score.ToLine()).SetPositiveButton("تمام", delegate { }).Show();
         }
 
         private void ShowWhy()
