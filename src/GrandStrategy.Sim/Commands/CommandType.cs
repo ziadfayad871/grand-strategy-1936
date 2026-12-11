@@ -53,6 +53,8 @@ namespace GrandStrategy.Sim.Commands
         DemandSubmission = 47,
         InviteAlliance = 55,
         AidAlly = 56,
+        LendToNation = 57,
+        TakeImfLoan = 58,
 
         // covert
         FundRebels = 50,

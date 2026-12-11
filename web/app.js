@@ -555,6 +555,60 @@
   }
 
   // the international bodies: each one with its membership, what it pays, and where you stand in it
+  // the debt screen: what you owe, what you are owed, and what money costs you today
+  function showDebts() {
+    GS.call('debts', {}).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('الديون', '<p class="muted">مش قادر أقرأ الديون.</p>'); return; }
+      var html = '<div class="row"><span>عليك</span><span>' + digits(payload.owed) + '</span></div>' +
+        '<div class="row"><span>لك</span><span>' + digits(payload.lent) + '</span></div>' +
+        '<div class="row"><span>الفايدة المعروضة لك</span><span>' + digits(payload.rate / 10) + '٪</span></div>';
+      if (payload.imfMember) {
+        html += '<div class="alliance-actions"><button class="btn small icon-only" data-imf="200" aria-label="قرض من الصندوق">' +
+          '<svg class="ic"><use href="#ic-coin"/></svg><b>٢٠٠</b></button></div>' +
+          '<div class="muted">شرط الصندوق: ضرائب ' + digits(payload.imfFloor) + '٪ على الأقل، ومفيش حرب.</div>';
+      }
+      if ((payload.myLoans || []).length) {
+        html += '<h4>عليك</h4>';
+        payload.myLoans.forEach(function (loan) {
+          html += '<div class="row"><span>' + escapeHtml(loan.who) + (loan.defaulted ? ' · تعثّر' : '') +
+            '</span><span>' + digits(loan.outstanding) + ' · ' + digits(loan.payment) + '/شهر</span></div>';
+        });
+      }
+      if ((payload.theirLoans || []).length) {
+        html += '<h4>لك</h4>';
+        payload.theirLoans.forEach(function (loan) {
+          html += '<div class="row"><span>' + escapeHtml(loan.who) + '</span><span>' + digits(loan.outstanding) + '</span></div>';
+        });
+      }
+      if ((payload.borrowers || []).length) {
+        html += '<h4>ممكن تسلّف</h4>';
+        payload.borrowers.forEach(function (nation) {
+          html += '<div class="row"><span>' + escapeHtml(nation.name) + '</span><span>' + digits(nation.rate / 10) + '٪</span></div>' +
+            '<div class="alliance-actions"><button class="btn small icon-only" data-lend="' + nation.tag + '" data-rate="' + nation.rate +
+            '" aria-label="سلّف"><svg class="ic"><use href="#ic-coin"/></svg><b>١٠٠</b></button></div>';
+        });
+      }
+      openSheet('الديون', html);
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-imf]'), function (button) {
+        button.onclick = function () {
+          GS.call('imfloan', { amount: parseInt(button.getAttribute('data-imf'), 10) }).then(function (response) {
+            if (response && response.state) { state = response.state; refresh(); }
+            showDebts();
+          });
+        };
+      });
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-lend]'), function (button) {
+        button.onclick = function () {
+          GS.call('lend', { tag: button.getAttribute('data-lend'), amount: 100, rate: parseInt(button.getAttribute('data-rate'), 10) })
+            .then(function (response) {
+              if (response && response.state) { state = response.state; refresh(); }
+              showDebts();
+            });
+        };
+      });
+    });
+  }
+
   function showOrganizations() {
     GS.call('organizations', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('المنظمات الدولية', '<p class="muted">مش قادر أقرأ المنظمات.</p>'); return; }
@@ -1494,6 +1548,7 @@
     var rows = [
       { id: 'diplomacy', label: 'الدبلوماسية' },
       { id: 'orgs', label: 'المنظمات الدولية' },
+      { id: 'debts', label: 'الديون' },
       { id: 'catchup', label: 'تقرير الغياب' },
       { id: 'why', label: 'ليه هجم عليّ؟' },
       { id: 'book', label: 'كتاب الحملة' },
@@ -1523,6 +1578,7 @@
   function menuAction(id) {
     var player = state && state.player;
     if (id === 'orgs') { showOrganizations(); return; }
+    if (id === 'debts') { showDebts(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });
     if (id === 'console') return showConsole();
     if (id === 'autoarmy') return simpleCall('automation', { which: 2 });

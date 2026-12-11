@@ -52,6 +52,8 @@ WIRED = {
     "RunSpyMission": ("spy", "province drawer actions"),
     "InviteAlliance": ("invite", "alliance sheet: invite a neighbour"),
     "AidAlly": ("aid", "alliance sheet: aid a member"),
+    "LendToNation": ("lend", "debts sheet: lend a nation"),
+    "TakeImfLoan": ("imfloan", "debts sheet: Fund programme"),
     "ToggleSelectProvince": ("selecttoggle", "map tap while the brush is on"),
     "ClearSelection": ("clearselection", "bottom bar: clear the selection"),
 }

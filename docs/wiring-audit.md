@@ -42,6 +42,8 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | DemandSubmission | submit | diplomacy sheet submit button | reachable |
 | InviteAlliance | invite | alliance sheet: invite a neighbour | reachable |
 | AidAlly | aid | alliance sheet: aid a member | reachable |
+| LendToNation | lend | debts sheet: lend a nation | reachable |
+| TakeImfLoan | imfloan | debts sheet: Fund programme | reachable |
 | FundRebels | rebels | diplomacy sheet | reachable |
 | RunSpyMission | spy | province drawer actions | reachable |
 | SetStandingOrders | - | - | internal: AI policy configuration, not a player action |
@@ -50,7 +52,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 | ApplyCheat | cheat | console sheet (menu) | reachable |
 
-Commands reachable from a screen: 37 of 44.
+Commands reachable from a screen: 39 of 46.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

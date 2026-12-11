@@ -99,6 +99,10 @@ namespace GrandStrategy.Presentation
                 case "selectset": return Json(SelectSet(Str(args, "ids")));
                 case "alliancescreen": return Json(AlliancePanel());
                 case "organizations": return Json(OrganizationPanel());
+                case "debts": return Json(DebtPanel());
+                case "lend": return Json(Command(CommandType.LendToNation, NationByTag(Str(args, "tag")), -1, -1,
+                    Int(args, "amount", 100), Int(args, "rate", 60)));
+                case "imfloan": return Json(Command(CommandType.TakeImfLoan, 0, -1, -1, Int(args, "amount", 200)));
                 case "invite": return Json(Command(CommandType.InviteAlliance, NationByTag(Str(args, "tag")), -1));
                 case "aid": return Json(Command(CommandType.AidAlly, NationByTag(Str(args, "tag")), -1, -1,
                     Int(args, "amount", 40), Int(args, "kind", 0)));
@@ -1275,6 +1279,75 @@ namespace GrandStrategy.Presentation
             return nation == null ? "" : nation.Tag;
         }
 
+
+
+        /// <summary>What you owe, what you are owed, and what the market would charge you today.</summary>
+        private Dictionary<string, object> DebtPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            List<object> mine = new List<object>(), theirs = new List<object>();
+            long owed = 0, lent = 0;
+            for (int i = 0; i < world.Loans.Count; i++)
+            {
+                Loan loan = world.Loans[i];
+                if (loan.Borrower == player.Id)
+                {
+                    owed += loan.Outstanding;
+                    mine.Add(LoanRow(world, loan, loan.Lender == 0 ? "صندوق النقد" : world.Nation(loan.Lender).NameArabic));
+                }
+                else if (loan.Lender == player.Id)
+                {
+                    lent += loan.Outstanding;
+                    theirs.Add(LoanRow(world, loan, world.Nation(loan.Borrower).NameArabic));
+                }
+            }
+            Organization fund = world.Organization("IMF");
+            result["ok"] = true;
+            result["owed"] = owed;
+            result["lent"] = lent;
+            result["rate"] = DebtSystem.OfferedRate(world, player.Id);
+            result["imfMember"] = fund != null && fund.Contains(player.Id);
+            result["imfFloor"] = DebtSystem.ImfTaxFloor;
+            result["myLoans"] = mine;
+            result["theirLoans"] = theirs;
+            List<object> offers = new List<object>();
+            for (int i = 1; i < world.Nations.Length && offers.Count < 8; i++)
+            {
+                NationState other = world.Nations[i];
+                if (other == null || other.IsDefeated || other.Id == player.Id) continue;
+                if (other.IsAtWarWith(player.Id)) continue;
+                if (world.CountControlledBy(other.Id) <= 0) continue;
+                if (other.Treasury < 50) continue;
+                offers.Add(new Dictionary<string, object>
+                {
+                    { "tag", other.Tag },
+                    { "name", other.NameArabic },
+                    { "rate", DebtSystem.OfferedRate(world, other.Id) }
+                });
+            }
+            result["borrowers"] = offers;
+            return result;
+        }
+
+        private static Dictionary<string, object> LoanRow(WorldState world, Loan loan, string counterparty)
+        {
+            return new Dictionary<string, object>
+            {
+                { "id", loan.Id },
+                { "who", counterparty },
+                { "principal", loan.Principal },
+                { "outstanding", loan.Outstanding },
+                { "rate", loan.RatePermille },
+                { "payment", loan.MonthlyPayment },
+                { "missed", loan.MissedPayments },
+                { "defaulted", loan.Defaulted },
+                { "imf", loan.IsImf },
+                { "conditions", loan.ConditionBreaches }
+            };
+        }
 
         /// <summary>The international bodies, with what each one is worth to this player and where they stand in it.</summary>
         private Dictionary<string, object> OrganizationPanel()

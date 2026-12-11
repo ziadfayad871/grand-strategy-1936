@@ -65,6 +65,18 @@ namespace GrandStrategy.Sim.World
 
         public StandingOrders Standing = new StandingOrders();
 
+        /// <summary>True while this nation is fighting anyone at all.</summary>
+        public bool IsAtWarWithAny()
+        {
+            return AtWarWith.Count > 0;
+        }
+
+        /// <summary>A missed payment is a broken word: it costs reputation the way a broken treaty does.</summary>
+        public void ReputationLoss()
+        {
+            TreatyBreaks++;
+        }
+
         public bool IsAtWarWith(byte other)
         {
             for (int i = 0; i < AtWarWith.Count; i++) if (AtWarWith[i] == other) return true;

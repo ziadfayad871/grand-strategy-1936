@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 14;
+        public const int Version = 15;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -39,6 +39,25 @@ namespace GrandStrategy.Sim.Persistence
             writer.WriteVarInt(world.NextArmyId);
             writer.WriteVarInt(world.NextTreatyId);
             writer.WriteVarInt(world.NextGeneralId);
+            writer.WriteVarInt(world.NextLoanId);
+            writer.WriteVarUInt((uint)world.Loans.Count);
+            for (int i = 0; i < world.Loans.Count; i++)
+            {
+                GrandStrategy.Sim.Economy.Loan loan = world.Loans[i];
+                writer.WriteVarInt(loan.Id);
+                writer.WriteByte(loan.Lender);
+                writer.WriteByte(loan.Borrower);
+                writer.WriteVarInt((int)loan.Principal);
+                writer.WriteVarInt((int)loan.Outstanding);
+                writer.WriteVarInt(loan.RatePermille);
+                writer.WriteVarInt(loan.TermMonths);
+                writer.WriteVarInt((int)loan.MonthlyPayment);
+                writer.WriteVarInt((int)loan.OriginatedTick);
+                writer.WriteByte(loan.Kind);
+                writer.WriteVarInt(loan.MissedPayments);
+                writer.WriteVarInt(loan.ConditionBreaches);
+                writer.WriteBool(loan.Defaulted);
+            }
 
             writer.WriteVarUInt((uint)world.Nations.Length);
             for (int i = 0; i < world.Nations.Length; i++)
@@ -239,6 +258,30 @@ namespace GrandStrategy.Sim.Persistence
             world.NextArmyId = reader.ReadVarInt();
             world.NextTreatyId = reader.ReadVarInt();
             world.NextGeneralId = reader.ReadVarInt();
+            if (version >= 15)
+            {
+                world.NextLoanId = reader.ReadVarInt();
+                int loanCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < loanCount; i++)
+                {
+                    world.Loans.Add(new GrandStrategy.Sim.Economy.Loan
+                    {
+                        Id = reader.ReadVarInt(),
+                        Lender = reader.ReadByte(),
+                        Borrower = reader.ReadByte(),
+                        Principal = reader.ReadVarInt(),
+                        Outstanding = reader.ReadVarInt(),
+                        RatePermille = reader.ReadVarInt(),
+                        TermMonths = reader.ReadVarInt(),
+                        MonthlyPayment = reader.ReadVarInt(),
+                        OriginatedTick = reader.ReadVarInt(),
+                        Kind = reader.ReadByte(),
+                        MissedPayments = reader.ReadVarInt(),
+                        ConditionBreaches = reader.ReadVarInt(),
+                        Defaulted = reader.ReadBool()
+                    });
+                }
+            }
 
             int nationCount = (int)reader.ReadVarUInt();
             world.Nations = new NationState[nationCount];

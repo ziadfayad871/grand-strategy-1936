@@ -161,6 +161,10 @@ namespace GrandStrategy.Sim.Engine
                     return DiplomacySystem.InviteToAlliance(this, command, actor);
                 case CommandType.AidAlly:
                     return DiplomacySystem.AidAlly(this, command, actor);
+                case CommandType.LendToNation:
+                    return GrandStrategy.Sim.Economy.DebtSystem.Lend(this, command, actor);
+                case CommandType.TakeImfLoan:
+                    return GrandStrategy.Sim.Economy.DebtSystem.ImfLoan(this, command, actor);
                 case CommandType.FundRebels:
                     return EspionageSystem.FundRebels(this, command, actor);
                 case CommandType.RunSpyMission:
