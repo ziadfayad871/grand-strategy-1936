@@ -2506,78 +2506,147 @@
   // research, in the reference layout: points and the laboratory on the left, the tree on the right,
   // the cards you can start along the bottom, and the effects your finished work already gives you
   var researchFilter = 'All';
+  // the research tree: categories on the left, the technology nodes joined by their prerequisites,
+  // the chosen node opened on the right. Every node, cost and state comes from the simulation.
+  var techCategory = 'All';
+  var techSelected = null;
+
+  function techDepth(tech, byName, seen) {
+    var depth = 0, name = tech.needs, guard = 0;
+    while (name && byName[name] && guard++ < 20) {
+      depth += 1;
+      if (seen && seen.indexOf(name) >= 0) break;
+      if (seen) seen.push(name);
+      name = byName[name].needs;
+    }
+    return depth;
+  }
+
+  function techTreeHtml(techs, selectedId) {
+    var byName = {}, i;
+    for (i = 0; i < techs.length; i++) byName[techs[i].name] = techs[i];
+    var columns = {}, depthOf = {};
+    for (i = 0; i < techs.length; i++) {
+      var d = techDepth(techs[i], byName, []);
+      depthOf[techs[i].id] = d;
+      columns[d] = columns[d] || [];
+      columns[d].push(techs[i]);
+    }
+    var COL = 132, ROW = 56, nodes = {}, html = '';
+    var maxRow = 0;
+    for (var key in columns) {
+      if (!columns.hasOwnProperty(key)) continue;
+      var col = columns[key];
+      for (var r = 0; r < col.length; r++) {
+        var tech = col[r];
+        var x = 10 + parseInt(key, 10) * COL;
+        var y = 8 + r * ROW;
+        nodes[tech.id] = { x: x, y: y, tech: tech };
+        if (r > maxRow) maxRow = r;
+      }
+    }
+    // the connectors first, so the nodes sit on top of them
+    var lines = '';
+    for (var id in nodes) {
+      if (!nodes.hasOwnProperty(id)) continue;
+      var node = nodes[id];
+      if (!node.tech.needs || !byName[node.tech.needs]) continue;
+      var parent = byName[node.tech.needs];
+      var from = nodes[parent.id];
+      if (!from) continue;
+      var x1 = from.x + 104, y1 = from.y + 18, x2 = node.x, y2 = node.y + 18;
+      var mid = (x1 + x2) / 2;
+      lines += '<path d="M' + x1 + ' ' + y1 + ' L' + mid + ' ' + y1 + ' L' + mid + ' ' + y2 + ' L' + x2 + ' ' + y2 +
+        '" fill="none" stroke="' + (node.tech.done || node.tech.running ? '#C9A24B' : 'rgba(201,162,75,0.35)') + '" stroke-width="1.2"/>';
+    }
+    var width = 10 + (Object.keys(columns).length) * COL + 60;
+    var height = 8 + (maxRow + 1) * ROW;
+    html = '<div class="tech-tree" style="width:' + width + 'px;height:' + height + 'px">' +
+      '<svg class="tech-lines" width="' + width + '" height="' + height + '">' + lines + '</svg>';
+    for (var tid in nodes) {
+      if (!nodes.hasOwnProperty(tid)) continue;
+      var n = nodes[tid], tk = n.tech;
+      var cls = tk.done ? ' done' : (tk.running ? ' running' : (tk.available ? ' avail' : ' locked'));
+      html += '<button class="tech-node' + cls + (tk.id === selectedId ? ' sel' : '') + '" data-tech-node="' + tk.id +
+        '" style="left:' + n.x + 'px;top:' + n.y + 'px">' +
+        '<span class="tn-name">' + escapeHtml(tk.short || tk.name) + '</span>' +
+        '<span class="tn-meta">' + (tk.done ? 'done' : tk.cost) + '</span></button>';
+    }
+    return html + '</div>';
+  }
+
   function showResearch() {
     GS.call('research', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Research', '<p class="muted">Could not read the research.</p>'); return; }
       var techs = payload.techs || [];
       remember('research', payload.points);
+      var cats = ['All'], i;
+      for (i = 0; i < techs.length; i++)
+        if (techs[i].category && cats.indexOf(techs[i].category) < 0) cats.push(techs[i].category);
 
-      var done = [], running = [], avail = [], effects = '';
-      for (var i = 0; i < techs.length; i++) {
-        if (techs[i].done) { done.push(techs[i]); effects += '<div class="prow"><span class="pname">' + escapeHtml(techs[i].short || techs[i].name) +
-          '</span><span class="pval">' + escapeHtml(techs[i].effect) + '</span></div>'; }
-        if (techs[i].running) running.push(techs[i]);
-        if (techs[i].available && !techs[i].running) avail.push(techs[i]);
+      var shown = [];
+      for (i = 0; i < techs.length; i++)
+        if (techCategory === 'All' || techs[i].category === techCategory) shown.push(techs[i]);
+      if (!shown.length) shown = techs;
+
+      var chosen = null;
+      for (i = 0; i < shown.length; i++) if (shown[i].id === techSelected) chosen = shown[i];
+      if (!chosen && shown.length) { chosen = shown[0]; techSelected = chosen.id; }
+
+      var catRows = '';
+      for (i = 0; i < cats.length; i++) {
+        var count = 0;
+        for (var k = 0; k < techs.length; k++) if (cats[i] === 'All' || techs[k].category === cats[i]) count++;
+        catRows += '<button class="tech-cat' + (techCategory === cats[i] ? ' on' : '') + '" data-tech-cat="' + escapeHtml(cats[i]) + '">' +
+          escapeHtml(cats[i]) + '<span class="tc-count">' + count + '</span></button>';
       }
 
-      var lab = '';
-      if (running.length) {
-        for (var r = 0; r < running.length; r++) {
-          var pct = running[r].cost > 0 ? Math.round((payload.progress / running[r].cost) * 100) : 0;
-          lab += barRow(running[r].name, pct + '%', pct);
-        }
-      } else {
-        lab = '<p class="muted">Nothing in the laboratory.</p>';
+      var done = 0, running = 0;
+      for (i = 0; i < techs.length; i++) { if (techs[i].done) done++; if (techs[i].running) running++; }
+
+      var left = '<div class="block"><div class="block-head"><span class="block-title">Research</span>' +
+        '<span class="block-tabs"><span class="btab on">Science</span></span></div><div class="block-body">' +
+        '<div class="tiles">' + tile('Points', dash(payload.points), '') + tile('Done', done, '') +
+        tile('Running', running, '') + tile('Progress', dash(payload.progress, '%'), '') + '</div>' +
+        '<div class="tech-cats">' + catRows + '</div></div></div>';
+
+      var center = '<div class="block wide"><div class="block-head"><span class="block-title">Technology tree</span>' +
+        '<span class="block-tabs"><button class="btab on">Nodes</button><button class="btab" id="tech-list-view">List</button></span></div>' +
+        '<div class="block-body tech-scroll">' + techTreeHtml(shown, techSelected) + '</div></div>';
+
+      var detail = '<p class="muted">Pick a technology.</p>';
+      if (chosen) {
+        detail = '<div class="prow"><span class="pname">' + escapeHtml(chosen.name) + '</span>' +
+          '<span class="pval">' + chosen.cost + ' pts</span></div>' +
+          '<div class="prow"><span class="pname">Effect</span><span class="pval">' + escapeHtml(chosen.effect || '-') + '</span></div>' +
+          '<div class="prow"><span class="pname">Field</span><span class="pval">' + escapeHtml(chosen.category || '-') + '</span></div>' +
+          '<div class="prow"><span class="pname">Needs</span><span class="pval">' + escapeHtml(chosen.needs || 'nothing') + '</span></div>' +
+          '<div class="prow"><span class="pname">State</span><span class="pval">' +
+          (chosen.done ? 'done' : (chosen.running ? 'in progress' : (chosen.available ? 'available' : 'locked'))) + '</span></div>' +
+          (chosen.available && !chosen.running ? '<div class="row-actions"><button class="btn tiny" id="tech-start">Start research</button></div>' : '');
       }
+      var right = '<div class="block"><div class="block-head"><span class="block-title">Selected</span></div>' +
+        '<div class="block-body">' + detail + '</div></div>';
 
-      var left = block('Research', ['Science', 'Technology', 'Doctrine'], '<div class="tiles">' +
-        tile('Points', dash(payload.points), '') + tile('Active', running.length, '') +
-        tile('Available', avail.length, '') + tile('Completed', done.length, '') +
-        '</div>' + sparkline(history.research, '#8FD3A0') +
-        '<div class="bars" style="margin-top:3px">' + lab + '</div>');
-
-      var cats = ['All'];
-      for (var c = 0; c < techs.length; c++) {
-        if (techs[c].category && cats.indexOf(techs[c].category) < 0) cats.push(techs[c].category);
-      }
-      var rows = '';
-      for (var k = 0; k < techs.length; k++) {
-        var tech = techs[k];
-        if (researchFilter !== 'All' && tech.category !== researchFilter) continue;
-        var mark = tech.done ? '✓' : (tech.running ? '▶' : (tech.available ? '·' : '×'));
-        rows += '<div class="prow"><span class="pname">' + mark + ' ' + escapeHtml(tech.name) +
-          '</span><span class="pval">' + (tech.done ? 'done' : tech.cost) + '</span></div>';
-      }
-      var right = block('Technology', cats, rows || '<p class="muted">Nothing in this field.</p>');
-
-      var cards = [];
-      for (var a = 0; a < avail.length; a++) {
-        cards.push({ id: 't' + avail[a].id, icon: 'ic-rail-research', name: avail[a].short || avail[a].name,
-          meta: avail[a].cost, state: '' });
-      }
-      var bottom = block('Available', ['All'], cardStrip(cards, researchSelected) ||
-        '<p class="muted">Nothing available: finish what is running or unlock its prerequisite.</p>', true);
-
-      var fx = block('Active effects', ['All'], '<div class="plist">' + (effects || '<p class="muted">-</p>') + '</div>');
-
-      openSheet('Research', '<div class="dash">' + left + right + bottom + fx + '</div>');
-
+      openSheet('Research', '<div class="dash">' + left + center + right + '</div>');
       var body = $('sheet-body');
-      Array.prototype.forEach.call(body.querySelectorAll('button[data-card]'), function (button) {
-        button.onclick = function () {
-          var id = parseInt(String(button.getAttribute('data-card')).replace('t', ''), 10);
-          GS.call('startresearch', { tech: id }).then(function (res) {
-            if (res && res.state) { state = res.state; refresh(); }
-            if (res && res.message) setText('action-message', res.message);
-            showResearch();
-          }).catch(function (error) { showError(error); });
-        };
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-tech-node]'), function (button) {
+        button.onclick = function () { techSelected = parseInt(button.getAttribute('data-tech-node'), 10); showResearch(); };
       });
-      Array.prototype.forEach.call(body.querySelectorAll('.btab'), function (tab) {
-        tab.onclick = function () { researchFilter = tab.textContent; showResearch(); };
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-tech-cat]'), function (button) {
+        button.onclick = function () { techCategory = button.getAttribute('data-tech-cat'); techSelected = null; showResearch(); };
       });
+      var start = $('tech-start');
+      if (start) start.onclick = function () {
+        GS.call('startresearch', { tech: techSelected }).then(function (res) {
+          if (res && res.state) { state = res.state; refresh(); }
+          if (res && res.message) setText('action-message', res.message);
+          showResearch();
+        }).catch(function (error) { showError(error); });
+      };
     }).catch(function (error) { showError(error); });
   }
+
 
   function openSheet(title, html) {
     setText('sheet-title', title);
