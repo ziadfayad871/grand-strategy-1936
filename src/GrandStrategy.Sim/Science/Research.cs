@@ -16,6 +16,7 @@ namespace GrandStrategy.Sim.Science
         public int Cost;          // research points
         public byte Requires;     // 0 for none
         public string Effect;     // the line the player reads
+        public string Short;      // the one-line name a card can show without truncating
     }
 
     /// <summary>
@@ -37,14 +38,14 @@ namespace GrandStrategy.Sim.Science
 
         public static readonly TechDefinition[] All =
         {
-            new TechDefinition { Id = InfantryWeapons, Name = "Improved Infantry Weapons", Category = "Army", Cost = 60, Requires = 0, Effect = "+6% army power" },
-            new TechDefinition { Id = ArtilleryDoctrine, Name = "Artillery Doctrine", Category = "Army", Cost = 90, Requires = InfantryWeapons, Effect = "+8% army power" },
-            new TechDefinition { Id = Armour, Name = "Armour", Category = "Army", Cost = 130, Requires = ArtilleryDoctrine, Effect = "+10% army power" },
-            new TechDefinition { Id = FighterAircraft, Name = "Fighter Aircraft", Category = "Air", Cost = 100, Requires = 0, Effect = "+4% army power, +10% in the air" },
-            new TechDefinition { Id = Radar, Name = "Radar", Category = "Science", Cost = 110, Requires = FighterAircraft, Effect = "+5% army power" },
-            new TechDefinition { Id = AssemblyLine, Name = "Assembly Line", Category = "Industry", Cost = 100, Requires = 0, Effect = "+8% income" },
-            new TechDefinition { Id = SyntheticFuel, Name = "Synthetic Fuel", Category = "Industry", Cost = 140, Requires = AssemblyLine, Effect = "+6% income" },
-            new TechDefinition { Id = Logistics, Name = "Logistics", Category = "Science", Cost = 120, Requires = 0, Effect = "+1 supply hop" }
+            new TechDefinition { Id = InfantryWeapons, Name = "Improved Infantry Weapons", Category = "Army", Cost = 60, Requires = 0, Effect = "+6% army power", Short = "Infantry" },
+            new TechDefinition { Id = ArtilleryDoctrine, Name = "Artillery Doctrine", Category = "Army", Cost = 90, Requires = InfantryWeapons, Effect = "+8% army power", Short = "Artillery" },
+            new TechDefinition { Id = Armour, Name = "Armour", Category = "Army", Cost = 130, Requires = ArtilleryDoctrine, Effect = "+10% army power", Short = "Armour" },
+            new TechDefinition { Id = FighterAircraft, Name = "Fighter Aircraft", Category = "Air", Cost = 100, Requires = 0, Effect = "+4% army power, +10% in the air", Short = "Fighters" },
+            new TechDefinition { Id = Radar, Name = "Radar", Category = "Science", Cost = 110, Requires = FighterAircraft, Effect = "+5% army power", Short = "Radar" },
+            new TechDefinition { Id = AssemblyLine, Name = "Assembly Line", Category = "Industry", Cost = 100, Requires = 0, Effect = "+8% income", Short = "Assembly Line" },
+            new TechDefinition { Id = SyntheticFuel, Name = "Synthetic Fuel", Category = "Industry", Cost = 140, Requires = AssemblyLine, Effect = "+6% income", Short = "Synthetic Fuel" },
+            new TechDefinition { Id = Logistics, Name = "Logistics", Category = "Science", Cost = 120, Requires = 0, Effect = "+1 supply hop", Short = "Logistics" }
         };
 
         public static TechDefinition Get(int id)

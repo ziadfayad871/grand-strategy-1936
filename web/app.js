@@ -1745,11 +1745,11 @@
       var wings = payload.wings || [];
       var cards = [];
       for (var i = 0; i < wings.length; i++)
-        cards.push({ id: 'w' + wings[i].id, icon: 'ic-rail-air', name: wings[i].place, meta: wings[i].planes + ' planes', tag: wings[i].mission });
+        cards.push({ id: 'w' + wings[i].id, icon: 'ic-rail-air', name: wings[i].place, meta: wings[i].planes + ' · ' + wings[i].mission });
       if (province >= 0)
         cards.push({ id: 'add', icon: 'ic-recruit', name: 'Form a wing',
-          meta: payload.runway ? payload.buildCost + ' · ' + payload.planesPerBuild + ' planes' : 'needs an air base',
-          add: true, off: !payload.runway });
+          meta: payload.runway ? payload.buildCost : 'no runway',
+          add: true, off: !payload.runway, state: payload.runway ? '' : 'locked' });
       if (!cards.length) {
         openSheet('Air Force', '<p class="muted">Pick a province with an air base of yours, then form a wing.</p>');
         return;
@@ -1762,20 +1762,17 @@
       var chosen = null;
       for (var w = 0; w < wings.length; w++) if ('w' + wings[w].id === airSelected) chosen = wings[w];
       if (chosen) {
-        html += '<h4>' + escapeHtml(chosen.place) + '</h4>' +
-          '<div class="row"><span>Planes</span><span>' + chosen.planes + '</span></div>' +
-          '<div class="row"><span>Runway</span><span>' + escapeHtml(chosen.base || '—') + '</span></div>' +
-          '<div class="row"><span>Mission</span><span>' + escapeHtml(chosen.mission) + '</span></div>' +
+        html += '<p class="muted">' + escapeHtml(chosen.place) + ' · ' + chosen.planes + ' planes · ' + escapeHtml(chosen.base || 'no runway') +
+          ' · ' + escapeHtml(chosen.mission) + '</p>' +
           '<div class="alliance-actions">' +
           '<button class="btn small" data-airmission="1" data-wing="' + chosen.id + '">Superiority</button>' +
           '<button class="btn small" data-airmission="2" data-wing="' + chosen.id + '">Interdiction</button>' +
           '<button class="btn small warning" data-airdisband="' + chosen.id + '">Stand down</button></div>';
       } else {
-        html += '<h4>Form a wing</h4>' +
-          (payload.runway
-            ? '<div class="row"><span>' + escapeHtml(payload.place || '') + '</span><span>' + payload.buildCost + '</span></div>' +
-              '<div class="alliance-actions"><button class="btn small" data-airbuild="1">' + payload.planesPerBuild + ' planes</button></div>'
-            : '<p class="muted">' + escapeHtml(payload.place || 'This province') + ' has no air base of yours. Build an air base there first.</p>');
+        html += payload.runway
+          ? '<p class="muted">' + escapeHtml(payload.place || '') + ' · ' + payload.buildCost + ' for ' + payload.planesPerBuild + ' planes</p>' +
+            '<div class="alliance-actions"><button class="btn small" data-airbuild="1">Form the wing</button></div>'
+          : '<p class="muted">' + escapeHtml(payload.place || 'This province') + ' has no air base of yours. Build an air base there first.</p>';
       }
       html += '<p class="muted">Superiority adds ' + payload.combatPercent + '% to your armies within ' + payload.reach +
         ' provinces; interdiction takes ' + payload.supplyCut + ' supply off enemy ground in the same reach.</p>';
@@ -1803,17 +1800,19 @@
     });
   }
 
-  // one shape for every sheet: a strip of cards on top, the chosen card's details and actions under it
+  // one shape for every sheet: a dense grid of tiles, the chosen one outlined in gold, details kept to two
+  // short lines underneath instead of a block
   function cardStrip(cards, selected) {
     var html = '<div class="card-strip">';
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i];
+      var stateIcon = c.state === 'done' ? 'ic-check' : (c.state === 'locked' ? 'ic-lock' : (c.state === 'running' ? 'ic-play' : ''));
       html += '<button class="card' + (c.id === selected ? ' sel' : '') + (c.off ? ' off' : '') + (c.add ? ' add' : '') +
         '" data-card="' + c.id + '">' +
+        (stateIcon ? '<span class="card-state"><svg class="ic"><use href="#' + stateIcon + '"/></svg></span>' : '') +
         (c.icon ? '<svg class="ic card-ico"><use href="#' + c.icon + '"/></svg>' : '') +
         '<span class="card-name">' + escapeHtml(c.name) + '</span>' +
         (c.meta ? '<span class="card-meta">' + escapeHtml(c.meta) + '</span>' : '') +
-        (c.tag ? '<span class="card-tag">' + escapeHtml(c.tag) + '</span>' : '') +
         '</button>';
     }
     return html + '</div>';
@@ -1829,9 +1828,9 @@
       for (var i = 0; i < techs.length; i++) {
         var tech = techs[i];
         cards.push({
-          id: 't' + tech.id, icon: 'ic-rail-research', name: tech.name,
-          meta: tech.cost + ' points',
-          tag: tech.done ? 'Done' : (tech.running ? 'Running' : (tech.available ? tech.category : 'Locked')),
+          id: 't' + tech.id, icon: 'ic-rail-research', name: tech.short || tech.name,
+          meta: tech.done ? 'done' : (tech.running ? 'running' : tech.cost),
+          state: tech.done ? 'done' : (tech.running ? 'running' : (tech.available ? '' : 'locked')),
           off: !tech.done && !tech.available && !tech.running
         });
       }
@@ -1849,13 +1848,10 @@
       var chosen = null;
       for (var w = 0; w < techs.length; w++) if ('t' + techs[w].id === researchSelected) chosen = techs[w];
       if (chosen) {
-        html += '<h4>' + escapeHtml(chosen.name) + '</h4>' +
-          '<div class="row"><span>Cost</span><span>' + chosen.cost + '</span></div>' +
-          '<div class="row"><span>Effect</span><span>' + escapeHtml(chosen.effect) + '</span></div>' +
-          (chosen.needs ? '<div class="row"><span>Needs</span><span>' + escapeHtml(chosen.needs) + '</span></div>' : '') +
-          '<div class="row"><span>State</span><span>' + (chosen.done ? 'Done' : (chosen.running ? 'Running' : (chosen.available ? 'Ready to start' : 'Locked'))) + '</span></div>';
+        html += '<p class="muted">' + escapeHtml(chosen.name) + ' · ' + chosen.cost + ' points · ' + escapeHtml(chosen.effect) +
+          (chosen.needs ? ' · needs ' + escapeHtml(chosen.needs) : '') + '</p>';
         if (chosen.available && !chosen.running)
-          html += '<div class="alliance-actions"><button class="btn small" data-tech="' + chosen.id + '">Start this project</button></div>';
+          html += '<div class="alliance-actions"><button class="btn small" data-tech="' + chosen.id + '">Start</button></div>';
       }
       openSheet('Research', html);
       var body = $('sheet-body');

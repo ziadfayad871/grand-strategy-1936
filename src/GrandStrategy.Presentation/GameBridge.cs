@@ -1341,6 +1341,7 @@ namespace GrandStrategy.Presentation
                 {
                     { "id", tech.Id },
                     { "name", tech.Name },
+                    { "short", tech.Short },
                     { "category", tech.Category },
                     { "cost", tech.Cost },
                     { "effect", tech.Effect },
