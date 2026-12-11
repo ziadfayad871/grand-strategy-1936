@@ -130,8 +130,10 @@ internal static class Program
         if (demander != 0)
         {
             world.Nation((byte)playerNation).PendingDemandFrom = demander;
+            world.Nation((byte)playerNation).DemandExpiresTick = world.Tick + GrandStrategy.Sim.Diplomacy.Subjugation.DemandWindowTicks;
             Save(outDir, "state-demanded", bridge.Call("state", "{}"));
             world.Nation((byte)playerNation).PendingDemandFrom = GrandStrategy.Sim.World.Subjects.NoOverlord;
+            world.Nation((byte)playerNation).DemandExpiresTick = 0;
         }
 
         // A state with a real multi-selection, so the picked provinces can be drawn on the map

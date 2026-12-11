@@ -486,6 +486,7 @@
       ' بتطلب منك الخضوع<span class="gov-cost">' + digits(d.provinces) + ' ولاية</span></div>' +
       '<div class="gov-explain">' + escapeHtml(d.terms) + '</div>' +
       '<div class="gov-explain">' + escapeHtml(d.cost) + '</div>' +
+      (d.daysLeft > 0 ? '<div class="gov-explain">باقي ' + digits(d.daysLeft) + ' يوم وبعدها الطلب بيسقط</div>' : '') +
       '<div class="gov-row"><div class="gov-titles"><span class="gov-name">قرارك</span></div>' +
       '<button class="btn small" data-demand="accept">اخضع</button>' +
       '<button class="btn small warning" data-demand="refuse">ارفض</button></div></div>';

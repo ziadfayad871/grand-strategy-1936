@@ -34,6 +34,7 @@ namespace GrandStrategy.Sim.World
         public SubjectKind Subject = SubjectKind.Independent;   // its own nation, or under one
         public byte Overlord = Subjects.NoOverlord;             // who it answers to, 255 when nobody
         public byte PendingDemandFrom = Subjects.NoOverlord;    // a machine nation waiting for this one's answer
+        public long DemandExpiresTick;                          // when an unanswered demand lapses, 0 when none
         public NationWeights Weights;
         public bool IsPlayer;
         public bool IsHumanControlled;   // claimed by a person in a shared world

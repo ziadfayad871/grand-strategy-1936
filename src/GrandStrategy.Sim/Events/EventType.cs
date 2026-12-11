@@ -53,6 +53,7 @@ namespace GrandStrategy.Sim.Events
         EquipmentPurchased = 48,
         SubmissionDemanded = 49,
         SubmissionAnswered = 53,
+        SubmissionExpired = 54,
 
         SituationRaised = 50,
         GoalAchieved = 51,

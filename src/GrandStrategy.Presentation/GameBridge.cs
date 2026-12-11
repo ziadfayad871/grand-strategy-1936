@@ -791,6 +791,7 @@ namespace GrandStrategy.Presentation
                 { "nameArabic", demander.NameArabic },
                 { "provinces", world.CountControlledBy(demander.Id) },
                 { "terms", "تبقى تابعة ليهم، وبيوقفوا الحرب" },
+                { "daysLeft", player.DemandExpiresTick > 0 ? (int)Math.Max(0, (player.DemandExpiresTick - world.Tick) / 24) : -1 },
                 { "cost", "لو رفضت: غضبهم بيزيد ٦٠ واستقرارك بينزل ٥" }
             };
         }

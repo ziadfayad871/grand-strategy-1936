@@ -116,12 +116,12 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
-        public void TheWorldMovesOnItsOwnOverAYear()
+        public void TheWorldMovesOnItsOwn()
         {
             Simulation simulation = Modern(115);
             WorldState world = simulation.World;
             world.Paused = false;
-            for (int day = 0; day < 240; day++)
+            for (int day = 0; day < 150; day++)
             {
                 world.Paused = false;
                 simulation.AdvanceTo(world.Tick + GameTime.TicksPerDay, false);

@@ -16,6 +16,8 @@ namespace GrandStrategy.Sim.Diplomacy
         /// <summary>How much bigger the winner must be, and how worn down the loser must be, before it asks.</summary>
         public const int ProvinceRatioPercent = 150;
         public const int ExhaustionNeeded = 40;
+        /// <summary>How long a person has to answer a demand before it lapses. A month of game time.</summary>
+        public const long DemandWindowTicks = 24L * 30L;
 
         public static bool WouldDemand(WorldState world, NationState demander, NationState target)
         {
@@ -48,6 +50,7 @@ namespace GrandStrategy.Sim.Diplomacy
                         // a person gets asked, not told: the demand waits for their answer
                         if (target.PendingDemandFrom != Subjects.NoOverlord) break;
                         target.PendingDemandFrom = demander.Id;
+                        target.DemandExpiresTick = world.Tick + DemandWindowTicks;
                         world.Events.Append(new SimEvent(world.Tick, EventType.SubmissionDemanded, demander.Id,
                             target.Id, -1, -1, (int)SubjectKind.Vassal, -1, Visibility.Public));
                         break;
@@ -58,6 +61,26 @@ namespace GrandStrategy.Sim.Diplomacy
                         demander.Id, world.Tick, target.Id, -1, -1, (int)SubjectKind.Vassal), demander);
                     break;
                 }
+            }
+        }
+
+        /// <summary>An unanswered demand lapses. The demander treats silence as a refusal: the grievance stays,
+        /// but the offer is gone and the war carries on.</summary>
+        public static void ExpireDemands(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            for (int i = 1; i < world.Nations.Length; i++)
+            {
+                NationState nation = world.Nations[i];
+                if (nation.PendingDemandFrom == Subjects.NoOverlord) continue;
+                if (nation.DemandExpiresTick <= 0 || world.Tick < nation.DemandExpiresTick) continue;
+                NationState demander = world.Nation(nation.PendingDemandFrom);
+                nation.PendingDemandFrom = Subjects.NoOverlord;
+                nation.DemandExpiresTick = 0;
+                if (demander != null && !demander.IsDefeated)
+                    demander.Grievances[nation.Id] = (byte)Math.Min(255, demander.Grievances[nation.Id] + 40);
+                world.Events.Append(new SimEvent(world.Tick, EventType.SubmissionExpired, demander == null ? (byte)0 : demander.Id,
+                    nation.Id, -1, -1, 0, -1, Visibility.Public));
             }
         }
 

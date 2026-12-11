@@ -385,6 +385,7 @@ namespace GrandStrategy.Sim.Engine
                 return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             NationState demander = World.Nation(actor.PendingDemandFrom);
             actor.PendingDemandFrom = Subjects.NoOverlord;
+            actor.DemandExpiresTick = 0;
             if (demander == null || demander.IsDefeated)
                 return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             if (accept)
