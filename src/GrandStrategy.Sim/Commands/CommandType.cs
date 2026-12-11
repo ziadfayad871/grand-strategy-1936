@@ -34,6 +34,8 @@ namespace GrandStrategy.Sim.Commands
         SetGovernment = 34,
         AppointMinister = 35,
         BatchBuild = 36,
+        FundNuclearProgramme = 37,
+        NuclearStrike = 38,
 
         // diplomacy
         DeclareWar = 40,

@@ -115,6 +115,10 @@ namespace GrandStrategy.Sim.Engine
                     return new CommandResult(CommandOutcome.Accepted, command);
                 case CommandType.BatchBuild:
                     return BatchBuild(command, actor);
+                case CommandType.FundNuclearProgramme:
+                    return FundNuclear(command, actor);
+                case CommandType.NuclearStrike:
+                    return NuclearStrike(command, actor);
                 case CommandType.ToggleAutomation:
                     if (command.Amount == 1) actor.AutoBuild = !actor.AutoBuild;
                     else if (command.Amount == 2) actor.AutoArmy = !actor.AutoArmy;
@@ -363,6 +367,67 @@ namespace GrandStrategy.Sim.Engine
             }
             if (any) return new CommandResult(CommandOutcome.Accepted, command);
             return firstRefusal ?? new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+        }
+
+        /// <summary>One step of the nuclear programme: paid for, gated behind real industry, and slow.</summary>
+        private CommandResult FundNuclear(SimCommand command, NationState actor)
+        {
+            string reason;
+            if (!Nuclear.PrerequisiteMet(World, actor, out reason))
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < Nuclear.FundCost)
+                return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= Nuclear.FundCost;
+            int before = actor.NuclearProgress;
+            actor.NuclearProgress = (byte)Math.Min(Nuclear.ReadyAt, actor.NuclearProgress + Nuclear.ProgressPerFunding);
+            if (before < Nuclear.ReadyAt && actor.NuclearProgress >= Nuclear.ReadyAt)
+            {
+                actor.HasWarhead = true;
+                World.Events.Append(new SimEvent(World.Tick, EventType.NuclearProgrammeFunded, actor.Id, 0, -1, -1,
+                    Nuclear.ReadyAt, -1, Visibility.Public));
+            }
+            else
+            {
+                World.Events.Append(new SimEvent(World.Tick, EventType.NuclearProgrammeFunded, actor.Id, 0, -1, -1,
+                    actor.NuclearProgress, -1, Visibility.For(actor.Id)));
+            }
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>A strike on one province: the building goes, the population halves, the ground is poisoned
+        /// with unrest, and every other nation remembers who did it.</summary>
+        private CommandResult NuclearStrike(SimCommand command, NationState actor)
+        {
+            int provinceId = command.ProvinceId;
+            if (provinceId < 0 || provinceId >= World.Provinces.Length)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (!actor.HasWarhead)
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            ProvinceState province = World.Provinces[provinceId];
+            NationState victim = World.Nation(province.Controller);
+            if (victim == null || victim.Id == actor.Id)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (!actor.IsAtWarWith(victim.Id))
+                return new CommandResult(CommandOutcome.RejectedNotAtWar, command);
+
+            actor.HasWarhead = false;
+            actor.NuclearProgress = 0;
+            province.Building = 0;
+            province.BuildProgress = 0;
+            province.Fortification = 0;
+            province.Population = Math.Max(1, province.Population / 2);
+            province.Unrest = (byte)Math.Min(100, province.Unrest + 50);
+            victim.Grievances[actor.Id] = 255;
+            victim.Stability = (byte)Math.Max(0, victim.Stability - 20);
+            for (int i = 1; i < World.Nations.Length; i++)
+            {
+                NationState other = World.Nations[i];
+                if (other.Id == actor.Id) continue;
+                other.Grievances[actor.Id] = (byte)Math.Min(255, other.Grievances[actor.Id] + 60);
+            }
+            World.Events.Append(new SimEvent(World.Tick, EventType.NuclearStrike, actor.Id, victim.Id, provinceId, -1,
+                province.Population, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
         }
 
         private CommandResult BuildFort(SimCommand command, NationState actor)

@@ -107,6 +107,8 @@ namespace GrandStrategy.Presentation
                 case "tribute": return Json(Command(CommandType.OfferTribute, NationByTag(Str(args, "tag")), -1, -1, Int(args, "amount", 100)));
                 case "rebels": return Json(Command(CommandType.FundRebels, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
                 case "submit": return Json(Command(CommandType.DemandSubmission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "kind", 1)));
+                case "fundnuclear": return Json(Command(CommandType.FundNuclearProgramme, 0, -1));
+                case "nukestrike": return Json(Command(CommandType.NuclearStrike, 0, Int(args, "province", -1)));
                 case "why": return Json(WhyPanel());
                 case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
@@ -312,7 +314,8 @@ namespace GrandStrategy.Presentation
                         { "governments", GovernmentChoices() },
                         { "ministers", MinisterRows(player) },
                         { "ministerCost", GrandStrategy.Sim.World.Ministries.AppointCost },
-                        { "stateReligion", GrandStrategy.Sim.Map.ReligionSlot.NameArabic[player.StateReligion] }
+                        { "stateReligion", GrandStrategy.Sim.Map.ReligionSlot.NameArabic[player.StateReligion] },
+                        { "nuclear", NuclearPayload(world, player) }
                     }
                 },
                 { "message", _lastMessage }
@@ -572,6 +575,15 @@ namespace GrandStrategy.Presentation
             bool mine = player != null && province.Owner == player.Id;
             bool enemy = player != null && owner != null && owner.Id != player.Id && player.IsAtWarWith(owner.Id);
             actions.Add(Action("recruit", "جنّد جيش", mine, mine ? "جيش جديد في الولاية" : "ولاية مش بتاعتك"));
+            if (player != null)
+            {
+                bool strikeOk = player.HasWarhead && enemy;
+                string strikeHint;
+                if (!player.HasWarhead) strikeHint = "مفيش قنبلة جاهزة";
+                else if (!enemy) strikeHint = "مفيش حرب معاهم";
+                else strikeHint = "بتمسح البناء وتنصّف السكان، وبتكلّفك سمعتك";
+                actions.Add(Action("nukestrike", "اضرب نووي", strikeOk, strikeHint));
+            }
             if (owner != null && player != null && owner.Id != player.Id)
             {
                 actions.Add(Action("war", "أعلن حرب", !player.IsAtWarWith(owner.Id), owner.NameArabic));
@@ -735,6 +747,28 @@ namespace GrandStrategy.Presentation
                 { "ok", true }, { "kind", "diplomacy" },
                 { "title", "الدبلوماسية" },
                 { "rows", rows }
+            };
+        }
+
+        /// <summary>The nuclear programme as the nation drawer needs it: how far along, what it needs, and the
+        /// one line saying why the fund button cannot be used.</summary>
+        private static Dictionary<string, object> NuclearPayload(WorldState world, NationState player)
+        {
+            string reason;
+            bool canFund = Nuclear.PrerequisiteMet(world, player, out reason) && player.Treasury >= Nuclear.FundCost;
+            if (string.IsNullOrEmpty(reason) && player.Treasury < Nuclear.FundCost) reason = "الخزينة مش كفاية: محتاج ٦٠";
+            return new Dictionary<string, object>
+            {
+                { "progress", (int)player.NuclearProgress },
+                { "readyAt", Nuclear.ReadyAt },
+                { "hasWarhead", player.HasWarhead },
+                { "cost", Nuclear.FundCost },
+                { "perStep", Nuclear.ProgressPerFunding },
+                { "factories", Nuclear.FactoriesHeld(world, player.Id) },
+                { "requiredFactories", Nuclear.RequiredFactories },
+                { "canFund", canFund },
+                { "hint", canFund ? "خطوة واحدة: +٨ من غير ما حد يعرف" : reason },
+                { "effect", Nuclear.EffectArabic }
             };
         }
 

@@ -362,7 +362,7 @@
       ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
     ];
     // the government block leads the drawer: what the country runs now, and what switching would change
-    var html = governmentBlock(player) + ministryBlock(player) + '<div class="nation-grid">';
+    var html = governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
     for (var i = 0; i < cells.length; i++) {
       html += '<div class="stat"><span class="stat-label">' + cells[i][0] + '</span><span class="stat-value">' +
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
@@ -373,6 +373,15 @@
     $('drawer-nation-sub').textContent = state.date + ' · ' + digits(player.provinces) + ' ولاية';
     $('drawer-nation-flag').src = GS.flagUrl(player.tag);
     $('drawer-nation-body').innerHTML = html;
+    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-nuclear]'), function (button) {
+      button.onclick = function () {
+        GS.call('fundnuclear', {}).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          if (response && response.message) $('panel-message').textContent = response.message;
+          showNation();
+        });
+      };
+    });
     Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-minister]'), function (button) {
       button.onclick = function () {
         GS.call('minister', { portfolio: parseInt(button.getAttribute('data-minister'), 10) }).then(function (response) {
@@ -411,6 +420,27 @@
           ' title="' + (affordable ? 'غيّر لـ' + form.name : 'الخزينة مش كفاية') + '">غيّر</button>') +
         '</div>';
     }
+    html += '</div>';
+    return html;
+  }
+
+  // the nuclear programme: how far along it is, what it still needs, and the one line saying why it cannot move
+  function nuclearBlock(player) {
+    var n = player.nuclear;
+    if (!n) return '';
+    var pct = Math.max(0, Math.min(100, Math.round((n.progress / (n.readyAt || 100)) * 100)));
+    var html = '<div class="gov-block"><div class="gov-now">' + 'البرنامج النووي' +
+      (n.hasWarhead ? '<b> · قنبلة جاهزة</b>' : '') +
+      '<span class="gov-cost">مصانع مدنية ' + digits(n.factories) + '/' + digits(n.requiredFactories) + '</span></div>';
+    html += '<div class="build-bar"><span style="width:' + pct + '%"></span></div>';
+    html += '<div class="gov-row"><div class="gov-titles">' +
+      '<span class="gov-name">' + digits(n.progress) + ' من ' + digits(n.readyAt) + ' · الخطوة ' + digits(n.cost) + '</span>' +
+      '<span class="gov-explain">' + n.effect + '</span></div>' +
+      (n.hasWarhead ? '<span class="dip-chip ally">جاهزة</span>' :
+        '<button class="btn small" data-nuclear="1"' + (n.canFund ? '' : ' disabled') +
+        ' title="' + escapeHtml(n.hint) + '">موّل</button>') +
+      '</div>';
+    if (!n.canFund && !n.hasWarhead) html += '<div class="gov-explain">' + escapeHtml(n.hint) + '</div>';
     html += '</div>';
     return html;
   }
@@ -601,6 +631,7 @@
   function runAction(action) {
     var args = {};
     if (action.id === 'recruit') args = { province: selectedProvince };
+    if (action.id === 'nukestrike') args = { province: selectedProvince };
     if (action.id === 'merge') args = { army: currentArmy, into: mergeInto };
     if (action.id === 'disband') args = { army: currentArmy };
     if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy') {

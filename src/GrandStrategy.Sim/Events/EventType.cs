@@ -48,6 +48,8 @@ namespace GrandStrategy.Sim.Events
         GovernmentChanged = 43,
         MinisterAppointed = 44,
         SubjectDeclared = 45,
+        NuclearProgrammeFunded = 46,
+        NuclearStrike = 47,
 
         SituationRaised = 50,
         GoalAchieved = 51,

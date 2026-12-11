@@ -42,6 +42,8 @@ WIRED = {
     "ToggleSelectProvince": ("selecttoggle", "province drawer selection strip"),
     "ClearSelection": ("clearselection", "province drawer selection strip"),
     "BatchBuild": ("batchbuild", "province drawer build row with a selection"),
+    "FundNuclearProgramme": ("fundnuclear", "nation drawer nuclear block"),
+    "NuclearStrike": ("nukestrike", "province drawer actions"),
     "FundRebels": ("rebels", "diplomacy sheet"),
     "RunSpyMission": ("spy", "province drawer actions"),
 }
