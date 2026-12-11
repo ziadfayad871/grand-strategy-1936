@@ -90,7 +90,19 @@ namespace GrandStrategy.Presentation
                 case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
                 case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
                 case "tax": return Json(Command(CommandType.SetTaxRate, 0, -1, -1, Int(args, "rate", 40)));
+                case "build": return Json(Command(CommandType.BuildBuilding, 0, Int(args, "province", -1), -1, Int(args, "kind", 0)));
+                case "fort": return Json(Command(CommandType.BuildFortification, 0, Int(args, "province", -1)));
+                case "automation": return Json(Command(CommandType.ToggleAutomation, 0, -1, -1, Int(args, "which", 1)));
+                case "reserve": return Json(SetReserve(Int(args, "amount", 60)));
+                case "merge": return Json(Command(CommandType.MergeArmies, 0, -1, Int(args, "army", -1), Int(args, "into", -1)));
+                case "disband": return Json(Command(CommandType.DisbandArmy, 0, -1, Int(args, "army", -1)));
+                case "acceptpeace": return Json(Command(CommandType.AcceptPeace, NationByTag(Str(args, "tag")), -1));
+                case "acceptalliance": return Json(Command(CommandType.AcceptAlliance, NationByTag(Str(args, "tag")), -1));
+                case "breaktreaty": return Json(Command(CommandType.BreakTreaty, NationByTag(Str(args, "tag")), -1));
+                case "tribute": return Json(Command(CommandType.OfferTribute, NationByTag(Str(args, "tag")), -1, -1, Int(args, "amount", 100)));
+                case "rebels": return Json(Command(CommandType.FundRebels, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
                 case "why": return Json(WhyPanel());
+                case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
                 case "book": return Json(Book());
                 case "score": return Json(Score());
@@ -337,6 +349,20 @@ namespace GrandStrategy.Presentation
             return response;
         }
 
+        /// <summary>The treasury the auto-builder will never spend below. Clamped to something a player can live
+        /// with: the machine must not be able to leave an army unpaid.</summary>
+        private Dictionary<string, object> SetReserve(int amount)
+        {
+            if (_sim == null) return Error("no game running");
+            NationState player = _sim.World.Nation(_sim.World.PlayerNation);
+            if (player == null) return Error("no player");
+            player.AutoBuildReserve = Math.Max(0, Math.Min(2000, amount));
+            Dictionary<string, object> response = StateResponse();
+            response["accepted"] = true;
+            response["message"] = "";
+            return response;
+        }
+
         private static string OutcomeText(CommandOutcome outcome)
         {
             switch (outcome)
@@ -395,6 +421,48 @@ namespace GrandStrategy.Presentation
                 }
             }
 
+            List<object> build = new List<object>();
+            bool canBuildHere = player != null && province.Controller == player.Id;
+            bool busy = province.Building != 0 && province.BuildProgress < 100;
+            for (int b = 0; b < Buildings.All.Length; b++)
+            {
+                BuildingSpec spec = Buildings.All[b];
+                bool coastOk = !spec.NeedsCoast || geo.IsCoastal;
+                bool built = province.Building == (byte)spec.Kind;
+                bool affordable = player != null && player.Treasury >= spec.Cost;
+                string hint;
+                if (!canBuildHere) hint = "الولاية مش تحت يدك";
+                else if (busy) hint = "في بناء شغال هنا";
+                else if (!coastOk) hint = "ولاية داخلية";
+                else if (built) hint = "مبني بالفعل";
+                else if (!affordable) hint = "الخزينة مش كفاية: محتاج " + ArabicText.Digits(spec.Cost);
+                else hint = "يخلص في " + ArabicText.Digits(spec.Months) + " شهر";
+                build.Add(new Dictionary<string, object>
+                {
+                    { "kind", (int)spec.Kind },
+                    { "label", spec.NameArabic },
+                    { "cost", spec.Cost },
+                    { "months", spec.Months },
+                    { "effect", EffectText(spec) },
+                    { "built", built },
+                    { "progress", built ? province.BuildProgress : 0 },
+                    { "enabled", canBuildHere && !busy && coastOk && !built && affordable }
+                });
+                ((Dictionary<string, object>)build[build.Count - 1])["hint"] = hint;
+            }
+            build.Add(new Dictionary<string, object>
+            {
+                { "kind", -1 },
+                { "label", "تحصين" },
+                { "cost", 30 },
+                { "months", 0 },
+                { "effect", "تحصين +١" },
+                { "built", false },
+                { "progress", 0 },
+                { "enabled", canBuildHere && province.Fortification < 10 && player != null && player.Treasury >= 30 },
+                { "hint", province.Fortification >= 10 ? "أقصى تحصين" : (canBuildHere ? "فوري" : "الولاية مش تحت يدك") }
+            });
+
             List<object> actions = new List<object>();
             bool mine = player != null && province.Owner == player.Id;
             bool enemy = player != null && owner != null && owner.Id != player.Id && player.IsAtWarWith(owner.Id);
@@ -428,6 +496,7 @@ namespace GrandStrategy.Presentation
                         { "weapons", province.Weapons },
                         { "grievance", owner != null && player != null ? owner.Grievances[player.Id] : (byte)0 },
                         { "lines", lines },
+                        { "build", build },
                         { "actions", actions },
                         { "memory", MemoryLines(provinceId) }
                     }
@@ -461,10 +530,95 @@ namespace GrandStrategy.Presentation
                         { "title", "جيش " + (owner != null ? owner.NameArabic : "") },
                         { "ownerTag", owner != null ? owner.Tag : "" },
                         { "lines", lines },
-                        { "mine", army.Nation == world.PlayerNation }
+                        { "mine", army.Nation == world.PlayerNation },
+                        { "actions", ArmyActions(world, army) }
                     }
                 }
             };
+        }
+
+        private List<object> ArmyActions(WorldState world, Army army)
+        {
+            NationState player = world.Nation(world.PlayerNation);
+            bool mine = player != null && army.Nation == player.Id;
+            List<object> actions = new List<object>();
+            List<Army> here = world.ArmiesIn(army.ProvinceId);
+            Army other = null;
+            for (int i = 0; i < here.Count; i++)
+                if (here[i].Id != army.Id && here[i].Nation == army.Nation) { other = here[i]; break; }
+            actions.Add(Action("merge", "ادمج مع الجيش التاني", mine && other != null,
+                other == null ? "مفيش جيش تاني هنا" : "هيضم قوته لجيشك"));
+            actions.Add(Action("disband", "سرّح الجيش", mine, mine ? "الرجالة ترجع للسكان" : "مش جيشك"));
+            if (other != null)
+                ((Dictionary<string, object>)actions[0])["into"] = other.Id;
+            return actions;
+        }
+
+        /// <summary>The diplomacy sheet: one row per nation the player can act on, with the relations numbers and
+        /// the actions that are legal right now. A control that cannot be used carries its reason.</summary>
+        private Dictionary<string, object> DiplomacyPanel()
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            if (player == null) return Error("no player");
+            List<object> rows = new List<object>();
+            HashSet<int> seen = new HashSet<int>();
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                ProvinceState province = world.Provinces[i];
+                if (province.Owner != player.Id) continue;
+                int[] neighbours = _map.Neighbors(i);
+                for (int n = 0; n < neighbours.Length; n++)
+                {
+                    int other = world.Provinces[neighbours[n]].Owner;
+                    if (other != player.Id && other > 0) seen.Add(other);
+                }
+            }
+            for (int i = 0; i < player.AtWarWith.Count; i++) seen.Add(player.AtWarWith[i]);
+            for (int i = 0; i < player.Allies.Count; i++) seen.Add(player.Allies[i]);
+
+            foreach (int otherId in seen)
+            {
+                byte otherByte = (byte)otherId;
+                NationState other = world.Nation(otherByte);
+                if (other == null) continue;
+                List<object> actions = new List<object>();
+                bool atWar = player.IsAtWarWith(otherByte);
+                bool allied = player.IsAlliedWith(otherByte);
+                actions.Add(Action("acceptpeace", "اقبل السلام", atWar, atWar ? "يسيب الأرض اللي خدها" : "مفيش حرب"));
+                actions.Add(Action("acceptalliance", "اقبل التحالف", !allied && !atWar,
+                    atWar ? "انتوا في حرب" : (allied ? "انتوا حلفاء بالفعل" : "هيخلي حد جنبك")));
+                actions.Add(Action("breaktreaty", "اقطع الاتفاق", allied, allied ? "هيسيب أثر" : "مفيش اتفاق"));
+                actions.Add(Action("tribute", "ادفع جزية", !atWar && player.Treasury >= 100,
+                    player.Treasury >= 100 ? "١٠٠ من الخزينة" : "الخزينة مش كفاية"));
+                actions.Add(Action("rebels", "موّل المتمردين", !atWar && player.Treasury >= 50,
+                    player.Treasury >= 50 ? "٥٠ من الخزينة" : "الخزينة مش كفاية"));
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "tag", other.Tag },
+                    { "nameArabic", other.NameArabic },
+                    { "provinces", other.Id == player.Id ? 0 : CountProvinces(world, otherByte) },
+                    { "grievance", other.Grievances[player.Id] },
+                    { "ourGrievance", player.Grievances[otherByte] },
+                    { "atWar", atWar },
+                    { "ally", allied },
+                    { "actions", actions }
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "diplomacy" },
+                { "title", "الدبلوماسية" },
+                { "rows", rows }
+            };
+        }
+
+        private static int CountProvinces(WorldState world, byte nation)
+        {
+            int count = 0;
+            for (int i = 0; i < world.Provinces.Length; i++) if (world.Provinces[i].Owner == nation) count++;
+            return count;
         }
 
         private Dictionary<string, object> WhyPanel()
@@ -704,6 +858,23 @@ namespace GrandStrategy.Presentation
         }
 
         // ------------------------------------------------------------------ helpers
+
+        private static string EffectText(BuildingSpec spec)
+        {
+            List<string> parts = new List<string>();
+            if (spec.Food > 0) parts.Add("غذاء +" + Percent(spec.Food));
+            if (spec.Water > 0) parts.Add("مياه +" + Percent(spec.Water));
+            if (spec.Goods > 0) parts.Add("سلع +" + Percent(spec.Goods));
+            if (spec.Weapons > 0) parts.Add("سلاح +" + Percent(spec.Weapons));
+            if (spec.Trade > 0) parts.Add("تجارة +" + Percent(spec.Trade));
+            if (spec.Tax > 0) parts.Add("ضرائب +" + Percent(spec.Tax));
+            return parts.Count == 0 ? "—" : string.Join(" · ", parts.ToArray());
+        }
+
+        private static string Percent(double value)
+        {
+            return ArabicText.Digits((int)Math.Round(value * 100)) + "٪";
+        }
 
         private static Dictionary<string, object> Action(string id, string label, bool enabled, string hint)
         {

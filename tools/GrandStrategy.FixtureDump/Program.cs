@@ -100,6 +100,7 @@ internal static class Program
         }
 
         Save(outDir, "state", bridge.Call("state", "{}"));
+        Save(outDir, "diplomacy", bridge.Call("diplomacy", "{}"));
         if (own >= 0) Save(outDir, "province-own", bridge.Call("selectprovince", "{\"id\":" + own + "}"));
         if (other >= 0) Save(outDir, "province-other", bridge.Call("selectprovince", "{\"id\":" + other + "}"));
         if (third >= 0) Save(outDir, "province-third", bridge.Call("selectprovince", "{\"id\":" + third + "}"));

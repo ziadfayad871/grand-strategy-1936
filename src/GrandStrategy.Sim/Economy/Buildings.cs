@@ -36,7 +36,7 @@ namespace GrandStrategy.Sim.Economy
 
     public static class Buildings
     {
-        private static readonly BuildingSpec[] All = new BuildingSpec[]
+        public static readonly BuildingSpec[] All = new BuildingSpec[]
         {
             new BuildingSpec { Kind = BuildingKind.Farm, NameArabic = "مزرعة", Cost = 40, Months = 4, Food = 0.6 },
             new BuildingSpec { Kind = BuildingKind.WaterWorks, NameArabic = "شبكة مياه", Cost = 45, Months = 5, Water = 0.6 },

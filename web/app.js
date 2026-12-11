@@ -283,6 +283,9 @@
   function showPanel(payload) {
     if (!payload || !payload.ok || !payload.panel) return;
     var panel = payload.panel;
+    currentArmy = panel.army == null ? -1 : panel.army;
+    mergeInto = -1;
+    (panel.actions || []).forEach(function (action) { if (action.into != null) mergeInto = action.into; });
     $('panel-title').textContent = panel.title;
     if (panel.ownerTag) {
       $('panel-flag').src = GS.flagUrl(panel.ownerTag);
@@ -297,6 +300,46 @@
       div.textContent = line;
       lines.appendChild(div);
     });
+    var buildList = $('panel-build');
+    buildList.innerHTML = '';
+    (panel.build || []).forEach(function (item) {
+      var row = document.createElement('button');
+      row.className = 'build-row' + (item.enabled ? '' : ' off') + (item.built ? ' done' : '');
+      row.disabled = !item.enabled;
+      var head = document.createElement('span');
+      head.className = 'build-head';
+      head.textContent = item.label;
+      var cost = document.createElement('span');
+      cost.className = 'build-cost';
+      cost.textContent = digits(item.cost) + ' · ' + digits(item.months) + ' شهر';
+      row.appendChild(head);
+      row.appendChild(cost);
+      var effect = document.createElement('span');
+      effect.className = 'build-effect';
+      effect.textContent = item.built && item.progress > 0
+        ? 'قيد البناء ' + digits(item.progress) + '٪ · ' + item.hint
+        : item.effect + (item.enabled ? '' : ' · ' + item.hint);
+      row.appendChild(effect);
+      if (item.built && item.progress > 0) {
+        var bar = document.createElement('span');
+        bar.className = 'build-bar';
+        var fill = document.createElement('span');
+        fill.style.width = Math.max(2, Math.min(100, item.progress)) + '%';
+        bar.appendChild(fill);
+        row.appendChild(bar);
+      }
+      row.onclick = function () {
+        var method = item.kind === -1 ? 'fort' : 'build';
+        var args = item.kind === -1 ? { province: selectedProvince } : { province: selectedProvince, kind: item.kind };
+        GS.call(method, args).then(function (payload) {
+          if (payload.state) { state = payload.state; refresh(); }
+          if (payload.message) $('panel-message').textContent = payload.message;
+          return GS.call('selectprovince', { id: selectedProvince });
+        }).then(function (next) { if (next && next.panel) showPanel(next); });
+      };
+      buildList.appendChild(row);
+    });
+
     var actions = $('panel-actions');
     actions.innerHTML = '';
     (panel.actions || []).forEach(function (action) {
@@ -312,6 +355,8 @@
   function runAction(action) {
     var args = {};
     if (action.id === 'recruit') args = { province: selectedProvince };
+    if (action.id === 'merge') args = { army: currentArmy, into: mergeInto };
+    if (action.id === 'disband') args = { army: currentArmy };
     if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy') {
       args = { tag: currentPanelOwner || (state.player && state.player.tag) };
     }
@@ -324,6 +369,8 @@
   }
 
   var currentPanelOwner = null;
+  var currentArmy = -1;
+  var mergeInto = -1;
 
   function selectProvince(id) {
     selectedProvince = id;
@@ -453,6 +500,10 @@
 
   function setRunning(next) {
     running = next;
+    // the engine's own clock flag is what the simulation and the auto-pause read, so it is told as well
+    GS.call(next ? 'resume' : 'pause', {}).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+    });
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
     if (running) {
       clockTimer = setInterval(function () {
@@ -466,6 +517,42 @@
     $('clock-button').textContent = running ? 'إيقاف' : 'تشغيل';
   }
 
+  function simpleCall(method, args) {
+    GS.call(method, args).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      if (payload && payload.message) $('panel-message').textContent = payload.message;
+      closeSheet();
+    });
+  }
+
+  function showDiplomacy(payload) {
+    if (!payload || !payload.ok) return openSheet('الدبلوماسية', '<p class="muted">مش قادر أقرأ الدبلوماسية.</p>');
+    var html = '';
+    (payload.rows || []).forEach(function (row, index) {
+      html += '<div class="dip-row" data-dip="' + index + '">';
+      html += '<div class="dip-head"><span>' + row.nameArabic + '</span><span class="muted">' +
+        (row.atWar ? 'حرب' : (row.ally ? 'حلف' : 'سلم')) + ' · ولايات ' + digits(row.provinces) +
+        ' · وجع ' + digits(row.grievance) + '</span></div>';
+      html += '<div class="dip-actions">';
+      (row.actions || []).forEach(function (action, actionIndex) {
+        html += '<button class="btn small" data-tag="' + row.tag + '" data-action="' + action.id +
+          '"' + (action.enabled ? '' : ' disabled') + ' title="' + escapeHtml(action.hint) + '">' +
+          escapeHtml(action.label) + '</button>';
+      });
+      html += '</div></div>';
+    });
+    if (!html) html = '<p class="muted">مفيش دولة جنبك تتعامل معاها.</p>';
+    openSheet('الدبلوماسية', html);
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-tag]'), function (button) {
+      button.onclick = function () {
+        GS.call(button.getAttribute('data-action'), { tag: button.getAttribute('data-tag') }).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          return GS.call('diplomacy', {});
+        }).then(showDiplomacy);
+      };
+    });
+  }
+
   function openSheet(title, html) {
     $('sheet-title').textContent = title;
     $('sheet-body').innerHTML = html;
@@ -476,12 +563,21 @@
 
   function menu() {
     var rows = [
+      { id: 'diplomacy', label: 'الدبلوماسية' },
       { id: 'catchup', label: 'تقرير الغياب' },
       { id: 'why', label: 'ليه هجم عليّ؟' },
       { id: 'book', label: 'كتاب الحملة' },
       { id: 'score', label: 'حساب الحملة' },
       { id: 'save', label: 'احفظ الحملة' }
     ];
+    var player = state && state.player;
+    if (player) {
+      rows.push({ id: 'tax', label: 'الضرائب: ' + digits(player.taxRate == null ? 40 : player.taxRate) + '٪' });
+      rows.push({ id: 'autobuild', label: 'بناء تلقائي: ' + (player.autoBuild ? 'شغال' : 'مقفول') });
+      rows.push({ id: 'autoarmy', label: 'تجنيد تلقائي: ' + (player.autoArmy ? 'شغال' : 'مقفول') });
+      rows.push({ id: 'reserveup', label: 'احتياطي الخزينة: ' + digits(player.autoBuildReserve) + ' (+١٠)' });
+      rows.push({ id: 'reservedown', label: 'احتياطي الخزينة: ' + digits(player.autoBuildReserve) + ' (−١٠)' });
+    }
     var html = '';
     rows.forEach(function (row, index) {
       html += '<div class="row" data-menu="' + row.id + '"><span>' + row.label + '</span><span>›</span></div>';
@@ -493,6 +589,16 @@
   }
 
   function menuAction(id) {
+    var player = state && state.player;
+    if (id === 'autobuild') return simpleCall('automation', { which: 1 });
+    if (id === 'autoarmy') return simpleCall('automation', { which: 2 });
+    if (id === 'tax') {
+      var next = player && player.taxRate != null ? (player.taxRate % 60) + 10 : 40;
+      return simpleCall('tax', { rate: next });
+    }
+    if (id === 'reserveup') return simpleCall('reserve', { amount: (player ? player.autoBuildReserve : 60) + 10 });
+    if (id === 'reservedown') return simpleCall('reserve', { amount: (player ? player.autoBuildReserve : 60) - 10 });
+    if (id === 'diplomacy') return GS.call('diplomacy', {}).then(showDiplomacy);
     GS.call(id, {}).then(function (payload) {
       if (id === 'catchup') return showCatchUp(payload);
       if (id === 'why') return showWhy(payload);
@@ -578,6 +684,9 @@
     $('clock-button').onclick = function () { setRunning(!running); };
     $('speed-button').onclick = function () {
       speed = speed % 5 + 1;
+      GS.call('speed', { speed: speed }).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+      });
       $('speed-button').textContent = 'سرعة ' + digits(speed);
       if (running) setRunning(true);
     };

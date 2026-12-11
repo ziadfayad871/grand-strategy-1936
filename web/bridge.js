@@ -65,6 +65,7 @@
       case 'book': return loadJson('book');
       case 'score': return loadJson('score');
       case 'memory': return loadJson('memory');
+      case 'diplomacy': return loadJson('diplomacy');
       case 'save': return Promise.resolve({ ok: true, kind: 'save', message: 'الحملة اتحفظت', bytes: 0 });
       case 'load': return loadJson('state');
       default: return withState({ accepted: true, message: '' });
