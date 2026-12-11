@@ -1,0 +1,249 @@
+using System;
+using Path = Android.Graphics.Path;
+using Android.Content;
+using Android.Graphics;
+using Android.Views;
+using GrandStrategy.Sim.Engine;
+using GrandStrategy.Sim.Map;
+using GrandStrategy.Sim.Narrative;
+
+namespace GrandStrategy.Android
+{
+    /// <summary>
+    /// Draws the 1936 province map from the committed binary data. The whole map is rasterised once into a
+    /// bitmap and pan/zoom only moves that bitmap, so a mid-range phone never re-tessellates 4,576 outlines.
+    /// </summary>
+    public class MapView : View
+    {
+        public event Action<int> ProvinceTapped;
+
+        private readonly Simulation _simulation;
+        private readonly ProvinceMap _map;
+        private Bitmap _cache;
+        private const int BitmapWidth = 2400;
+        private readonly int _bitmapHeight;
+        private readonly float _lonRange, _latRange;
+        private float _scale = 1f;
+        private float _offsetX, _offsetY;
+        private readonly ScaleGestureDetector _scaleDetector;
+        private readonly GestureDetector _gestureDetector;
+        private readonly Paint _bitmapPaint = new Paint(PaintFlags.FilterBitmap);
+        private readonly Paint _panelPaint = new Paint(PaintFlags.AntiAlias);
+        private readonly Paint _textPaint = new Paint(PaintFlags.AntiAlias);
+        private readonly Paint _accentPaint = new Paint(PaintFlags.AntiAlias);
+        private readonly int _paper = Color.ParseColor("#F6EEDC");
+        private readonly int _ink = Color.ParseColor("#38342A");
+        private readonly int _selected = Color.ParseColor("#D9A33C");
+
+        public MapView(Context context, Simulation simulation, ProvinceMap map) : base(context)
+        {
+            _simulation = simulation;
+            _map = map;
+            _lonRange = Math.Max(1f, map.MaxLon - map.MinLon);
+            _latRange = Math.Max(1f, map.MaxLat - map.MinLat);
+            _bitmapHeight = (int)(BitmapWidth * (_latRange / _lonRange));
+
+            _scaleDetector = new ScaleGestureDetector(context, new ScaleListener(this));
+            _gestureDetector = new GestureDetector(context, new TapListener(this));
+
+            _textPaint.Color = new Color(_ink);
+            _textPaint.TextSize = 34f;
+            _accentPaint.SetStyle(Paint.Style.Stroke);
+            _accentPaint.Color = new Color(_selected);
+
+            SetBackgroundColor(Color.ParseColor("#C6D6D5"));
+            BuildCache();
+        }
+
+        private void BuildCache()
+        {
+            _cache = Bitmap.CreateBitmap(BitmapWidth, _bitmapHeight, Bitmap.Config.Argb8888);
+            using (Canvas canvas = new Canvas(_cache))
+            {
+                canvas.DrawColor(new Color(_paper));
+                Paint fill = new Paint(PaintFlags.AntiAlias);
+                Paint stroke = new Paint(PaintFlags.AntiAlias) { StrokeWidth = 0.7f };
+                stroke.SetStyle(Paint.Style.Stroke);
+                stroke.Color = Color.Argb(90, 0x38, 0x34, 0x2A);
+
+                for (int i = 0; i < _map.Provinces.Length; i++)
+                {
+                    ProvinceDefinition province = _map.Provinces[i];
+                    if (province.AreaDeg2 < 0.02) continue;
+                    Path path = BuildPath(province, false);
+                    if (path == null) continue;
+                    fill.Color = new Color(FillFor(province));
+                    canvas.DrawPath(path, fill);
+                    canvas.DrawPath(path, stroke);
+                    path.Dispose();
+                }
+            }
+        }
+
+        /// <summary>The nation's own colour from the map data, muted toward the paper ground of the mockups.</summary>
+        private int FillFor(ProvinceDefinition province)
+        {
+            NationDefinition nation = _map.Nation(province.NationId);
+            if (nation == null || province.NationId == ProvinceMap.NeutralNation) return unchecked((int)0xFFDCD2BC);
+            int r = (nation.Red + 246 * 2) / 3;
+            int g = (nation.Green + 238 * 2) / 3;
+            int b = (nation.Blue + 220 * 2) / 3;
+            return Color.Argb(255, r, g, b);
+        }
+
+        private Path BuildPath(ProvinceDefinition province, bool detailed)
+        {
+            Path path = new Path();
+            bool any = false;
+            for (int r = 0; r < province.RingStart.Length; r++)
+            {
+                int start = province.RingStart[r] * 2;
+                int count = province.RingLength[r];
+                if (count < 3) continue;
+                if (!detailed && _scale < 1.6f && count < 8) continue;
+                for (int i = 0; i < count; i++)
+                {
+                    float x = (province.Points[start + i * 2] - _map.MinLon) / _lonRange * BitmapWidth;
+                    float y = (_map.MaxLat - province.Points[start + i * 2 + 1]) / _latRange * _bitmapHeight;
+                    if (i == 0) path.MoveTo(x, y); else path.LineTo(x, y);
+                }
+                path.Close();
+                any = true;
+            }
+            if (!any) { path.Dispose(); return null; }
+            return path;
+        }
+
+        public override bool OnTouchEvent(MotionEvent e)
+        {
+            _scaleDetector.OnTouchEvent(e);
+            _gestureDetector.OnTouchEvent(e);
+            if (e.Action == MotionEventActions.Up || e.Action == MotionEventActions.Cancel)
+            {
+                Clamp();
+                Invalidate();
+            }
+            return true;
+        }
+
+        internal void OnScale(float factor, float focusX, float focusY)
+        {
+            float newScale = Math.Max(1f, Math.Min(12f, _scale * factor));
+            float ratio = newScale / _scale;
+            _offsetX = focusX - (focusX - _offsetX) * ratio;
+            _offsetY = focusY - (focusY - _offsetY) * ratio;
+            _scale = newScale;
+            Clamp();
+            Invalidate();
+        }
+
+        internal void OnPan(float dx, float dy)
+        {
+            _offsetX += dx;
+            _offsetY += dy;
+            Clamp();
+            Invalidate();
+        }
+
+        internal void OnTap(float x, float y)
+        {
+            float bx = (x - _offsetX) / _scale;
+            float by = (y - _offsetY) / _scale;
+            if (bx < 0 || by < 0 || bx > BitmapWidth || by > _bitmapHeight) return;
+            double lon = _map.MinLon + bx / BitmapWidth * _lonRange;
+            double lat = _map.MaxLat - by / _bitmapHeight * _latRange;
+            int provinceId = _map.FindProvinceAt(lon, lat, 0.4);
+            Action<int> handler = ProvinceTapped;
+            if (handler != null) handler(provinceId);
+        }
+
+        private void Clamp()
+        {
+            float scaledWidth = BitmapWidth * _scale;
+            float scaledHeight = _bitmapHeight * _scale;
+            if (Width > 0)
+            {
+                _offsetX = Math.Min(0f, Math.Max(Width - scaledWidth, _offsetX));
+                _offsetY = Math.Min(0f, Math.Max(Height - scaledHeight, _offsetY));
+            }
+        }
+
+        protected override void OnDraw(Canvas canvas)
+        {
+            base.OnDraw(canvas);
+            if (_cache == null) return;
+            RectF destination = new RectF(_offsetX, _offsetY, _offsetX + BitmapWidth * _scale, _offsetY + _bitmapHeight * _scale);
+            canvas.DrawBitmap(_cache, null, destination, _bitmapPaint);
+
+            int selectedId = _simulation.World.SelectedProvince;
+            if (selectedId >= 0 && selectedId < _map.Provinces.Length)
+            {
+                ProvinceDefinition province = _map.Provinces[selectedId];
+                Path path = BuildPath(province, true);
+                if (path != null)
+                {
+                    canvas.Save();
+                    canvas.Translate(_offsetX, _offsetY);
+                    canvas.Scale(_scale, _scale);
+                    _accentPaint.StrokeWidth = 5f / _scale;
+                    canvas.DrawPath(path, _accentPaint);
+                    canvas.Restore();
+                    path.Dispose();
+                }
+                DrawPanel(canvas, province);
+            }
+        }
+
+        private void DrawPanel(Canvas canvas, ProvinceDefinition province)
+        {
+            NationDefinition definition = _map.Nation(province.NationId);
+            string nation = definition != null ? (definition.NameArabic ?? definition.Name ?? "") : "";
+            string line1 = province.Name ?? "";
+            string line2 = nation + "  ·  " + ArabicText.Digits(province.Id);
+
+            _textPaint.TextSize = 40f;
+            float width = Math.Max(_textPaint.MeasureText(line1), _textPaint.MeasureText(line2) * 0.8f) + 48f;
+            RectF box = new RectF(24f, Height - 200f, 24f + Math.Max(width, 320f), Height - 30f);
+            _panelPaint.Color = new Color(_paper);
+            canvas.DrawRoundRect(box, 14f, 14f, _panelPaint);
+            _panelPaint.SetStyle(Paint.Style.Stroke);
+            _panelPaint.StrokeWidth = 3f;
+            _panelPaint.Color = new Color(_ink);
+            canvas.DrawRoundRect(box, 14f, 14f, _panelPaint);
+            _panelPaint.SetStyle(Paint.Style.Fill);
+
+            canvas.DrawText(line1, box.Left + 24f, box.Top + 58f, _textPaint);
+            _textPaint.TextSize = 30f;
+            canvas.DrawText(line2, box.Left + 24f, box.Top + 112f, _textPaint);
+            _textPaint.TextSize = 34f;
+        }
+
+        private sealed class ScaleListener : ScaleGestureDetector.SimpleOnScaleGestureListener
+        {
+            private readonly MapView _view;
+            public ScaleListener(MapView view) { _view = view; }
+            public override bool OnScale(ScaleGestureDetector detector)
+            {
+                _view.OnScale(detector.ScaleFactor, detector.FocusX, detector.FocusY);
+                return true;
+            }
+        }
+
+        private sealed class TapListener : GestureDetector.SimpleOnGestureListener
+        {
+            private readonly MapView _view;
+            public TapListener(MapView view) { _view = view; }
+            public override bool OnDown(MotionEvent e) { return true; }
+            public override bool OnScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY)
+            {
+                _view.OnPan(-distanceX, -distanceY);
+                return true;
+            }
+            public override bool OnSingleTapUp(MotionEvent e)
+            {
+                _view.OnTap(e.GetX(), e.GetY());
+                return true;
+            }
+        }
+    }
+}

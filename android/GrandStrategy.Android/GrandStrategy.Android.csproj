@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>com.ziad.grandstrategy1936</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RootNamespace>GrandStrategy.Android</RootNamespace>
+    <AssemblyName>GrandStrategy.Android</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <AndroidAsset Include="..\..\data\provinces\world-1936.gsmap" Link="world-1936.gsmap" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GrandStrategy.Sim\GrandStrategy.Sim.csproj" />
+  </ItemGroup>
+</Project>

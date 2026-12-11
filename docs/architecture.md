@@ -61,3 +61,20 @@ With nobody connected, no clock runs. There are no push notifications, and the c
 - No per-nation scripts: the AI is scoring only.
 - No invented data: province geometry, names and capitals come from Natural Earth; the 1936 nation assignment
   is an explicit table in `data/mappings/nations-1936.json` with its limitations written down.
+
+## The Android client
+
+`android/GrandStrategy.Android` is a net8.0-android app that references the same
+`GrandStrategy.Sim` library the tests use - the simulation is not forked for the phone.
+It reads `data/provinces/world-1936.gsmap` straight from the APK assets, rasterises the
+provinces once into a bitmap (pan and zoom move that bitmap, they do not re-tessellate the
+outlines), hit-tests a tap with `ProvinceMap.FindProvinceAt`, and drives the clock from the
+M3 commands.
+
+Build it with a JDK 17 and the Android SDK (platform 34, build-tools 34.0.0):
+
+```
+dotnet workload install android
+dotnet build android/GrandStrategy.Android -c Debug \
+  -p:AndroidSdkDirectory=$ANDROID_HOME -p:JavaSdkDirectory=$JAVA_HOME
+```
