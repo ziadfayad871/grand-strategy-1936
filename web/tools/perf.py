@@ -64,6 +64,30 @@ def main():
         page.wait_for_timeout(200)
         out["zoom"] = stats(page.evaluate("window.__frames"))
 
+        # worst case: fastest speed with the AI running, zoomed out to the whole world, then dragged and zoomed
+        page.click("#clock-button")
+        for _ in range(4):
+            page.click("#speed-button")
+            page.wait_for_timeout(60)
+        for _ in range(60):
+            page.mouse.wheel(0, 120)
+        page.wait_for_timeout(500)
+
+        page.evaluate("window.__frames = []")
+        worst_start = page.evaluate("performance.now()")
+        page.mouse.move(WIDTH / 2, HEIGHT / 2)
+        page.mouse.down()
+        for i in range(60):
+            page.mouse.move(WIDTH / 2 + ((i % 20) - 10) * 6, HEIGHT / 2 + ((i % 12) - 6) * 6)
+            if i % 10 == 0: page.wait_for_timeout(120)   # let ticks land mid-gesture
+        page.mouse.up()
+        for _ in range(30):
+            page.mouse.wheel(0, -120)
+        page.wait_for_timeout(200)
+        out["worst_case_frames"] = stats(page.evaluate("window.__frames"))
+        out["worst_case_ms"] = round(page.evaluate("performance.now()") - worst_start, 1)
+        page.click("#clock-button")
+
         # tap -> province panel on screen
         page.evaluate("window.__frames = []")
         tap_start = page.evaluate("performance.now()")

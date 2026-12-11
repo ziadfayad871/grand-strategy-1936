@@ -213,8 +213,21 @@
     return bytes;
   }
 
+  var interacting = 0;
+  var pendingState = null;
+
+  function markInteraction() {
+    interacting++;
+    global.clearTimeout(markInteraction.timer);
+    markInteraction.timer = global.setTimeout(function () {
+      interacting = 0;
+      if (pendingState) { state = pendingState; pendingState = null; refresh(); }
+    }, 140);
+  }
+
   function refresh() {
     if (!state) return;
+    if (interacting > 0) { pendingState = state; return; }
     var owners = ownersFromBase64(state.owners);
     var controllers = ownersFromBase64(state.controllers);
     renderer.buildOwners(owners, controllers, selectedProvince);
@@ -288,6 +301,7 @@
   }
 
   function onPointerDown(event) {
+    markInteraction();
     drag = { x: event.clientX, y: event.clientY, moved: false, viewX: view.x, viewY: view.y };
     canvas.setPointerCapture(event.pointerId);
   }
@@ -295,6 +309,7 @@
   var drag = null;
 
   function onPointerMove(event) {
+    markInteraction();
     if (!drag) return;
     var dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
@@ -316,6 +331,7 @@
   }
 
   function zoomAt(x, y, factor) {
+    markInteraction();
     var next = Math.min(Math.max(view.scale * factor, 0.6), 12);
     var ratio = next / view.scale;
     view.x = x - (x - view.x) * ratio;
@@ -329,6 +345,8 @@
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
     if (running) {
       clockTimer = setInterval(function () {
+        // never step the simulation inside a gesture: the bridge call runs on the same thread as the touch
+        if (interacting > 0) return;
         GS.call('tick', { ticks: 1 }).then(function (payload) {
           if (payload.state) { state = payload.state; refresh(); }
         });

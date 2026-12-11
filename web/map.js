@@ -118,38 +118,63 @@
   };
 
   /* Ownership comes from the simulation each tick; geometry is fixed, so this is a repaint, not a reload. */
+  /* Repaints only what changed. A tick usually moves one or two provinces; rebuilding all 4,500 polygons for that
+     is what made the phone stutter while the clock ran. */
   MapRenderer.prototype.buildOwners = function (owners, controllers, selectedId) {
     var canvas = this.base || (this.base = document.createElement('canvas'));
-    canvas.width = this.width; canvas.height = this.height;
+    var resized = canvas.width !== this.width || canvas.height !== this.height;
+    if (resized) { canvas.width = this.width; canvas.height = this.height; }
     var ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#C6D6D5';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
     var map = this.map;
-    for (var i = 0; i < map.provinces.length; i++) {
-      var province = map.provinces[i];
-      var owner = owners ? owners[i] : province.owner;
-      var controller = controllers ? controllers[i] : owner;
-      this.path(ctx, province, canvas.width, canvas.height);
-      ctx.fillStyle = owner === 0 ? '#EDE4CE' : this.nationColor[owner];
-      ctx.fill();
-      ctx.lineWidth = 0.6;
-      ctx.strokeStyle = 'rgba(56,52,42,0.35)';
-      ctx.stroke();
-      if (controller !== owner) {
-        ctx.save();
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = this.nationColor[controller];
-        ctx.fill();
-        ctx.restore();
-      }
+    var count = map.provinces.length;
+    var full = resized || !this.lastOwners || this.lastOwners.length !== count;
+
+    if (full) {
+      ctx.fillStyle = '#C6D6D5';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      this.lastOwners = new Uint8Array(count);
+      this.lastControllers = new Uint8Array(count);
+      this.lastSelected = -1;
     }
+
+    for (var i = 0; i < count; i++) {
+      var owner = owners ? owners[i] : map.provinces[i].owner;
+      var controller = controllers ? controllers[i] : owner;
+      if (!full &&
+          this.lastOwners[i] === owner &&
+          this.lastControllers[i] === controller &&
+          i !== selectedId &&
+          i !== this.lastSelected) continue;
+      this.paintProvince(ctx, i, owner, controller, canvas.width, canvas.height);
+      this.lastOwners[i] = owner;
+      this.lastControllers[i] = controller;
+    }
+
     if (selectedId != null && selectedId >= 0 && map.provinces[selectedId]) {
       this.path(ctx, map.provinces[selectedId], canvas.width, canvas.height);
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#D9A33C';
       ctx.stroke();
     }
+    this.lastSelected = selectedId == null ? -1 : selectedId;
     return canvas;
+  };
+
+  MapRenderer.prototype.paintProvince = function (ctx, index, owner, controller, width, height) {
+    var province = this.map.provinces[index];
+    this.path(ctx, province, width, height);
+    ctx.fillStyle = owner === 0 ? '#EDE4CE' : this.nationColor[owner];
+    ctx.fill();
+    ctx.lineWidth = 0.6;
+    ctx.strokeStyle = 'rgba(56,52,42,0.35)';
+    ctx.stroke();
+    if (controller !== owner) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = this.nationColor[controller];
+      ctx.fill();
+      ctx.restore();
+    }
   };
 
   MapRenderer.prototype.buildPicker = function () {
