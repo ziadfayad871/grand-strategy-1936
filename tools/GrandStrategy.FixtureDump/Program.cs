@@ -242,6 +242,7 @@ internal static class Program
         if (richest >= 0) Save(outDir, "province-memory", bridge.Call("selectprovince", "{\"id\":" + richest + "}"));
         Save(outDir, "book", bridge.Call("book", "{}"));
         Save(outDir, "score", bridge.Call("score", "{}"));
+        Save(outDir, "politics", bridge.Call("politics", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 
         Console.WriteLine("wrote fixtures to " + outDir + " (era " + bridge.Era + ")");

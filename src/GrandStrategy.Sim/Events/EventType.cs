@@ -42,6 +42,7 @@ namespace GrandStrategy.Sim.Events
         SpyExposed = 38,
         NationDefeated = 39,
 
+        ElectionHeld = 84,
         Strike = 40,
         Coup = 41,
         WarExhaustionMilestone = 42,

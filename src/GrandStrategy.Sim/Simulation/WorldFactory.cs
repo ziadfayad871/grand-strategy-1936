@@ -114,7 +114,10 @@ namespace GrandStrategy.Sim.Engine
             }
 
             for (int i = 1; i < world.Nations.Length; i++)
+            {
                 GeneralFactory.CreateFor(world, world.Nations[i], rng, 2);
+                GrandStrategy.Sim.Politics.ElectionSystem.Seed(world, world.Nations[i], rng);
+            }
 
             world.PlayerNation = playerNation < world.Nations.Length ? playerNation : (byte)0;
             world.RngState = rng.State;

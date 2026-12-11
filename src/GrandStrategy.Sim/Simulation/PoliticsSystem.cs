@@ -1,5 +1,6 @@
 using System;
 using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Politics;
 using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Sim.Engine

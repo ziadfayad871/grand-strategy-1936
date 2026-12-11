@@ -27,6 +27,11 @@ namespace GrandStrategy.Sim.World
         public byte WarExhaustion;    // 0..100
         public byte TaxRate;          // 0..100, percent
         public Government Government;  // the form of government, see Governments for what it changes
+
+        // the parliament: who holds the most seats, how the seats split, and when the next election is due
+        public byte RulingParty;
+        public byte[] PartyShare = { 40, 30, 20, 10 };
+        public long NextElectionTick;
         public byte StateReligion;     // the faith most of this nation's people follow, read by ReligionSystem
         public byte NuclearProgress;   // 0..100, see Nuclear
         public bool HasWarhead;        // one finished warhead, spent by a strike

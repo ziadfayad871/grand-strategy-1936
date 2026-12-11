@@ -99,6 +99,7 @@
       case 'catchup': return loadJson('catchup');
       case 'book': return loadJson('book');
       case 'score': return loadJson('score');
+      case 'politics': return loadJson('politics');
       case 'memory': return loadJson('memory');
       case 'diplomacy':
         return params.get('vassal') === '1' ? loadJson('diplomacy-vassal') : loadJson('diplomacy');

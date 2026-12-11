@@ -678,6 +678,9 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Science.ResearchSystem.Monthly(this);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
+            // elections are checked every tick so a term never runs long by a day
+            for (int e = 1; e < World.Nations.Length; e++)
+                GrandStrategy.Sim.Politics.ElectionSystem.Step(this, World.Nations[e]);
             World.RngState = _rng.State;
         }
     }

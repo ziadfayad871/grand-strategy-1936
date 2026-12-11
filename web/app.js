@@ -730,7 +730,7 @@
     air: { name: 'Air Force', soon: 'air defence and missiles' },
     build: { name: 'Construction', open: function () { showBuild(); } },
     research: { name: 'Research', soon: 'a research tree' },
-    politics: { name: 'Politics', open: function () { showNationSheet(); } },
+    politics: { name: 'Politics', open: function () { showPolitics(); } },
     society: { name: 'Society', soon: 'constitution, elections and the press' },
     world: { name: 'World', open: function () { showOrganizations(); } },
     intel: { name: 'Intelligence', open: function () { showIntel(); } },
@@ -1782,6 +1782,63 @@
             if (response && response.state) { state = response.state; refresh(); }
             openSheet('Intelligence', '<p>' + escapeHtml((response && response.message) || 'Mission sent.') + '</p>' +
               '<p class="muted">Open Intelligence again to run another.</p>');
+          }).catch(function (error) { showError(error); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
+  // The parliament screen: the government, who holds the most seats, the split, and when the country next votes.
+  function showPolitics() {
+    GS.call('politics', {}).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('Politics', '<p class="muted">Could not read the government.</p>'); return; }
+      var parties = payload.parties || [];
+      var head = '<div class="tiles">' + tile('Government', escapeHtml(payload.government || '-'), '') +
+        tile('Stability', dash(payload.stability), '') + tile('War exhaustion', dash(payload.exhaustion), '') +
+        tile('Reputation', dash(payload.reputation), '') + '</div>';
+      var parliament = '<div class="plist">';
+      for (var i = 0; i < parties.length; i++) {
+        var party = parties[i];
+        parliament += '<div class="prow"><span class="pname">' + escapeHtml(party.name) +
+          (party.ruling ? ' <span class="muted">governing</span>' : '') + '</span>' +
+          '<span class="pval">' + digits(party.share) + '%</span></div>' +
+          '<div class="prow"><span class="pname">' + barRow('', '', party.share) + '</span><span class="pval"></span></div>';
+      }
+      parliament += '<div class="prow"><span class="pname">Next election</span><span class="pval">' +
+        (payload.holdsElections ? escapeHtml(payload.nextElection || '-') : 'This government holds no elections') +
+        '</span></div></div>';
+      var recent = payload.recent || [];
+      var news = '';
+      for (var r = 0; r < recent.length; r++) {
+        news += '<div class="prow"><span class="pname">' + escapeHtml(recent[r].what) +
+          (recent[r].detail ? ' \u00b7 ' + escapeHtml(recent[r].detail) : '') + '</span>' +
+          '<span class="pval">' + escapeHtml(recent[r].when) + '</span></div>';
+      }
+      var mins = (state && state.player && state.player.ministers) || [];
+      var cabinet = '';
+      for (var m = 0; m < mins.length; m++) {
+        cabinet += '<div class="prow"><span class="pname">' + escapeHtml(mins[m].name) + '</span>' +
+          '<span class="pval">' + digits(mins[m].competence) + '</span></div>' +
+          '<div class="prow"><span class="pname">' + barRow('', '', mins[m].competence) + '</span><span class="pval"></span></div>';
+      }
+      var forms = ['Monarchy', 'Republic', 'Dictatorship', 'Theocracy'];
+      var formButtons = '';
+      for (var f = 0; f < forms.length; f++) {
+        formButtons += '<button class="btn tiny" data-gov="' + f + '"' +
+          (forms[f] === payload.government ? ' disabled' : '') + '>' + forms[f] + '</button>';
+      }
+      openSheet('Politics', '<div class="dash">' +
+        block('The state', ['Now'], head) +
+        block('Parliament', ['Seats'], parliament, true) +
+        block('Cabinet', ['Ministers'], cabinet || '<p class="muted">No ministers appointed.</p>', true) +
+        block('Form of government', ['Change'], '<div class="row-actions">' + formButtons + '</div>', true) +
+        block('The street', ['Recent'], news || '<p class="muted">Nothing on the street.</p>', true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-gov]'), function (button) {
+        button.onclick = function () {
+          GS.call('government', { kind: parseInt(button.getAttribute('data-gov'), 10) }).then(function (response) {
+            if (response && response.state) { state = response.state; refresh(); }
+            if (response && response.message) setText('action-message', response.message);
+            showPolitics();
           }).catch(function (error) { showError(error); });
         };
       });
@@ -3002,7 +3059,7 @@
   }
 
   var RAIL_PANEL = {
-    economy: 'economy', military: 'military', diplomacy: 'diplomacy', politics: 'government',
+    economy: 'economy', military: 'military', diplomacy: 'diplomacy',
     society: 'statistics', world: 'world', research: 'research'
   };
 

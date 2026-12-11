@@ -149,6 +149,7 @@ namespace GrandStrategy.Presentation
                 case "peacecede": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.CedeProvince));
                 case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
                 case "why": return Json(WhyPanel());
+                case "politics": return Json(PoliticsPanel());
                 case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
                 case "book": return Json(Book());
@@ -1069,6 +1070,61 @@ namespace GrandStrategy.Presentation
                     }
                 }
             };
+        }
+
+        /// <summary>
+        /// The parliament screen: the form of government, who governs, the seat split, when the country next votes,
+        /// and the last few things the street and the courts did. Every number is read from the running world.
+        /// </summary>
+        private Dictionary<string, object> PoliticsPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "politics";
+            result["government"] = GrandStrategy.Sim.World.Governments.NameOf(player.Government);
+            result["stability"] = player.Stability;
+            result["exhaustion"] = player.WarExhaustion;
+            result["reputation"] = Math.Round(player.ReputationScore(), 1);
+            result["holdsElections"] = player.Government == GrandStrategy.Sim.World.Government.Republic;
+            result["rulingParty"] = GrandStrategy.Sim.World.Parties.NameOf(player.RulingParty);
+            result["nextElection"] = player.Government == GrandStrategy.Sim.World.Government.Republic && player.NextElectionTick != long.MaxValue
+                ? GrandStrategy.Sim.Narrative.ArabicText.DateAt(player.NextElectionTick)
+                : "";
+            List<object> parties = new List<object>();
+            for (int i = 0; i < GrandStrategy.Sim.World.Parties.Count; i++)
+            {
+                parties.Add(new Dictionary<string, object>
+                {
+                    { "name", GrandStrategy.Sim.World.Parties.NameOf(i) },
+                    { "share", player.PartyShare[i] },
+                    { "ruling", i == player.RulingParty }
+                });
+            }
+            result["parties"] = parties;
+            List<object> recent = new List<object>();
+            for (int i = world.Events.All.Count - 1; i >= 0 && recent.Count < 6; i--)
+            {
+                GrandStrategy.Sim.Events.SimEvent record = world.Events.All[i];
+                if (record.Actor != player.Id) continue;
+                if (record.Type != GrandStrategy.Sim.Events.EventType.Strike &&
+                    record.Type != GrandStrategy.Sim.Events.EventType.Coup &&
+                    record.Type != GrandStrategy.Sim.Events.EventType.ElectionHeld) continue;
+                string label = record.Type == GrandStrategy.Sim.Events.EventType.Strike ? "General strike"
+                    : record.Type == GrandStrategy.Sim.Events.EventType.Coup ? "Coup"
+                    : "Election held";
+                recent.Add(new Dictionary<string, object>
+                {
+                    { "what", label },
+                    { "when", GrandStrategy.Sim.Narrative.ArabicText.DateAt(record.Tick) },
+                    { "detail", record.Type == GrandStrategy.Sim.Events.EventType.ElectionHeld
+                        ? GrandStrategy.Sim.World.Parties.NameOf(record.ArmyId >= 0 ? record.ArmyId : 0) : "" }
+                });
+            }
+            result["recent"] = recent;
+            return result;
         }
 
         private Dictionary<string, object> CatchUp(int hours)
