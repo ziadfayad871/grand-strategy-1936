@@ -954,8 +954,8 @@ body.has-error #start { padding-top: 64px; }
 .sheet-head { flex: 0 0 auto; }
 .sheet-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .sheet-body .dash { grid-auto-rows: min-content; }
-.sheet-body .block { height: auto; }
-.sheet-body .block-body { overflow: visible; }
+.sheet-body .block { height: auto; min-height: 0; display: flex; flex-direction: column; }
+.sheet-body .block-body { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; padding-bottom: 12px; }
 
 /* docked panel: technology list and member names */
 .member-line { margin: 4px 0 2px; font-size: 10px; line-height: 1.35; color: var(--gold-bright); }
@@ -1164,3 +1164,47 @@ body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { v
 /* the bar is solid enough that map labels never show through it */
 .hud { background: linear-gradient(180deg, rgba(16,29,49,.97), rgba(10,18,32,.97)); backdrop-filter: blur(2px); }
 .bottom-bar { background: linear-gradient(180deg, rgba(16,29,49,.97), rgba(10,18,32,.97)); }
+
+/* the sparkline in the bar needs room to read as a line, not a dash */
+.hud-spark { width: 68px; }
+.hud-spark .spark { width: 68px; height: 16px; }
+
+/* inside a sheet every block grows to its content: nothing is clipped, the sheet body does the scrolling */
+.sheet-body .dash { grid-auto-rows: auto; align-items: start; }
+.sheet-body .block { height: auto; max-height: none; overflow: visible; }
+.sheet-body .block-body { overflow: visible; max-height: none; padding-bottom: 8px; }
+
+/* a scrollable list says so with a soft fade instead of a hard cut through a row */
+.plist.scroll { padding-bottom: 12px; mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent); -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent); }
+.sheet-body { mask-image: none; }
+
+/* a narrow landscape bar keeps only what fits: the date carries the turn, the treasury keeps its trend */
+@media (max-width: 900px) {
+  #hud-turn { display: none; }
+  .hud-stat[data-stat="Soldiers"] .hud-spark { display: none; }
+  .hud-stats { gap: 2px; }
+  .hud { gap: 4px; }
+  .hud-nation { max-width: 130px; }
+}
+@media (max-width: 900px) {
+  #hud-dateblock { font-size: 9px; overflow: hidden; max-width: 96px; }
+  #hud-dateblock .hud-turn { display: none; }
+  .hud-stat .rate { font-size: 8px; }
+}
+@media (max-width: 900px) {
+  .hud-dateblock { max-width: 92px; overflow: hidden; font-size: 9px; display: flex; align-items: center; gap: 3px; }
+  .hud-dateblock #hud-date { white-space: nowrap; overflow: hidden; }
+  .hud-dateblock #hud-turn { display: none; }
+  .hud-dateblock .hud-turn-ring { width: 16px; height: 16px; margin-left: 0; }
+}
+@media (max-width: 900px) {
+  .hud-dateblock { max-width: 22px; border: 0; padding: 0; background: none; }
+  .hud-dateblock #hud-date { display: none; }
+  .hud-stats { overflow: hidden; }
+}
+@media (max-width: 900px) {
+  .hud-stat .hud-spark { display: none; }
+}
+@media (max-width: 900px) {
+  #ticker { display: none; }
+}

@@ -419,7 +419,7 @@
   // map stays readable and the frame stays cheap: one label per screen cell, nearest to the centre first.
   function drawProvinceLabels(ctx, rect) {
     if (!map || !state || !state.owners) return;
-    if (view.scale < 0.42) return;
+    if (view.scale < 0.95) return;
     var owners = ownersFromBase64(state.owners);
     var mine = myNationId();
     var cells = {};
@@ -429,14 +429,14 @@
     ctx.font = '600 ' + fontSize + 'px Cairo, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    var budget = view.scale < 0.9 ? 40 : 70;
+    var budget = view.scale < 1.6 ? 26 : 48;
     for (var i = 0; i < map.provinces.length && drawn < budget; i++) {
       var province = map.provinces[i];
       if (province.cx == null) continue;
       var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
       var x = view.x + point[0] * view.scale, y = view.y + point[1] * view.scale;
       if (x < 24 || y < 24 || x > rect.width - 24 || y > rect.height - 24) continue;
-      var cellX = Math.floor(x / (view.scale < 0.9 ? 96 : 78)), cellY = Math.floor(y / (view.scale < 0.9 ? 30 : 26));
+      var cellX = Math.floor(x / (view.scale < 1.6 ? 132 : 108)), cellY = Math.floor(y / (view.scale < 1.6 ? 34 : 28));
       var key = cellX + ':' + cellY;
       if (cells[key]) continue;
       cells[key] = true;
