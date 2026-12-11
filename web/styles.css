@@ -189,15 +189,17 @@ body.has-error #start { padding-top: 64px; }
   .hud-stats .stat-value { font-size: 12.5px; }
   .hud-stats .rate { font-size: 9.5px; }
 
+  /* the spec's drawer: 300 dp wide, 60 from the top bar and 60 from the bottom strip */
   .panel {
-    top: 64px;
-    bottom: 8px;
+    top: 60px;
+    bottom: 60px;
     right: 8px;
     left: auto;
-    width: 42%;
-    max-width: 420px;
+    width: 300px;
+    max-width: 46%;
     max-height: none;
     padding: 10px 12px 12px;
+    overflow-y: auto;
   }
   .panel-title { font-size: 17px; }
   .panel-lines { font-size: 12.5px; line-height: 1.5; }
