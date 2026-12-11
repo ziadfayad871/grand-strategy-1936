@@ -206,6 +206,29 @@
     if (!renderer.base) return;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(renderer.base, view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
+
+    // the drawing pass after the cached map: waterways, then army tokens, both in screen space
+    ctx.save();
+    ctx.translate(view.x, view.y);
+    ctx.scale(view.scale, view.scale);
+    renderer.drawCanals(ctx, view.scale);
+    ctx.restore();
+
+    if (state.armies && state.armies.length) {
+      var screenArmies = [];
+      for (var a = 0; a < state.armies.length; a++) {
+        var army = state.armies[a];
+        screenArmies.push({
+          id: army.id, nation: army.nation, province: army.province, strength: army.strength,
+          moveTarget: army.moveTarget == null ? -1 : army.moveTarget,
+          progress: army.progress || 0, mine: !!army.mine
+        });
+      }
+      renderer.drawArmies(ctx, screenArmies, function (lon, lat) {
+        var point = renderer.project(lon, lat, renderer.width, renderer.height);
+        return [view.x + point[0] * view.scale, view.y + point[1] * view.scale];
+      }, view.scale);
+    }
   }
 
   function ownersFromBase64(base64) {
@@ -567,6 +590,11 @@
     openMenu: menu,
     openPanel: menuAction,
     state: function () { return state; },
-    map: function () { return map; }
+    map: function () { return map; },
+    renderer: function () { return renderer; },
+    screenOf: function (lon, lat) {
+      var point = renderer.project(lon, lat, renderer.width, renderer.height);
+      return [view.x + point[0] * view.scale, view.y + point[1] * view.scale];
+    }
   };
 })(window);

@@ -301,6 +301,89 @@
     return id === 0 ? -1 : id - 1;
   };
 
+
+  /* Strategic waterways: thin water channels that are not coastlines, drawn as part of the map pass. */
+  MapRenderer.Canals = [
+    { name: "قناة السويس", points: [[32.30, 31.26], [32.32, 30.85], [32.55, 30.32], [32.56, 29.97]] },
+    { name: "مضيق البوسفور", points: [[29.05, 41.20], [29.10, 41.00], [29.03, 40.85]] },
+    { name: "مضيق جبل طارق", points: [[-5.60, 35.95], [-5.35, 36.10], [-5.10, 36.20]] },
+    { name: "مضيق هرمز", points: [[56.30, 26.70], [56.60, 26.55], [56.90, 26.40]] },
+    { name: "باب المندب", points: [[43.30, 12.60], [43.55, 12.30], [43.80, 12.00]] },
+    { name: "قناة بنما", points: [[-79.90, 9.35], [-79.60, 9.15], [-79.30, 8.95]] },
+    { name: "المضائق الدنماركية", points: [[12.60, 56.10], [12.90, 55.60], [12.70, 55.20]] }
+  ];
+
+  MapRenderer.prototype.drawCanals = function (ctx, scale) {
+    var map = this.map;
+    var width = this.width, height = this.height;
+    var canals = MapRenderer.Canals;
+    ctx.save();
+    ctx.strokeStyle = '#9FBDC0';
+    ctx.lineCap = 'round';
+    for (var c = 0; c < canals.length; c++) {
+      var points = canals[c].points;
+      ctx.beginPath();
+      for (var i = 0; i < points.length; i++) {
+        var point = this.project(points[i][0], points[i][1], width, height);
+        if (i === 0) ctx.moveTo(point[0], point[1]); else ctx.lineTo(point[0], point[1]);
+      }
+      // thin at world scale, a real channel at the zoom a player uses on one region
+      ctx.lineWidth = Math.max(0.8, Math.min(6, 1.6 / Math.max(0.08, scale)));
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  /* Army tokens. Drawn in screen space, so a badge keeps its size however far the map is zoomed: at world
+     view one badge per province, zoomed in the same badge over the province the army stands in. */
+  MapRenderer.prototype.drawArmies = function (ctx, armies, screenOf, scale) {
+    if (!armies || !armies.length) return;
+    var map = this.map;
+    var size = scale > 1.6 ? 1 : 0.8;
+    for (var i = 0; i < armies.length; i++) {
+      var army = armies[i];
+      var province = map.provinces[army.province];
+      if (!province) continue;
+      var from = screenOf(province.cx, province.cy);
+      var x = from[0], y = from[1];
+      var target = army.moveTarget >= 0 ? map.provinces[army.moveTarget] : null;
+      if (target) {
+        var to = screenOf(target.cx, target.cy);
+        var t = Math.min(1, Math.max(0, (army.progress || 0) / 100));
+        x = from[0] + (to[0] - from[0]) * t;
+        y = from[1] + (to[1] - from[1]) * t;
+      }
+      var r = (6 + Math.sqrt(Math.max(1, army.strength)) * 1.1) * size;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#F6EEDC';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = army.mine ? '#D9A33C' : 'rgba(56,52,42,.6)';
+      ctx.stroke();
+      ctx.fillStyle = army.mine ? '#38342A' : 'rgba(56,52,42,.75)';
+      if (army.strength >= 12) {
+        ctx.fillRect(x - r * 0.45, y - r * 0.12, r * 0.9, r * 0.3);
+        ctx.fillRect(x - r * 0.12, y - r * 0.4, r * 0.45, r * 0.26);
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y - r * 0.22, r * 0.19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x - r * 0.26, y + r * 0.02, r * 0.52, r * 0.4);
+      }
+      if (target) {
+        ctx.beginPath();
+        ctx.moveTo(x + r * 0.55, y - r * 0.6);
+        ctx.lineTo(x + r * 1.15, y - r * 0.6);
+        ctx.lineTo(x + r * 0.85, y - r * 1.0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  };
+
   global.GSMap = {
     parse: parse,
     parseBase64: function (base64) { return parse(base64ToBytes(base64)); },
