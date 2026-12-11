@@ -201,7 +201,7 @@
     }).catch(function (error) {
       var text = (error && error.message) ? error.message : String(error);
       showError('Could not start the match: ' + text);
-      openSheet('Could not start', '<p class="muted">The engine did not answer the start request. Close the game and open it again..</p><p class="muted">' + digits(text) + '</p>');
+      openSheet('Could not start', '<p class="muted">The engine did not answer the start request. Close the game and open it again.</p><p class="muted">' + digits(text) + '</p>');
     });
   }
 
@@ -636,7 +636,7 @@
       if (payload.imfMember) {
         html += '<div class="alliance-actions"><button class="btn small icon-only" data-imf="200" aria-label="Fund loan">' +
           '<svg class="ic"><use href="#ic-coin"/></svg><b>200</b></button></div>' +
-          '<div class="muted">Fund condition:: taxes ' + digits(payload.imfFloor) + '% or more, and no war..</div>';
+          '<div class="muted">Fund condition: taxes ' + digits(payload.imfFloor) + '% or more, and no war.</div>';
       }
       if ((payload.myLoans || []).length) {
         html += '<h4>You owe</h4>';
@@ -685,7 +685,7 @@
       if (!payload || !payload.ok) { openSheet('International Organizations', '<p class="muted">Cannot read the organizations.</p>'); return; }
       var rows = payload.rows || [];
       var html = '<div class="row"><span>Income multiplier from memberships</span><span>×' + number(payload.incomeMultiplier, 2) + '</span></div>';
-      if (payload.sanctioned) html += '<p class="muted">You are under sanctions:: income drops by a quarter and stability falls every month..</p>';
+      if (payload.sanctioned) html += '<p class="muted">You are under sanctions: income drops by a quarter and stability falls every month.</p>';
       rows.forEach(function (org) {
         var status = org.suspended ? 'Suspended' : (org.member ? 'Member' : 'Not a member');
         html += '<div class="item"><div class="row"><span><b>' + escapeHtml(org.name) + '</b> · ' + escapeHtml(org.founded) +
@@ -772,7 +772,7 @@
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
     }
     html += '</div>';
-    if (state.atWar && state.atWar.length) html += '<p class="muted">At war with:: ' + state.atWar.join(', ') + '</p>';
+    if (state.atWar && state.atWar.length) html += '<p class="muted">At war with: ' + state.atWar.join(', ') + '</p>';
     setText('sheet-title', player.nameArabic + ' · ' + state.date);
     setHtml('sheet-body', html);
     $('sheet').classList.remove('hidden');
@@ -826,9 +826,9 @@
   function governmentBlock(player) {
     var forms = player.governments || [];
     var cost = player.governmentCost || 0;
-    var html = '<div class="gov-block"><div class="gov-now">Government:: <b>' + (player.governmentName || '—') +
+    var html = '<div class="gov-block"><div class="gov-now">Government: <b>' + (player.governmentName || '—') +
       '</b><span class="gov-cost">Changing it costs ' + digits(cost) + '</span></div>' +
-      (player.stateReligion ? '<div class="gov-now">State religion:: <b>' + player.stateReligion + '</b>' +
+      (player.stateReligion ? '<div class="gov-now">State religion: <b>' + player.stateReligion + '</b>' +
         '<span class="gov-cost">Provinces of another faith grow restless</span></div>' : '');
     for (var i = 0; i < forms.length; i++) {
       var form = forms[i];
@@ -849,7 +849,7 @@
   function allianceBlock(player) {
     var a = player.alliance;
     if (!a) return '';
-    return '<div class="gov-block"><div class="gov-now">Alliance:: <b>' + escapeHtml(a.name) + '</b>' +
+    return '<div class="gov-block"><div class="gov-now">Alliance: <b>' + escapeHtml(a.name) + '</b>' +
       '<span class="gov-cost">' + digits(a.members) + ' nations with you</span></div>' +
       '<div class="gov-explain">' + escapeHtml(a.note) + '</div>' +
       (a.names && a.names.length ? '<div class="gov-explain">' + a.names.slice(0, 8).map(escapeHtml).join(' · ') +
@@ -933,9 +933,9 @@
   // the log drawer: readable lines from the simulation's own event log, newest first
   function showLog() {
     GS.call('log', { limit: 40 }).then(function (payload) {
-      if (!payload || !payload.ok) { openSheet('Log', '<p class="muted">Could not read the log..</p>'); return; }
+      if (!payload || !payload.ok) { openSheet('Log', '<p class="muted">Could not read the log.</p>'); return; }
       var items = payload.items || [];
-      if (!items.length) { openSheet('Log', '<p class="muted">Nothing has happened in the campaign yet..</p>'); return; }
+      if (!items.length) { openSheet('Log', '<p class="muted">Nothing has happened in the campaign yet.</p>'); return; }
       var html = '';
       for (var i = 0; i < items.length; i++) {
         html += '<div class="feed-row"><span class="feed-text">' + items[i].text + '</span><span class="feed-date">' +
@@ -1480,9 +1480,9 @@
   }
 
   function showDiplomacy(payload) {
-    if (!payload || !payload.ok) return openSheet('Diplomacy', '<p class="muted">Could not read diplomacy..</p>');
+    if (!payload || !payload.ok) return openSheet('Diplomacy', '<p class="muted">Could not read diplomacy.</p>');
     var rows = payload.rows || [];
-    if (!rows.length) { openSheet('Diplomacy', '<p class="muted">No nation near you to deal with..</p>'); return; }
+    if (!rows.length) { openSheet('Diplomacy', '<p class="muted">No nation near you to deal with.</p>'); return; }
     // wars first, then allies, then the rest: the sort carries what the portrait version used section headers for
     rows.sort(function (a, b) {
       // wars first, then your own subjects (they are yours to order), then allies, then everyone else
@@ -1582,7 +1582,7 @@
       openSheet('Console', '<p class="muted">This world started without cheats, so the console is locked. Start a new world and enable «Start with the console enabled».</p>');
       return;
     }
-    var html = '<p class="muted">Type the number you want and press Confirm. The change is written to the log..</p>';
+    var html = '<p class="muted">Type the number you want and press Confirm. The change is written to the log.</p>';
     (state.cheats || []).forEach(function (cheat) {
       html += '<div class="cheat-row">' +
         '<label class="cheat-label" for="cheat-' + cheat.which + '">' + escapeHtml(cheat.label) + '</label>' +
@@ -1726,7 +1726,7 @@
         html += '<div class="item">' + escapeHtml(item.when) + ' · ' + escapeHtml(item.text) + '</div>';
       });
     } else {
-      html += '<p class="muted">Nothing major happened while you were away..</p>';
+      html += '<p class="muted">Nothing major happened while you were away.</p>';
     }
     openSheet('Away report', html);
   }
@@ -1764,7 +1764,7 @@
     $('sheet-close').onclick = closeSheet;
     $('sheet').onclick = function (event) { if (event.target === $('sheet')) closeSheet(); };
     $('create-world').onclick = function () {
-      openSheet('Shared world', '<p class="muted">The shared world runs on a server you host. Details are in the repo..</p>');
+      openSheet('Shared world', '<p class="muted">The shared world runs on a server you host. Details are in the repo.</p>');
     };
     boot();
   });
