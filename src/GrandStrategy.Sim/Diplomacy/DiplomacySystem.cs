@@ -23,6 +23,10 @@ namespace GrandStrategy.Sim.Diplomacy
             // a subject does not get to start wars of its own; its overlord decides
             if (actor.Overlord != Subjects.NoOverlord)
                 return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            // a bloc is a real bond: you do not declare war on your own alliance
+            Alliance actorBloc = world.AllianceOf(actor.Id);
+            if (actorBloc != null && actorBloc.Contains(targetId))
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
 
             Treaty nonAggression = world.FindTreaty(TreatyKind.NonAggression, actor.Id, targetId);
             if (nonAggression != null) Break(simulation, nonAggression, actor.Id, targetId);
@@ -33,8 +37,37 @@ namespace GrandStrategy.Sim.Diplomacy
             target.Grievances[actor.Id] = (byte)Math.Min(255, target.Grievances[actor.Id] + 60);
 
             world.Events.Append(new SimEvent(world.Tick, EventType.WarDeclared, actor.Id, targetId, -1, -1, 0, -1, Visibility.Public));
+            DragAlliesIntoWar(world, actor, target);
             DragVassalsIntoWar(world, actor, target);
             return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>An attack on one member of a bloc brings the rest of it in, and the attacker's own bloc stands
+        /// with the attacker. That is what makes NATO a fact in a war rather than a label on a screen.</summary>
+        private static void DragAlliesIntoWar(WorldState world, NationState actor, NationState target)
+        {
+            Alliance defenderBloc = world.AllianceOf(target.Id);
+            if (defenderBloc != null)
+            {
+                for (int i = 0; i < defenderBloc.Members.Count; i++)
+                {
+                    NationState ally = world.Nation(defenderBloc.Members[i]);
+                    if (ally == null || ally.IsDefeated || ally.Id == target.Id) continue;
+                    if (!ally.AtWarWith.Contains(actor.Id)) ally.AtWarWith.Add(actor.Id);
+                    if (!actor.AtWarWith.Contains(ally.Id)) actor.AtWarWith.Add(ally.Id);
+                }
+            }
+            Alliance attackerBloc = world.AllianceOf(actor.Id);
+            if (attackerBloc != null)
+            {
+                for (int i = 0; i < attackerBloc.Members.Count; i++)
+                {
+                    NationState ally = world.Nation(attackerBloc.Members[i]);
+                    if (ally == null || ally.IsDefeated || ally.Id == actor.Id) continue;
+                    if (!ally.AtWarWith.Contains(target.Id)) ally.AtWarWith.Add(target.Id);
+                    if (!target.AtWarWith.Contains(ally.Id)) target.AtWarWith.Add(ally.Id);
+                }
+            }
         }
 
         /// <summary>A vassal fights its overlord's war. A protectorate keeps its own peace.</summary>

@@ -76,6 +76,7 @@ namespace GrandStrategy.Sim.Engine
                 };
             }
 
+            world.Alliances = Alliances.Build(map);
             world.RecalculateStateReligions();
             for (int i = 1; i < world.Nations.Length; i++)
             {

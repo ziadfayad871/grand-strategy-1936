@@ -407,7 +407,7 @@
       ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
     ];
     // the government block leads the drawer: what the country runs now, and what switching would change
-    var html = peaceOfferBlock(player) + demandBlock(player) + governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
+    var html = allianceBlock(player) + peaceOfferBlock(player) + demandBlock(player) + governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
     for (var i = 0; i < cells.length; i++) {
       html += '<div class="stat"><span class="stat-label">' + cells[i][0] + '</span><span class="stat-value">' +
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
@@ -486,6 +486,18 @@
     }
     html += '</div>';
     return html;
+  }
+
+  // the player's alliance bloc: its name, how many stand with him, and what the bond actually does
+  function allianceBlock(player) {
+    var a = player.alliance;
+    if (!a) return '';
+    return '<div class="gov-block"><div class="gov-now">الحلف: <b>' + escapeHtml(a.name) + '</b>' +
+      '<span class="gov-cost">' + digits(a.members) + ' دولة معاك</span></div>' +
+      '<div class="gov-explain">' + escapeHtml(a.note) + '</div>' +
+      (a.names && a.names.length ? '<div class="gov-explain">' + a.names.slice(0, 8).map(escapeHtml).join(' · ') +
+        (a.names.length > 8 ? ' · وغيرهم' : '') + '</div>' : '') +
+      '</div>';
   }
 
   // a peace offer waiting for the player's answer
@@ -978,8 +990,8 @@
         '<td>' + digits(row.provinces) + '</td>' +
         '<td><div class="dip-grievance"><span class="dip-track"><span style="width:' + pct + '%;background:' + tone +
           '"></span></span><span class="num">' + digits(row.grievance) + '</span></div></td>' +
-        '<td><span class="dip-chip ' + (row.subject === 1 ? 'ally' : (row.subject === 2 ? 'ally' : (row.atWar ? 'war' : (row.ally ? 'ally' : 'neutral')))) + '">' +
-          (row.subject === 1 ? 'تابعة لك' : (row.subject === 2 ? 'محمية لك' : (row.atWar ? 'حرب' : (row.ally ? 'تحالف' : 'محايد')))) + '</span></td>' +
+        '<td><span class="dip-chip ' + (row.sameAlliance ? 'ally' : (row.subject === 1 ? 'ally' : (row.subject === 2 ? 'ally' : (row.atWar ? 'war' : (row.ally ? 'ally' : 'neutral'))))) + '">' +
+          (row.sameAlliance ? escapeHtml(row.allianceName || 'حليف') : (row.subject === 1 ? 'تابعة لك' : (row.subject === 2 ? 'محمية لك' : (row.atWar ? 'حرب' : (row.ally ? 'تحالف' : 'محايد'))))) + '</span></td>' +
         '</tr>';
       html += '<tr><td colspan="4"><div class="dip-actions">';
       for (var a = 0; a < (row.actions || []).length; a++) {

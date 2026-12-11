@@ -24,6 +24,7 @@ namespace GrandStrategy.Sim.World
         public ProvinceState[] Provinces = Array.Empty<ProvinceState>();
         public List<Army> Armies = new List<Army>();
         public List<Treaty> Treaties = new List<Treaty>();
+        public List<Alliance> Alliances = new List<Alliance>();
         public List<General> Generals = new List<General>();
 
         public int NextArmyId = 1;
@@ -46,6 +47,14 @@ namespace GrandStrategy.Sim.World
         public int[] SupplyDistance = Array.Empty<int>();
 
         public NationState Nation(byte id) { return id < Nations.Length ? Nations[id] : null; }
+
+        /// <summary>The bloc this nation belongs to, or null.</summary>
+        public Alliance AllianceOf(byte nation)
+        {
+            for (int i = 0; i < Alliances.Count; i++)
+                if (Alliances[i].Contains(nation)) return Alliances[i];
+            return null;
+        }
 
         /// <summary>Every nation that answers to this one, in id order. Derived from the world, never stored.</summary>
         public List<byte> SubjectsOf(byte nation)

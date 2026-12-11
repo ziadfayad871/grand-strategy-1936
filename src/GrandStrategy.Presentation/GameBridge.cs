@@ -328,6 +328,7 @@ namespace GrandStrategy.Presentation
                         { "ministers", MinisterRows(player) },
                         { "ministerCost", GrandStrategy.Sim.World.Ministries.AppointCost },
                         { "stateReligion", GrandStrategy.Sim.Map.ReligionSlot.NameArabic[player.StateReligion] },
+                        { "alliance", AlliancePayload(world, player) },
                         { "nuclear", NuclearPayload(world, player) },
                         { "demand", DemandPayload(world, player) },
                         { "peaceOffer", PeaceOfferPayload(world, player) }
@@ -792,6 +793,8 @@ namespace GrandStrategy.Presentation
                     { "tag", other.Tag },
                     { "subject", (int)other.Subject },
                     { "subjectName", Subjects.NameArabicOf(other.Subject) },
+                    { "allianceName", world.AllianceOf(otherByte) != null ? world.AllianceOf(otherByte).NameArabic : "" },
+                    { "sameAlliance", world.AllianceOf(player.Id) != null && world.AllianceOf(player.Id).Contains(otherByte) },
                     { "overlordTag", other.Overlord != Subjects.NoOverlord && world.Nation(other.Overlord) != null
                         ? world.Nation(other.Overlord).Tag : "" },
                     { "overlordName", other.Overlord != Subjects.NoOverlord && world.Nation(other.Overlord) != null
@@ -810,6 +813,27 @@ namespace GrandStrategy.Presentation
                 { "ok", true }, { "kind", "diplomacy" },
                 { "title", "الدبلوماسية" },
                 { "rows", rows }
+            };
+        }
+
+        /// <summary>The player's bloc and who else is in it.</summary>
+        private static Dictionary<string, object> AlliancePayload(WorldState world, NationState player)
+        {
+            Alliance bloc = world.AllianceOf(player.Id);
+            if (bloc == null) return null;
+            List<object> others = new List<object>();
+            for (int i = 0; i < bloc.Members.Count; i++)
+            {
+                NationState member = world.Nation(bloc.Members[i]);
+                if (member == null || member.Id == player.Id) continue;
+                others.Add(member.NameArabic);
+            }
+            return new Dictionary<string, object>
+            {
+                { "name", bloc.NameArabic },
+                { "members", others.Count },
+                { "names", others },
+                { "note", "لو حد هجم على عضو، باقي الحلف بيدخل الحرب — ومينفعش تعلن حرب على عضو معاك" }
             };
         }
 
