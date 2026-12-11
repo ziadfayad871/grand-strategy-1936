@@ -51,14 +51,14 @@ namespace GrandStrategy.Sim.World
             string victimName = victim != null ? victim.NameArabic : "";
             switch (kind)
             {
-                case ProvinceMemoryKind.Occupied: return "احتلال بواسطة " + actorName + " من " + victimName;
-                case ProvinceMemoryKind.Liberated: return "تحرير من " + actorName;
-                case ProvinceMemoryKind.Battle: return "معركة، " + ArabicText.Digits(value) + " ألف قتيل";
-                case ProvinceMemoryKind.Massacred: return "مذبحة: " + ArabicText.Digits(value) + " من السكان";
-                case ProvinceMemoryKind.Starved: return "مجاعة";
-                case ProvinceMemoryKind.Fortified: return "تحصينات جديدة";
-                case ProvinceMemoryKind.CapitalHeld: return "العاصمة سقطت في يد " + actorName;
-                default: return "حدث";
+                case ProvinceMemoryKind.Occupied: return "Occupied by " + actorName + " from " + victimName;
+                case ProvinceMemoryKind.Liberated: return "Liberated from " + actorName;
+                case ProvinceMemoryKind.Battle: return "Battle, " + ArabicText.Digits(value) + "k dead";
+                case ProvinceMemoryKind.Massacred: return "Massacre: " + ArabicText.Digits(value) + " of the population";
+                case ProvinceMemoryKind.Starved: return "Famine";
+                case ProvinceMemoryKind.Fortified: return "New fortifications";
+                case ProvinceMemoryKind.CapitalHeld: return "The capital fell to " + actorName;
+                default: return "Event";
             }
         }
 

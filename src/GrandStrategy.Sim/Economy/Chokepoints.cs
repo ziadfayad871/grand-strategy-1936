@@ -24,13 +24,13 @@ namespace GrandStrategy.Sim.Economy
 
         public static readonly Point[] All =
         {
-            new Point { NameArabic = "قناة السويس", Lon = 32.55, Lat = 29.97, Traffic = 10 },
-            new Point { NameArabic = "مضيق البوسفور", Lon = 29.05, Lat = 41.05, Traffic = 8 },
-            new Point { NameArabic = "مضيق جبل طارق", Lon = -5.40, Lat = 36.05, Traffic = 7 },
-            new Point { NameArabic = "مضيق هرمز", Lon = 56.50, Lat = 26.60, Traffic = 10 },
-            new Point { NameArabic = "باب المندب", Lon = 43.50, Lat = 12.40, Traffic = 7 },
-            new Point { NameArabic = "قناة بنما", Lon = -79.60, Lat = 9.15, Traffic = 6 },
-            new Point { NameArabic = "المضائق الدنماركية", Lon = 12.75, Lat = 55.70, Traffic = 4 }
+            new Point { NameArabic = "Suez Canal", Lon = 32.55, Lat = 29.97, Traffic = 10 },
+            new Point { NameArabic = "Bosphorus Strait", Lon = 29.05, Lat = 41.05, Traffic = 8 },
+            new Point { NameArabic = "Strait of Gibraltar", Lon = -5.40, Lat = 36.05, Traffic = 7 },
+            new Point { NameArabic = "Strait of Hormuz", Lon = 56.50, Lat = 26.60, Traffic = 10 },
+            new Point { NameArabic = "Bab-el-Mandeb", Lon = 43.50, Lat = 12.40, Traffic = 7 },
+            new Point { NameArabic = "Panama Canal", Lon = -79.60, Lat = 9.15, Traffic = 6 },
+            new Point { NameArabic = "Danish Straits", Lon = 12.75, Lat = 55.70, Traffic = 4 }
         };
 
         /// <summary>The province that commands each waterway, in the same order as <see cref="All"/>. -1 when the

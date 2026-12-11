@@ -58,27 +58,27 @@ namespace GrandStrategy.Sim.Economy
     {
         public static readonly BuildingSpec[] All = new BuildingSpec[]
         {
-            new BuildingSpec { Kind = BuildingKind.Farm, NameArabic = "مزرعة", NameEn = "Farm", Cost = 40, Months = 4, Food = 0.6,
+            new BuildingSpec { Kind = BuildingKind.Farm, NameArabic = "Farm", NameEn = "Farm", Cost = 40, Months = 4, Food = 0.6,
                 Category = BuildingCategory.Economy, CategoryEn = "Economy" },
-            new BuildingSpec { Kind = BuildingKind.WaterWorks, NameArabic = "شبكة مياه", NameEn = "Water Works", Cost = 45, Months = 5, Water = 0.6,
+            new BuildingSpec { Kind = BuildingKind.WaterWorks, NameArabic = "Water Works", NameEn = "Water Works", Cost = 45, Months = 5, Water = 0.6,
                 Category = BuildingCategory.Economy, CategoryEn = "Economy" },
-            new BuildingSpec { Kind = BuildingKind.CivilianFactory, NameArabic = "مصنع مدني", NameEn = "Civilian Factory", Cost = 70, Months = 6, Goods = 0.8,
+            new BuildingSpec { Kind = BuildingKind.CivilianFactory, NameArabic = "Civilian Factory", NameEn = "Civilian Factory", Cost = 70, Months = 6, Goods = 0.8,
                 Category = BuildingCategory.Economy, CategoryEn = "Economy" },
-            new BuildingSpec { Kind = BuildingKind.Market, NameArabic = "سوق", NameEn = "Market", Cost = 55, Months = 5, Goods = 0.15, Trade = 0.4,
+            new BuildingSpec { Kind = BuildingKind.Market, NameArabic = "Market", NameEn = "Market", Cost = 55, Months = 5, Goods = 0.15, Trade = 0.4,
                 Category = BuildingCategory.Economy, CategoryEn = "Economy" },
-            new BuildingSpec { Kind = BuildingKind.Port, NameArabic = "ميناء", NameEn = "Port", Cost = 90, Months = 8, Goods = 0.2, Trade = 0.6,
+            new BuildingSpec { Kind = BuildingKind.Port, NameArabic = "Port", NameEn = "Port", Cost = 90, Months = 8, Goods = 0.2, Trade = 0.6,
                 NeedsCoast = true, Category = BuildingCategory.Economy, CategoryEn = "Economy" },
-            new BuildingSpec { Kind = BuildingKind.MilitaryIndustry, NameArabic = "صناعة عسكرية", NameEn = "Military Industry", Cost = 85, Months = 7,
+            new BuildingSpec { Kind = BuildingKind.MilitaryIndustry, NameArabic = "Military Industry", NameEn = "Military Industry", Cost = 85, Months = 7,
                 Weapons = 0.8, Category = BuildingCategory.Military, CategoryEn = "Military" },
-            new BuildingSpec { Kind = BuildingKind.Barracks, NameArabic = "ثكنات", NameEn = "Barracks", Cost = 60, Months = 5, Defense = 3,
+            new BuildingSpec { Kind = BuildingKind.Barracks, NameArabic = "Barracks", NameEn = "Barracks", Cost = 60, Months = 5, Defense = 3,
                 Category = BuildingCategory.Military, CategoryEn = "Military" },
-            new BuildingSpec { Kind = BuildingKind.Roads, NameArabic = "طرق", NameEn = "Roads", Cost = 45, Months = 4, Movement = 0.5,
+            new BuildingSpec { Kind = BuildingKind.Roads, NameArabic = "Roads", NameEn = "Roads", Cost = 45, Months = 4, Movement = 0.5,
                 Category = BuildingCategory.Infrastructure, CategoryEn = "Infrastructure" },
-            new BuildingSpec { Kind = BuildingKind.Railway, NameArabic = "سكة حديد", NameEn = "Railway", Cost = 80, Months = 8, Movement = 1.0,
+            new BuildingSpec { Kind = BuildingKind.Railway, NameArabic = "Railway", NameEn = "Railway", Cost = 80, Months = 8, Movement = 1.0,
                 NeedsPopulation = 500, Category = BuildingCategory.Infrastructure, CategoryEn = "Infrastructure" },
-            new BuildingSpec { Kind = BuildingKind.Walls, NameArabic = "أسوار", NameEn = "Walls", Cost = 65, Months = 6, Defense = 5,
+            new BuildingSpec { Kind = BuildingKind.Walls, NameArabic = "Walls", NameEn = "Walls", Cost = 65, Months = 6, Defense = 5,
                 Category = BuildingCategory.Civic, CategoryEn = "Civic" },
-            new BuildingSpec { Kind = BuildingKind.Administration, NameArabic = "إدارة محلية", NameEn = "Local Administration", Cost = 50, Months = 5, Tax = 0.25,
+            new BuildingSpec { Kind = BuildingKind.Administration, NameArabic = "Local Administration", NameEn = "Local Administration", Cost = 50, Months = 5, Tax = 0.25,
                 Category = BuildingCategory.Civic, CategoryEn = "Civic" }
         };
 
@@ -96,7 +96,7 @@ namespace GrandStrategy.Sim.Economy
                 case BuildingCategory.Economy: return "Economy";
                 case BuildingCategory.Military: return "Military";
                 case BuildingCategory.Infrastructure: return "Infrastructure";
-                default: return "مدني";
+                default: return "Civilian";
             }
         }
 
@@ -110,7 +110,7 @@ namespace GrandStrategy.Sim.Economy
         public static string NameOf(BuildingKind kind)
         {
             BuildingSpec spec = Of(kind);
-            return spec == null ? "لا شيء" : spec.NameArabic;
+            return spec == null ? "Nothing" : spec.NameArabic;
         }
     }
 }

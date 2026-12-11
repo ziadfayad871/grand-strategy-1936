@@ -18,7 +18,7 @@ namespace GrandStrategy.Sim.World
         public const int ChangeCost = 120;      // treasury paid to change the form
         public const int ChangeStabilityHit = 5; // the country does not like being reshuffled
 
-        public static readonly string[] Arabic = { "ملكية", "جمهورية", "ديكتاتورية", "دينية" };
+        public static readonly string[] Arabic = { "Monarchy", "Republic", "Dictatorship", "Theocracy" };
 
         public static int Count { get { return Arabic.Length; } }
 
@@ -62,10 +62,10 @@ namespace GrandStrategy.Sim.World
         {
             switch (government)
             {
-                case Government.Republic: return "ضرايب +٥٪ · استقرار +١ كل شهر";
-                case Government.Dictatorship: return "ضرايب +١٢٪ · استقرار −١ كل شهر";
-                case Government.Theocracy: return "ضرايب −٥٪ · استقرار +١ كل شهر";
-                default: return "ضرايب زي ما هي · استقرار ثابت";
+                case Government.Republic: return "Taxes +5% · stability +1 a month";
+                case Government.Dictatorship: return "Taxes +12% · stability −1 a month";
+                case Government.Theocracy: return "Taxes −5% · stability +1 a month";
+                default: return "Taxes unchanged · stability steady";
             }
         }
     }

@@ -39,7 +39,7 @@ namespace GrandStrategy.Sim.Tests
         {
             Simulation simulation = Modern(202);
             WorldState world = simulation.World;
-            Alliance nato = BlocOf(simulation, "الناتو");
+            Alliance nato = BlocOf(simulation, "NATO");
             Assert.NotNull(nato);
             int power = Alliances.Power(world, nato);
             Assert.True(power > 0, "power: " + power);
@@ -58,7 +58,7 @@ namespace GrandStrategy.Sim.Tests
         {
             Simulation simulation = Modern(203);
             WorldState world = simulation.World;
-            Alliance nato = BlocOf(simulation, "الناتو");
+            Alliance nato = BlocOf(simulation, "NATO");
             Assert.NotNull(nato);
             byte player = world.PlayerNation;
             NationState me = world.Nation(player);
@@ -95,7 +95,7 @@ namespace GrandStrategy.Sim.Tests
             WorldState world = simulation.World;
             byte player = world.PlayerNation;
             NationState me = world.Nation(player);
-            Alliance nato = BlocOf(simulation, "الناتو");
+            Alliance nato = BlocOf(simulation, "NATO");
             byte ally = 0;
             for (int i = 0; i < nato.Members.Count; i++)
                 if (nato.Members[i] != player) { ally = nato.Members[i]; break; }

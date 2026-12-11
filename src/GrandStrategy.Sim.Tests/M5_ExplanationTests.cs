@@ -59,7 +59,7 @@ namespace GrandStrategy.Sim.Tests
             Assert.NotEmpty(explanation.Alternatives);
             Assert.Contains(explanation.Alternatives, a => a.Chosen);
             Assert.False(string.IsNullOrWhiteSpace(explanation.Summary));
-            Assert.Contains("قررت", explanation.Summary);
+            Assert.Contains("decided", explanation.Summary);
             Assert.NotEmpty(explanation.Counterfactuals);
             Assert.Equal(ArabicText.Signed(record.Score), explanation.ScoreText);
         }
@@ -86,12 +86,13 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
-        public void ArabicNumbersAreArabicIndic()
+        public void NumbersStayInLatinDigits()
         {
-            Assert.Equal("\u0661\u0669\u0663\u0666", ArabicText.Digits(1936));
-            Assert.Equal("+\u0664\u0662", ArabicText.Signed(42));
-            Assert.Equal("-\u0661\u0668", ArabicText.Signed(-18));
-            Assert.Contains("\u0663", ArabicText.Duration(3));
+            // the client asked for an English interface, so 1936 is written 1936 and never ١٩٣٦
+            Assert.Equal("1936", ArabicText.Digits(1936));
+            Assert.Equal("+42", ArabicText.Signed(42));
+            Assert.Equal("-18", ArabicText.Signed(-18));
+            Assert.Contains("3", ArabicText.Duration(3));
         }
     }
 }

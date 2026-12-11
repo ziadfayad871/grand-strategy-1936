@@ -144,36 +144,36 @@ namespace GrandStrategy.Sim.World
             List<Organization> result = new List<Organization>();
             if (Is1936(map))
             {
-                Add(result, map, "LON", "عصبة الأمم", OrganizationKind.Historical, "تأسست ١٩٢٠", 0.05, 1, false,
+                Add(result, map, "LON", "League of Nations", OrganizationKind.Historical, "Founded 1920", 0.05, 1, false,
                     LeagueOfNations1936, null);
-                Add(result, map, "BIS", "بنك التسويات الدولية", OrganizationKind.Financial, "تأسس ١٩٣٠", 0.0, 1, false,
+                Add(result, map, "BIS", "Bank for International Settlements", OrganizationKind.Financial, "Founded 1930", 0.0, 1, false,
                     Bis1936, null);
                 return result;
             }
 
             List<string> sovereigns = Sovereigns(map);
-            Add(result, map, "UN", "الأمم المتحدة", OrganizationKind.Universal, "تأسست ١٩٤٥", 0.0, 1, true,
+            Add(result, map, "UN", "United Nations", OrganizationKind.Universal, "Founded 1945", 0.0, 1, true,
                 sovereigns.ToArray(), null);
-            Add(result, map, "IMF", "صندوق النقد الدولي", OrganizationKind.Financial, "تأسس ١٩٤٤", 0.0, 1, false,
+            Add(result, map, "IMF", "International Monetary Fund", OrganizationKind.Financial, "Founded 1944", 0.0, 1, false,
                 Without(sovereigns, NotImf), null);
-            Add(result, map, "WB", "البنك الدولي", OrganizationKind.Financial, "تأسس ١٩٤٤", 0.0, 1, false,
+            Add(result, map, "WB", "World Bank", OrganizationKind.Financial, "Founded 1944", 0.0, 1, false,
                 Without(sovereigns, NotWorldBank), null, WorldBankExtra);
             // منظمة التجارة العالمية مش في النسخة دي: العدد المنشور ١٦٦ = ١٦٢ دولة عضو في الأمم المتحدة + الاتحاد
             // الأوروبي وهونج كونج وماكاو وتايوان. قائمة غير الأعضاء الـ٣١ لازم تتأكد من سجل المنظمة نفسه قبل ما
             // تتحط، وعرض رقم أقل أو أكبر من الحقيقي أسوأ من عدم العرض.
-            Add(result, map, "EU", "الاتحاد الأوروبي", OrganizationKind.Regional, "تأسس ١٩٩٣", 0.12, 1, false,
+            Add(result, map, "EU", "European Union", OrganizationKind.Regional, "Founded 1993", 0.12, 1, false,
                 Eu27, null);
-            Add(result, map, "OPEC", "أوبك", OrganizationKind.Commodity, "تأسست ١٩٦٠", 0.10, 0, false,
+            Add(result, map, "OPEC", "OPEC", OrganizationKind.Commodity, "Founded 1960", 0.10, 0, false,
                 Opec11, null);
-            Add(result, map, "BRICS", "بريكس", OrganizationKind.Political, "تأسست ٢٠٠٩", 0.04, 0, false,
+            Add(result, map, "BRICS", "BRICS", OrganizationKind.Political, "Founded 2009", 0.04, 0, false,
                 Brics11, null);
-            Add(result, map, "G20", "مجموعة العشرين", OrganizationKind.Political, "تأسست ١٩٩٩", 0.05, 0, false,
+            Add(result, map, "G20", "G20", OrganizationKind.Political, "Founded 1999", 0.05, 0, false,
                 G20Countries, null);
-            Add(result, map, "ASEAN", "آسيان", OrganizationKind.Regional, "تأسست ١٩٦٧", 0.05, 0, false,
+            Add(result, map, "ASEAN", "ASEAN", OrganizationKind.Regional, "Founded 1967", 0.05, 0, false,
                 Asean11, null);
-            Add(result, map, "AL", "الجامعة العربية", OrganizationKind.Regional, "تأسست ١٩٤٥", 0.05, 0, false,
+            Add(result, map, "AL", "Arab League", OrganizationKind.Regional, "Founded 1945", 0.05, 0, false,
                 ArabLeague22, null);
-            Add(result, map, "AU", "الاتحاد الأفريقي", OrganizationKind.Regional, "تأسس ٢٠٠٢", 0.05, 0, false,
+            Add(result, map, "AU", "African Union", OrganizationKind.Regional, "Founded 2002", 0.05, 0, false,
                 AfricanUnion55, AfricanUnionSuspended2026);
             return result;
         }

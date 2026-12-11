@@ -106,19 +106,19 @@ namespace GrandStrategy.Sim.Narrative
         {
             if (explanation.Factors.Count == 0) return "";
             ExplainedFactor first = explanation.Factors[0];
-            string text = "قررت " + explanation.NationName + " " + explanation.ActionLabel;
+            string text = explanation.NationName + " decided to " + explanation.ActionLabel;
             if (!string.IsNullOrEmpty(explanation.TargetName)) text += " " + explanation.TargetName;
-            text += " لأن " + first.Label + " أعطت " + first.PointsText;
+            text += " because " + first.Label + " gave " + first.PointsText;
             int positive = 0;
             for (int i = 0; i < explanation.Factors.Count; i++)
             {
                 if (explanation.Factors[i].Points <= 0) continue;
                 if (positive == 0) { positive++; continue; }
-                text += "، و" + explanation.Factors[i].Label + " " + explanation.Factors[i].PointsText;
+                text += ", and " + explanation.Factors[i].Label + " " + explanation.Factors[i].PointsText;
                 positive++;
                 if (positive >= 3) break;
             }
-            return text + ". المجموع " + explanation.ScoreText + " في " + explanation.DateText + ".";
+            return text + ". Total " + explanation.ScoreText + " on " + explanation.DateText + ".";
         }
 
         /// <summary>
@@ -134,12 +134,12 @@ namespace GrandStrategy.Sim.Narrative
                 if (Math.Abs(factor.Points) < 3) continue;
                 double swing = factor.Points * 0.5;
                 double changed = record.Score - swing;
-                string direction = factor.Points > 0 ? "نصفت" : "زادت";
-                result.Add("لو " + direction + " " + factor.Label + " لكانت الدرجة " + ArabicText.Signed(changed) +
-                           " بدل " + ArabicText.Signed(record.Score) + ".");
+                result.Add("If " + factor.Label + (factor.Points > 0 ? " had been halved" : " had risen") +
+                           ", the score would have been " + ArabicText.Signed(changed) +
+                           " instead of " + ArabicText.Signed(record.Score) + ".");
             }
             if (result.Count == 0)
-                result.Add("لم يكن أي عامل وحده كافيًا لتغيير القرار: الفارق بين أعلى بديل والدرجة المختارة " +
+                result.Add("No single factor was enough to change the decision: the gap between the best alternative and the chosen score " +
                            ArabicText.Signed(record.Score - HighestAlternative(record)) + ".");
             return result;
         }
@@ -160,18 +160,18 @@ namespace GrandStrategy.Sim.Narrative
         {
             switch (action)
             {
-                case ActionType.AttackProvince: return "مهاجمة";
-                case ActionType.MoveArmy: return "تحريك جيش نحو";
-                case ActionType.RecruitArmy: return "تجنيد جيش";
-                case ActionType.BuildFortification: return "بناء تحصينات في";
-                case ActionType.OfferPeace: return "طلب الصلح من";
-                case ActionType.ProposeAlliance: return "عرض تحالف على";
-                case ActionType.FundRebels: return "تمويل rebels في";
-                case ActionType.RunSpyMission: return "إرسال جاسوس إلى";
-                case ActionType.RaiseTaxes: return "رفع الضرائب";
-                case ActionType.LowerTaxes: return "خفض الضرائب";
-                case ActionType.MergeArmies: return "دمج الجيوش";
-                default: return "الانتظار";
+                case ActionType.AttackProvince: return "attack";
+                case ActionType.MoveArmy: return "move an army toward";
+                case ActionType.RecruitArmy: return "recruit an army";
+                case ActionType.BuildFortification: return "build fortifications in";
+                case ActionType.OfferPeace: return "ask for peace from";
+                case ActionType.ProposeAlliance: return "offer an alliance to";
+                case ActionType.FundRebels: return "fund rebels in";
+                case ActionType.RunSpyMission: return "send a spy to";
+                case ActionType.RaiseTaxes: return "raise taxes";
+                case ActionType.LowerTaxes: return "lower taxes";
+                case ActionType.MergeArmies: return "merge armies";
+                default: return "wait";
             }
         }
 
@@ -179,27 +179,27 @@ namespace GrandStrategy.Sim.Narrative
         {
             switch (factor)
             {
-                case ScoreFactor.ForceBalance: return "التفوق العسكري";
-                case ScoreFactor.ProvinceWealth: return "غنى الولاية";
-                case ScoreFactor.NoAlly: return "غياب حلفاء الخصم";
-                case ScoreFactor.BorderPressure: return "ضغط الحدود";
-                case ScoreFactor.Revenge: return "الانتقام";
-                case ScoreFactor.TradeValue: return "قيمة التجارة";
-                case ScoreFactor.Caution: return "الحذر";
-                case ScoreFactor.SupplyRisk: return "خطر الإمداد";
-                case ScoreFactor.CoalitionRisk: return "خطر التحالف ضدها";
-                case ScoreFactor.WarExhaustion: return "إنهاك الحرب";
-                case ScoreFactor.EnemyWeakness: return "ضعف الخصم";
-                case ScoreFactor.Distance: return "المسافة";
-                case ScoreFactor.Fortification: return "التحصينات";
-                case ScoreFactor.Reputation: return "السمعة";
-                case ScoreFactor.Treasury: return "الخزانة";
-                case ScoreFactor.Manpower: return "قوة البشر";
-                case ScoreFactor.AllySupport: return "دعم الحلفاء";
-                case ScoreFactor.BetrayalMemory: return "ذاكرة الخيانة";
-                case ScoreFactor.GoalAlignment: return "الهدف الوطني";
-                case ScoreFactor.Aggression: return "العدوانية";
-                default: return "عامل آخر";
+                case ScoreFactor.ForceBalance: return "Military superiority";
+                case ScoreFactor.ProvinceWealth: return "Province wealth";
+                case ScoreFactor.NoAlly: return "No allies for the enemy";
+                case ScoreFactor.BorderPressure: return "Border pressure";
+                case ScoreFactor.Revenge: return "Revenge";
+                case ScoreFactor.TradeValue: return "Trade value";
+                case ScoreFactor.Caution: return "Caution";
+                case ScoreFactor.SupplyRisk: return "Supply risk";
+                case ScoreFactor.CoalitionRisk: return "Coalition risk";
+                case ScoreFactor.WarExhaustion: return "War exhaustion";
+                case ScoreFactor.EnemyWeakness: return "Enemy weakness";
+                case ScoreFactor.Distance: return "Distance";
+                case ScoreFactor.Fortification: return "Fortifications";
+                case ScoreFactor.Reputation: return "Reputation";
+                case ScoreFactor.Treasury: return "Treasury";
+                case ScoreFactor.Manpower: return "Manpower";
+                case ScoreFactor.AllySupport: return "Ally support";
+                case ScoreFactor.BetrayalMemory: return "Memory of betrayal";
+                case ScoreFactor.GoalAlignment: return "National goal";
+                case ScoreFactor.Aggression: return "Aggression";
+                default: return "Another factor";
             }
         }
     }

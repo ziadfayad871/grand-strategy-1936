@@ -32,22 +32,22 @@ namespace GrandStrategy.Sim.World
     {
         private static readonly string[][] Blocs1936 =
         {
-            new[] { "المحور", "⚔", "DEU", "DEU", "ITA" },
-            new[] { "الحلف المناهض للكومنترن", "🜲", "DEU", "DEU", "JAP" },
-            new[] { "الكومنترن", "☭", "SUN", "SUN", "MNG" },
-            new[] { "الوفاق الصغير", "🕊", "CZS", "CZS", "YUG", "ROM" },
-            new[] { "حلف البلقان", "⛰", "YUG", "YUG", "ROM", "GRC", "TUR" },
-            new[] { "الوفاق البريطاني الفرنسي", "🌐", "GBR", "GBR", "FRA" }
+            new[] { "Axis", "⚔", "DEU", "DEU", "ITA" },
+            new[] { "Anti-Comintern Pact", "🜲", "DEU", "DEU", "JAP" },
+            new[] { "Comintern", "☭", "SUN", "SUN", "MNG" },
+            new[] { "Little Entente", "🕊", "CZS", "CZS", "YUG", "ROM" },
+            new[] { "Balkan Pact", "⛰", "YUG", "YUG", "ROM", "GRC", "TUR" },
+            new[] { "Franco-British Entente", "🌐", "GBR", "GBR", "FRA" }
         };
 
         private static readonly string[][] Blocs2026 =
         {
-            new[] { "الناتو", "🛡", "USA", "USA", "CAN", "GBR", "FRA", "DEU", "ITA", "ESP", "POL", "NLD", "BEL", "DNK", "NOR",
+            new[] { "NATO", "🛡", "USA", "USA", "CAN", "GBR", "FRA", "DEU", "ITA", "ESP", "POL", "NLD", "BEL", "DNK", "NOR",
                     "PRT", "GRC", "TUR", "CZE", "SVK", "HUN", "ROU", "BGR", "EST", "LVA", "LTU", "SVN", "HRV",
                     "ALB", "MNE", "MKD", "ISL", "LUX", "FIN", "SWE" },
-            new[] { "منظمة معاهدة الأمن الجماعي", "★", "RUS", "RUS", "BLR", "ARM", "KAZ", "KGZ", "TJK" },
-            new[] { "منظمة شانغهاي للتعاون", "🐉", "CHN", "CHN", "RUS", "IND", "PAK", "IRN", "KAZ", "KGZ", "TJK", "UZB" },
-            new[] { "أوكوس", "⚓", "USA", "USA", "GBR", "AUS" }
+            new[] { "CSTO", "★", "RUS", "RUS", "BLR", "ARM", "KAZ", "KGZ", "TJK" },
+            new[] { "Shanghai Cooperation Organisation", "🐉", "CHN", "CHN", "RUS", "IND", "PAK", "IRN", "KAZ", "KGZ", "TJK", "UZB" },
+            new[] { "AUKUS", "⚓", "USA", "USA", "GBR", "AUS" }
         };
 
         /// <summary>Builds the blocs for this map, dropping any member the map does not carry and any bloc left

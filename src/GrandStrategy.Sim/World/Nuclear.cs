@@ -15,10 +15,10 @@ namespace GrandStrategy.Sim.World
         public const int ProgressPerFunding = 8;
         public const int ReadyAt = 100;
 
-        public const string NameArabic = "البرنامج النووي";
+        public const string NameArabic = "Nuclear program";
 
         /// <summary>What the programme changes once it is ready, for the screen to say plainly.</summary>
-        public const string EffectArabic = "قنبلة واحدة تمسح بناء الولاية وتنصّف سكانها";
+        public const string EffectArabic = "One warhead wipes the province's buildings and halves its population";
 
         public static int FactoriesHeld(WorldState world, byte nation)
         {
@@ -36,13 +36,13 @@ namespace GrandStrategy.Sim.World
         /// disabled button says why instead of vanishing.</summary>
         public static bool PrerequisiteMet(WorldState world, NationState nation, out string reason)
         {
-            if (nation == null) { reason = "مفيش دولة"; return false; }
-            if (nation.HasWarhead) { reason = "عندك قنبلة جاهزة بالفعل"; return false; }
-            if (nation.NuclearProgress >= ReadyAt) { reason = "البرنامج خلص ومستني الضربة"; return false; }
+            if (nation == null) { reason = "no nation"; return false; }
+            if (nation.HasWarhead) { reason = "you already have a warhead"; return false; }
+            if (nation.NuclearProgress >= ReadyAt) { reason = "the program is done and waiting for the strike"; return false; }
             int factories = FactoriesHeld(world, nation.Id);
             if (factories < RequiredFactories)
             {
-                reason = "محتاج " + ArabicNumber(RequiredFactories) + " ولايات فيها مصنع مدني، عندك " + ArabicNumber(factories);
+                reason = "needs " + ArabicNumber(RequiredFactories) + " provinces with a civilian factory, you have " + ArabicNumber(factories);
                 return false;
             }
             reason = "";

@@ -27,8 +27,8 @@ namespace GrandStrategy.Sim.World
         public static string Explain(bool tanks)
         {
             return tanks
-                ? "دبابة واحدة: +٢٪ قوة للجيش، ومحتاجة مصنع عسكري"
-                : "طيارة واحدة: +٥٪ قوة للجيش، ومحتاجة مصنع عسكري";
+                ? "One tank: +2% army strength, needs a military factory"
+                : "One plane: +5% army strength, needs a military factory";
         }
     }
 }

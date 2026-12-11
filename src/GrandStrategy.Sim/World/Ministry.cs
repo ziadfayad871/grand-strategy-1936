@@ -30,7 +30,7 @@ namespace GrandStrategy.Sim.World
     {
         public const int AppointCost = 40;
 
-        public static readonly string[] Arabic = { "المالية", "الدفاع", "الداخلية", "الخارجية" };
+        public static readonly string[] Arabic = { "Finance", "Defence", "Interior", "Foreign Affairs" };
 
         public static int Count { get { return Arabic.Length; } }
 
@@ -49,10 +49,10 @@ namespace GrandStrategy.Sim.World
         {
             switch (portfolio)
             {
-                case Portfolio.Finance: return "الضرايب بتزيد مع كفاءة الوزير";
-                case Portfolio.Defence: return "التجنيد بيكبر مع كفاءة الوزير";
-                case Portfolio.Interior: return "الاستقرار بيثبت لو الوزير كفء";
-                default: return "الغضب بينزل أسرع مع كفاءة الوزير";
+                case Portfolio.Finance: return "Taxes rise with the minister's competence";
+                case Portfolio.Defence: return "Recruitment grows with the minister's competence";
+                case Portfolio.Interior: return "Stability holds when the minister is competent";
+                default: return "Anger falls faster with a competent minister";
             }
         }
 

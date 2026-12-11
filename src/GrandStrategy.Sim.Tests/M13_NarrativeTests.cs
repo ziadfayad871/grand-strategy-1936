@@ -95,8 +95,8 @@ namespace GrandStrategy.Sim.Tests
                 if (lines[i].Kind != EventType.BattleFought) continue;
                 battleLines++;
                 string text = lines[i].Text;
-                Assert.Contains("معركة", text, StringComparison.Ordinal);
-                Assert.Contains("احتلت", text, StringComparison.Ordinal);
+                Assert.Contains("Battle", text, StringComparison.Ordinal);
+                Assert.Contains("occupied", text, StringComparison.Ordinal);
                 Assert.Contains(Map.Provinces[province].NameArabic, text, StringComparison.Ordinal);
             }
             Assert.Equal(1, battleLines);

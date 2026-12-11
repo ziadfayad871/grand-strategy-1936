@@ -393,8 +393,8 @@ namespace GrandStrategy.Presentation
             GrandStrategy.Sim.Engine.EconomySystem.Projected(_sim, player.Id, out income, out upkeep, out manpower);
             return new Dictionary<string, object>
             {
-                { "period", "شهرياً" },
-                { "periodShort", "/شهر" },
+                { "period", "monthly" },
+                { "periodShort", "/mo" },
                 { "treasury", (int)Math.Round(income - upkeep) },
                 { "manpower", manpower }
             };
@@ -476,15 +476,15 @@ namespace GrandStrategy.Presentation
             switch (outcome)
             {
                 case CommandOutcome.Accepted: return "";
-                case CommandOutcome.RejectedInvalidActor: return "الأمر مش من دولتك";
-                case CommandOutcome.RejectedInvalidTarget: return "الهدف مش موجود";
-                case CommandOutcome.RejectedNotAllowed: return "الأمر مش مسموح دلوقتي";
-                case CommandOutcome.RejectedNoSuchArmy: return "مفيش جيش بالرقم ده";
-                case CommandOutcome.RejectedNoSupply: return "الجيش مش قادر يتحرك: مفيش إمداد";
-                case CommandOutcome.RejectedInsufficientFunds: return "الخزينة مش كفاية";
-                case CommandOutcome.RejectedAtWar: return "انت في حرب بالفعل";
-                case CommandOutcome.RejectedNotAtWar: return "انت مش في حرب معاهم";
-                default: return "الأمر ما اتنفذش";
+                case CommandOutcome.RejectedInvalidActor: return "That order is not from your nation";
+                case CommandOutcome.RejectedInvalidTarget: return "Target not found";
+                case CommandOutcome.RejectedNotAllowed: return "That order is not allowed now";
+                case CommandOutcome.RejectedNoSuchArmy: return "No army with that number";
+                case CommandOutcome.RejectedNoSupply: return "The army cannot move: no supply";
+                case CommandOutcome.RejectedInsufficientFunds: return "Treasury is short";
+                case CommandOutcome.RejectedAtWar: return "You are already at war";
+                case CommandOutcome.RejectedNotAtWar: return "You are not at war with them";
+                default: return "The order was not carried out";
             }
         }
 
@@ -514,23 +514,23 @@ namespace GrandStrategy.Presentation
             List<object> panelReligion = new List<object>();
             List<object> lines = new List<object>
             {
-                "المالك: " + (owner != null ? owner.NameArabic : "محايد"),
-                "السيطرة: " + (controller != null ? controller.NameArabic : "محايد"),
-                "سكان " + ArabicText.Digits(province.Population) + " ألف" + "   ·   " + "ثروة " + ArabicText.Digits(province.Wealth),
-                "تحصين " + ArabicText.Digits(province.Fortification) + "/١٠" + "   ·   " + "إمداد " + ArabicText.Digits(province.SupplyLevel),
-                "قلاقل " + ArabicText.Digits(province.Unrest) + "/١٠٠"
+                "Owner: " + (owner != null ? owner.NameArabic : "Neutral"),
+                "Control: " + (controller != null ? controller.NameArabic : "Neutral"),
+                "Population " + ArabicText.Digits(province.Population) + " k" + "   ·   " + "Wealth " + ArabicText.Digits(province.Wealth),
+                "Fortification " + ArabicText.Digits(province.Fortification) + "/10" + "   ·   " + "Supply " + ArabicText.Digits(province.SupplyLevel),
+                "Unrest " + ArabicText.Digits(province.Unrest) + "/100"
             };
             // population growth, and the one thing driving it this month
-            lines.Add("نمو السكان " + (province.GrowthPermille >= 0 ? "+" : "−") +
+            lines.Add("Population growth " + (province.GrowthPermille >= 0 ? "+" : "−") +
                       ArabicText.Digits(Math.Abs(province.GrowthPermille) / 10) + "." + ArabicText.Digits(Math.Abs(province.GrowthPermille) % 10) +
-                      "% شهريًا · " + GrandStrategy.Sim.Economy.GrowthReason.LabelEn(province.GrowthReason));
+                      "% monthly · " + GrandStrategy.Sim.Economy.GrowthReason.LabelEn(province.GrowthReason));
             if (province.Building != 0 || province.BuildProgress > 0)
-                lines.Add("بناء " + Buildings.NameOf((BuildingKind)province.Building) +
+                lines.Add("Building " + Buildings.NameOf((BuildingKind)province.Building) +
                           (province.BuildProgress > 0 ? " · " + ArabicText.Digits(province.BuildProgress) + "%" : ""));
-            lines.Add("غذاء " + ArabicText.Digits(province.Food) + " · مياه " + ArabicText.Digits(province.Water) +
-                      " · سلع " + ArabicText.Digits(province.Goods) + " · سلاح " + ArabicText.Digits(province.Weapons));
+            lines.Add("Food " + ArabicText.Digits(province.Food) + " · Water " + ArabicText.Digits(province.Water) +
+                      " · Goods " + ArabicText.Digits(province.Goods) + " · Weapons " + ArabicText.Digits(province.Weapons));
             if (province.IsOccupied && controller != null)
-                lines.Add("محتلة من " + controller.NameArabic + (owner != null ? " بدل " + owner.NameArabic : ""));
+                lines.Add("Occupied by " + controller.NameArabic + (owner != null ? " instead of " + owner.NameArabic : ""));
             // the faith the province actually holds, and whether it is the ruler's own faith
             int religionTotal = GrandStrategy.Sim.Engine.ReligionSystem.Total(province);
             if (religionTotal > 0)
@@ -549,10 +549,10 @@ namespace GrandStrategy.Presentation
                 // the ruler's faith is only worth saying when it is not the province's own: that is the friction
                 int dominant = GrandStrategy.Sim.Engine.ReligionSystem.Dominant(province);
                 string rulerNote = controller != null && dominant >= 0 && dominant != controller.StateReligion
-                    ? " · حاكمها " + GrandStrategy.Sim.Map.ReligionSlot.NameArabic[controller.StateReligion]
+                    ? " · ruled by " + GrandStrategy.Sim.Map.ReligionSlot.NameArabic[controller.StateReligion]
                     : "";
                 // the shares are the country's published mix spread over its provinces, not a provincial census
-                lines.Add("الديانة (تقديري): " + ReligionLine(province, religionTotal) + rulerNote);
+                lines.Add("Religion (estimate): " + ReligionLine(province, religionTotal) + rulerNote);
                 panelReligion = faiths;
             }
 
@@ -562,8 +562,8 @@ namespace GrandStrategy.Presentation
                 for (int i = 0; i < here.Count; i++)
                 {
                     NationState armyOwner = world.Nation(here[i].Nation);
-                    lines.Add("جيش " + (armyOwner != null ? armyOwner.NameArabic : "?") + ": " +
-                              ArabicText.Digits(here[i].Strength) + " ألف · روح " + ArabicText.Digits(here[i].Morale));
+                    lines.Add("Army " + (armyOwner != null ? armyOwner.NameArabic : "?") + ": " +
+                              ArabicText.Digits(here[i].Strength) + " k · Morale " + ArabicText.Digits(here[i].Morale));
                 }
             }
 
@@ -578,13 +578,13 @@ namespace GrandStrategy.Presentation
                 bool built = province.Building == (byte)spec.Kind;
                 bool affordable = player != null && player.Treasury >= spec.Cost;
                 string hint;
-                if (!canBuildHere) hint = "الولاية مش تحت يدك";
-                else if (busy) hint = "في بناء شغال هنا";
-                else if (!coastOk) hint = "ولاية داخلية";
-                else if (!bigEnough) hint = "السكان قليلين: محتاج " + ArabicText.Digits(spec.NeedsPopulation) + " ألف";
-                else if (built) hint = "مبني بالفعل";
-                else if (!affordable) hint = "الخزينة مش كفاية: محتاج " + ArabicText.Digits(spec.Cost);
-                else hint = "يخلص في " + ArabicText.Digits(spec.Months) + " شهر";
+                if (!canBuildHere) hint = "Province is not yours";
+                else if (busy) hint = "Construction is running here";
+                else if (!coastOk) hint = "Landlocked province";
+                else if (!bigEnough) hint = "Population too small: needs " + ArabicText.Digits(spec.NeedsPopulation) + " k";
+                else if (built) hint = "Already built";
+                else if (!affordable) hint = "Treasury is short: needs " + ArabicText.Digits(spec.Cost);
+                else hint = "Finishes in " + ArabicText.Digits(spec.Months) + " months";
                 build.Add(new Dictionary<string, object>
                 {
                     { "kind", (int)spec.Kind },
@@ -606,43 +606,43 @@ namespace GrandStrategy.Presentation
                 { "label", "Fortification" },
                 { "cost", 30 },
                 { "months", 0 },
-                { "effect", "تحصين +١" },
+                { "effect", "Fortification +1" },
                 { "category", (int)BuildingCategory.Civic },
                 { "categoryName", "Civic" },
                 { "built", false },
                 { "progress", 0 },
                 { "enabled", canBuildHere && province.Fortification < 10 && player != null && player.Treasury >= 30 },
-                { "hint", province.Fortification >= 10 ? "أقصى تحصين" : (canBuildHere ? "فوري" : "الولاية مش تحت يدك") }
+                { "hint", province.Fortification >= 10 ? "Maximum fortification" : (canBuildHere ? "Instant" : "Province is not yours") }
             });
 
             List<object> actions = new List<object>();
             bool mine = player != null && province.Owner == player.Id;
             bool enemy = player != null && owner != null && owner.Id != player.Id && player.IsAtWarWith(owner.Id);
-            actions.Add(Action("recruit", "جنّد جيش", mine, mine ? "جيش جديد في الولاية" : "ولاية مش بتاعتك"));
+            actions.Add(Action("recruit", "Recruit army", mine, mine ? "A new army in the province" : "Province is not yours"));
             if (player != null && enemy)
             {
                 bool canCede = province.Owner == player.Id && province.Controller == player.Id && !province.IsCapital;
-                actions.Add(Action("peacecede", "تنازل عن الولاية للسلام", canCede,
-                    canCede ? "بتسيب الولاية للعدو وبتوقف الحرب" : "مش ولاية بتاعتك أو دي العاصمة"));
+                actions.Add(Action("peacecede", "Cede the province for peace", canCede,
+                    canCede ? "You hand the province to the enemy and stop the war" : "Not your province, or this is the capital"));
             }
             if (player != null)
             {
                 bool strikeOk = player.HasWarhead && enemy;
                 string strikeHint;
-                if (!player.HasWarhead) strikeHint = "مفيش قنبلة جاهزة";
-                else if (!enemy) strikeHint = "مفيش حرب معاهم";
-                else strikeHint = "بتمسح البناء وتنصّف السكان، وبتكلّفك سمعتك";
-                actions.Add(Action("nukestrike", "اضرب نووي", strikeOk, strikeHint));
+                if (!player.HasWarhead) strikeHint = "No warhead ready";
+                else if (!enemy) strikeHint = "Not at war with them";
+                else strikeHint = "It wipes the buildings, halves the population and costs you reputation";
+                actions.Add(Action("nukestrike", "Nuclear strike", strikeOk, strikeHint));
             }
             if (owner != null && player != null && owner.Id != player.Id)
             {
-                actions.Add(Action("war", "أعلن حرب", !player.IsAtWarWith(owner.Id), owner.NameArabic));
-                actions.Add(Action("peace", "اعرض سلام", player.IsAtWarWith(owner.Id), owner.NameArabic));
-                actions.Add(Action("alliance", "تحالف", !player.IsAlliedWith(owner.Id), owner.NameArabic));
-                actions.Add(Action("spy", "جواسيس", true, "حوالين " + ArabicText.Digits(50) + " من الخزينة"));
+                actions.Add(Action("war", "Declare war", !player.IsAtWarWith(owner.Id), owner.NameArabic));
+                actions.Add(Action("peace", "Offer peace", player.IsAtWarWith(owner.Id), owner.NameArabic));
+                actions.Add(Action("alliance", "Alliance", !player.IsAlliedWith(owner.Id), owner.NameArabic));
+                actions.Add(Action("spy", "Spies", true, "Around " + ArabicText.Digits(50) + " from the treasury"));
             }
             if (enemy && player != null && player.ArmyIds.Count > 0)
-                actions.Add(Action("move", "حرّك جيش", true, "اختار جيش من الخريطة الأول"));
+                actions.Add(Action("move", "Move army", true, "Pick an army on the map first"));
 
             return new Dictionary<string, object>
             {
@@ -650,9 +650,9 @@ namespace GrandStrategy.Presentation
                 { "panel", new Dictionary<string, object>
                     {
                         { "province", provinceId },
-                        { "title", geo != null ? (geo.NameArabic ?? geo.Name) : "ولاية" },
+                        { "title", geo != null ? (geo.NameArabic ?? geo.Name) : "Province" },
                         { "ownerTag", owner != null ? owner.Tag : "" },
-                        { "ownerName", owner != null ? owner.NameArabic : "محايد" },
+                        { "ownerName", owner != null ? owner.NameArabic : "Neutral" },
                         { "controllerTag", controller != null ? controller.Tag : "" },
                         { "building", Buildings.NameOf((BuildingKind)province.Building) },
                         { "buildingKind", province.Building },
@@ -686,14 +686,14 @@ namespace GrandStrategy.Presentation
             ProvinceDefinition at = army.ProvinceId >= 0 ? _map.Provinces[army.ProvinceId] : null;
             List<object> lines = new List<object>
             {
-                "قوة " + ArabicText.Digits(army.Strength) + " ألف",
-                "دبابات " + ArabicText.Digits(army.Tanks) + " · طيارات " + ArabicText.Digits(army.Planes) +
-                    " · مضاعف القوة ×" + army.EquipmentMultiplier.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
-                "روح " + ArabicText.Digits(army.Morale) + "/١٠٠" + "   ·   " + "إمداد " + ArabicText.Digits(army.Supply) + "/١٠٠",
-                "مكان " + (at != null ? (at.NameArabic ?? at.Name) : "?"),
+                "Strength " + ArabicText.Digits(army.Strength) + " k",
+                "Tanks " + ArabicText.Digits(army.Tanks) + " · Planes " + ArabicText.Digits(army.Planes) +
+                    " · Strength multiplier ×" + army.EquipmentMultiplier.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
+                "Morale " + ArabicText.Digits(army.Morale) + "/100" + "   ·   " + "Supply " + ArabicText.Digits(army.Supply) + "/100",
+                "At " + (at != null ? (at.NameArabic ?? at.Name) : "?"),
                 army.IsMoving && army.MoveTarget >= 0 && _map.Provinces[army.MoveTarget] != null
-                    ? "ماشي ناحية " + (_map.Provinces[army.MoveTarget].NameArabic ?? _map.Provinces[army.MoveTarget].Name) + " · " + ArabicText.Digits(army.MoveProgress) + "%"
-                    : "واقف مكانه"
+                    ? "Moving to " + (_map.Provinces[army.MoveTarget].NameArabic ?? _map.Provinces[army.MoveTarget].Name) + " · " + ArabicText.Digits(army.MoveProgress) + "%"
+                    : "Standing still"
             };
             return new Dictionary<string, object>
             {
@@ -701,7 +701,7 @@ namespace GrandStrategy.Presentation
                 { "panel", new Dictionary<string, object>
                     {
                         { "army", army.Id },
-                        { "title", "جيش " + (owner != null ? owner.NameArabic : "") },
+                        { "title", "Army " + (owner != null ? owner.NameArabic : "") },
                         { "ownerTag", owner != null ? owner.Tag : "" },
                         { "lines", lines },
                         { "mine", army.Nation == world.PlayerNation },
@@ -720,26 +720,26 @@ namespace GrandStrategy.Presentation
             Army other = null;
             for (int i = 0; i < here.Count; i++)
                 if (here[i].Id != army.Id && here[i].Nation == army.Nation) { other = here[i]; break; }
-            actions.Add(Action("merge", "ادمج مع الجيش التاني", mine && other != null,
-                other == null ? "مفيش جيش تاني هنا" : "هيضم قوته لجيشك"));
-            actions.Add(Action("disband", "سرّح الجيش", mine, mine ? "الرجالة ترجع للسكان" : "مش جيشك"));
+            actions.Add(Action("merge", "Merge with the other army", mine && other != null,
+                other == null ? "No other army here" : "It adds its strength to your army"));
+            actions.Add(Action("disband", "Disband army", mine, mine ? "The men return to the population" : "Not your army"));
             if (player != null)
             {
                 bool industry = Armament.HasMilitaryIndustry(world, player.Id);
                 bool tankFull = army.Tanks >= Armament.MaxTanks;
                 bool planeFull = army.Planes >= Armament.MaxPlanes;
-                string tankHint = !mine ? "مش جيشك"
-                    : (!industry ? "محتاج مصنع عسكري في ولاية بتاعتك"
-                    : (tankFull ? "أقصى عدد دبابات في الجيش"
-                    : (player.Treasury < Armament.TankCost ? "الخزينة مش كفاية: محتاج " + ArabicText.Digits(Armament.TankCost)
+                string tankHint = !mine ? "Not your army"
+                    : (!industry ? "Needs a military factory in one of your provinces"
+                    : (tankFull ? "Maximum tanks in one army"
+                    : (player.Treasury < Armament.TankCost ? "Treasury is short: needs " + ArabicText.Digits(Armament.TankCost)
                     : Armament.Explain(true))));
-                string planeHint = !mine ? "مش جيشك"
-                    : (!industry ? "محتاج مصنع عسكري في ولاية بتاعتك"
-                    : (planeFull ? "أقصى عدد طيارات في الجيش"
-                    : (player.Treasury < Armament.PlaneCost ? "الخزينة مش كفاية: محتاج " + ArabicText.Digits(Armament.PlaneCost)
+                string planeHint = !mine ? "Not your army"
+                    : (!industry ? "Needs a military factory in one of your provinces"
+                    : (planeFull ? "Maximum planes in one army"
+                    : (player.Treasury < Armament.PlaneCost ? "Treasury is short: needs " + ArabicText.Digits(Armament.PlaneCost)
                     : Armament.Explain(false))));
-                actions.Add(Action("tanks", "اشتري دبابة", mine && industry && !tankFull && player.Treasury >= Armament.TankCost, tankHint));
-                actions.Add(Action("planes", "اشتري طيارة", mine && industry && !planeFull && player.Treasury >= Armament.PlaneCost, planeHint));
+                actions.Add(Action("tanks", "Buy a tank", mine && industry && !tankFull && player.Treasury >= Armament.TankCost, tankHint));
+                actions.Add(Action("planes", "Buy a plane", mine && industry && !planeFull && player.Treasury >= Armament.PlaneCost, planeHint));
             }
             if (other != null)
                 ((Dictionary<string, object>)actions[0])["into"] = other.Id;
@@ -781,28 +781,28 @@ namespace GrandStrategy.Presentation
                 List<object> actions = new List<object>();
                 bool atWar = player.IsAtWarWith(otherByte);
                 bool allied = player.IsAlliedWith(otherByte);
-                actions.Add(Action("acceptpeace", "اعرض سلام أبيض", atWar, atWar ? "من غير فلوس ولا أرض" : "مفيش حرب"));
-                actions.Add(Action("peacetribute", "اعرض سلام بجزية", atWar && player.Treasury >= 100,
-                    atWar ? "١٠٠ من الخزينة هما بياخدوها" : "مفيش حرب"));
-                actions.Add(Action("acceptalliance", "اقبل التحالف", !allied && !atWar,
-                    atWar ? "انتوا في حرب" : (allied ? "انتوا حلفاء بالفعل" : "هيخلي حد جنبك")));
-                actions.Add(Action("breaktreaty", "اقطع الاتفاق", allied, allied ? "هيسيب أثر" : "مفيش اتفاق"));
-                actions.Add(Action("tribute", "ادفع جزية", !atWar && player.Treasury >= 100,
-                    player.Treasury >= 100 ? "١٠٠ من الخزينة" : "الخزينة مش كفاية"));
-                actions.Add(Action("rebels", "موّل المتمردين", !atWar && player.Treasury >= 50,
-                    player.Treasury >= 50 ? "٥٠ من الخزينة" : "الخزينة مش كفاية"));
+                actions.Add(Action("acceptpeace", "Offer white peace", atWar, atWar ? "No money, no land" : "Not at war"));
+                actions.Add(Action("peacetribute", "Offer peace with tribute", atWar && player.Treasury >= 100,
+                    atWar ? "They take 100 from your treasury" : "Not at war"));
+                actions.Add(Action("acceptalliance", "Accept the alliance", !allied && !atWar,
+                    atWar ? "You are at war" : (allied ? "You are already allies" : "It puts someone on your side")));
+                actions.Add(Action("breaktreaty", "Break the treaty", allied, allied ? "It leaves a mark" : "No treaty"));
+                actions.Add(Action("tribute", "Pay tribute", !atWar && player.Treasury >= 100,
+                    player.Treasury >= 100 ? "100 from the treasury" : "Treasury is short"));
+                actions.Add(Action("rebels", "Fund the rebels", !atWar && player.Treasury >= 50,
+                    player.Treasury >= 50 ? "50 from the treasury" : "Treasury is short"));
                 int mine = CountProvinces(world, player.Id);
                 int theirs = CountProvinces(world, otherByte);
                 bool canSubmit = !other.IsDefeated && other.Subject == SubjectKind.Independent &&
                                  player.Overlord == Subjects.NoOverlord &&
                                  (atWar || mine >= theirs * 2) && player.Treasury >= Subjects.DemandCost;
                 string submitHint;
-                if (other.Subject != SubjectKind.Independent) submitHint = "تحت حماية " + world.Nation(other.Overlord).NameArabic;
-                else if (player.Overlord != Subjects.NoOverlord) submitHint = "انت نفسك تابع";
-                else if (!atWar && mine < theirs * 2) submitHint = "لازم تكسبها حرب أو تبقى ضعفها";
-                else if (player.Treasury < Subjects.DemandCost) submitHint = "الخزينة مش كفاية";
-                else submitHint = Subjects.DemandCost + " من الخزينة، وبتحارب معاك";
-                actions.Add(Action("submit", "اخضعه تابع", canSubmit, submitHint));
+                if (other.Subject != SubjectKind.Independent) submitHint = "Under the protection of " + world.Nation(other.Overlord).NameArabic;
+                else if (player.Overlord != Subjects.NoOverlord) submitHint = "You are a subject yourself";
+                else if (!atWar && mine < theirs * 2) submitHint = "Win a war against it, or be twice its size";
+                else if (player.Treasury < Subjects.DemandCost) submitHint = "Treasury is short";
+                else submitHint = Subjects.DemandCost + " from the treasury, and it fights with you";
+                actions.Add(Action("submit", "Make it a subject", canSubmit, submitHint));
                 rows.Add(new Dictionary<string, object>
                 {
                     { "tag", other.Tag },
@@ -826,7 +826,7 @@ namespace GrandStrategy.Presentation
             return new Dictionary<string, object>
             {
                 { "ok", true }, { "kind", "diplomacy" },
-                { "title", "الدبلوماسية" },
+                { "title", "Diplomacy" },
                 { "rows", rows }
             };
         }
@@ -850,7 +850,7 @@ namespace GrandStrategy.Presentation
                 { "emblemTag", string.IsNullOrEmpty(bloc.LeadTag) ? StrongestMemberTag(world, bloc) : bloc.LeadTag },
                 { "members", others.Count },
                 { "names", others },
-                { "note", "لو حد هجم على عضو، باقي الحلف بيدخل الحرب — ومينفعش تعلن حرب على عضو معاك" }
+                { "note", "If someone attacks a member, the rest of the alliance joins the war — and you cannot declare war on your own member" }
             };
         }
 
@@ -879,7 +879,7 @@ namespace GrandStrategy.Presentation
             {
                 { "tag", offerer.Tag },
                 { "nameArabic", offerer.NameArabic },
-                { "terms", "سلام أبيض: الحرب بتوقف وكل حد بيفضل في أرضه" },
+                { "terms", "White peace: The war stops and everyone keeps their land" },
                 { "daysLeft", player.PeaceExpiresTick > 0 ? (int)Math.Max(0, (player.PeaceExpiresTick - world.Tick) / 24) : -1 }
             };
         }
@@ -895,9 +895,9 @@ namespace GrandStrategy.Presentation
                 { "tag", demander.Tag },
                 { "nameArabic", demander.NameArabic },
                 { "provinces", world.CountControlledBy(demander.Id) },
-                { "terms", "تبقى تابعة ليهم، وبيوقفوا الحرب" },
+                { "terms", "You become their subject and they stop the war" },
                 { "daysLeft", player.DemandExpiresTick > 0 ? (int)Math.Max(0, (player.DemandExpiresTick - world.Tick) / 24) : -1 },
-                { "cost", "لو رفضت: غضبهم بيزيد ٦٠ واستقرارك بينزل ٥" }
+                { "cost", "If you refuse: their anger rises by 60 and your stability falls by 5" }
             };
         }
 
@@ -907,7 +907,7 @@ namespace GrandStrategy.Presentation
         {
             string reason;
             bool canFund = Nuclear.PrerequisiteMet(world, player, out reason) && player.Treasury >= Nuclear.FundCost;
-            if (string.IsNullOrEmpty(reason) && player.Treasury < Nuclear.FundCost) reason = "الخزينة مش كفاية: محتاج ٦٠";
+            if (string.IsNullOrEmpty(reason) && player.Treasury < Nuclear.FundCost) reason = "Treasury is short: needs 60";
             return new Dictionary<string, object>
             {
                 { "progress", (int)player.NuclearProgress },
@@ -918,7 +918,7 @@ namespace GrandStrategy.Presentation
                 { "factories", Nuclear.FactoriesHeld(world, player.Id) },
                 { "requiredFactories", Nuclear.RequiredFactories },
                 { "canFund", canFund },
-                { "hint", canFund ? "خطوة واحدة: +٨ من غير ما حد يعرف" : reason },
+                { "hint", canFund ? "One step: +8 with nobody knowing" : reason },
                 { "effect", Nuclear.EffectArabic }
             };
         }
@@ -935,9 +935,9 @@ namespace GrandStrategy.Presentation
             {
                 if (i > 0) text += " · ";
                 text += GrandStrategy.Sim.Map.ReligionSlot.NameArabic[order[i]] + " " +
-                        ArabicText.Digits(province.Religion[order[i]] * 100 / total) + "٪";
+                        ArabicText.Digits(province.Religion[order[i]] * 100 / total) + "%";
             }
-            if (order.Count > 2) text += " · غيرهم " + ArabicText.Digits(order.Count - 2) + " طوائف";
+            if (order.Count > 2) text += " · others " + ArabicText.Digits(order.Count - 2) + " faiths";
             return text;
         }
 
@@ -977,9 +977,9 @@ namespace GrandStrategy.Presentation
                     { "ok", true }, { "kind", "why" },
                     { "why", new Dictionary<string, object>
                         {
-                            { "title", "ليه هجم عليّ؟" },
+                            { "title", "Why did it attack me?" },
                             { "empty", true },
-                            { "lines", new List<object> { "مفيش قرار عدائي اتسجل ضدك لسه. أي قرار بياخده أي بلد بيتسجل، فلما يحصل هتلاقي التفاصيل هنا." } },
+                            { "lines", new List<object> { "No hostile decision against you yet.. Every decision any nation takes is logged, so when it happens the details show up here.." } },
                             { "factors", new List<object>() },
                             { "alternatives", new List<object>() },
                             { "counterfactuals", new List<object>() }
@@ -1011,7 +1011,7 @@ namespace GrandStrategy.Presentation
                 { "ok", true }, { "kind", "why" },
                 { "why", new Dictionary<string, object>
                     {
-                        { "title", "ليه هجم عليّ؟" },
+                        { "title", "Why did it attack me?" },
                         { "empty", false },
                         { "summary", explanation.Summary },
                         { "actor", explanation.NationName },
@@ -1062,7 +1062,7 @@ namespace GrandStrategy.Presentation
                 { "ok", true }, { "kind", "catchup" },
                 { "report", new Dictionary<string, object>
                     {
-                        { "title", "تقرير الغياب" },
+                        { "title", "Away report" },
                         { "hours", hours },
                         { "fromDate", ArabicText.DateAt(report.FromTick) },
                         { "toDate", ArabicText.DateAt(report.ToTick) },
@@ -1122,19 +1122,19 @@ namespace GrandStrategy.Presentation
             List<object> rows = new List<object>();
             if (player != null)
             {
-                rows.Add(Row("ولايات", ArabicText.Digits(world.CountProvincesOf(player.Id))));
-                rows.Add(Row("خزينة", ArabicText.Digits(player.Treasury)));
-                rows.Add(Row("جنود", ArabicText.Digits(player.Manpower)));
-                rows.Add(Row("سمعة", ArabicText.Digits((int)Math.Round(player.ReputationScore() * 100)) + "%"));
-                rows.Add(Row("حروب أعلنتها", ArabicText.Digits(player.WarsDeclared)));
-                rows.Add(Row("ولايات خدتها", ArabicText.Digits(player.ProvincesTaken)));
-                rows.Add(Row("عهود خرقتها", ArabicText.Digits(player.TreatyBreaks)));
+                rows.Add(Row("Provinces", ArabicText.Digits(world.CountProvincesOf(player.Id))));
+                rows.Add(Row("Treasury", ArabicText.Digits(player.Treasury)));
+                rows.Add(Row("Manpower", ArabicText.Digits(player.Manpower)));
+                rows.Add(Row("Reputation", ArabicText.Digits((int)Math.Round(player.ReputationScore() * 100)) + "%"));
+                rows.Add(Row("Wars declared", ArabicText.Digits(player.WarsDeclared)));
+                rows.Add(Row("Provinces taken", ArabicText.Digits(player.ProvincesTaken)));
+                rows.Add(Row("Treaties broken", ArabicText.Digits(player.TreatyBreaks)));
             }
             return new Dictionary<string, object>
             {
                 { "ok", true }, { "kind", "score" },
                 { "rows", rows },
-                { "title", "حساب الحملة" }
+                { "title", "Campaign score" }
             };
         }
 
@@ -1144,7 +1144,7 @@ namespace GrandStrategy.Presentation
             return new Dictionary<string, object>
             {
                 { "ok", true }, { "kind", "memory" },
-                { "title", "ذاكرة الولاية" },
+                { "title", "Province memory" },
                 { "lines", MemoryLines(provinceId) }
             };
         }
@@ -1169,7 +1169,7 @@ namespace GrandStrategy.Presentation
                 { "ok", true }, { "kind", "save" },
                 { "bytes", _lastSave.Length },
                 { "base64", Convert.ToBase64String(_lastSave) },
-                { "message", "الحملة اتحفظت" }
+                { "message", "Campaign saved" }
             };
         }
 
@@ -1187,7 +1187,7 @@ namespace GrandStrategy.Presentation
 
         private Dictionary<string, object> LoadGame()
         {
-            if (_sim == null || _lastSave == null) return Error("مفيش حملة محفوظة");
+            if (_sim == null || _lastSave == null) return Error("No saved campaign");
             _sim = Simulation.Load(_lastSave, _map, _config);
             FillProvinceNames(_sim.World);
             return StateResponse();
@@ -1215,20 +1215,20 @@ namespace GrandStrategy.Presentation
         private static string EffectText(BuildingSpec spec)
         {
             List<string> parts = new List<string>();
-            if (spec.Movement > 0) parts.Add("سرعة الجيش +" + Percent(spec.Movement));
-            if (spec.Defense > 0) parts.Add("تحصين +" + ArabicText.Digits(spec.Defense));
-            if (spec.Food > 0) parts.Add("غذاء +" + Percent(spec.Food));
-            if (spec.Water > 0) parts.Add("مياه +" + Percent(spec.Water));
-            if (spec.Goods > 0) parts.Add("سلع +" + Percent(spec.Goods));
-            if (spec.Weapons > 0) parts.Add("سلاح +" + Percent(spec.Weapons));
-            if (spec.Trade > 0) parts.Add("تجارة +" + Percent(spec.Trade));
-            if (spec.Tax > 0) parts.Add("ضرائب +" + Percent(spec.Tax));
+            if (spec.Movement > 0) parts.Add("Army speed +" + Percent(spec.Movement));
+            if (spec.Defense > 0) parts.Add("Fortification +" + ArabicText.Digits(spec.Defense));
+            if (spec.Food > 0) parts.Add("Food +" + Percent(spec.Food));
+            if (spec.Water > 0) parts.Add("Water +" + Percent(spec.Water));
+            if (spec.Goods > 0) parts.Add("Goods +" + Percent(spec.Goods));
+            if (spec.Weapons > 0) parts.Add("Weapons +" + Percent(spec.Weapons));
+            if (spec.Trade > 0) parts.Add("Trade +" + Percent(spec.Trade));
+            if (spec.Tax > 0) parts.Add("Taxes +" + Percent(spec.Tax));
             return parts.Count == 0 ? "—" : string.Join(" · ", parts.ToArray());
         }
 
         private static string Percent(double value)
         {
-            return ArabicText.Digits((int)Math.Round(value * 100)) + "٪";
+            return ArabicText.Digits((int)Math.Round(value * 100)) + "%";
         }
 
         private static Dictionary<string, object> Action(string id, string label, bool enabled, string hint)
@@ -1300,7 +1300,7 @@ namespace GrandStrategy.Presentation
                 if (loan.Borrower == player.Id)
                 {
                     owed += loan.Outstanding;
-                    mine.Add(LoanRow(world, loan, loan.Lender == 0 ? "صندوق النقد" : world.Nation(loan.Lender).NameArabic));
+                    mine.Add(LoanRow(world, loan, loan.Lender == 0 ? "the IMF" : world.Nation(loan.Lender).NameArabic));
                 }
                 else if (loan.Lender == player.Id)
                 {

@@ -107,7 +107,7 @@
       window.__ready = true;
     }).catch(function (error) {
       window.__ready = true;
-      showError('قائمة الدول مش موجودة: ' + error.message);
+      showError('Nation list is missing: ' + error.message);
     });
 
     GS.call('boot').then(function () {
@@ -116,7 +116,7 @@
     }).catch(function (error) {
       var text = (error && error.message) ? error.message : String(error);
       window.__bridge = 'failed: ' + text;
-      showError('المحرّك مش راد (' + text + '). القائمة تحت من ملفات اللعبة، لكن بدء المباراة محتاج المحرّك.');
+      showError('The engine is not responding (' + text + '). The list below comes from the game files, but starting a match needs the engine.');
     });
   }
 
@@ -151,14 +151,14 @@
       name.textContent = nation.nameArabic || nation.name;
       var count = document.createElement('div');
       count.className = 'nation-count';
-      count.textContent = digits(nation.provinces) + ' ولاية';
+      count.textContent = digits(nation.provinces) + ' provinces';
       row.appendChild(flag);
       row.appendChild(name);
       row.appendChild(count);
       row.onclick = function () { startGame(nation.tag); };
       list.appendChild(row);
     });
-    if (!nations || !nations.length) showError('مفيش دول في السيناريو ده.');
+    if (!nations || !nations.length) showError('No nations in this scenario.');
   }
 
   function switchEra(next) {
@@ -166,7 +166,7 @@
       era = next;
       buildStart(data.nations);
     }).catch(function (error) {
-      showError('مش قادر أحمّل سيناريو ' + next + ': ' + error.message);
+      showError('Could not load scenario ' + next + ': ' + error.message);
     });
   }
 
@@ -200,8 +200,8 @@
       global.setTimeout(function () { if (renderer) renderer.warmPaths(); }, 600);
     }).catch(function (error) {
       var text = (error && error.message) ? error.message : String(error);
-      showError('مش قادر أبدأ المباراة: ' + text);
-      openSheet('مش قادر أبدأ', '<p class="muted">المحرّك مردّش على طلب بدء المباراة. جرّب تقفل اللعبة وتفتحها تاني.</p><p class="muted">' + digits(text) + '</p>');
+      showError('Could not start the match: ' + text);
+      openSheet('Could not start', '<p class="muted">The engine did not answer the start request. Close the game and open it again..</p><p class="muted">' + digits(text) + '</p>');
     });
   }
 
@@ -210,8 +210,8 @@
     dpr = Math.min(global.devicePixelRatio || 1, 2);
     resize();
     global.addEventListener('resize', resize);
-    $('act-recruit').onclick = function () { runAction({ id: 'recruit', label: 'تعبئة' }); };
-    $('act-move').onclick = function () { runAction({ id: 'move', label: 'تحريك' }); };
+    $('act-recruit').onclick = function () { runAction({ id: 'recruit', label: 'Recruit' }); };
+    $('act-move').onclick = function () { runAction({ id: 'move', label: 'Move' }); };
     $('act-build').onclick = function () { setActionRow('build'); };
     $('act-details').onclick = function () { showDetails(); };
     $('action-close').onclick = function () { $('actionbar').classList.add('hidden'); };
@@ -234,7 +234,7 @@
     $('tab-diplomacy').onclick = function () { openDiplomacy(); };
     $('tab-intel').onclick = function () { railSection('intel', null); };
     $('hud-build').onclick = function () {
-      if (!currentPanel) { openSheet('بناء', '<p class="muted">Pick a province on the map first, or use Select provinces.</p>'); return; }
+      if (!currentPanel) { openSheet('Construction', '<p class="muted">Pick a province on the map first, or use Select provinces.</p>'); return; }
       $('actionbar').classList.remove('hidden');
       setActionRow('build');
       renderBuildStrip();
@@ -437,20 +437,20 @@
       if (previous != null && !isNaN(current) && current !== previous) animateStat(button, key, previous, current);
       if (!isNaN(current)) lastStatValues[key] = current;
     });
-    if (state.atWar && state.atWar.length) setText('hud-war', 'حرب: ' + state.atWar.join('، '));
+    if (state.atWar && state.atWar.length) setText('hud-war', 'War: ' + state.atWar.join(', '));
     else setText('hud-war', '');
     $('hud-flag').src = GS.flagUrl(state.player.tag);
     var hour = state.tick % 24;
     var turn = Math.floor(state.tick / 24) + 1;
-    setText('hud-turn', 'الدورة ' + digits(turn) + ' · ' +
-      digits(Math.floor(hour / 10)) + digits(hour % 10) + ':٠٠');
+    setText('hud-turn', 'Turn ' + digits(turn) + ' · ' +
+      digits(Math.floor(hour / 10)) + digits(hour % 10) + ':00');
     setText('clock-button', running ? '❚❚' : '▶');
-    setHtml('speed-button', 'السرعة <b>' + digits(speed) + '</b>');
+    setHtml('speed-button', 'Speed <b>' + digits(speed) + '</b>');
     if (state.message) setText('action-message', state.message);
     var ticker = $('ticker');
     if (ticker) {
-      var line = (state.atWar && state.atWar.length ? 'حرب مع ' + state.atWar.join('، ') + ' · ' : '') +
-        (state.message || ('الدورة ' + digits(Math.floor(state.tick / 24) + 1) + ' · ' + state.date));
+      var line = (state.atWar && state.atWar.length ? 'War with ' + state.atWar.join(', ') + ' · ' : '') +
+        (state.message || ('Turn ' + digits(Math.floor(state.tick / 24) + 1) + ' · ' + state.date));
       if (ticker.getAttribute('data-line') !== line) {
         ticker.setAttribute('data-line', line);
         ticker.innerHTML = '<span>' + escapeHtml(line) + '</span>';
@@ -511,12 +511,12 @@
   }
 
   var LEGEND = [
-    ['خزينة', 'فلوسك في الصندوق. بتزيد من الضرايب اللي بتجبها الولايات اللي تحت إيدك، وبتنقص بمصاريف الجيش.'],
-    ['جنود', 'الرجالة اللي تقدر تجنّدها. بتزيد كل شهر من سكان ولاياتك، وأي جيش جديد بياخد منها.'],
-    ['ولايات', 'عدد الولايات اللي بتحكمها فعلاً، مش اللي بتطالب بيها.'],
-    ['استقرار', 'هدوء البلد من ١٠٠. لو نزل، القلاقل بتزيد والولايات ممكن تقع من إيدك.'],
-    ['إنهاك', 'تعب الحرب. بيزيد وانت بتتحارب، وبيقوّي الخصم عليك، وبينزل لما تسيب الحرب.'],
-    ['الرقم الصغير', 'التغيير كل شهر في اللعبة: + يعني بيزيد، − يعني بينقص.']
+    ['Treasury', 'Your money in the treasury. It grows from taxes paid by the provinces you hold and shrinks with army upkeep.'],
+    ['Manpower', 'The men you can recruit. It grows every month from the people of your provinces, and every new army draws on it.'],
+    ['Provinces', 'The provinces you really hold, not the ones you claim.'],
+    ['Stability', 'How calm the country is, out of 100. When it falls, unrest rises and provinces can slip out of your hands.'],
+    ['Exhaustion', 'War weariness. It rises while you fight, makes your enemy stronger, and falls when you leave the war.'],
+    ['The small number', 'The change per month of game time: + means it is rising, − means it is falling.']
   ];
 
   // tapping a number explains it and shows what moves it right now, so nothing on the bar is just a label
@@ -578,28 +578,28 @@
       var html = '<div class="alliance-head"><span class="alliance-emblem">' +
         '<img src="' + GS.flagUrl(payload.emblemTag || '') + '" alt=""></span>' +
         '<div><div class="alliance-name">' + escapeHtml(payload.name) + '</div>' +
-        '<div class="muted">المستوى ' + digits(payload.level) + ' من ٥ · القوة ' + digits(payload.power) + '</div></div></div>';
-      html += '<h4>الأعضاء (' + digits((payload.members || []).length) + ')</h4>';
+        '<div class="muted">Level ' + digits(payload.level) + ' of 5 · Power ' + digits(payload.power) + '</div></div></div>';
+      html += '<h4>Members (' + digits((payload.members || []).length) + ')</h4>';
       (payload.members || []).forEach(function (member) {
-        html += '<div class="row"><span>' + escapeHtml(member.name) + (member.mine ? ' (انت)' : '') +
-          (member.atWar ? ' · في حرب' : '') + '</span><span>' + digits(member.provinces) + ' ولاية · ' +
-          digits(member.strength) + ' ألف</span></div>';
+        html += '<div class="row"><span>' + escapeHtml(member.name) + (member.mine ? ' (you)' : '') +
+          (member.atWar ? ' · at war' : '') + '</span><span>' + digits(member.provinces) + ' provinces · ' +
+          digits(member.strength) + ' k</span></div>';
         if (!member.mine) {
           html += '<div class="alliance-actions">' +
-            '<button class="btn small icon-only" data-aid="' + member.tag + '" data-kind="0" aria-label="مساعدة بفلوس">' +
-            '<svg class="ic"><use href="#ic-coin"/></svg><b>٤٠</b></button>' +
-            '<button class="btn small icon-only" data-aid="' + member.tag + '" data-kind="1" aria-label="مساعدة بسلاح">' +
-            '<svg class="ic"><use href="#ic-weapons"/></svg><b>١٠</b></button></div>';
+            '<button class="btn small icon-only" data-aid="' + member.tag + '" data-kind="0" aria-label="Money aid">' +
+            '<svg class="ic"><use href="#ic-coin"/></svg><b>40</b></button>' +
+            '<button class="btn small icon-only" data-aid="' + member.tag + '" data-kind="1" aria-label="Weapons aid">' +
+            '<svg class="ic"><use href="#ic-weapons"/></svg><b>10</b></button></div>';
         }
       });
-      html += '<h4>ممكن ينضم</h4>';
+      html += '<h4>Can join</h4>';
       var candidates = payload.candidates || [];
       if (!candidates.length) html += '<p class="muted">No nation close enough to ask in right now.</p>';
       candidates.forEach(function (candidate) {
         html += '<div class="row"><span>' + escapeHtml(candidate.name) + '</span><span>' + digits(candidate.provinces) +
-          ' ولاية</span></div><div class="alliance-actions">' +
+          ' provinces</span></div><div class="alliance-actions">' +
           '<button class="btn small icon-only" data-invite="' + candidate.tag + '"' +
-          (candidate.affordable ? '' : ' disabled') + ' aria-label="دعوة">' +
+          (candidate.affordable ? '' : ' disabled') + ' aria-label="Invite">' +
           '<svg class="ic"><use href="#ic-invite"/></svg><b>' + digits(payload.inviteCost) + '</b></button></div>';
       });
       openSheet('Alliance', html);
@@ -630,33 +630,33 @@
   function showDebts() {
     GS.call('debts', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Debt', '<p class="muted">Cannot read the debt ledger.</p>'); return; }
-      var html = '<div class="row"><span>عليك</span><span>' + digits(payload.owed) + '</span></div>' +
-        '<div class="row"><span>لك</span><span>' + digits(payload.lent) + '</span></div>' +
-        '<div class="row"><span>الفايدة المعروضة لك</span><span>' + digits(payload.rate / 10) + '٪</span></div>';
+      var html = '<div class="row"><span>You owe</span><span>' + digits(payload.owed) + '</span></div>' +
+        '<div class="row"><span>Owed to you</span><span>' + digits(payload.lent) + '</span></div>' +
+        '<div class="row"><span>Rate offered to you</span><span>' + digits(payload.rate / 10) + '%</span></div>';
       if (payload.imfMember) {
-        html += '<div class="alliance-actions"><button class="btn small icon-only" data-imf="200" aria-label="قرض من الصندوق">' +
-          '<svg class="ic"><use href="#ic-coin"/></svg><b>٢٠٠</b></button></div>' +
-          '<div class="muted">شرط الصندوق: ضرائب ' + digits(payload.imfFloor) + '٪ على الأقل، ومفيش حرب.</div>';
+        html += '<div class="alliance-actions"><button class="btn small icon-only" data-imf="200" aria-label="Fund loan">' +
+          '<svg class="ic"><use href="#ic-coin"/></svg><b>200</b></button></div>' +
+          '<div class="muted">Fund condition:: taxes ' + digits(payload.imfFloor) + '% or more, and no war..</div>';
       }
       if ((payload.myLoans || []).length) {
-        html += '<h4>عليك</h4>';
+        html += '<h4>You owe</h4>';
         payload.myLoans.forEach(function (loan) {
-          html += '<div class="row"><span>' + escapeHtml(loan.who) + (loan.defaulted ? ' · تعثّر' : '') +
-            '</span><span>' + digits(loan.outstanding) + ' · ' + digits(loan.payment) + '/شهر</span></div>';
+          html += '<div class="row"><span>' + escapeHtml(loan.who) + (loan.defaulted ? ' · defaulted' : '') +
+            '</span><span>' + digits(loan.outstanding) + ' · ' + digits(loan.payment) + '/months</span></div>';
         });
       }
       if ((payload.theirLoans || []).length) {
-        html += '<h4>لك</h4>';
+        html += '<h4>Owed to you</h4>';
         payload.theirLoans.forEach(function (loan) {
           html += '<div class="row"><span>' + escapeHtml(loan.who) + '</span><span>' + digits(loan.outstanding) + '</span></div>';
         });
       }
       if ((payload.borrowers || []).length) {
-        html += '<h4>ممكن تسلّف</h4>';
+        html += '<h4>You can lend to</h4>';
         payload.borrowers.forEach(function (nation) {
-          html += '<div class="row"><span>' + escapeHtml(nation.name) + '</span><span>' + digits(nation.rate / 10) + '٪</span></div>' +
+          html += '<div class="row"><span>' + escapeHtml(nation.name) + '</span><span>' + digits(nation.rate / 10) + '%</span></div>' +
             '<div class="alliance-actions"><button class="btn small icon-only" data-lend="' + nation.tag + '" data-rate="' + nation.rate +
-            '" aria-label="سلّف"><svg class="ic"><use href="#ic-coin"/></svg><b>١٠٠</b></button></div>';
+            '" aria-label="Lend"><svg class="ic"><use href="#ic-coin"/></svg><b>100</b></button></div>';
         });
       }
       openSheet('Debt', html);
@@ -684,15 +684,15 @@
     GS.call('organizations', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('International Organizations', '<p class="muted">Cannot read the organizations.</p>'); return; }
       var rows = payload.rows || [];
-      var html = '<div class="row"><span>مضاعف دخلك من العضويات</span><span>×' + number(payload.incomeMultiplier, 2) + '</span></div>';
-      if (payload.sanctioned) html += '<p class="muted">انت تحت عقوبات: دخلك بينقص ربع، والاستقرار بينزل كل شهر.</p>';
+      var html = '<div class="row"><span>Income multiplier from memberships</span><span>×' + number(payload.incomeMultiplier, 2) + '</span></div>';
+      if (payload.sanctioned) html += '<p class="muted">You are under sanctions:: income drops by a quarter and stability falls every month..</p>';
       rows.forEach(function (org) {
-        var status = org.suspended ? 'موقوف' : (org.member ? 'عضو' : 'مش عضو');
+        var status = org.suspended ? 'Suspended' : (org.member ? 'Member' : 'Not a member');
         html += '<div class="item"><div class="row"><span><b>' + escapeHtml(org.name) + '</b> · ' + escapeHtml(org.founded) +
           '</span><span>' + digits(org.count) + ' · ' + status + '</span></div>' +
-          '<div class="muted">' + (org.tradeBonus > 0 ? 'دخل +' + Math.round(org.tradeBonus * 100) + '٪ · ' : '') +
-          (org.stability > 0 ? 'استقرار +' + digits(org.stability) + ' شهريًا' : 'من غير ميزة مباشرة') + '</div>' +
-          '<button class="btn small" data-org="' + org.id + '">الأعضاء</button></div>';
+          '<div class="muted">' + (org.tradeBonus > 0 ? 'Income +' + Math.round(org.tradeBonus * 100) + '% · ' : '') +
+          (org.stability > 0 ? 'Stability +' + digits(org.stability) + ' a month' : 'No direct benefit') + '</div>' +
+          '<button class="btn small" data-org="' + org.id + '">Members</button></div>';
       });
       openSheet('International Organizations', html);
       Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-org]'), function (button) {
@@ -704,7 +704,7 @@
           var body = '';
           (org.members || []).forEach(function (member) {
             body += '<div class="row"><span>' + escapeHtml(member.name) + '</span><span>' +
-              (member.suspended ? 'موقوف' : (member.sanctioned ? 'عقوبات' : '')) + '</span></div>';
+              (member.suspended ? 'Suspended' : (member.sanctioned ? 'Sanctioned' : '')) + '</span></div>';
           });
           openSheet(org.name, body);
         };
@@ -719,12 +719,12 @@
     var entry = null;
     for (var i = 0; i < LEGEND.length; i++) if (LEGEND[i][0] === label) entry = LEGEND[i];
     var value = '';
-    if (label === 'خزينة') value = digits(player.treasury) + ' · ' + change(rates.treasury, rates.periodShort || rates.period);
-    if (label === 'جنود') value = digits(player.manpower) + ' · ' + change(rates.manpower, rates.periodShort || rates.period);
-    if (label === 'ولايات') value = digits(player.provinces);
-    if (label === 'استقرار') value = digits(player.stability);
-    if (label === 'إنهاك') value = digits(player.exhaustion);
-    var html = '<p class="muted">' + (entry ? entry[1] : '') + '</p><div class="row"><span>دلوقتي</span><span>' + value + '</span></div>';
+    if (label === 'Treasury') value = digits(player.treasury) + ' · ' + change(rates.treasury, rates.periodShort || rates.period);
+    if (label === 'Manpower') value = digits(player.manpower) + ' · ' + change(rates.manpower, rates.periodShort || rates.period);
+    if (label === 'Provinces') value = digits(player.provinces);
+    if (label === 'Stability') value = digits(player.stability);
+    if (label === 'Exhaustion') value = digits(player.exhaustion);
+    var html = '<p class="muted">' + (entry ? entry[1] : '') + '</p><div class="row"><span>Now</span><span>' + value + '</span></div>';
     openSheet(label, html);
   }
 
@@ -733,7 +733,7 @@
     for (var i = 0; i < LEGEND.length; i++) {
       html += '<div class="legend-row"><b>' + LEGEND[i][0] + '</b><span>' + LEGEND[i][1] + '</span></div>';
     }
-    openSheet('إيه الأرقام اللي فوق؟', html);
+    openSheet('What do these numbers mean?', html);
   }
 
 
@@ -752,18 +752,18 @@
     if (!player) return;
     var rates = player.rates || { period: 'monthly', periodShort: '/mo', treasury: 0, manpower: 0 };
     var cells = [
-      ['خزينة', digits(player.treasury), change(rates.treasury, rates.periodShort || rates.period)],
-      ['جنود', digits(player.manpower), change(rates.manpower, rates.periodShort || rates.period)],
-      ['ولايات', digits(player.provinces), ''],
-      ['استقرار', digits(player.stability), ''],
-      ['إنهاك', digits(player.exhaustion), ''],
-      ['سمعة', digits(player.reputation), ''],
-      ['ضرائب', digits(player.taxRate == null ? 40 : player.taxRate) + '٪', ''],
-      ['غذاء', digits(player.food), ''],
-      ['مياه', digits(player.water), ''],
-      ['سلع', digits(player.goods), ''],
-      ['سلاح', digits(player.weapons), ''],
-      ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
+      ['Treasury', digits(player.treasury), change(rates.treasury, rates.periodShort || rates.period)],
+      ['Manpower', digits(player.manpower), change(rates.manpower, rates.periodShort || rates.period)],
+      ['Provinces', digits(player.provinces), ''],
+      ['Stability', digits(player.stability), ''],
+      ['Exhaustion', digits(player.exhaustion), ''],
+      ['Reputation', digits(player.reputation), ''],
+      ['taxes', digits(player.taxRate == null ? 40 : player.taxRate) + '%', ''],
+      ['Food', digits(player.food), ''],
+      ['Water', digits(player.water), ''],
+      ['Goods', digits(player.goods), ''],
+      ['Weapons', digits(player.weapons), ''],
+      ['War', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '0', '']
     ];
     // the government block leads the drawer: what the country runs now, and what switching would change
     var html = allianceBlock(player) + peaceOfferBlock(player) + demandBlock(player) + governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
@@ -772,7 +772,7 @@
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
     }
     html += '</div>';
-    if (state.atWar && state.atWar.length) html += '<p class="muted">في حرب مع: ' + state.atWar.join('، ') + '</p>';
+    if (state.atWar && state.atWar.length) html += '<p class="muted">At war with:: ' + state.atWar.join(', ') + '</p>';
     setText('sheet-title', player.nameArabic + ' · ' + state.date);
     setHtml('sheet-body', html);
     $('sheet').classList.remove('hidden');
@@ -826,19 +826,19 @@
   function governmentBlock(player) {
     var forms = player.governments || [];
     var cost = player.governmentCost || 0;
-    var html = '<div class="gov-block"><div class="gov-now">الحكم: <b>' + (player.governmentName || '—') +
-      '</b><span class="gov-cost">التغيير بيكلّف ' + digits(cost) + '</span></div>' +
-      (player.stateReligion ? '<div class="gov-now">دين الدولة: <b>' + player.stateReligion + '</b>' +
-        '<span class="gov-cost">الولايات اللي على دين تاني بتقلق</span></div>' : '');
+    var html = '<div class="gov-block"><div class="gov-now">Government:: <b>' + (player.governmentName || '—') +
+      '</b><span class="gov-cost">Changing it costs ' + digits(cost) + '</span></div>' +
+      (player.stateReligion ? '<div class="gov-now">State religion:: <b>' + player.stateReligion + '</b>' +
+        '<span class="gov-cost">Provinces of another faith grow restless</span></div>' : '');
     for (var i = 0; i < forms.length; i++) {
       var form = forms[i];
       var current = form.kind === player.government;
       var affordable = player.treasury >= cost;
       html += '<div class="gov-row"><div class="gov-titles"><span class="gov-name">' + form.name + '</span>' +
         '<span class="gov-explain">' + form.explain + '</span></div>' +
-        (current ? '<span class="dip-chip ally">الحالي</span>' :
+        (current ? '<span class="dip-chip ally">Current</span>' :
           '<button class="btn small" data-gov="' + form.kind + '"' + (affordable ? '' : ' disabled') +
-          ' title="' + (affordable ? 'غيّر لـ' + form.name : 'الخزينة مش كفاية') + '">غيّر</button>') +
+          ' title="' + (affordable ? 'Switch to' + form.name : 'Treasury is short') + '">Change</button>') +
         '</div>';
     }
     html += '</div>';
@@ -849,11 +849,11 @@
   function allianceBlock(player) {
     var a = player.alliance;
     if (!a) return '';
-    return '<div class="gov-block"><div class="gov-now">الحلف: <b>' + escapeHtml(a.name) + '</b>' +
-      '<span class="gov-cost">' + digits(a.members) + ' دولة معاك</span></div>' +
+    return '<div class="gov-block"><div class="gov-now">Alliance:: <b>' + escapeHtml(a.name) + '</b>' +
+      '<span class="gov-cost">' + digits(a.members) + ' nations with you</span></div>' +
       '<div class="gov-explain">' + escapeHtml(a.note) + '</div>' +
       (a.names && a.names.length ? '<div class="gov-explain">' + a.names.slice(0, 8).map(escapeHtml).join(' · ') +
-        (a.names.length > 8 ? ' · وغيرهم' : '') + '</div>' : '') +
+        (a.names.length > 8 ? ' · and others' : '') + '</div>' : '') +
       '</div>';
   }
 
@@ -862,11 +862,11 @@
     var o = player.peaceOffer;
     if (!o) return '';
     return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(o.nameArabic) +
-      ' بتعرض سلام<span class="gov-cost">' + (o.daysLeft > 0 ? 'باقي ' + digits(o.daysLeft) + ' يوم' : '') + '</span></div>' +
+      ' offers peace<span class="gov-cost">' + (o.daysLeft > 0 ? 'in ' + digits(o.daysLeft) + ' days' : '') + '</span></div>' +
       '<div class="gov-explain">' + escapeHtml(o.terms) + '</div>' +
-      '<div class="gov-row"><div class="gov-titles"><span class="gov-name">قرارك</span></div>' +
-      '<button class="btn small" data-peace="accept">اقبل السلام</button>' +
-      '<button class="btn small warning" data-peace="refuse">كمّل الحرب</button></div></div>';
+      '<div class="gov-row"><div class="gov-titles"><span class="gov-name">Your call</span></div>' +
+      '<button class="btn small" data-peace="accept">Accept peace</button>' +
+      '<button class="btn small warning" data-peace="refuse">Fight on</button></div></div>';
   }
 
   // a machine nation's demand for submission: the terms, the price of refusing, and the two answers
@@ -874,13 +874,13 @@
     var d = player.demand;
     if (!d) return '';
     return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(d.nameArabic) +
-      ' بتطلب منك الخضوع<span class="gov-cost">' + digits(d.provinces) + ' ولاية</span></div>' +
+      ' demands your submission<span class="gov-cost">' + digits(d.provinces) + ' provinces</span></div>' +
       '<div class="gov-explain">' + escapeHtml(d.terms) + '</div>' +
       '<div class="gov-explain">' + escapeHtml(d.cost) + '</div>' +
-      (d.daysLeft > 0 ? '<div class="gov-explain">باقي ' + digits(d.daysLeft) + ' يوم وبعدها الطلب بيسقط</div>' : '') +
-      '<div class="gov-row"><div class="gov-titles"><span class="gov-name">قرارك</span></div>' +
-      '<button class="btn small" data-demand="accept">اخضع</button>' +
-      '<button class="btn small warning" data-demand="refuse">ارفض</button></div></div>';
+      (d.daysLeft > 0 ? '<div class="gov-explain">in ' + digits(d.daysLeft) + ' days, then the demand lapses</div>' : '') +
+      '<div class="gov-row"><div class="gov-titles"><span class="gov-name">Your call</span></div>' +
+      '<button class="btn small" data-demand="accept">Submit</button>' +
+      '<button class="btn small warning" data-demand="refuse">Refuse</button></div></div>';
   }
 
   // the nuclear programme: how far along it is, what it still needs, and the one line saying why it cannot move
@@ -888,16 +888,16 @@
     var n = player.nuclear;
     if (!n) return '';
     var pct = Math.max(0, Math.min(100, Math.round((n.progress / (n.readyAt || 100)) * 100)));
-    var html = '<div class="gov-block"><div class="gov-now">' + 'البرنامج النووي' +
-      (n.hasWarhead ? '<b> · قنبلة جاهزة</b>' : '') +
-      '<span class="gov-cost">مصانع مدنية ' + digits(n.factories) + '/' + digits(n.requiredFactories) + '</span></div>';
+    var html = '<div class="gov-block"><div class="gov-now">' + 'Nuclear program' +
+      (n.hasWarhead ? '<b> · warhead ready</b>' : '') +
+      '<span class="gov-cost">Civilian factories ' + digits(n.factories) + '/' + digits(n.requiredFactories) + '</span></div>';
     html += '<div class="build-bar"><span style="width:' + pct + '%"></span></div>';
     html += '<div class="gov-row"><div class="gov-titles">' +
-      '<span class="gov-name">' + digits(n.progress) + ' من ' + digits(n.readyAt) + ' · الخطوة ' + digits(n.cost) + '</span>' +
+      '<span class="gov-name">' + digits(n.progress) + ' of ' + digits(n.readyAt) + ' · Step ' + digits(n.cost) + '</span>' +
       '<span class="gov-explain">' + n.effect + '</span></div>' +
-      (n.hasWarhead ? '<span class="dip-chip ally">جاهزة</span>' :
+      (n.hasWarhead ? '<span class="dip-chip ally">Ready</span>' :
         '<button class="btn small" data-nuclear="1"' + (n.canFund ? '' : ' disabled') +
-        ' title="' + escapeHtml(n.hint) + '">موّل</button>') +
+        ' title="' + escapeHtml(n.hint) + '">Fund</button>') +
       '</div>';
     if (!n.canFund && !n.hasWarhead) html += '<div class="gov-explain">' + escapeHtml(n.hint) + '</div>';
     html += '</div>';
@@ -910,15 +910,15 @@
     if (!rows.length) return '';
     var cost = player.ministerCost || 0;
     var affordable = player.treasury >= cost;
-    var html = '<div class="gov-block"><div class="gov-now">الوزرا<span class="gov-cost">تغيير الوزير بيكلّف ' +
+    var html = '<div class="gov-block"><div class="gov-now">Ministers<span class="gov-cost">Replacing a minister costs ' +
       digits(cost) + '</span></div>';
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
       html += '<div class="gov-row"><div class="gov-titles">' +
-        '<span class="gov-name">' + row.name + ' · كفاءة ' + digits(row.competence) + ' · ولاء ' + digits(row.loyalty) + '</span>' +
+        '<span class="gov-name">' + row.name + ' · competence ' + digits(row.competence) + ' · loyalty ' + digits(row.loyalty) + '</span>' +
         '<span class="gov-explain">' + row.explain + '</span></div>' +
         '<button class="btn small" data-minister="' + row.portfolio + '"' + (affordable ? '' : ' disabled') +
-        ' title="' + (affordable ? 'وزير جديد في ' + row.name : 'الخزينة مش كفاية') + '">غيّر</button></div>';
+        ' title="' + (affordable ? 'New minister in ' + row.name : 'Treasury is short') + '">Change</button></div>';
     }
     html += '</div>';
     return html;
@@ -933,9 +933,9 @@
   // the log drawer: readable lines from the simulation's own event log, newest first
   function showLog() {
     GS.call('log', { limit: 40 }).then(function (payload) {
-      if (!payload || !payload.ok) { openSheet('Log', '<p class="muted">مش قادر أقرأ السجل.</p>'); return; }
+      if (!payload || !payload.ok) { openSheet('Log', '<p class="muted">Could not read the log..</p>'); return; }
       var items = payload.items || [];
-      if (!items.length) { openSheet('Log', '<p class="muted">لسه مفيش حاجة حصلت في الحملة.</p>'); return; }
+      if (!items.length) { openSheet('Log', '<p class="muted">Nothing has happened in the campaign yet..</p>'); return; }
       var html = '';
       for (var i = 0; i < items.length; i++) {
         html += '<div class="feed-row"><span class="feed-text">' + items[i].text + '</span><span class="feed-date">' +
@@ -951,9 +951,9 @@
   function closeDrawers() { closeSheet(); }
 
   // The bottom bar is the whole interaction: pick a province, and the four orders you can give it sit under the
-  // map. "بناء" opens the six things worth building there; "تفاصيل" opens the sheet with the numbers. Nothing
+  // map. "Construction" opens the six things worth building there; "Details" opens the sheet with the numbers. Nothing
   // hides behind a side drawer any more.
-  var BUILD_SIX = [0, 1, 2, 3, 7, 6, 9];   // مزرعة، شبكة مياه، مصنع مدني، سوق، طرق، ثكنات، أسوار
+  var BUILD_SIX = [0, 1, 2, 3, 7, 6, 9];   // farm, water network, civilian factory, market, roads, barracks, walls
   var BUILD_ICON = { 0: 'ic-farm', 1: 'ic-water', 2: 'ic-factory', 3: 'ic-market', 4: 'ic-market',
     5: 'ic-factory', 6: 'ic-barracks', 7: 'ic-road', 8: 'ic-road', 9: 'ic-walls', 10: 'ic-barracks' };
   var currentPanel = null;
@@ -1053,7 +1053,7 @@
     var groups = {};
     var order = [];
     buildItems().forEach(function (item) {
-      var key = item.categoryName || 'غيرها';
+      var key = item.categoryName || 'Other';
       if (!groups[key]) { groups[key] = []; order.push(key); }
       groups[key].push(item);
     });
@@ -1061,12 +1061,12 @@
       html += '<h4>' + key + '</h4>';
       groups[key].forEach(function (item) {
         html += '<div class="item"><div class="row"><span>' + item.label + '</span><span>' + digits(item.cost) +
-          ' · ' + digits(item.months) + ' شهر</span></div><div class="muted">' + item.effect +
+          ' · ' + digits(item.months) + ' months</span></div><div class="muted">' + item.effect +
           (item.enabled ? '' : ' · ' + item.hint) + '</div>' +
-          '<button class="btn small" data-build="' + item.kind + '"' + (item.enabled ? '' : ' disabled') + '>ابنِ</button></div>';
+          '<button class="btn small" data-build="' + item.kind + '"' + (item.enabled ? '' : ' disabled') + '>Build</button></div>';
       });
     });
-    openSheet('إيه اللي ممكن تتبني هنا؟', html);
+    openSheet('What can be built here?', html);
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-build]'), function (button) {
       button.onclick = function () {
         var kind = parseInt(button.getAttribute('data-build'), 10);
@@ -1084,7 +1084,7 @@
     var html = '';
     (panel.lines || []).forEach(function (line) { html += '<div class="row"><span>' + line + '</span></div>'; });
     var selected = panel.selectionCount || 0;
-    if (selected > 0) html += '<p class="muted">التحديد: ' + digits(selected) + ' ولاية — الأمر بيتنفذ على كلهم.</p>';
+    if (selected > 0) html += '<p class="muted">Selected: ' + digits(selected) + ' provinces — the order applies to all of them.</p>';
     openSheet(panel.title, html);
   }
 
@@ -1159,7 +1159,7 @@
     var mine = myNationId();
     window.__paintDebug = { id: id, mine: mine, owner: owners[id], tag: state.player.tag };
     if (mine < 0 || owners[id] !== mine) {
-      setText('brush-count', '٠');
+      setText('brush-count', '0');
       brushWrong = true;
       return;
     }
@@ -1193,7 +1193,7 @@
       if (payload && payload.panel) {
         currentPanel = payload.panel;
         currentArmy = -1;
-        setText('action-title', 'بناء في ' + digits(ids.length) + ' ولاية');
+        setText('action-title', 'Build in ' + digits(ids.length) + ' provinces');
         $('action-flag').style.visibility = 'hidden';
         setActionRow('build');
         renderBuildStrip();
@@ -1464,7 +1464,7 @@
         });
       }, SPEED_MS[speed] || 900);
     }
-    setText('clock-button', running ? 'إيقاف' : 'تشغيل');
+    setText('clock-button', running ? 'Pause' : 'Play');
   }
 
   function simpleCall(method, args) {
@@ -1480,9 +1480,9 @@
   }
 
   function showDiplomacy(payload) {
-    if (!payload || !payload.ok) return openSheet('الدبلوماسية', '<p class="muted">مش قادر أقرأ الدبلوماسية.</p>');
+    if (!payload || !payload.ok) return openSheet('Diplomacy', '<p class="muted">Could not read diplomacy..</p>');
     var rows = payload.rows || [];
-    if (!rows.length) { openSheet('الدبلوماسية', '<p class="muted">مفيش دولة جنبك تتعامل معاها.</p>'); return; }
+    if (!rows.length) { openSheet('Diplomacy', '<p class="muted">No nation near you to deal with..</p>'); return; }
     // wars first, then allies, then the rest: the sort carries what the portrait version used section headers for
     rows.sort(function (a, b) {
       // wars first, then your own subjects (they are yours to order), then allies, then everyone else
@@ -1491,7 +1491,7 @@
       return b.grievance - a.grievance;
     });
     var html = '<table class="dip-table"><thead><tr>' +
-      '<th>الدولة</th><th>الولايات</th><th>غضب</th><th>العلاقة</th>' +
+      '<th>Nation</th><th>Provinces</th><th>Anger</th><th>Relation</th>' +
       '</tr></thead><tbody>';
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
@@ -1500,12 +1500,12 @@
       html += '<tr data-dip="' + i + '">' +
         '<td class="name">' + row.nameArabic +
           (row.overlordName && row.subject !== 0 && row.tag !== (state.player && state.player.tag)
-            ? '<span class="dip-under">تحت ' + escapeHtml(row.overlordName) + '</span>' : '') + '</td>' +
+            ? '<span class="dip-under">under ' + escapeHtml(row.overlordName) + '</span>' : '') + '</td>' +
         '<td>' + digits(row.provinces) + '</td>' +
         '<td><div class="dip-grievance"><span class="dip-track"><span style="width:' + pct + '%;background:' + tone +
           '"></span></span><span class="num">' + digits(row.grievance) + '</span></div></td>' +
         '<td><span class="dip-chip ' + (row.sameAlliance ? 'ally' : (row.subject === 1 ? 'ally' : (row.subject === 2 ? 'ally' : (row.atWar ? 'war' : (row.ally ? 'ally' : 'neutral'))))) + '">' +
-          (row.sameAlliance ? escapeHtml(row.allianceName || 'حليف') : (row.subject === 1 ? 'تابعة لك' : (row.subject === 2 ? 'محمية لك' : (row.atWar ? 'حرب' : (row.ally ? 'تحالف' : 'محايد'))))) + '</span></td>' +
+          (row.sameAlliance ? escapeHtml(row.allianceName || 'ally') : (row.subject === 1 ? 'Your subject' : (row.subject === 2 ? 'Your protectorate' : (row.atWar ? 'War' : (row.ally ? 'Allied' : 'Neutral'))))) + '</span></td>' +
         '</tr>';
       html += '<tr><td colspan="4"><div class="dip-actions">';
       for (var a = 0; a < (row.actions || []).length; a++) {
@@ -1517,7 +1517,7 @@
       html += '</div></td></tr>';
     }
     html += '</tbody></table>';
-    openSheet('الدبلوماسية · ' + digits(rows.length) + ' دولة', html);
+    openSheet('Diplomacy · ' + digits(rows.length) + ' nations', html);
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-tag]'), function (button) {
       button.onclick = function () {
         GS.call(button.getAttribute('data-action'), { tag: button.getAttribute('data-tag') }).then(function (response) {
@@ -1560,7 +1560,7 @@
       if (picked.length >= 80) break;
     }
     if (!picked.length) {
-      setText('action-message', 'مفيش ولايات في المستطيل ده');
+      setText('action-message', 'No provinces in that box');
       draw();
       return;
     }
@@ -1571,7 +1571,7 @@
     chain.then(function (last) {
       if (last && last.state) { state = last.state; refresh(); }
       // say how many provinces the rectangle covered: that number comes from the geometry, not from the bridge
-      setText('action-message', 'المستطيل غطّى ' + digits(picked.length) + ' ولاية');
+      setText('action-message', 'The box covered ' + digits(picked.length) + ' provinces');
     });
   }
 
@@ -1579,26 +1579,26 @@
   // Only in a world that was started with cheats on, and it says so plainly when it is not.
   function showConsole() {
     if (!state || !state.cheatsEnabled) {
-      openSheet('الكونسول', '<p class="muted">العالم ده بدأ من غير غش، فالكونسول مقفول. ابدأ عالم جديد وفعّل «ابدأ بالغش متاح».</p>');
+      openSheet('Console', '<p class="muted">This world started without cheats, so the console is locked. Start a new world and enable «Start with the console enabled».</p>');
       return;
     }
-    var html = '<p class="muted">اكتب الرقم اللي انت عايزه ودوس تأكيد. التغيير بيتسجل في اللوج.</p>';
+    var html = '<p class="muted">Type the number you want and press Confirm. The change is written to the log..</p>';
     (state.cheats || []).forEach(function (cheat) {
       html += '<div class="cheat-row">' +
         '<label class="cheat-label" for="cheat-' + cheat.which + '">' + escapeHtml(cheat.label) + '</label>' +
         '<input id="cheat-' + cheat.which + '" class="cheat-input" type="number" inputmode="numeric" min="0" max="' +
           cheat.max + '" placeholder="' + escapeHtml(cheat.hint) + '" value="">' +
-        '<button class="btn small" data-cheat="' + cheat.which + '">تأكيد</button>' +
+        '<button class="btn small" data-cheat="' + cheat.which + '">Confirm</button>' +
         '</div>';
     });
-    openSheet('الكونسول', html);
+    openSheet('Console', html);
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-cheat]'), function (button) {
       button.onclick = function () {
         var which = parseInt(button.getAttribute('data-cheat'), 10);
         var field = document.getElementById('cheat-' + which);
         var value = field ? parseInt(field.value, 10) : NaN;
         if (!field || field.value === '' || isNaN(value)) {
-          setText('action-message', 'اكتب الرقم الأول');
+          setText('action-message', 'Enter the number first');
           if (field) field.focus();
           return;
         }
@@ -1632,13 +1632,13 @@
     ];
     var player = state && state.player;
     if (player) {
-      rows.push({ id: 'tax', label: 'الضرائب: ' + digits(player.taxRate == null ? 40 : player.taxRate) + '٪' });
-      rows.push({ id: 'autobuild', label: 'بناء تلقائي: ' + (player.autoBuild ? 'شغال' : 'مقفول') });
+      rows.push({ id: 'tax', label: 'Taxes: ' + digits(player.taxRate == null ? 40 : player.taxRate) + '%' });
+      rows.push({ id: 'autobuild', label: 'Auto-build: ' + (player.autoBuild ? 'On' : 'Off') });
       // the console only exists in a world that was started with it, and the menu says so either way
-      rows.push({ id: 'console', label: state.cheatsEnabled ? 'الكونسول (غش)' : 'الكونسول: مقفول' });
-      rows.push({ id: 'autoarmy', label: 'تجنيد تلقائي: ' + (player.autoArmy ? 'شغال' : 'مقفول') });
-      rows.push({ id: 'reserveup', label: 'احتياطي الخزينة: ' + digits(player.autoBuildReserve) + ' (+١٠)' });
-      rows.push({ id: 'reservedown', label: 'احتياطي الخزينة: ' + digits(player.autoBuildReserve) + ' (−١٠)' });
+      rows.push({ id: 'console', label: state.cheatsEnabled ? 'Console (cheats)' : 'Console: Off' });
+      rows.push({ id: 'autoarmy', label: 'Auto-recruit: ' + (player.autoArmy ? 'On' : 'Off') });
+      rows.push({ id: 'reserveup', label: 'Treasury reserve: ' + digits(player.autoBuildReserve) + ' (+10)' });
+      rows.push({ id: 'reservedown', label: 'Treasury reserve: ' + digits(player.autoBuildReserve) + ' (−10)' });
     }
     var html = '';
     rows.forEach(function (row, index) {
@@ -1667,9 +1667,9 @@
     GS.call(id, {}).then(function (payload) {
       if (id === 'catchup') return showCatchUp(payload);
       if (id === 'why') return showWhy(payload);
-      if (id === 'book') return openSheet('كتاب الحملة', '<div style="white-space:pre-wrap">' + escapeHtml(payload.text) + '</div>');
+      if (id === 'book') return openSheet('Campaign book', '<div style="white-space:pre-wrap">' + escapeHtml(payload.text) + '</div>');
       if (id === 'score') return showScore(payload);
-      if (id === 'save') return openSheet('حفظ', '<p>' + (payload.message || 'اتحفظت') + '</p>');
+      if (id === 'save') return openSheet('Save', '<p>' + (payload.message || 'Saved') + '</p>');
       openSheet('—', '<p class="muted">—</p>');
     });
   }
@@ -1681,54 +1681,54 @@
       html = '<p class="muted">' + (why.lines || [''])[0] + '</p>';
     } else {
       html += '<p>' + escapeHtml(why.summary || '') + '</p>';
-      html += '<div class="row"><span>القرار</span><span>' + escapeHtml(why.action) + ' · ' + escapeHtml(why.date) + '</span></div>';
-      html += '<div class="row"><span>النتيجة</span><span>' + escapeHtml(why.score) + '</span></div>';
+      html += '<div class="row"><span>Decision</span><span>' + escapeHtml(why.action) + ' · ' + escapeHtml(why.date) + '</span></div>';
+      html += '<div class="row"><span>Score</span><span>' + escapeHtml(why.score) + '</span></div>';
       if (why.weights) {
-        html += '<h4>الأوزان</h4>';
-        html += '<div class="row"><span>عدوانية</span><span>' + number(why.weights.aggression, 2) + '</span></div>';
-        html += '<div class="row"><span>حذر</span><span>' + number(why.weights.caution, 2) + '</span></div>';
-        html += '<div class="row"><span>تجارة</span><span>' + number(why.weights.trade, 2) + '</span></div>';
-        html += '<div class="row"><span>انتقام</span><span>' + number(why.weights.revenge, 2) + '</span></div>';
+        html += '<h4>Weights</h4>';
+        html += '<div class="row"><span>Aggression</span><span>' + number(why.weights.aggression, 2) + '</span></div>';
+        html += '<div class="row"><span>Caution</span><span>' + number(why.weights.caution, 2) + '</span></div>';
+        html += '<div class="row"><span>Trade</span><span>' + number(why.weights.trade, 2) + '</span></div>';
+        html += '<div class="row"><span>Revenge</span><span>' + number(why.weights.revenge, 2) + '</span></div>';
       }
       if (why.factors && why.factors.length) {
-        html += '<h4>العوامل</h4>';
+        html += '<h4>Factors</h4>';
         why.factors.forEach(function (factor) {
           html += '<div class="row"><span>' + escapeHtml(factor.label) + '</span><span>' + number(factor.points, 1) + '</span></div>';
         });
       }
       if (why.alternatives && why.alternatives.length) {
-        html += '<h4>البدائل</h4>';
+        html += '<h4>Alternatives</h4>';
         why.alternatives.forEach(function (alternative) {
           html += '<div class="row"><span>' + escapeHtml(alternative.label) + '</span><span>' + number(alternative.score, 1) + '</span></div>';
         });
       }
       if (why.counterfactuals && why.counterfactuals.length) {
-        html += '<h4>لو كان اختلف إيه</h4>';
+        html += '<h4>What would have changed it</h4>';
         why.counterfactuals.forEach(function (line) {
           html += '<div class="item">' + escapeHtml(line) + '</div>';
         });
       }
     }
-    openSheet('ليه هجم عليّ؟', html);
+    openSheet('Why did it attack me?', html);
   }
 
   function showCatchUp(payload) {
     var report = payload.report || {};
-    var html = '<div class="row"><span>من</span><span>' + escapeHtml(report.fromDate) + '</span></div>';
-    html += '<div class="row"><span>إلى</span><span>' + escapeHtml(report.toDate) + '</span></div>';
-    html += '<div class="row"><span>حروب</span><span>' + digits(report.wars) + '</span></div>';
-    html += '<div class="row"><span>ولايات اتاخدت</span><span>' + digits(report.provinces) + '</span></div>';
-    html += '<div class="row"><span>معارك</span><span>' + digits(report.battles) + '</span></div>';
-    html += '<div class="row"><span>عهود اتخرقت</span><span>' + digits(report.treaties) + '</span></div>';
+    var html = '<div class="row"><span>of</span><span>' + escapeHtml(report.fromDate) + '</span></div>';
+    html += '<div class="row"><span>To</span><span>' + escapeHtml(report.toDate) + '</span></div>';
+    html += '<div class="row"><span>Wars</span><span>' + digits(report.wars) + '</span></div>';
+    html += '<div class="row"><span>Provinces taken</span><span>' + digits(report.provinces) + '</span></div>';
+    html += '<div class="row"><span>Battles</span><span>' + digits(report.battles) + '</span></div>';
+    html += '<div class="row"><span>Treaties broken</span><span>' + digits(report.treaties) + '</span></div>';
     if (report.items && report.items.length) {
-      html += '<h4>اللي حصل</h4>';
+      html += '<h4>What happened</h4>';
       report.items.forEach(function (item) {
         html += '<div class="item">' + escapeHtml(item.when) + ' · ' + escapeHtml(item.text) + '</div>';
       });
     } else {
-      html += '<p class="muted">مفيش حاجة كبيرة حصلت وانت بعيد.</p>';
+      html += '<p class="muted">Nothing major happened while you were away..</p>';
     }
-    openSheet('تقرير الغياب', html);
+    openSheet('Away report', html);
   }
 
   function showScore(payload) {
@@ -1736,7 +1736,7 @@
     (payload.rows || []).forEach(function (row) {
       html += '<div class="row"><span>' + escapeHtml(row.label) + '</span><span>' + escapeHtml(row.value) + '</span></div>';
     });
-    openSheet(payload.title || 'حساب الحملة', html);
+    openSheet(payload.title || 'Campaign score', html);
   }
 
   function escapeHtml(text) {
@@ -1752,10 +1752,10 @@
       GS.call('speed', { speed: speed }).then(function (payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
       });
-      setText('speed-button', 'سرعة ' + digits(speed));
+      setText('speed-button', 'Speed ' + digits(speed));
       if (running) setRunning(true);
     };
-    if ($('menu-button')) $('menu-button').onclick = menu;   // the القائمة tab is the only entry point now
+    if ($('menu-button')) $('menu-button').onclick = menu;   // the menu tab is the only entry point now
     $('hud-help').onclick = showLegend;
     $('tab-menu').onclick = function () { setTab('tab-menu'); menu(); };
     Array.prototype.forEach.call(document.querySelectorAll('.drawer-close'), function (button) {
@@ -1764,7 +1764,7 @@
     $('sheet-close').onclick = closeSheet;
     $('sheet').onclick = function (event) { if (event.target === $('sheet')) closeSheet(); };
     $('create-world').onclick = function () {
-      openSheet('عالم مشترك', '<p class="muted">العالم المشترك بيدور على سيرفر بتشغله انت. التفاصيل في الريبو.</p>');
+      openSheet('Shared world', '<p class="muted">The shared world runs on a server you host. Details are in the repo..</p>');
     };
     boot();
   });

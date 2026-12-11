@@ -17,7 +17,7 @@ namespace GrandStrategy.Sim.World
         public const byte NoOverlord = 255;
         public const int DemandCost = 60;
 
-        public static readonly string[] NamesArabic = { "مستقلة", "تابعة", "محمية" };
+        public static readonly string[] NamesArabic = { "Independent", "Subject", "Protectorate" };
 
         public static bool IsValid(int kind) { return kind >= 0 && kind < Count; }
 
@@ -39,9 +39,9 @@ namespace GrandStrategy.Sim.World
 
         public static string Explain(SubjectKind kind)
         {
-            if (kind == SubjectKind.Vassal) return "بتدفع ٢٥٪ من دخلها وبتحارب مع سيدها";
-            if (kind == SubjectKind.Protectorate) return "بتدفع ١٠٪ من دخلها وبتحافظ على حروبها";
-            return "مستقلة، مبتدفعش لحد";
+            if (kind == SubjectKind.Vassal) return "pays 25% of its income and fights with its overlord";
+            if (kind == SubjectKind.Protectorate) return "pays 10% of its income and keeps its own wars";
+            return "Independent, pays nobody";
         }
     }
 }

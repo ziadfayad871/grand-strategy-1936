@@ -16,16 +16,16 @@ namespace GrandStrategy.Sim.Narrative
         {
             NationState self = world.Nation(nation);
             StringBuilder text = new StringBuilder();
-            text.AppendLine("كتاب الحملة: " + (self != null ? self.NameArabic : ""));
-            text.AppendLine("من " + ArabicText.DateAt(fromTick) + " إلى " + ArabicText.DateAt(world.Tick));
+            text.AppendLine("Campaign book: " + (self != null ? self.NameArabic : ""));
+            text.AppendLine("From " + ArabicText.DateAt(fromTick) + " to " + ArabicText.DateAt(world.Tick));
 
             // Counted from the very lines below, so the header and the list can never disagree.
             List<DigestLine> lines = EventProse.Digest(world, fromTick, world.Tick, nation, 80);
             CampaignStats stats = EventProse.Stats(lines);
-            text.AppendLine("حروب " + ArabicText.Digits(stats.WarsDeclared) +
-                            " · ولايات اتاخدت " + ArabicText.Digits(stats.ProvincesTaken) +
-                            " · معارك " + ArabicText.Digits(stats.BattlesFought) +
-                            " · عهود اتخرقت " + ArabicText.Digits(stats.TreatiesBroken));
+            text.AppendLine("Wars " + ArabicText.Digits(stats.WarsDeclared) +
+                            " · Provinces taken " + ArabicText.Digits(stats.ProvincesTaken) +
+                            " · Battles " + ArabicText.Digits(stats.BattlesFought) +
+                            " · Treaties broken " + ArabicText.Digits(stats.TreatiesBroken));
             text.AppendLine();
 
             for (int i = 0; i < lines.Count; i++)
@@ -33,7 +33,7 @@ namespace GrandStrategy.Sim.Narrative
                 DigestLine line = lines[i];
                 text.AppendLine("• " + ArabicText.DateAt(line.Tick) + ": " + line.Text);
             }
-            if (lines.Count == 0) text.AppendLine("لم يحدث شيء يستحق التدوين في هذه الفترة.");
+            if (lines.Count == 0) text.AppendLine("Nothing worth recording happened in this period.");
             text.AppendLine();
             text.AppendLine(TurningPoint(world, nation, fromTick));
             return text.ToString();
@@ -53,10 +53,10 @@ namespace GrandStrategy.Sim.Narrative
                 biggestValue = evt.Value;
                 biggest = evt;
             }
-            if (biggestValue < 0) return "لم تكن هناك نقطة تحول بعد.";
+            if (biggestValue < 0) return "No turning point yet.";
             string line = EventProse.Line(world, biggest);
-            if (line == null) return "لم تكن هناك نقطة تحول بعد.";
-            return "نقطة التحول: " + ArabicText.DateAt(biggest.Tick) + "، " + line + ".";
+            if (line == null) return "No turning point yet.";
+            return "Turning point: " + ArabicText.DateAt(biggest.Tick) + ", " + line + ".";
         }
     }
 }

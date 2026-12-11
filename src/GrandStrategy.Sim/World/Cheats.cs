@@ -18,17 +18,17 @@ namespace GrandStrategy.Sim.World
 
         public static readonly string[] NamesArabic =
         {
-            "زوّد الخزينة", "زوّد المجنّدين", "الاستقرار يبقى", "خلّص البناء في كام ولاية"
+            "Add to the treasury", "Add manpower", "Set stability", "Finish construction in some provinces"
         };
 
         public static readonly string[] HintArabic =
         {
-            "اكتب المبلغ اللي عايزه", "اكتب عدد المجنّدين (بالألف)", "من ٠ لـ١٠٠", "اكتب عدد الولايات"
+            "Enter the amount you want", "Enter the manpower count (in thousands)", "from 0 to 100", "Enter the province count"
         };
 
         public static bool IsValid(int cheat) { return cheat >= 1 && cheat <= Count; }
 
-        public static string NameArabicOf(int cheat) { return IsValid(cheat) ? NamesArabic[cheat - 1] : "؟"; }
+        public static string NameArabicOf(int cheat) { return IsValid(cheat) ? NamesArabic[cheat - 1] : "?"; }
 
         public static string HintOf(int cheat) { return IsValid(cheat) ? HintArabic[cheat - 1] : ""; }
 

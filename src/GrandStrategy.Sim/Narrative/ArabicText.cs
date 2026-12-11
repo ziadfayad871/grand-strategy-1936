@@ -14,31 +14,24 @@ namespace GrandStrategy.Sim.Narrative
 
         private static readonly string[] MonthNames =
         {
-            "\u064A\u0646\u0627\u064A\u0631",
-            "\u0641\u0628\u0631\u0627\u064A\u0631",
-            "\u0645\u0627\u0631\u0633",
-            "\u0623\u0628\u0631\u064A\u0644",
-            "\u0645\u0627\u064A\u0648",
-            "\u064A\u0648\u0646\u064A\u0648",
-            "\u064A\u0648\u0644\u064A\u0648",
-            "\u0623\u063A\u0633\u0637\u0633",
-            "\u0633\u0628\u062A\u0645\u0628\u0631",
-            "\u0623\u0643\u062A\u0648\u0628\u0631",
-            "\u0646\u0648\u0641\u0645\u0628\u0631",
-            "\u062F\u064A\u0633\u0645\u0628\u0631"
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
         };
 
-        /// <summary>Turns 1936 into ١٩٣٦, which is what the mockups show.</summary>
+        /// <summary>The interface is English, so numbers stay in Latin digits: 1936, not ١٩٣٦.</summary>
         public static string Digits(long value)
         {
-            string latin = value.ToString(CultureInfo.InvariantCulture);
-            char[] buffer = new char[latin.Length];
-            for (int i = 0; i < latin.Length; i++)
-            {
-                char c = latin[i];
-                buffer[i] = c >= '0' && c <= '9' ? IndicDigits[c - '0'] : c;
-            }
-            return new string(buffer);
+            return value.ToString(CultureInfo.InvariantCulture);
         }
 
         public static string Digits(int value) { return Digits((long)value); }

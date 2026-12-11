@@ -25,9 +25,9 @@ namespace GrandStrategy.Sim.Diplomacy
 
         public static string NameArabic(PeaceTerm term)
         {
-            if (term == PeaceTerm.Tribute) return "سلام بجزية";
-            if (term == PeaceTerm.CedeProvince) return "سلام بولاية";
-            return "سلام أبيض";
+            if (term == PeaceTerm.Tribute) return "Peace with tribute";
+            if (term == PeaceTerm.CedeProvince) return "Peace with a province";
+            return "White peace";
         }
 
         /// <summary>How much the terms are worth to the side being asked, 0 to 3. A losing nation needs little,
@@ -66,10 +66,10 @@ namespace GrandStrategy.Sim.Diplomacy
             int mine = world.CountControlledBy(responder.Id);
             int theirs = world.CountControlledBy(offerer.Id);
             if (mine > theirs && responder.WarExhaustion < 40)
-                return "هما كسبانين ومش هيقبلوا سلام من غير أرض أو فلوس";
+                return "They are winning and will not accept peace without land or money";
             if (term == PeaceTerm.White)
-                return "السلام الأبيض مش كفاية، محتاجين جزية أو ولاية";
-            return "الشروط مش كفاية عندهم";
+                return "White peace is not enough, they want tribute or a province";
+            return "The terms are not enough for them";
         }
     }
 }

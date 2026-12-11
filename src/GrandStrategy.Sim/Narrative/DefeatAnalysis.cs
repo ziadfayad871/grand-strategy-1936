@@ -51,7 +51,7 @@ namespace GrandStrategy.Sim.Narrative
             }
             if (!hasWorst)
             {
-                finding.Cause = "لم تُهزم بعد";
+                finding.Cause = "Not defeated yet";
                 return finding;
             }
 
@@ -65,9 +65,9 @@ namespace GrandStrategy.Sim.Narrative
             string selfName = self != null ? self.NameArabic : "";
 
             if (worst.Type == EventType.NationDefeated)
-                finding.Cause = "سقطت العاصمة في " + finding.DateText + " أمام " + actorName;
+                finding.Cause = "The capital fell on " + finding.DateText + " to " + actorName;
             else
-                finding.Cause = "أثقل هزيمة كانت في " + finding.DateText + " بخسارة " + ArabicText.Digits(worst.Value) + " ألف رجل أمام " + actorName;
+                finding.Cause = "The heaviest defeat was on " + finding.DateText + " losing " + ArabicText.Digits(worst.Value) + "k men to " + actorName;
 
             DecisionRecord record = null;
             if (actor != null)
@@ -85,13 +85,13 @@ namespace GrandStrategy.Sim.Narrative
             if (record != null)
             {
                 finding.DecisionId = record.Id;
-                finding.Explanation = "قرار " + actorName + " في " + ArabicText.DateAt(record.Tick) + " بدرجة " +
-                    ArabicText.Signed(record.Score) + "، وأقوى عامل فيه " +
+                finding.Explanation = "Decision by " + actorName + " on " + ArabicText.DateAt(record.Tick) + ", score " +
+                    ArabicText.Signed(record.Score) + ", strongest factor " +
                     ExplanationPanel.FactorLabel(record.Factors.Length > 0 ? record.Factors[0].Factor : ScoreFactor.None) + ".";
             }
             else
             {
-                finding.Explanation = "لا يوجد سجل قرار مطابق، والسبب مسجَّل من الحدث وحده.";
+                finding.Explanation = "No matching decision record; the reason comes from the event alone.";
             }
             return finding;
         }

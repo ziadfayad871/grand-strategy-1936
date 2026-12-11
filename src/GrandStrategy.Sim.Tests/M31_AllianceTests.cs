@@ -25,7 +25,7 @@ namespace GrandStrategy.Sim.Tests
             Assert.True(world.Alliances.Count >= 4, "blocs in 1936: " + world.Alliances.Count);
             Alliance axis = null;
             for (int i = 0; i < world.Alliances.Count; i++)
-                if (world.Alliances[i].NameArabic == "المحور") axis = world.Alliances[i];
+                if (world.Alliances[i].NameArabic == "Axis") axis = world.Alliances[i];
             Assert.NotNull(axis);
             Assert.Contains(SimFixture.NationByTag(simulation.Map, "DEU"), axis.Members);
             Assert.Contains(SimFixture.NationByTag(simulation.Map, "ITA"), axis.Members);
@@ -39,8 +39,8 @@ namespace GrandStrategy.Sim.Tests
             Alliance nato = null, csto = null;
             for (int i = 0; i < world.Alliances.Count; i++)
             {
-                if (world.Alliances[i].NameArabic == "الناتو") nato = world.Alliances[i];
-                if (world.Alliances[i].NameArabic == "منظمة معاهدة الأمن الجماعي") csto = world.Alliances[i];
+                if (world.Alliances[i].NameArabic == "NATO") nato = world.Alliances[i];
+                if (world.Alliances[i].NameArabic == "CSTO") csto = world.Alliances[i];
             }
             Assert.NotNull(nato);
             Assert.NotNull(csto);
@@ -92,7 +92,7 @@ namespace GrandStrategy.Sim.Tests
 
             Alliance nato = null;
             for (int i = 0; i < loaded.Alliances.Count; i++)
-                if (loaded.Alliances[i].NameArabic == "الناتو") nato = loaded.Alliances[i];
+                if (loaded.Alliances[i].NameArabic == "NATO") nato = loaded.Alliances[i];
             Assert.NotNull(nato);
             Assert.Contains(SimFixture.NationByTag(simulation.Map, "USA"), nato.Members);
         }

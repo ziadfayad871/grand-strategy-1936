@@ -13,7 +13,7 @@ namespace GrandStrategy.Sim.Tests
         [Fact]
         public void AScenarioSurvivesTheShareLink()
         {
-            ScenarioDefinition definition = new ScenarioDefinition { Name = "حرب 1936", Era = "1936", Seed = 4242, PlayerNation = 3 };
+            ScenarioDefinition definition = new ScenarioDefinition { Name = "War 1936", Era = "1936", Seed = 4242, PlayerNation = 3 };
             definition.Overrides.Add(new ScenarioProvinceOverride { ProvinceId = 12, Owner = 4 });
             definition.Overrides.Add(new ScenarioProvinceOverride { ProvinceId = 900, Owner = 7 });
             definition.HumanNations.Add(3);

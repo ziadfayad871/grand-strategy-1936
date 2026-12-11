@@ -17,7 +17,7 @@ namespace GrandStrategy.Sim.Map
 
         public static readonly string[] NameArabic =
         {
-            "مسلمون", "مسيحيون", "يهود", "هندوس", "بوذيون", "أديان شعبية", "بلا دين", "غيرهم"
+            "Muslims", "Christians", "Jews", "Hindus", "Buddhists", "Folk religions", "No religion", "Others"
         };
 
         public static int SlotOf(string bucket)
