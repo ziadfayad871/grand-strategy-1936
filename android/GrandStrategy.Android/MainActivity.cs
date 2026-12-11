@@ -16,6 +16,7 @@ using GrandStrategy.Sim.Ai;
 using GrandStrategy.Sim.World;
 using GrandStrategy.Sim.CatchUp;
 using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Android
 {
@@ -30,7 +31,7 @@ namespace GrandStrategy.Android
         private MapView _mapView;
         private FrameLayout _root;
         private TextView _dateText, _statsText, _provinceTitle, _provinceSub, _clockButton, _whyButton, _warButton;
-        private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton, _menuButton, _speedButton, _eventLine;
+        private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton, _menuButton, _speedButton, _eventLine, _chip;
         private bool _running;
         private int _speed = 2;
         private int _lastSeenEvent;
@@ -254,6 +255,10 @@ namespace GrandStrategy.Android
                 LinearLayout hud = new LinearLayout(this) { Orientation = Orientation.Horizontal };
                 hud.Background = UiTheme.Panel(UiTheme.Paper, UiTheme.Ink, 12f, 2f);
                 hud.SetPadding(22, 14, 22, 14);
+                _chip = UiTheme.Label(this, "", 13f, UiTheme.Paper);
+                _chip.Gravity = GravityFlags.Center;
+                _chip.SetPadding(14, 4, 14, 4);
+                hud.AddView(_chip);
                 _dateText = UiTheme.Label(this, "", 17f, UiTheme.Ink);
                 hud.AddView(_dateText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
                 _statsText = UiTheme.Label(this, "", 15f, UiTheme.Ink);
@@ -596,6 +601,23 @@ namespace GrandStrategy.Android
             Refresh();
         }
 
+        private void ShowProvinceHistory()
+        {
+            if (_simulation == null) return;
+            int provinceId = _simulation.World.SelectedProvince;
+            if (provinceId < 0) { _provinceSub.Text = "اختار ولاية الأول"; return; }
+            var lines = ProvinceMemoryService.History(_simulation.World, provinceId);
+            StringBuilder builder = new StringBuilder();
+            if (lines.Count == 0) builder.AppendLine("مفيش أحداث مسجّلة على الولاية دي.");
+            for (int i = 0; i < lines.Count && i < 20; i++) builder.AppendLine("• " + lines[i].DateText + " — " + lines[i].Text);
+            ProvinceDefinition province = _map.Provinces[provinceId];
+            new AlertDialog.Builder(this)
+                .SetTitle((province.NameArabic ?? province.Name ?? "") + " · ذاكرة الولاية")
+                .SetMessage(builder.ToString())
+                .SetPositiveButton("تمام", delegate { })
+                .Show();
+        }
+
         private void ShowMenu()
         {
             if (_simulation == null) return;
@@ -605,6 +627,7 @@ namespace GrandStrategy.Android
                 "كتاب الحملة",
                 "احفظ اللعبة",
                 "حمّل آخر حفظ",
+                "ذاكرة الولاية",
                 "نتيجتي في التحدي"
             };
             AlertDialog dialog = new AlertDialog.Builder(this).SetTitle("القائمة").SetItems(items, delegate (object sender, global::Android.Content.DialogClickEventArgs e)
@@ -615,7 +638,8 @@ namespace GrandStrategy.Android
                     else if (e.Which == 1) ShowCampaignBook();
                     else if (e.Which == 2) SaveGame();
                     else if (e.Which == 3) LoadGame();
-                    else if (e.Which == 4) ShowScore();
+                    else if (e.Which == 4) ShowProvinceHistory();
+                    else if (e.Which == 5) ShowScore();
                 }
                 catch (Exception ex)
                 {
