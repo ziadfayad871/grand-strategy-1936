@@ -210,6 +210,11 @@ internal static class Program
             for (int i = 0; i < 3; i++) bridge.Call("planes", "{\"army\":" + armed.Id + "}");
             Save(outDir, "state-armed", bridge.Call("state", "{}"));
             Save(outDir, "army-armed", bridge.Call("selectarmy", "{\"id\":" + armed.Id + "}"));
+            // a state that really carries armies, so the map can be driven through the tap-to-move flow
+            string home = armed.ProvinceId.ToString();
+            bridge.Call("recruit", "{\"province\":" + home + "}");
+            bridge.Call("recruit", "{\"province\":" + home + "}");
+            Save(outDir, "state-armies", bridge.Call("state", "{}"));
         }
 
         // Put the player's strongest army on a real border and send it in, so the catch-up report and the book

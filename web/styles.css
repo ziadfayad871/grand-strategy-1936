@@ -1225,3 +1225,23 @@ body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { v
   .hud-dateblock .hud-turn-ring { display: none; }
   .hud-dateblock { max-width: 0; padding: 0; margin: 0; }
 }
+
+
+/* the move bar: tap an army, tap where it goes, drag the slider only if part of it stays behind */
+.movebar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(max(5px, env(safe-area-inset-bottom)) + 44px);
+  z-index: 11;
+  background: var(--card);
+  border: 2px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 6px 8px 8px;
+}
+.movebar.hidden { display: none; }
+.movebar-line { font-size: 12px; line-height: 16px; min-height: 16px; color: var(--ink); margin: 2px 0 6px; }
+.movebar-row { display: flex; align-items: center; gap: 8px; }
+.move-slider { flex: 1 1 auto; min-width: 80px; accent-color: #C8A25C; }
+.move-share-text { font-size: 11px; color: var(--ink); min-width: 34px; text-align: right; }

@@ -49,6 +49,7 @@
       });
       case 'boot': return loadJson('boot');
       case 'newgame':
+        if (params.get('armies') === '1') return loadJson('state-armies');
         if (params.get('sel') === '1') return loadJson('state-selected');
         if (params.get('demand') === '1') return loadJson('state-demanded');
         if (params.get('demand') === '1') return loadJson('state-demanded');
@@ -56,6 +57,7 @@
         if (params.get('cheats') === '1') return loadJson('state-cheats');
         return loadJson('newgame');
       case 'state':
+        if (params.get('armies') === '1') return loadJson('state-armies');
         if (params.get('armed') === '1') return loadJson('state-armed');
         if (params.get('sel') === '1') return loadJson('state-selected');
         return loadJson('state');

@@ -49,6 +49,7 @@ namespace GrandStrategy.Sim.Events
         SanctionsImposed = 88,
         SanctionsLifted = 89,
         TradePactSigned = 90,
+        CourtRuling = 91,
         Strike = 40,
         Coup = 41,
         WarExhaustionMilestone = 42,

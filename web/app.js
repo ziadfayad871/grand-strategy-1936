@@ -237,6 +237,10 @@
     global.addEventListener('resize', resize);
     wire('act-recruit', function () { runAction({ id: 'recruit', label: 'Recruit' }); });
     wire('act-move', function () { runAction({ id: 'move', label: 'Move' }); });
+    wire('move-confirm', function () { confirmMove(); });
+    wire('move-cancel', function () { hideMoveBar(); });
+    var moveSlider = $('move-share');
+    if (moveSlider) moveSlider.oninput = paintShare;
     wire('act-build', function () { setActionRow('build'); });
     wire('act-details', function () { showDetails(); });
     wire('action-close', function () { $('actionbar').classList.add('hidden'); });
@@ -390,6 +394,51 @@
         var point = renderer.project(lon, lat, renderer.width, renderer.height);
         return [view.x + point[0] * view.scale, view.y + point[1] * view.scale];
       }, view.scale);
+    }
+
+    // the chosen army and the ground it is being sent to: a ring on the unit and an arrow to the target
+    if (pendingArmy >= 0 && state && state.armies) {
+      var chosenArmy = null;
+      for (var pa = 0; pa < state.armies.length; pa++) if (state.armies[pa].id === pendingArmy) chosenArmy = state.armies[pa];
+      if (chosenArmy) {
+        var fromProvince = map.provinces[chosenArmy.province];
+        if (fromProvince && fromProvince.cx != null) {
+          var fromPoint = renderer.project(fromProvince.cx, fromProvince.cy, renderer.width, renderer.height);
+          var fx = view.x + fromPoint[0] * view.scale, fy = view.y + fromPoint[1] * view.scale;
+          ctx.save();
+          ctx.strokeStyle = '#C8A25C';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 16, 0, Math.PI * 2);
+          ctx.stroke();
+          if (pendingTarget >= 0) {
+            var toProvince = map.provinces[pendingTarget];
+            if (toProvince && toProvince.cx != null) {
+              var toPoint = renderer.project(toProvince.cx, toProvince.cy, renderer.width, renderer.height);
+              var tx = view.x + toPoint[0] * view.scale, ty = view.y + toPoint[1] * view.scale;
+              ctx.setLineDash([6, 5]);
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(fx, fy);
+              ctx.lineTo(tx, ty);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              var angle = Math.atan2(ty - fy, tx - fx);
+              ctx.beginPath();
+              ctx.moveTo(tx, ty);
+              ctx.lineTo(tx - 11 * Math.cos(angle - 0.4), ty - 11 * Math.sin(angle - 0.4));
+              ctx.lineTo(tx - 11 * Math.cos(angle + 0.4), ty - 11 * Math.sin(angle + 0.4));
+              ctx.closePath();
+              ctx.fillStyle = '#C8A25C';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(tx, ty, 6, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
     }
 
     // the multi-selection, drawn where it was picked, and the rectangle while a drag is in progress
@@ -1496,10 +1545,14 @@
     if (action.id === 'disband') args = { army: currentArmy };
     if (action.id === 'tanks' || action.id === 'planes') args = { army: currentArmy };
     if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy' ||
-        action.id === 'sanction' || action.id === 'liftsanction' || action.id === 'tradepact') {
+        action.id === 'sanction' || action.id === 'liftsanction' || action.id === 'tradepact' || action.id === 'courtcase') {
       args = { tag: currentPanelOwner || (state.player && state.player.tag) };
     }
-    if (action.id === 'move') { openSheet('Move an army', '<p class="muted">Pick an army on the map first.</p>'); return; }
+    if (action.id === 'move') {
+      // no numbers: tap the army on the map, then tap where it goes
+      showMoveBar('Tap one of your armies on the map');
+      return;
+    }
     if (action.id === 'base') { showBases(selectedProvince); return; }
     GS.call(action.id, args).then(function (payload) {
       if (payload.state) { state = payload.state; refresh(); }
@@ -1627,6 +1680,78 @@
     scheduleDraw();
   }
 
+  // ---- tap to move: tap one of your armies, tap where it goes, and only then decide how much of it marches
+  var pendingArmy = -1;
+  var pendingTarget = -1;
+
+  function myArmies() {
+    var out = [];
+    if (!state || !state.armies) return out;
+    for (var i = 0; i < state.armies.length; i++) if (state.armies[i].mine) out.push(state.armies[i]);
+    return out;
+  }
+
+  function armyAt(x, y) {
+    var list = myArmies();
+    var best = null, bestDistance = 26;
+    for (var i = 0; i < list.length; i++) {
+      var province = map.provinces[list[i].province];
+      if (!province || province.cx == null) continue;
+      var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+      var sx = view.x + point[0] * view.scale, sy = view.y + point[1] * view.scale;
+      var distance = Math.sqrt((sx - x) * (sx - x) + (sy - y) * (sy - y));
+      if (distance <= bestDistance) { best = list[i]; bestDistance = distance; }
+    }
+    return best;
+  }
+
+  function moveBar() { return $('movebar'); }
+
+  function showMoveBar(text) {
+    var bar = moveBar();
+    if (!bar) return;
+    setText('movebar-text', text);
+    bar.classList.remove('hidden');
+  }
+
+  function hideMoveBar() {
+    var bar = moveBar();
+    if (bar) bar.classList.add('hidden');
+    pendingArmy = -1;
+    pendingTarget = -1;
+    draw();
+  }
+
+  function sharePercent() {
+    var slider = $('move-share');
+    return slider ? parseInt(slider.value, 10) || 100 : 100;
+  }
+
+  function paintShare() {
+    var share = sharePercent();
+    setText('move-share-text', share >= 100 ? 'All' : share + '%');
+  }
+
+  function confirmMove() {
+    if (pendingArmy < 0 || pendingTarget < 0) return;
+    var share = sharePercent();
+    var army = pendingArmy, target = pendingTarget;
+    var move = function (armyId) {
+      return GS.call('move', { army: armyId, province: target }).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        if (payload && payload.message) setText('action-message', payload.message);
+        hideMoveBar();
+      });
+    };
+    if (share >= 100) { move(army); return; }
+    GS.call('split', { army: army, share: share }).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      var detachment = payload && payload.accepted ? payload.army : -1;
+      if (detachment == null || detachment < 0) { hideMoveBar(); return; }
+      return move(detachment);
+    }).catch(function (error) { showError(error); });
+  }
+
   function onPointerUp(event) {
     if (brushMode) { brushDown = false; return; }
     delete pointers[event.pointerId];
@@ -1672,9 +1797,34 @@
       return;
     }
 
+    var tapX = event.clientX - rect.left, tapY = event.clientY - rect.top;
+    var picked = armyAt(tapX, tapY);
+    if (picked && pendingArmy < 0) {
+      // an army is chosen: the map is now waiting for the ground it should march to
+      pendingArmy = picked.id;
+      pendingTarget = -1;
+      var place = map.provinces[picked.province];
+      showMoveBar('Army ' + picked.id + ' selected at ' + ((place && place.name) || 'the map') + ' — tap a destination');
+      draw();
+      return;
+    }
+
     var worldX = (event.clientX - rect.left - view.x) / view.scale;
     var worldY = (event.clientY - rect.top - view.y) / view.scale;
     var id = renderer.pick(worldX, worldY);
+    if (id >= 0 && pendingArmy >= 0) {
+      var chosen = null;
+      for (var i = 0; i < myArmies().length; i++) if (myArmies()[i].id === pendingArmy) chosen = myArmies()[i];
+      if (chosen && chosen.province === id) { hideMoveBar(); return; }
+      pendingTarget = id;
+      var target = map.provinces[id];
+      var slider = $('move-share');
+      if (slider) slider.value = 100;
+      paintShare();
+      showMoveBar('Army ' + pendingArmy + ' to ' + ((target && target.name) || 'that province') + ' — how much marches?');
+      draw();
+      return;
+    }
     if (id >= 0) selectProvince(id);
   }
 
@@ -3565,6 +3715,16 @@
     view: function () { return { scale: view.scale, x: view.x, y: view.y }; },
     fit: fitToScreen,
     zoom: zoomAt,
+    loadState: function (payload) { if (payload && payload.state) { state = payload.state; draw(); } },
+    moveFlow: function (armyId, provinceId) {
+      pendingArmy = armyId;
+      if (provinceId != null) pendingTarget = provinceId;
+      var slider = $('move-share');
+      if (slider) slider.value = 100;
+      paintShare();
+      showMoveBar('Army ' + armyId + ' to ' + ((map.provinces[provinceId] && map.provinces[provinceId].name) || 'the map') + ' — how much marches?');
+      draw();
+    },
     chooseNation: startGame,
     era: function () { return era; },
     selectProvince: selectProvince,

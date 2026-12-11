@@ -84,6 +84,9 @@ namespace GrandStrategy.Sim.Commands
         LiftSanctions = 92,
         SignTradePact = 93,
 
+        FileCourtCase = 94,
+        SplitArmy = 95,
+
         // missiles
         BuildMissile = 85,
         LaunchMissile = 86,

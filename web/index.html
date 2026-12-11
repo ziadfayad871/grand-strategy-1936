@@ -135,6 +135,15 @@
       <button class="tab" id="tab-menu"><svg class="ic"><use href="#ic-more"/></svg><span class="tab-label">More</span></button>
       <button class="tab tab-turn" id="tab-next-turn"><svg class="ic"><use href="#ic-play"/></svg><span class="tab-label">Next turn</span></button>
     </nav>
+    <div id="movebar" class="movebar hidden">
+      <div class="movebar-line"><span id="movebar-text">Tap a destination on the map</span></div>
+      <div class="movebar-row">
+        <input id="move-share" class="move-slider" type="range" min="10" max="100" step="10" value="100">
+        <span id="move-share-text" class="move-share-text">All</span>
+        <button id="move-confirm" class="btn tiny primary">Move</button>
+        <button id="move-cancel" class="btn tiny">Cancel</button>
+      </div>
+    </div>
     <div id="actionbar" class="actionbar hidden">
       <div class="actionbar-head">
         <img id="action-flag" class="flag small" alt="">

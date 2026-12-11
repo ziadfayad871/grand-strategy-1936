@@ -92,6 +92,8 @@ namespace GrandStrategy.Presentation
                 case "sanction": return Json(Command(CommandType.ImposeSanctions, NationByTag(Str(args, "tag")), -1));
                 case "liftsanction": return Json(Command(CommandType.LiftSanctions, NationByTag(Str(args, "tag")), -1));
                 case "tradepact": return Json(Command(CommandType.SignTradePact, NationByTag(Str(args, "tag")), -1));
+                case "courtcase": return Json(Command(CommandType.FileCourtCase, NationByTag(Str(args, "tag")), -1));
+                case "split": return Json(Command(CommandType.SplitArmy, 0, -1, Int(args, "army", -1), Int(args, "share", 50)));
                 case "peace": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1));
                 case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
                 case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
@@ -670,6 +672,10 @@ namespace GrandStrategy.Presentation
                 bool sanctioned = GrandStrategy.Sim.Economy.TradeSystem.IsSanctionedBy(_sim.World, owner.Id, player.Id);
                 actions.Add(Action(sanctioned ? "liftsanction" : "sanction", sanctioned ? "Lift the sanctions" : "Impose sanctions", true,
                     sanctioned ? "Trade goes back to normal" : "A fifth of their income, and a twentieth of yours"));
+                long breachTick;
+                bool caseOpen = GrandStrategy.Sim.Diplomacy.InternationalCourt.HasOpenCase(_sim.World, player.Id, owner.Id, out breachTick);
+                actions.Add(Action("courtcase", "Take it to the international court", caseOpen,
+                    caseOpen ? "A tenth of their treasury, and the record shows the breach" : "They have not broken a treaty against you"));
                 bool pact = GrandStrategy.Sim.Economy.TradeSystem.HasPact(_sim.World, player.Id, owner.Id);
                 actions.Add(Action("tradepact", pact ? "Trade pact signed" : "Sign a trade pact", !pact && !player.IsAtWarWith(owner.Id),
                     pact ? "Already in force" : (player.IsAtWarWith(owner.Id) ? "Not while at war" : "A twentieth more income for both")));

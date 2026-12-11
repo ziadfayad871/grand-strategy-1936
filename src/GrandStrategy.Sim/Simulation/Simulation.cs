@@ -92,10 +92,14 @@ namespace GrandStrategy.Sim.Engine
                     return Recruit(command, actor);
                 case CommandType.MoveArmy:
                     return OrderMove(command, actor);
+                case CommandType.SplitArmy:
+                    return SplitArmy(command, actor);
                 case CommandType.MergeArmies:
                     return MergeArmies(command, actor);
                 case CommandType.DisbandArmy:
                     return Disband(command, actor);
+                case CommandType.FileCourtCase:
+                    return GrandStrategy.Sim.Diplomacy.InternationalCourt.File(this, command, actor.Id);
                 case CommandType.ImposeSanctions:
                     return GrandStrategy.Sim.Economy.TradeSystem.Impose(this, command, actor.Id);
                 case CommandType.LiftSanctions:
@@ -290,6 +294,42 @@ namespace GrandStrategy.Sim.Engine
             actor.ArmyIds.Add(army.Id);
             World.Events.Append(new SimEvent(World.Tick, EventType.ArmyRecruited, actor.Id, 0, province, army.Id, strength, -1, Visibility.Public));
             return new CommandResult(CommandOutcome.Accepted, command, army.Id);
+        }
+
+        /// <summary>
+        /// Take a share of an army out as its own force in the same province. The map asks for this when a player
+        /// wants to leave a garrison behind and march with the rest, and it is the only way to split a unit.
+        /// </summary>
+        private CommandResult SplitArmy(SimCommand command, NationState actor)
+        {
+            Army army = World.ArmyById(command.ArmyId);
+            if (army == null || army.Nation != actor.Id) return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
+            int share = command.Amount;
+            if (share <= 0 || share >= 100) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            int take = army.Strength * share / 100;
+            if (take < 1 || army.Strength - take < 1) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            ProvinceState province = World.Provinces[army.ProvinceId];
+            Army detachment = new Army
+            {
+                Id = World.NextArmyId++,
+                Nation = actor.Id,
+                ProvinceId = army.ProvinceId,
+                Strength = take,
+                Morale = army.Morale,
+                Supply = army.Supply,
+                Stance = army.Stance,
+                MoveTarget = -1,
+                GeneralId = -1,
+                CreatedTick = World.Tick,
+                Tanks = army.Tanks * share / 100,
+                Planes = 0
+            };
+            army.Strength -= take;
+            army.Tanks -= detachment.Tanks;
+            World.Armies.Add(detachment);
+            actor.ArmyIds.Add(detachment.Id);
+            World.Events.Append(new SimEvent(World.Tick, EventType.ArmyRecruited, actor.Id, 0, province.Id, detachment.Id, take, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command, detachment.Id);
         }
 
         private CommandResult OrderMove(SimCommand command, NationState actor)
