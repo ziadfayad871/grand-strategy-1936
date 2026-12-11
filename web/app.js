@@ -61,12 +61,12 @@
     global.setTimeout(function () { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 460);
   }, { passive: true });
 
-  // ---- touch safety: a tap must always reach the button under the finger -------------------------------
-  // Android WebView does not always deliver a synthetic click (an overlay, a swallowed touch, a busy main
-  // thread), and a button that only listens for click then looks dead. Every press is therefore resolved on
-  // pointerup/touchend as well, and the click that follows is ignored so one press never fires twice.
-  var lastPressAt = {};
+  // ---- one press, one action ---------------------------------------------------------------------------
+  // The click the browser sends is the only thing that runs a button. The touch layer below never calls a
+  // handler: it only records what the finger hit, and it cancels the click when the finger was dragging.
+  // Two paths to the same handler is what made one tap open a screen and close it again.
   var touchLog = [];
+  var swallowClickUntil = 0;
 
   function pressableFrom(target) {
     var node = target;
@@ -93,34 +93,14 @@
       kind: kind, x: Math.round(x), y: Math.round(y),
       hit: target ? (target.id || target.className || target.tagName) : 'nothing',
       button: button ? (button.id || button.className || button.tagName) : 'none',
-      handled: false
+      handled: !!button
     });
     if (touchLog.length > 12) touchLog.shift();
-    if (!button) return;
-    var key = button.id || button.className;
-    var now = Date.now();
-    if (lastPressAt[key] && now - lastPressAt[key] < 350) return;   // the click that follows this press
-    lastPressAt[key] = now;
-    touchLog[touchLog.length - 1].handled = true;
-    try {
-      if (button.onclick) {
-        button.onclick({ target: button, currentTarget: button, preventDefault: function () {}, stopPropagation: function () {} });
-      } else {
-        // wired with addEventListener, not an onclick: a real click reaches those handlers
-        swallowClick = { element: button, at: now };
-        button.click();
-      }
-    } catch (error) { recordError(error); }
   }
 
-  var swallowClick = null;
+  // A click that follows a drag is not a tap: the finger was scrolling.
   document.addEventListener('click', function (event) {
-    if (!swallowClick) return;
-    if (Date.now() - swallowClick.at > 400) { swallowClick = null; return; }
-    var node = event.target;
-    while (node && node !== swallowClick.element) node = node.parentNode;
-    if (!node) return;
-    swallowClick = null;
+    if (Date.now() > swallowClickUntil) return;
     event.stopPropagation();
     event.preventDefault();
   }, true);
@@ -148,7 +128,12 @@
     pressOrigin = null;
     if (!origin) return;
     var dx = x - origin.x, dy = y - origin.y;
-    if (dx * dx + dy * dy > TOUCH_SLOP * TOUCH_SLOP) return;
+    if (dx * dx + dy * dy > TOUCH_SLOP * TOUCH_SLOP) {
+      // the finger travelled: whatever click the browser sends next belongs to a scroll, not a button
+      swallowClickUntil = Date.now() + 400;
+      pressAt(x, y, kind + ' (drag)');
+      return;
+    }
     pressAt(x, y, kind);
   }
 
