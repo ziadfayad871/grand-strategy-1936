@@ -525,7 +525,7 @@
   // says so and lists what it will carry, which is the honest version of a button that would otherwise do nothing.
   var SECTIONS = {
     diplomacy: { name: 'Diplomacy', open: function () { openDiplomacy(); } },
-    economy: { name: 'Economy', open: function () { showDebts(); } },
+    economy: { name: 'Economy', open: function () { showEconomy(); } },
     military: { name: 'Military', open: function () { showArmySection(); } },
     navy: { name: 'Navy', soon: 'fleets, submarines and naval bases' },
     air: { name: 'Air Force', soon: 'air defence and missiles' },
@@ -1800,6 +1800,102 @@
     });
   }
 
+  // ---------------- the dashboard kit: blocks, tiles, sparklines, bars ----------------
+  // every number here comes from the game state; the history is the rolling window of values this screen has
+  // actually seen, so a sparkline can never show a number the game did not produce
+  var history = { treasury: [], income: [], manpower: [], stability: [] };
+
+  function remember(key, value) {
+    var list = history[key];
+    if (!list) return;
+    if (list.length && list[list.length - 1] === value) return;
+    list.push(value);
+    if (list.length > 48) list.shift();
+  }
+
+  function sparkline(values, colour) {
+    var w = 100, h = 30;
+    if (!values || values.length === 0) return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '"></svg>';
+    if (values.length === 1) values = [values[0], values[0]];   // one reading is a flat line, not an empty box
+    var min = values[0], max = values[0];
+    for (var i = 1; i < values.length; i++) { if (values[i] < min) min = values[i]; if (values[i] > max) max = values[i]; }
+    var span = max - min || 1;
+    var step = values.length > 1 ? w / (values.length - 1) : w;
+    var d = '';
+    for (var j = 0; j < values.length; j++) {
+      var x = j * step;
+      var y = h - 2 - ((values[j] - min) / span) * (h - 6);
+      d += (j === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+    }
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+      '<path d="' + d + '" fill="none" stroke="' + (colour || '#E8C572') + '" stroke-width="1.4"/></svg>';
+  }
+
+  function tile(label, value, rate) {
+    var cls = '';
+    if (rate) cls = rate.charAt(0) === '-' ? ' down' : ' up';
+    return '<div class="tile"><span class="tile-lab">' + escapeHtml(label) + '</span>' +
+      '<span class="tile-val">' + escapeHtml(String(value)) + '</span>' +
+      (rate ? '<span class="tile-rate' + cls + '">' + escapeHtml(rate) + '</span>' : '') + '</div>';
+  }
+
+  function block(title, tabs, body, wide) {
+    var html = '<div class="block' + (wide ? ' wide' : '') + '"><div class="block-head">' +
+      '<span class="block-title">' + escapeHtml(title) + '</span>';
+    if (tabs && tabs.length) {
+      html += '<span class="block-tabs">';
+      for (var i = 0; i < tabs.length; i++)
+        html += '<button class="btab' + (i === 0 ? ' on' : '') + '">' + escapeHtml(tabs[i]) + '</button>';
+      html += '</span>';
+    }
+    return html + '</div><div class="block-body">' + body + '</div></div>';
+  }
+
+  function barRow(label, value, percent) {
+    var p = Math.max(0, Math.min(100, percent));
+    return '<div class="bar-row"><div class="bl"><span>' + escapeHtml(label) + '</span><span>' + escapeHtml(String(value)) + '</span></div>' +
+      '<div class="pbar"><div class="pbar-fill" style="width:' + p + '%"></div></div></div>';
+  }
+
+  // economy as a dense dashboard block: tiles on top, the treasury over time beside the budget bars
+  function showEconomy() {
+    if (!state || !state.player) { openSheet('Economy', '<p class="muted">Start a game first.</p>'); return; }
+    var player = state.player, rates = state.rates || {};
+    remember('treasury', player.treasury);
+    remember('income', rates.treasury || 0);
+    remember('manpower', player.manpower);
+    remember('stability', player.stability);
+
+    var tiles = tile('Treasury', player.treasury, changeText(rates.treasury)) +
+      tile('Manpower', player.manpower, changeText(rates.manpower)) +
+      tile('Provinces', player.provinces, '') +
+      tile('Stability', player.stability, '') +
+      tile('Tax rate', (player.taxRate == null ? 40 : player.taxRate) + '%', '') +
+      tile('Reputation', player.reputation, '');
+
+    var left = block('Budget', ['Month'], '<div class="tiles">' + tiles + '</div>' +
+      '<div class="bars" style="margin-top:6px">' +
+      barRow('Treasury', player.treasury, Math.min(100, Math.abs(player.treasury) / 40)) +
+      barRow('Stability', player.stability, player.stability) +
+      barRow('Reputation', player.reputation, player.reputation) +
+      '</div>');
+
+    var right = block('Treasury over time', [], sparkline(history.treasury, '#E8C572') +
+      '<div class="plist">' +
+      '<div class="prow"><span class="pname">Food</span><span class="pval">' + player.food + '</span></div>' +
+      '<div class="prow"><span class="pname">Water</span><span class="pval">' + player.water + '</span></div>' +
+      '<div class="prow"><span class="pname">Goods</span><span class="pval">' + player.goods + '</span></div>' +
+      '<div class="prow"><span class="pname">Weapons</span><span class="pval">' + player.weapons + '</span></div>' +
+      '</div>');
+
+    openSheet('Economy', '<div class="dash">' + left + right + '</div>');
+  }
+
+  function changeText(rate) {
+    if (rate == null || rate === 0) return '';
+    return (rate > 0 ? '+' : '') + rate;
+  }
+
   // one shape for every sheet: a dense grid of tiles, the chosen one outlined in gold, details kept to two
   // short lines underneath instead of a block
   function cardStrip(cards, selected) {
@@ -2044,6 +2140,7 @@
     showFleets: showFleets,
     showAir: showAir,
     showResearch: showResearch,
+    showEconomy: showEconomy,
     state: function () { return state; },
     map: function () { return map; },
     renderer: function () { return renderer; },
