@@ -532,7 +532,13 @@
     var controllers = ownersFromBase64(state.controllers);
     renderer.buildOwners(owners, controllers, selectedProvince);
 
-    setText('hud-nation', (state.player.name || state.player.nameArabic));
+    var nationName = state.player.name || state.player.nameArabic || '';
+    setText('hud-nation', nationName);
+    var nationEl = $('hud-nation');
+    if (nationEl) {
+      nationEl.classList.toggle('long', nationName.length > 13 && nationName.length <= 18);
+      nationEl.classList.toggle('xlong', nationName.length > 18);
+    }
     setHtml('hud-date', '<svg class="ic"><use href="#ic-clock"/></svg>' + escapeHtml(state.date));
     setHtml('hud-stats', statRows(state.player));
     bumpRates();
@@ -2466,7 +2472,7 @@
         detail = '<div class="unit-head">' + glyph(chosen.planes > 0 ? 'air' : (chosen.tanks > 0 ? 'armour' : 'infantry')) +
           '<div><div class="unit-name">Army ' + chosen.id + '</div><div class="muted">' +
           escapeHtml(chosen.place) + '</div></div></div>' +
-          '<div class="tiles">' + tile('Men', dash(chosen.strength, 'k'), '') +
+          '<div class="tiles">' + tile('Men', fmt((chosen.strength || 0) * 1000), '') +
           tile('Morale', dash(chosen.morale), '') + tile('Supply', dash(chosen.supply), '') +
           tile('Tanks', dash(chosen.tanks), '') + '</div>' +
           '<div class="plist">' +
@@ -2511,7 +2517,7 @@
       for (var n = 0; n < list.length; n++) {
         if (!list[n].moving) continue;
         news += '<div class="prow"><span class="pname">Army ' + list[n].id + ' moving to ' + escapeHtml(list[n].target) + '</span>' +
-          '<span class="pval">' + list[n].strength + 'k</span></div>';
+          '<span class="pval">' + fmt((list[n].strength || 0) * 1000) + '</span></div>';
       }
       var ops = block('Operations', ['News'], news || '<p class="muted">No operation under way.</p>', true);
 
@@ -2773,6 +2779,7 @@
 
   function closePanel() {
     openPanelName = null;
+    document.body.classList.remove('panel-open');
     var host = $('dash');
     if (host) {
       host.classList.add('closing');
@@ -2841,6 +2848,7 @@
       setHtml('dock-panel', panelHtml(name, player, d));
       host.classList.remove('hidden', 'closing');
       host.classList.add('in');
+      document.body.classList.add('panel-open');
       Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
         button.classList.toggle('on', button.getAttribute('data-rail') === RAIL_PANEL[name]);
       });
@@ -2877,7 +2885,7 @@
       if (buildFilter === 'Building' && !v.buildProgress) continue;
       rows += '<button class="prow prow-btn' + (v.id === buildProvince ? ' sel' : '') + '" data-prov="' + v.id + '">' +
         '<span class="pname">' + escapeHtml(v.name) + '</span>' +
-        '<span class="pval">' + v.population + 'k</span></button>';
+        '<span class="pval">' + fmt(v.population * 1000) + '</span></button>';
       if (v.buildProgress) rows += '<div class="pbar"><div class="pbar-fill" style="width:' + v.buildProgress + '%"></div></div>';
     }
     return rows || '<p class="muted">No province matches.</p>';
@@ -2900,7 +2908,7 @@
       var build = '<p class="muted">Pick a province.</p>';
       if (panel) {
         details = '<div class="tiles">' +
-          tile('Population', dash(Math.round(panel.population == null ? 0 : panel.population), 'k'), '') +
+          tile('Population', fmt(Math.round((panel.population == null ? 0 : panel.population) * 1000)), '') +
           tile('Unrest', dash(panel.unrest, '%'), '') +
           tile('Supply', dash(panel.supply), '') +
           tile('Building', panel.building === 'Nothing' ? '-' : panel.building, '') +

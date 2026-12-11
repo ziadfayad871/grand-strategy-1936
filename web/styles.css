@@ -1151,3 +1151,16 @@ body.has-region .actionbar { bottom: calc(max(5px, env(safe-area-inset-bottom)) 
 .hud-turn-ring .tr-lab { display: none; }
 .hud-nation { max-width: 92px; }
 .hud-turn { font-size: 9px; white-space: nowrap; }
+
+/* the nation name is never cut: it shrinks to fit instead */
+.hud-nation { max-width: none; white-space: nowrap; overflow: visible; text-overflow: clip; font-size: 12px; }
+.hud-nation.long { font-size: 10px; letter-spacing: 0; }
+.hud-nation.xlong { font-size: 9px; letter-spacing: 0; }
+
+/* an open docked panel hides the clock text it would otherwise sit on top of */
+body.panel-open #hud-turn, body.panel-open #hud-turn-ring { visibility: hidden; }
+body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { visibility: hidden; }
+
+/* the bar is solid enough that map labels never show through it */
+.hud { background: linear-gradient(180deg, rgba(16,29,49,.97), rgba(10,18,32,.97)); backdrop-filter: blur(2px); }
+.bottom-bar { background: linear-gradient(180deg, rgba(16,29,49,.97), rgba(10,18,32,.97)); }
