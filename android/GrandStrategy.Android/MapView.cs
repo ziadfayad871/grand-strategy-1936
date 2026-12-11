@@ -248,9 +248,8 @@ namespace GrandStrategy.Android
             base.OnSizeChanged(w, h, oldw, oldh);
             if (_simulation != null)
             {
-                int capital = _map.Nations.Length > _simulation.World.PlayerNation
-                    ? _map.Nations[_simulation.World.PlayerNation].CapitalProvince
-                    : 0;
+                NationDefinition own = _map.Nation(_simulation.World.PlayerNation);
+                int capital = own != null ? own.CapitalProvince : 0;
                 FitToScreen(capital);
             }
         }

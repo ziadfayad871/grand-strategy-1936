@@ -49,7 +49,7 @@ namespace GrandStrategy.Android
             List<NationDefinition> nations = new List<NationDefinition>();
             for (int i = 0; i < map.Nations.Length; i++)
             {
-                if (counts[i] > 0) nations.Add(map.Nations[i]);
+                if (counts[map.Nations[i].Id] > 0) nations.Add(map.Nations[i]);
             }
             nations.Sort((a, b) => counts[b.Id].CompareTo(counts[a.Id]));
 

@@ -385,7 +385,8 @@ namespace GrandStrategy.Android
                     _handler.RemoveCallbacks(_ticker);
                     return;
                 }
-                if (_simulation.World.Nation(_simulation.World.PlayerNation).IsDefeated)
+                NationState playerState = _simulation.World.Nation(_simulation.World.PlayerNation);
+                if (playerState != null && playerState.IsDefeated)
                 {
                     _running = false;
                     _clockButton.Text = "تشغيل";
@@ -520,10 +521,11 @@ namespace GrandStrategy.Android
         {
             byte owner = province.NationId;
             byte player = _simulation.World.PlayerNation;
+            NationState self = _simulation.World.Nation(player);
             bool foreign = owner != 0 && owner != player;
-            bool atWar = foreign && _simulation.World.Nation(player).AtWarWith.Contains(owner);
+            bool atWar = foreign && self != null && self.AtWarWith.Contains(owner);
             bool mine = owner == player;
-            bool allied = foreign && _simulation.World.Nation(player).Allies.Contains(owner);
+            bool allied = foreign && self != null && self.Allies.Contains(owner);
             UiTheme.Enable(_whyButton, foreign);
             UiTheme.Enable(_warButton, foreign && !atWar);
             UiTheme.Enable(_recruitButton, mine);
@@ -551,7 +553,12 @@ namespace GrandStrategy.Android
         {
             if (_simulation == null) return;
             int provinceId = _simulation.World.SelectedProvince;
-            if (provinceId < 0) provinceId = _map.Nations[_simulation.World.PlayerNation].CapitalProvince;
+            if (provinceId < 0)
+            {
+                NationDefinition own = _map.Nation(_simulation.World.PlayerNation);
+                if (own == null) { _provinceSub.Text = "مافيش عاصمة معروفة"; return; }
+                provinceId = own.CapitalProvince;
+            }
             bool ok = ApplyOrder(new SimCommand(CommandType.RecruitArmy, _simulation.World.PlayerNation,
                 _simulation.World.Tick, 0, provinceId));
             _provinceSub.Text = ok ? "اتجنّد جيش جديد" : "التجنيد مرفوض - محتاج خزينة وجنود";
