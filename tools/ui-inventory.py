@@ -48,13 +48,31 @@ SCAN = """() => {
 BRAND = {'IMPERIUM'}
 
 
+SEEN = {'n': 0}
+
+
 def scan(pg, where, found):
-    for text in pg.evaluate(SCAN):
+    texts = pg.evaluate(SCAN)
+    SEEN['n'] += len(texts)
+    for text in texts:
         if not LATIN.search(text):
             continue
         if text.strip().upper() in BRAND:
             continue          # the game's own name stays in Latin, on purpose
         found.append((where, text[:100]))
+
+
+
+def tap(pg, selector, wait=500):
+    """A real click, the path a finger takes. Synthetic calls into onclick proved not to be evidence: they
+    reported the console as empty while a real tap on the same row showed its four fields."""
+    try:
+        pg.click(selector, timeout=4000)
+    except Exception as error:
+        print('tap failed:', selector, type(error).__name__, file=sys.stderr)
+        return False
+    pg.wait_for_timeout(wait)
+    return True
 
 
 def run_world(pg, cheats, found):
@@ -67,6 +85,16 @@ def run_world(pg, cheats, found):
     pg.evaluate("GSApp.chooseNation('EGY')")
     pg.wait_for_timeout(2200)
     tag = 'cheats-on' if cheats else 'cheats-off'
+
+    # the console first, and through a real tap on its row: this is the screen that fooled us twice
+    pg.evaluate("(s)=>{const e=document.querySelector(s); if(e&&e.onclick) e.onclick({target:e});}", '#tab-menu')
+    pg.wait_for_timeout(700)
+    if tap(pg, '[data-menu="console"]', 900):
+        title = pg.evaluate("() => document.getElementById('sheet-title').innerText")
+        fields = pg.evaluate("() => document.querySelectorAll('.cheat-input').length")
+        print('console sheet:', title, '| fields:', fields, file=sys.stderr)
+        scan(pg, tag + '/console', found)
+    pg.evaluate("document.getElementById('sheet').classList.add('hidden')")
 
     # province card
     pg.evaluate("GSApp.selectProvince(1)")
@@ -100,11 +128,7 @@ def run_world(pg, cheats, found):
             continue
         pg.wait_for_timeout(800)
         scan(pg, tag + '/menu/' + mid, found)
-        # a cheat field is only useful if its row and placeholder are readable
-        if mid == 'console':
-            title = pg.evaluate("() => document.getElementById('sheet-title').innerText")
-            fields = pg.evaluate("() => document.querySelectorAll('.cheat-input').length")
-            print('console sheet:', title, '| fields:', fields, file=sys.stderr)
+
     # the console in a world where cheats are off, unlocked from the sheet
     if not cheats:
         pg.evaluate("document.getElementById('sheet').classList.add('hidden')")
@@ -113,6 +137,10 @@ def run_world(pg, cheats, found):
         pg.evaluate("()=>{const e=document.querySelector('[data-menu=\"console\"]'); e.onclick({target:e});}")
         pg.wait_for_timeout(700)
         scan(pg, tag + '/console-locked', found)
+
+
+    latin = [w for w in found if w[0].startswith(tag + '/')]
+    print('WORLD', tag, '| Latin strings:', len(latin), '| strings read so far:', SEEN['n'], file=sys.stderr)
 
 
 def main():
