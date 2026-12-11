@@ -113,7 +113,7 @@ namespace GrandStrategy.Presentation
                 case "nukestrike": return Json(Command(CommandType.NuclearStrike, 0, Int(args, "province", -1)));
                 case "acceptsubmission": return Json(Command(CommandType.AcceptSubmission, 0, -1));
                 case "refusepeace": return Json(Command(CommandType.RefusePeace, 0, -1));
-                case "cheat": return Json(Command(CommandType.ApplyCheat, 0, -1, -1, Int(args, "which", 0)));
+                case "cheat": return Json(Command(CommandType.ApplyCheat, 0, -1, -1, Int(args, "which", 0), Int(args, "value", 0)));
                 case "peacetribute": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1, -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Tribute, Int(args, "amount", 100)));
                 case "peacecede": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.CedeProvince));
                 case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
@@ -821,7 +821,9 @@ namespace GrandStrategy.Presentation
                 rows.Add(new Dictionary<string, object>
                 {
                     { "which", cheat },
-                    { "label", Cheats.NameArabicOf(cheat) }
+                    { "label", Cheats.NameArabicOf(cheat) },
+                    { "hint", Cheats.HintOf(cheat) },
+                    { "max", cheat == Cheats.Money ? Cheats.MaxMoney : (cheat == Cheats.Manpower ? Cheats.MaxManpower : 100) }
                 });
             return rows;
         }

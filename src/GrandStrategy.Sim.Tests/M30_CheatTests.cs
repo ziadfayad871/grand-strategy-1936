@@ -24,23 +24,42 @@ namespace GrandStrategy.Sim.Tests
             int before = player.Treasury;
 
             CommandResult result = simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id,
-                simulation.World.Tick, 0, -1, -1, Cheats.Money));
+                simulation.World.Tick, 0, -1, -1, Cheats.Money, 500));
 
             Assert.Equal(CommandOutcome.RejectedNotAllowed, result.Outcome);
             Assert.Equal(before, player.Treasury);
         }
 
         [Fact]
-        public void MoneyLandsInTheTreasury()
+        public void TheAmountHeTypesIsTheAmountThatLands()
         {
             Simulation simulation = World(152, true);
             NationState player = simulation.World.Nation(simulation.World.PlayerNation);
             player.Treasury = 10;
 
             Assert.Equal(CommandOutcome.Accepted, simulation.Apply(new SimCommand(CommandType.ApplyCheat,
-                player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Money)).Outcome);
+                player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Money, 3750)).Outcome);
 
-            Assert.Equal(1010, player.Treasury);
+            Assert.Equal(3760, player.Treasury);
+        }
+
+        [Fact]
+        public void AnAmountThatWouldDoNothingOrOverflowIsRefused()
+        {
+            Simulation simulation = World(158, true);
+            NationState player = simulation.World.Nation(simulation.World.PlayerNation);
+            player.Treasury = 10;
+            player.Manpower = 10;
+
+            Assert.Equal(CommandOutcome.RejectedInvalidTarget, simulation.Apply(new SimCommand(CommandType.ApplyCheat,
+                player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Money, 0)).Outcome);
+            Assert.Equal(CommandOutcome.RejectedInvalidTarget, simulation.Apply(new SimCommand(CommandType.ApplyCheat,
+                player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Money, Cheats.MaxMoney + 1)).Outcome);
+            Assert.Equal(CommandOutcome.RejectedInvalidTarget, simulation.Apply(new SimCommand(CommandType.ApplyCheat,
+                player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Manpower, -5)).Outcome);
+
+            Assert.Equal(10, player.Treasury);
+            Assert.Equal(10, player.Manpower);
         }
 
         [Fact]
@@ -51,11 +70,11 @@ namespace GrandStrategy.Sim.Tests
             player.Manpower = 5;
             player.Stability = 20;
 
-            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Manpower));
-            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Stability));
+            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Manpower, 250));
+            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Stability, 55));
 
-            Assert.Equal(105, player.Manpower);
-            Assert.Equal(100, player.Stability);
+            Assert.Equal(255, player.Manpower);
+            Assert.Equal(55, player.Stability);
         }
 
         [Fact]
@@ -73,7 +92,7 @@ namespace GrandStrategy.Sim.Tests
             }
             Assert.True(mine >= 0 && theirs >= 0);
 
-            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, world.Tick, 0, -1, -1, Cheats.FinishBuilds));
+            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, world.Tick, 0, -1, -1, Cheats.FinishBuilds, 1));
 
             Assert.Equal(100, world.Provinces[mine].BuildProgress);
             Assert.Equal(10, world.Provinces[theirs].BuildProgress);
@@ -85,7 +104,7 @@ namespace GrandStrategy.Sim.Tests
             Simulation simulation = World(155, true);
             NationState player = simulation.World.Nation(simulation.World.PlayerNation);
             Assert.Equal(CommandOutcome.RejectedInvalidTarget, simulation.Apply(new SimCommand(CommandType.ApplyCheat,
-                player.Id, simulation.World.Tick, 0, -1, -1, 99)).Outcome);
+                player.Id, simulation.World.Tick, 0, -1, -1, 99, 5)).Outcome);
         }
 
         [Fact]

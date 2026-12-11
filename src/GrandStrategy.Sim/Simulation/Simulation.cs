@@ -387,26 +387,34 @@ namespace GrandStrategy.Sim.Engine
         private CommandResult ApplyCheat(SimCommand command, NationState actor)
         {
             if (!World.CheatsEnabled) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            int value = command.TextId;
+            if (!Cheats.ValueValid(command.Amount, value))
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             switch (command.Amount)
             {
                 case Cheats.Money:
-                    actor.Treasury = Math.Min(Config.MaxTreasury, actor.Treasury + 1000);
+                    actor.Treasury = Math.Min(Config.MaxTreasury, actor.Treasury + value);
                     break;
                 case Cheats.Manpower:
-                    actor.Manpower += 100;
+                    actor.Manpower += value;
                     break;
                 case Cheats.Stability:
-                    actor.Stability = 100;
+                    actor.Stability = (byte)Math.Max(0, Math.Min(100, value));
                     break;
                 case Cheats.FinishBuilds:
-                    for (int i = 0; i < World.Provinces.Length; i++)
+                {
+                    int left = value;
+                    for (int i = 0; i < World.Provinces.Length && left > 0; i++)
                     {
                         ProvinceState province = World.Provinces[i];
                         if (province.Controller != actor.Id) continue;
                         if (province.Building == 0) continue;
+                        if (province.BuildProgress >= 100) continue;
                         province.BuildProgress = 100;
+                        left--;
                     }
                     break;
+                }
                 default:
                     return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             }

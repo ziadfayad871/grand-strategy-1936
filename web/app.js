@@ -1049,21 +1049,36 @@
     });
   }
 
-  // the console: only in a world that was started with cheats on, and it says so when it is not
+  // the console: every cheat takes a number he types himself, with the ceiling and the hint next to it.
+  // Only in a world that was started with cheats on, and it says so plainly when it is not.
   function showConsole() {
     if (!state || !state.cheatsEnabled) {
       openSheet('الكونسول', '<p class="muted">العالم ده بدأ من غير غش، فالكونسول مقفول. ابدأ عالم جديد وفعّل «ابدأ بالغش متاح».</p>');
       return;
     }
-    var html = '<p class="muted">دوس على أي غش، والتغيير بيتسجل في اللوج.</p>';
+    var html = '<p class="muted">اكتب الرقم اللي انت عايزه ودوس تأكيد. التغيير بيتسجل في اللوج.</p>';
     (state.cheats || []).forEach(function (cheat) {
-      html += '<button class="btn wide" data-cheat="' + cheat.which + '">' + escapeHtml(cheat.label) + '</button>';
+      html += '<div class="cheat-row">' +
+        '<label class="cheat-label" for="cheat-' + cheat.which + '">' + escapeHtml(cheat.label) + '</label>' +
+        '<input id="cheat-' + cheat.which + '" class="cheat-input" type="number" inputmode="numeric" min="0" max="' +
+          cheat.max + '" placeholder="' + escapeHtml(cheat.hint) + '" value="">' +
+        '<button class="btn small" data-cheat="' + cheat.which + '">تأكيد</button>' +
+        '</div>';
     });
     openSheet('الكونسول', html);
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-cheat]'), function (button) {
       button.onclick = function () {
-        GS.call('cheat', { which: parseInt(button.getAttribute('data-cheat'), 10) }).then(function (payload) {
+        var which = parseInt(button.getAttribute('data-cheat'), 10);
+        var field = document.getElementById('cheat-' + which);
+        var value = field ? parseInt(field.value, 10) : NaN;
+        if (!field || field.value === '' || isNaN(value)) {
+          $('panel-message').textContent = 'اكتب الرقم الأول';
+          if (field) field.focus();
+          return;
+        }
+        GS.call('cheat', { which: which, value: value }).then(function (payload) {
           if (payload && payload.state) { state = payload.state; refresh(); }
+          if (payload && payload.message) $('panel-message').textContent = payload.message;
           showConsole();
         });
       };
