@@ -62,6 +62,19 @@
   }, { passive: true });
 
   // the interface is English, so numbers keep Western digits everywhere
+  // Large counts read as 1.2K / 50.8M / 1.2B everywhere, so no block shows a raw scaled number like 50777k.
+  function fmt(value) {
+    if (value == null || value === '') return '-';
+    var n = typeof value === 'number' ? value : Number(String(value).replace(/[^0-9.\-]/g, ''));
+    if (!isFinite(n)) return String(value);
+    var abs = Math.abs(n), sign = n < 0 ? '-' : '';
+    if (abs >= 1e9) return sign + (abs / 1e9).toFixed(abs >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B';
+    if (abs >= 1e6) return sign + (abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2).replace(/\.0+$/, '') + 'M';
+    if (abs >= 1e4) return sign + (abs / 1e3).toFixed(0) + 'K';
+    if (abs >= 1000) return sign + (abs / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return sign + Math.round(abs);
+  }
+
   function digits(value) {
     var text = String(value);
     var out = '';
@@ -468,6 +481,23 @@
 
   var lastRates = {};
   var tickInFlight = false;
+  var advancing = false;
+
+  // A month is 30 ticks. One bridge call for all of them blocks the thread that draws the screen, so the month is
+  // walked a few ticks at a time with a frame between the chunks: the map keeps moving and taps keep landing.
+  function runTicks(total) {
+    var done = 0, chunk = 3;
+    function step() {
+      if (done >= total) return Promise.resolve();
+      var take = Math.min(chunk, total - done);
+      return GS.call('tick', { ticks: take }).then(function (payload) {
+        done += take;
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        return new Promise(function (resolve) { global.setTimeout(resolve, 0); }).then(step);
+      });
+    }
+    return step();
+  }
 
   function bumpRates() {
     Array.prototype.forEach.call(document.querySelectorAll('.hud-stat .rate[data-rate]'), function (node) {
@@ -2260,7 +2290,7 @@
       var v = plist[k];
       provRows += '<div class="prow"><span class="pname">' + escapeHtml(v.name) +
         (v.building ? ' · ' + escapeHtml(v.building) : '') + '</span><span class="pval">' +
-        v.population + 'k</span></div>' +
+        fmt(v.population * 1000) + '</span></div>' +
         '<div class="pbar"><div class="pbar-fill" style="width:' + v.supply + '%"></div></div>';
     }
     var provinces = block('Provinces & Cities', ['All'], '<div class="tiles">' +
@@ -2313,7 +2343,7 @@
         var v = list[i];
         rows += '<div class="prow"><span class="pname">' + escapeHtml(v.name) +
           (v.building ? ' · ' + escapeHtml(v.building) : '') + '</span><span class="pval">' +
-          v.population + 'k</span></div>' +
+          fmt(v.population * 1000) + '</span></div>' +
           '<div class="pbar"><div class="pbar-fill" style="width:' + v.supply + '%"></div></div>';
       }
       var right = block('Richest provinces', [], rows || '<p class="muted">Nothing held.</p>');
@@ -2586,9 +2616,9 @@
       for (i = 0; i < plist.length; i++)
         rows += '<button class="prow prow-btn" data-open-prov="' + plist[i].id + '">' +
           '<span class="pname">' + escapeHtml(plist[i].name) + '</span>' +
-          '<span class="pval">' + plist[i].population + 'k</span></button>';
+          '<span class="pval">' + fmt(plist[i].population * 1000) + '</span></button>';
       return panelFrame('Provinces', ['All'], '<div class="tiles">' +
-        tile('Held', dash(d.provs.held), '') + tile('Population', dash(d.provs.population), '') +
+        tile('Held', dash(d.provs.held), '') + tile('Population', fmt((d.provs.population || 0) * 1000), '') +
         tile('Unrest', dash(d.provs.unrest), '') + tile('Supply', dash(d.provs.supply), '') + '</div>' +
         '<div class="plist">' + (rows || '<p class="muted">Nothing held.</p>') + '</div>');
     }
@@ -2648,7 +2678,7 @@
           '<span class="pval">' + escapeHtml(String(d.scores.rows[i].value)) + '</span></div>';
       return panelFrame('Statistics', ['Empire', 'Power'], ['<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>',
         '<div class="tiles">' + tile('Alliance power', amount(d.allies.power), '') +
-        tile('Armies', dash(d.armies.count), '') + tile('Population', dash(d.provs.population), '') +
+        tile('Armies', dash(d.armies.count), '') + tile('Population', fmt((d.provs.population || 0) * 1000), '') +
         tile('Provinces', dash(d.provs.held), '') + '</div>' +
         '<div class="bars" style="margin-top:4px">' + barRow('Morale', dash(d.armies.morale), d.armies.morale || 0) + '</div>']);
     }
@@ -3236,10 +3266,19 @@
     $('hud-help').onclick = showLegend;
     wire('tab-menu', function () { setTab('tab-menu'); menu(); });
     wire('tab-next-turn', function () {
-      GS.call('tick', { ticks: 30 }).then(function (payload) {
-        if (payload && payload.state) { state = payload.state; refresh(); }
+      if (advancing) return;
+      advancing = true;
+      var button = $('tab-next-turn');
+      if (button) button.classList.add('busy');
+      runTicks(30).then(function () {
+        advancing = false;
+        if (button) button.classList.remove('busy');
         showDashboard();
-      }).catch(function (error) { showError(error); });
+      }).catch(function (error) {
+        advancing = false;
+        if (button) button.classList.remove('busy');
+        showError(error);
+      });
     });
     Array.prototype.forEach.call(document.querySelectorAll('.drawer-close'), function (button) {
       button.onclick = closeDrawers;
