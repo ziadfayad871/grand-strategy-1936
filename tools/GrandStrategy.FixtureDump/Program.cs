@@ -118,6 +118,22 @@ internal static class Program
             bridge.Call("clearselection", "{}");
         }
 
+        // A state with a real multi-selection, so the picked provinces can be drawn on the map
+        int selA = -1, selB = -1;
+        for (int i = 0; i < world.Provinces.Length; i++)
+        {
+            if (world.Provinces[i].Controller != playerNation) continue;
+            if (selA < 0) selA = i;
+            selB = i;   // the last one held, so the two picked provinces are far apart and both are visible
+        }
+        if (selA >= 0 && selB >= 0)
+        {
+            bridge.Call("selecttoggle", "{\"province\":" + selA + "}");
+            bridge.Call("selecttoggle", "{\"province\":" + selB + "}");
+            Save(outDir, "state-selected", bridge.Call("state", "{}"));
+            bridge.Call("clearselection", "{}");
+        }
+
         // A state with armour and aircraft bought through the real commands, so the map badge and the army drawer
         // can be rendered with equipment on them. The numbers come from the engine, not from the harness.
         Army armed = null;

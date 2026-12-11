@@ -173,6 +173,19 @@
     dpr = Math.min(global.devicePixelRatio || 1, 2);
     resize();
     global.addEventListener('resize', resize);
+    var selectButton = $('select-mode-button');
+    if (selectButton) {
+      selectButton.onclick = function () {
+        selectMode = !selectMode;
+        boxDrag = null;
+        selectButton.classList.toggle('on', selectMode);
+        selectButton.textContent = selectMode ? 'تحديد شغال' : 'تحديد';
+        $('panel-message').textContent = selectMode
+          ? 'اسحب على الخريطة تحدد ولاياتك اللي في المستطيل'
+          : '';
+        draw();
+      };
+    }
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
@@ -245,6 +258,36 @@
         var point = renderer.project(lon, lat, renderer.width, renderer.height);
         return [view.x + point[0] * view.scale, view.y + point[1] * view.scale];
       }, view.scale);
+    }
+
+    // the multi-selection, drawn where it was picked, and the rectangle while a drag is in progress
+    if (state && state.selection && state.selection.length) {
+      for (var s = 0; s < state.selection.length; s++) {
+        var pickedProvince = map.provinces[state.selection[s]];
+        if (!pickedProvince || pickedProvince.cx == null) continue;
+        var pickedPoint = renderer.project(pickedProvince.cx, pickedProvince.cy, renderer.width, renderer.height);
+        var px = view.x + pickedPoint[0] * view.scale, py = view.y + pickedPoint[1] * view.scale;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, 3.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#D9A33C';
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#38342A';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (boxDrag && boxDrag.moved) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(217,163,60,0.18)';
+      ctx.strokeStyle = '#A8442F';
+      ctx.lineWidth = 1.5;
+      var bx = Math.min(boxDrag.x, boxDrag.curX), by = Math.min(boxDrag.y, boxDrag.curY);
+      var bw = Math.abs(boxDrag.curX - boxDrag.x), bh = Math.abs(boxDrag.curY - boxDrag.y);
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.restore();
     }
   }
 
@@ -680,6 +723,9 @@
 
   var pointers = {};
   var pinch = null;
+  // box selection: with the mode on, a drag picks provinces instead of panning the map
+  var selectMode = false;
+  var boxDrag = null;
   var lastTap = { time: 0, x: 0, y: 0 };
 
   function pointerCount() {
@@ -713,6 +759,13 @@
       pinch = pinchState();
       return;
     }
+    if (selectMode) {
+      var rect = canvas.getBoundingClientRect();
+      boxDrag = { x: event.clientX - rect.left, y: event.clientY - rect.top,
+        curX: event.clientX - rect.left, curY: event.clientY - rect.top, moved: false };
+      drag = null;
+      return;
+    }
     drag = { x: event.clientX, y: event.clientY, moved: false, viewX: view.x, viewY: view.y };
   }
 
@@ -733,6 +786,15 @@
       view.scale = next;
       view.x = anchorX - (anchorX - pinch.viewX) * ratio + (current.midX - pinch.midX);
       view.y = anchorY - (anchorY - pinch.viewY) * ratio + (current.midY - pinch.midY);
+      draw();
+      return;
+    }
+
+    if (boxDrag) {
+      var boxRect = canvas.getBoundingClientRect();
+      boxDrag.curX = event.clientX - boxRect.left;
+      boxDrag.curY = event.clientY - boxRect.top;
+      if (Math.abs(boxDrag.curX - boxDrag.x) + Math.abs(boxDrag.curY - boxDrag.y) > 6) boxDrag.moved = true;
       draw();
       return;
     }
@@ -760,6 +822,14 @@
         drag = { x: pointers[id].x, y: pointers[id].y, moved: true, viewX: view.x, viewY: view.y };
         break;
       }
+      return;
+    }
+
+    if (boxDrag) {
+      var box = boxDrag;
+      boxDrag = null;
+      if (!box.moved) { draw(); return; }
+      applyBoxSelection(box);
       return;
     }
 
@@ -887,6 +957,46 @@
       if (payload && payload.state) { state = payload.state; refresh(); }
       return GS.call('selectprovince', { id: selectedProvince });
     }).then(function (next) { if (next && next.panel) showPanel(next); });
+  }
+
+  // Turn a screen rectangle into provinces: a province joins when its centre falls inside it. Only provinces the
+  // player controls can be picked, so the same rule the engine enforces is applied before the orders go out.
+  function applyBoxSelection(box) {
+    var left = Math.min(box.x, box.curX), right = Math.max(box.x, box.curX);
+    var top = Math.min(box.y, box.curY), bottom = Math.max(box.y, box.curY);
+    var provinces = map.provinces;
+    // only provinces the player actually holds can join: the engine refuses the rest, so they are filtered here
+    var myNation = -1;
+    if (state && state.armies) {
+      for (var a = 0; a < state.armies.length; a++) if (state.armies[a].mine) { myNation = state.armies[a].nation; break; }
+    }
+    var owners = state && state.owners ? ownersFromBase64(state.owners) : null;
+    var picked = [];
+    for (var i = 0; i < provinces.length; i++) {
+      var province = provinces[i];
+      if (province.cx == null || province.cy == null) continue;
+      var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+      var x = view.x + point[0] * view.scale;
+      var y = view.y + point[1] * view.scale;
+      if (x < left || x > right || y < top || y > bottom) continue;
+      if (owners && myNation >= 0 && owners[i] !== myNation) continue;
+      picked.push(i);
+      if (picked.length >= 80) break;
+    }
+    if (!picked.length) {
+      $('panel-message').textContent = 'مفيش ولايات في المستطيل ده';
+      draw();
+      return;
+    }
+    var chain = Promise.resolve();
+    picked.forEach(function (id) {
+      chain = chain.then(function () { return GS.call('selecttoggle', { province: id }); });
+    });
+    chain.then(function (last) {
+      if (last && last.state) { state = last.state; refresh(); }
+      // say how many provinces the rectangle covered: that number comes from the geometry, not from the bridge
+      $('panel-message').textContent = 'المستطيل غطّى ' + digits(picked.length) + ' ولاية';
+    });
   }
 
   function openSheet(title, html) {

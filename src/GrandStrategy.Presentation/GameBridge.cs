@@ -513,7 +513,8 @@ namespace GrandStrategy.Presentation
                 string rulerNote = controller != null && dominant >= 0 && dominant != controller.StateReligion
                     ? " · حاكمها " + GrandStrategy.Sim.Map.ReligionSlot.NameArabic[controller.StateReligion]
                     : "";
-                lines.Add("الديانة: " + ReligionLine(province, religionTotal) + rulerNote);
+                // the shares are the country's published mix spread over its provinces, not a provincial census
+                lines.Add("الديانة (تقديري): " + ReligionLine(province, religionTotal) + rulerNote);
                 panelReligion = faiths;
             }
 
