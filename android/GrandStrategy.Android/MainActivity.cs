@@ -28,6 +28,7 @@ namespace GrandStrategy.Android
         private MapView _mapView;
         private FrameLayout _root;
         private TextView _dateText, _statsText, _provinceTitle, _provinceSub, _clockButton, _whyButton, _warButton;
+        private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton;
         private bool _running;
         private int _selectedArmyId = -1;
         private Handler _handler;
@@ -137,6 +138,22 @@ namespace GrandStrategy.Android
                 row.AddView(_warButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
                 panel.AddView(row);
 
+                LinearLayout row2 = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                row2.SetPadding(0, 10, 0, 0);
+                _recruitButton = UiTheme.Button(this, "جنّد جيش", UiTheme.Ink);
+                _recruitButton.Click += delegate { RecruitArmy(); };
+                row2.AddView(_recruitButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                _peaceButton = UiTheme.Button(this, "اعرض سلام", UiTheme.Ink);
+                _peaceButton.Click += delegate { OfferPeace(); };
+                row2.AddView(_peaceButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                _allianceButton = UiTheme.Button(this, "تحالف", UiTheme.Ink);
+                _allianceButton.Click += delegate { ProposeAlliance(); };
+                row2.AddView(_allianceButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                _spyButton = UiTheme.Button(this, "جواسيس", UiTheme.Ink);
+                _spyButton.Click += delegate { RunSpy(); };
+                row2.AddView(_spyButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                panel.AddView(row2);
+
                 FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
                 panelParams.Gravity = GravityFlags.Bottom;
                 panelParams.SetMargins(24, 0, 24, 34);
@@ -144,6 +161,10 @@ namespace GrandStrategy.Android
 
                 UiTheme.Enable(_whyButton, false);
                 UiTheme.Enable(_warButton, false);
+                UiTheme.Enable(_recruitButton, false);
+                UiTheme.Enable(_peaceButton, false);
+                UiTheme.Enable(_allianceButton, false);
+                UiTheme.Enable(_spyButton, false);
                 Refresh();
             }
             catch (Exception ex)
@@ -239,8 +260,14 @@ namespace GrandStrategy.Android
             byte player = _simulation.World.PlayerNation;
             bool foreign = owner != 0 && owner != player;
             bool atWar = foreign && _simulation.World.Nation(player).AtWarWith.Contains(owner);
+            bool mine = owner == player;
+            bool allied = foreign && _simulation.World.Nation(player).Allies.Contains(owner);
             UiTheme.Enable(_whyButton, foreign);
             UiTheme.Enable(_warButton, foreign && !atWar);
+            UiTheme.Enable(_recruitButton, mine);
+            UiTheme.Enable(_peaceButton, atWar);
+            UiTheme.Enable(_allianceButton, foreign && !atWar && !allied);
+            UiTheme.Enable(_spyButton, foreign && !mine);
         }
 
         private void DeclareWarOnSelection()
@@ -256,6 +283,60 @@ namespace GrandStrategy.Android
                 : "إعلان الحرب مرفوض";
             UpdateActions(_map.Provinces[provinceId]);
             _mapView.Invalidate();
+        }
+
+        private void RecruitArmy()
+        {
+            if (_simulation == null) return;
+            int provinceId = _simulation.World.SelectedProvince;
+            if (provinceId < 0) provinceId = _map.Nations[_simulation.World.PlayerNation].CapitalProvince;
+            CommandResult result = _simulation.Apply(new SimCommand(CommandType.RecruitArmy, _simulation.World.PlayerNation,
+                _simulation.World.Tick, 0, provinceId));
+            _provinceSub.Text = result.Accepted ? "اتجنّد جيش جديد" : "التجنيد مرفوض - محتاج خزينة وجنود";
+            Refresh();
+            _mapView.Invalidate();
+        }
+
+        private void OfferPeace()
+        {
+            if (_simulation == null) return;
+            int provinceId = _simulation.World.SelectedProvince;
+            if (provinceId < 0) return;
+            byte owner = _map.Provinces[provinceId].NationId;
+            CommandResult result = _simulation.Apply(new SimCommand(CommandType.OfferPeace, _simulation.World.PlayerNation,
+                _simulation.World.Tick, owner));
+            NationState nation = _simulation.World.Nation(owner);
+            _provinceSub.Text = result.Accepted
+                ? "اتوقّع السلام مع " + (nation != null ? nation.NameArabic : "")
+                : "السلام مرفوض - الطرف التاني مش مستعد";
+            UpdateActions(_map.Provinces[provinceId]);
+            Refresh();
+        }
+
+        private void ProposeAlliance()
+        {
+            if (_simulation == null) return;
+            int provinceId = _simulation.World.SelectedProvince;
+            if (provinceId < 0) return;
+            byte owner = _map.Provinces[provinceId].NationId;
+            CommandResult result = _simulation.Apply(new SimCommand(CommandType.ProposeAlliance, _simulation.World.PlayerNation,
+                _simulation.World.Tick, owner));
+            NationState nation = _simulation.World.Nation(owner);
+            _provinceSub.Text = result.Accepted
+                ? "اتعمل تحالف مع " + (nation != null ? nation.NameArabic : "")
+                : "التحالف مرفوض";
+            UpdateActions(_map.Provinces[provinceId]);
+        }
+
+        private void RunSpy()
+        {
+            if (_simulation == null) return;
+            int provinceId = _simulation.World.SelectedProvince;
+            if (provinceId < 0) return;
+            CommandResult result = _simulation.Apply(new SimCommand(CommandType.RunSpyMission, _simulation.World.PlayerNation,
+                _simulation.World.Tick, 0, provinceId, -1, 0, 0));
+            _provinceSub.Text = result.Accepted ? "اتبعت جاسوس - التكلفة ١٥" : "الجاسوس مرفوض - الخزينة مش كفاية";
+            Refresh();
         }
 
         private void ShowWhy()
