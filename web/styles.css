@@ -825,3 +825,12 @@ body.has-error #start { padding-top: 64px; }
 .dash-layer .spark { height: 34px; }
 .dash-layer .muted { font-size: 9px; }
 .tab-turn { border-color: var(--gold); color: var(--gold-bright); }
+
+/* the province strip and the build list scroll on their own inside their block */
+.plist.scroll { max-height: 108px; overflow-y: auto; }
+.prow-search input { width: 100%; font-size: 10px; padding: 3px 5px; margin-bottom: 3px;
+  background: #0d1727; color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+.prow-btn { background: none; border: 0; width: 100%; text-align: left; color: inherit; font: inherit;
+  display: flex; justify-content: space-between; padding: 1px 2px; border-radius: 3px; }
+.prow-btn.sel { background: rgba(201, 162, 75, 0.16); color: var(--gold-bright); }
+.btn.tiny { font-size: 8px; padding: 1px 5px; }

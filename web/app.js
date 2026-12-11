@@ -531,7 +531,7 @@
     military: { name: 'Military', open: function () { showMilitary(); } },
     navy: { name: 'Navy', soon: 'fleets, submarines and naval bases' },
     air: { name: 'Air Force', soon: 'air defence and missiles' },
-    build: { name: 'Construction', open: function () { buildFromRail(); } },
+    build: { name: 'Construction', open: function () { showBuild(); } },
     research: { name: 'Research', soon: 'a research tree' },
     politics: { name: 'Politics', open: function () { showNationSheet(); } },
     society: { name: 'Society', soon: 'constitution, elections and the press' },
@@ -2196,6 +2196,128 @@
 
   // research: a strip of technologies, the chosen one opened underneath with its cost and its effect
   var researchSelected = null;
+  // Provinces and Build: the province strip on the left, the province you picked and its build options on the right,
+  // and the construction queue along the bottom. Every number comes from the simulation.
+  var buildProvince = -1;
+  var buildFilter = 'All';
+  var buildCategory = 'All';
+  var buildQuery = '';
+
+  function provinceRows(list) {
+    var rows = '';
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (buildQuery && String(v.name || '').toLowerCase().indexOf(buildQuery) < 0) continue;
+      if (buildFilter === 'Building' && !v.buildProgress) continue;
+      rows += '<button class="prow prow-btn' + (v.id === buildProvince ? ' sel' : '') + '" data-prov="' + v.id + '">' +
+        '<span class="pname">' + escapeHtml(v.name) + '</span>' +
+        '<span class="pval">' + v.population + 'k</span></button>';
+      if (v.buildProgress) rows += '<div class="pbar"><div class="pbar-fill" style="width:' + v.buildProgress + '%"></div></div>';
+    }
+    return rows || '<p class="muted">No province matches.</p>';
+  }
+
+  function showBuild() {
+    var calls = [GS.call('provinces', {}), GS.call('armies', {})];
+    var provinceCall = buildProvince >= 0 ? GS.call('selectprovince', { id: buildProvince }) : null;
+    if (provinceCall) calls.push(provinceCall);
+    Promise.all(calls).then(function (r) {
+      var provs = r[0] || {}, armies = r[1] || {}, panel = (r[2] || {}).panel || null;
+      var list = provs.provinces || [];
+      if (!panel && list.length) { buildProvince = list[0].id; showBuild(); return; }
+
+      var left = block('Provinces', ['All', 'Building'], '<div class="prow-search">' +
+        '<input id="prov-search" type="search" placeholder="Search province" value="' + escapeHtml(buildQuery) + '"></div>' +
+        '<div class="plist scroll">' + provinceRows(list) + '</div>');
+
+      var details = '<p class="muted">Pick a province.</p>';
+      var build = '<p class="muted">Pick a province.</p>';
+      if (panel) {
+        details = '<div class="tiles">' +
+          tile('Population', dash(Math.round(panel.population == null ? 0 : panel.population), 'k'), '') +
+          tile('Unrest', dash(panel.unrest, '%'), '') +
+          tile('Supply', dash(panel.supply), '') +
+          tile('Building', panel.building === 'Nothing' ? '-' : panel.building, '') +
+          '</div><div class="plist">' +
+          '<div class="prow"><span class="pname">Owner</span><span class="pval">' + escapeHtml(panel.ownerName || '-') + '</span></div>' +
+          '<div class="prow"><span class="pname">Food</span><span class="pval">' + dash(panel.food) + '</span></div>' +
+          '<div class="prow"><span class="pname">Water</span><span class="pval">' + dash(panel.water) + '</span></div>' +
+          '<div class="prow"><span class="pname">Goods</span><span class="pval">' + dash(panel.goods) + '</span></div>' +
+          '<div class="prow"><span class="pname">Weapons</span><span class="pval">' + dash(panel.weapons) + '</span></div>' +
+          '</div>';
+
+        var options = panel.build || [];
+        var cats = ['All'];
+        for (var c = 0; c < options.length; c++) {
+          var cn = options[c].categoryName || 'Other';
+          if (cats.indexOf(cn) < 0) cats.push(cn);
+        }
+        var rows = '';
+        for (var b = 0; b < options.length; b++) {
+          var o = options[b];
+          if (buildCategory !== 'All' && (o.categoryName || 'Other') !== buildCategory) continue;
+          rows += '<div class="prow"><span class="pname">' + escapeHtml(o.label) +
+            '<span class="muted"> · ' + o.cost + ' gold · ' + o.months + 'm · ' + escapeHtml(o.effect || '') + '</span></span>' +
+            '<span class="pval"><button class="btn tiny" data-build-kind="' + o.kind + '"' + (o.enabled ? '' : ' disabled') + '>Build</button></span></div>';
+        }
+        build = '<div class="prow"><span class="pname">' + escapeHtml(panel.title || '') + '</span>' +
+          '<span class="pval"><button class="btn tiny" id="build-all">Build all</button></span></div>' +
+          '<div class="plist scroll">' + (rows || '<p class="muted">Nothing to build here.</p>') + '</div>';
+      }
+
+      var queue = '';
+      for (var q = 0; q < list.length; q++) {
+        if (!list[q].buildProgress) continue;
+        queue += barRow(list[q].name + ' · ' + (list[q].building || 'works'), list[q].buildProgress + '%', list[q].buildProgress);
+      }
+      var units = '';
+      var field = armies.armies || [];
+      for (var u = 0; u < field.length; u++) {
+        if (panel && field[u].place !== panel.title) continue;
+        units += '<div class="prow"><span class="pname">' + escapeHtml(field[u].place) + '</span>' +
+          '<span class="pval">' + field[u].strength + '</span></div>';
+      }
+
+      openSheet('Provinces & Build', '<div class="dash">' + left +
+        block('Province', ['Overview'], details) +
+        block('Build', cats, build) +
+        block('Construction', ['Queue'], queue || '<p class="muted">Nothing under construction.</p>', true) +
+        block('Units in province', ['All'], units || '<p class="muted">No army here.</p>') +
+        '</div>');
+
+      var body = $('sheet-body');
+      var search = $('prov-search');
+      if (search) {
+        search.oninput = function () { buildQuery = this.value.toLowerCase(); showBuild(); var s = $('prov-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } };
+      }
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-prov]'), function (button) {
+        button.onclick = function () { buildProvince = parseInt(button.getAttribute('data-prov'), 10); showBuild(); };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('.btab'), function (tab) {
+        tab.onclick = function () {
+          var label = tab.textContent;
+          if (['All', 'Building'].indexOf(label) >= 0) buildFilter = label; else buildCategory = label;
+          showBuild();
+        };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-build-kind]'), function (button) {
+        button.onclick = function () {
+          GS.call('build', { province: buildProvince, kind: parseInt(button.getAttribute('data-build-kind'), 10) }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            showBuild();
+          }).catch(function (error) { showError(error); });
+        };
+      });
+      var all = $('build-all');
+      if (all) all.onclick = function () {
+        GS.call('batchbuild', { kind: 0 }).then(function (res) {
+          if (res && res.state) { state = res.state; refresh(); }
+          showBuild();
+        }).catch(function (error) { showError(error); });
+      };
+    }).catch(function (error) { showError(error); });
+  }
+
   // research, in the reference layout: points and the laboratory on the left, the tree on the right,
   // the cards you can start along the bottom, and the effects your finished work already gives you
   var researchFilter = 'All';
@@ -2456,6 +2578,7 @@
     showMilitary: showMilitary,
     showCommand: showCommand,
     showDashboard: showDashboard,
+    showBuild: showBuild,
     showProvinces: showProvinces,
     state: function () { return state; },
     map: function () { return map; },

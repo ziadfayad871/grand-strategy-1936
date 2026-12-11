@@ -679,7 +679,7 @@ namespace GrandStrategy.Presentation
                 { "panel", new Dictionary<string, object>
                     {
                         { "province", provinceId },
-                        { "title", geo != null ? (geo.Name ?? geo.Name) : "Province" },
+                        { "title", province.Name },
                         { "ownerTag", owner != null ? owner.Tag : "" },
                         { "ownerName", owner != null ? owner.Name : "Neutral" },
                         { "controllerTag", controller != null ? controller.Tag : "" },
@@ -692,6 +692,10 @@ namespace GrandStrategy.Presentation
                         { "weapons", province.Weapons },
                         { "grievance", owner != null && player != null ? owner.Grievances[player.Id] : (byte)0 },
                         { "unrest", province.Unrest },
+                        { "population", province.Population },
+                        { "wealth", province.Wealth },
+                        { "supply", province.SupplyLevel },
+                        { "fortification", province.Fortification },
                         { "religion", panelReligion },
                         { "religionPressure", controller == null ? 0 : GrandStrategy.Sim.Engine.ReligionSystem.Pressure(province, controller.StateReligion) },
                         { "lines", lines },
@@ -1398,7 +1402,7 @@ namespace GrandStrategy.Presentation
             }
             byWealth.Sort((a, b) => a.Key != b.Key ? b.Key.CompareTo(a.Key) : a.Value.CompareTo(b.Value));
             List<object> rows = new List<object>();
-            for (int i = 0; i < byWealth.Count && i < 14; i++)
+            for (int i = 0; i < byWealth.Count && i < 60; i++)
             {
                 ProvinceState province = world.Provinces[byWealth[i].Value];
                 rows.Add(new Dictionary<string, object>
@@ -1410,7 +1414,8 @@ namespace GrandStrategy.Presentation
                     { "unrest", province.Unrest },
                     { "supply", province.SupplyLevel },
                     { "building", province.Building == 0 ? "" : GrandStrategy.Sim.Economy.Buildings.NameOf((GrandStrategy.Sim.Economy.BuildingKind)province.Building) },
-                    { "growth", province.GrowthPermille }
+                    { "growth", province.GrowthPermille },
+                    { "buildProgress", province.BuildProgress }
                 });
             }
             result["provinces"] = rows;
