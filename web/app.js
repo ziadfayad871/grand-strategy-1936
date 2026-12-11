@@ -269,15 +269,57 @@
 
     $('hud-nation').textContent = state.player.nameArabic;
     $('hud-date').textContent = state.date;
-    var stats = 'خزينة ' + digits(state.player.treasury) + '<br>جنود ' + digits(state.player.manpower) +
-                '<br>ولايات ' + digits(state.player.provinces);
-    if (state.atWar && state.atWar.length) stats += '<br>حرب: ' + state.atWar.join('، ');
-    $('hud-stats').innerHTML = stats;
+    $('hud-stats').innerHTML = statRows(state.player);
+    if (state.atWar && state.atWar.length) $('hud-war').textContent = 'حرب: ' + state.atWar.join('، ');
+    else $('hud-war').textContent = '';
     $('hud-flag').src = GS.flagUrl(state.player.tag);
     $('clock-button').textContent = running ? 'إيقاف' : 'تشغيل';
     $('speed-button').textContent = 'سرعة ' + digits(speed);
     if (state.message) $('panel-message').textContent = state.message;
     draw();
+  }
+
+
+  // every number on the bar says what it is, and the ones that move say how fast and over what period
+  function statRows(player) {
+    var rates = player.rates || { period: 'شهرياً', treasury: 0, manpower: 0 };
+    var rows = [
+      { label: 'خزينة', value: player.treasury, rate: rates.treasury },
+      { label: 'جنود', value: player.manpower, rate: rates.manpower },
+      { label: 'ولايات', value: player.provinces, rate: null },
+      { label: 'استقرار', value: player.stability, rate: null },
+      { label: 'إنهاك', value: player.exhaustion, rate: null }
+    ];
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      html += '<div class="stat"><span class="stat-label">' + row.label + '</span><span class="stat-value">' +
+              digits(row.value) + '</span>';
+      if (row.rate != null && row.rate !== 0) {
+        var sign = row.rate > 0 ? '+' : '−';
+        html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '">' + sign + digits(Math.abs(row.rate)) +
+                (rates.periodShort || (' ' + rates.period)) + '</span>';
+      }
+      html += '</div>';
+    }
+    return html;
+  }
+
+  var LEGEND = [
+    ['خزينة', 'فلوسك في الصندوق. بتزيد من الضرايب اللي بتجبها الولايات اللي تحت إيدك، وبتنقص بمصاريف الجيش.'],
+    ['جنود', 'الرجالة اللي تقدر تجنّدها. بتزيد كل شهر من سكان ولاياتك، وأي جيش جديد بياخد منها.'],
+    ['ولايات', 'عدد الولايات اللي بتحكمها فعلاً، مش اللي بتطالب بيها.'],
+    ['استقرار', 'هدوء البلد من ١٠٠. لو نزل، القلاقل بتزيد والولايات ممكن تقع من إيدك.'],
+    ['إنهاك', 'تعب الحرب. بيزيد وانت بتتحارب، وبيقوّي الخصم عليك، وبينزل لما تسيب الحرب.'],
+    ['الرقم الصغير', 'التغيير كل شهر في اللعبة: + يعني بيزيد، − يعني بينقص.']
+  ];
+
+  function showLegend() {
+    var html = '';
+    for (var i = 0; i < LEGEND.length; i++) {
+      html += '<div class="legend-row"><b>' + LEGEND[i][0] + '</b><span>' + LEGEND[i][1] + '</span></div>';
+    }
+    openSheet('إيه الأرقام اللي فوق؟', html);
   }
 
   function showPanel(payload) {
@@ -451,7 +493,21 @@
 
   function onPointerUp(event) {
     delete pointers[event.pointerId];
-    if (pointerCount() < 2) pinch = null;
+    if (pointerCount() >= 2) {
+      // three fingers down to two: re-measure, so the remaining pair does not jump
+      pinch = pinchState();
+      return;
+    }
+    pinch = null;
+    if (pointerCount() === 1) {
+      // one finger left after a pinch keeps panning the map where that finger is, without lifting it first
+      for (var id in pointers) {
+        if (!pointers.hasOwnProperty(id)) continue;
+        drag = { x: pointers[id].x, y: pointers[id].y, moved: true, viewX: view.x, viewY: view.y };
+        break;
+      }
+      return;
+    }
 
     if (!drag) return;
     var moved = drag.moved;
@@ -691,6 +747,7 @@
       if (running) setRunning(true);
     };
     $('menu-button').onclick = menu;
+    $('hud-help').onclick = showLegend;
     $('sheet-close').onclick = closeSheet;
     $('sheet').onclick = function (event) { if (event.target === $('sheet')) closeSheet(); };
     $('shared-button').onclick = function () {

@@ -7,6 +7,30 @@ namespace GrandStrategy.Sim.Engine
     /// <summary>Monthly money and manpower. Income comes from the provinces a nation actually holds, not from what it claims.</summary>
     public static class EconomySystem
     {
+        /// <summary>The monthly change a nation is on course for, using the same arithmetic <see cref="Monthly"/>
+        /// applies. The bar shows these numbers, so a rate and the money it produces can never disagree.</summary>
+        public static void Projected(Simulation simulation, int nationId, out double income, out double upkeep, out int manpower)
+        {
+            WorldState world = simulation.World;
+            SimulationConfig config = simulation.Config;
+            income = 0;
+            upkeep = 0;
+            manpower = 0;
+            if (nationId <= 0 || nationId >= world.Nations.Length) return;
+            NationState nation = world.Nations[nationId];
+            long population = 0;
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != nation.Id) continue;
+                income += province.Wealth * (nation.TaxRate / 100.0) * config.TaxIncomePerWealth;
+                population += province.Population;
+            }
+            for (int a = 0; a < world.Armies.Count; a++)
+                if (world.Armies[a].Nation == nation.Id) upkeep += world.Armies[a].Strength * config.ArmyUpkeepPerThousand;
+            manpower = (int)Math.Max(1, population / 4000);
+        }
+
         public static void Monthly(Simulation simulation)
         {
             WorldState world = simulation.World;

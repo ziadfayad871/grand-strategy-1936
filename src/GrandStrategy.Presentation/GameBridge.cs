@@ -295,12 +295,28 @@ namespace GrandStrategy.Presentation
                         { "weapons", player.Weapons },
                         { "autoBuild", player.AutoBuild },
                         { "autoArmy", player.AutoArmy },
-                        { "autoBuildReserve", player.AutoBuildReserve }
+                        { "autoBuildReserve", player.AutoBuildReserve },
+                        // what changes each month, so the bar can write the change with its period
+                        { "rates", Rates(player) }
                     }
                 },
                 { "message", _lastMessage }
             };
             return payload;
+        }
+
+        private Dictionary<string, object> Rates(NationState player)
+        {
+            double income, upkeep;
+            int manpower;
+            GrandStrategy.Sim.Engine.EconomySystem.Projected(_sim, player.Id, out income, out upkeep, out manpower);
+            return new Dictionary<string, object>
+            {
+                { "period", "شهرياً" },
+                { "periodShort", "/شهر" },
+                { "treasury", (int)Math.Round(income - upkeep) },
+                { "manpower", manpower }
+            };
         }
 
         // ------------------------------------------------------------------ clock
