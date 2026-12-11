@@ -1019,3 +1019,13 @@ body:has(#sheet:not(.hidden))::after { opacity: 0; }
   scrollbar-width: none; -ms-overflow-style: none; }
 .block-tabs::-webkit-scrollbar { display: none; }
 .block-tabs .btab { flex: 0 0 auto; white-space: nowrap; font-size: 9px; padding: 2px 5px; }
+
+.ico-row .ico-lab { display: inline-flex; align-items: center; gap: 4px; }
+.ico-row .ico-lab .ic { width: 10px; height: 10px; }
+#dock-panel .donut-wrap { margin: 5px 0 3px; padding: 4px 6px; border-radius: 6px;
+  background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01));
+  border: 1px solid rgba(201,162,75,.18); }
+#dock-panel .donut { width: 58px; height: 58px; }
+
+.tile { position: relative; }
+.tile .tile-ic { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; opacity: .8; }

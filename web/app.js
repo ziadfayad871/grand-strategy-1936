@@ -1905,6 +1905,12 @@
   // ---- icon and chart layer: a glyph for every domain, a ring for every share ----
   var DOMAIN_COLOUR = { ground: '#9DB07A', armour: '#C8A25C', air: '#7FD3E0', naval: '#6FA8E0', support: '#B08FD6' };
 
+  var RESOURCE_GLYPH = {
+    treasury: 'ic-treasury', manpower: 'ic-soldiers', tax: 'ic-coin', stability: 'ic-stability',
+    food: 'ic-farm', goods: 'ic-market', reputation: 'ic-alliance', research: 'ic-rail-research',
+    supply: 'ic-production', weapons: 'ic-weapons', unrest: 'ic-stability', population: 'ic-provinces'
+  };
+
   var GLYPHS = {
     infantry: '<path d="M6 3.2c1 0 1.7.7 1.7 1.6S7 6.4 6 6.4 4.3 5.7 4.3 4.8 5 3.2 6 3.2z"/>' +
       '<path d="M3.4 12.6V8.4c0-1 .8-1.7 1.7-1.7h1.8c1 0 1.7.8 1.7 1.7v4.2h-1.2V9.2h-.5v5.4H6.4V9.6h-.8v5H4.3V9.6h-.2v3z"/>',
@@ -1980,10 +1986,26 @@
       '<path d="' + d + '" fill="none" stroke="' + (colour || '#E8C572') + '" stroke-width="1.4"/></svg>';
   }
 
+  // every tile carries the mark of the thing it measures, so a player reads the panel by shape and colour
+  var TILE_ICON = {
+    treasury: 'ic-treasury', manpower: 'ic-soldiers', tax: 'ic-coin', stability: 'ic-stability',
+    reputation: 'ic-alliance', food: 'ic-farm', goods: 'ic-market', supply: 'ic-production',
+    armies: 'ic-rail-military', men: 'ic-soldiers', tanks: 'ic-weapons', aircraft: 'ic-rail-air',
+    ships: 'ic-rail-navy', divisions: 'ic-barracks', held: 'ic-provinces', provinces: 'ic-provinces',
+    population: 'ic-provinces', unrest: 'ic-stability', building: 'ic-build', alliance: 'ic-alliance',
+    members: 'ic-rail-diplomacy', power: 'ic-rail-military', invite: 'ic-invite', points: 'ic-rail-research',
+    active: 'ic-rail-research', completed: 'ic-check', progress: 'ic-rail-research',
+    government: 'ic-rail-politics', weapons: 'ic-weapons', equipment: 'ic-weapons'
+  };
+
   function tile(label, value, rate) {
     var cls = '';
     if (rate) cls = rate.charAt(0) === '-' ? ' down' : ' up';
-    return '<div class="tile"><span class="tile-lab">' + escapeHtml(label) + '</span>' +
+    var key = String(label || '').toLowerCase();
+    var icon = TILE_ICON[key];
+    var colour = RESOURCE_COLOUR[key] || '#C8A25C';
+    var mark = icon ? '<svg class="ic tile-ic" style="color:' + colour + '"><use href="#' + icon + '"/></svg>' : '';
+    return '<div class="tile">' + mark + '<span class="tile-lab">' + escapeHtml(label) + '</span>' +
       '<span class="tile-val">' + escapeHtml(String(value)) + '</span>' +
       (rate ? '<span class="tile-rate' + cls + '">' + escapeHtml(rate) + '</span>' : '') + '</div>';
   }
@@ -2001,6 +2023,18 @@
       html += '</span>';
     }
     return html + '</div><div class="block-body">' + body + '</div></div>';
+  }
+
+  var RESOURCE_COLOUR = { treasury: '#E8C572', manpower: '#9DB07A', tax: '#C8A25C', stability: '#7FD3E0',
+    food: '#B08FD6', goods: '#6FA8E0', reputation: '#E0A06F', research: '#8FD9A0', supply: '#9DB07A' };
+
+  function iconBar(resource, label, value, percent) {
+    var p = Math.max(0, Math.min(100, percent));
+    var colour = RESOURCE_COLOUR[resource] || '#C8A25C';
+    var icon = RESOURCE_GLYPH[resource] || 'ic-production';
+    return '<div class="bar-row ico-row"><div class="bl"><span class="ico-lab"><svg class="ic" style="color:' + colour + '">' +
+      '<use href="#' + icon + '"/></svg>' + escapeHtml(label) + '</span><span>' + escapeHtml(String(value)) + '</span></div>' +
+      '<div class="pbar"><div class="pbar-fill" style="width:' + p + '%;background:linear-gradient(90deg,' + colour + '55,' + colour + ')"></div></div></div>';
   }
 
   function barRow(label, value, percent) {
@@ -2441,17 +2475,22 @@
         rateRows += barRow(rateNames[key] || key, (rates[key] > 0 ? '+' : '') + rates[key],
           Math.min(100, Math.abs(rates[key] || 0)));
       }
+      var budget = donut([
+        { label: 'Treasury', value: Math.max(0, player.treasury || 0), colour: '#E8C572' },
+        { label: 'Manpower', value: Math.max(0, player.manpower || 0), colour: '#9DB07A' },
+        { label: 'Goods', value: Math.max(0, player.goods || 0), colour: '#6FA8E0' },
+        { label: 'Food', value: Math.max(0, player.food || 0), colour: '#B08FD6' }]);
       return panelFrame('Economy', ['Treasury', 'Budget'], ['<div class="tiles">' +
         tile('Treasury', player.treasury, changeText(rates.treasury)) +
         tile('Manpower', player.manpower, changeText(rates.manpower)) +
         tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
-        tile('Stability', player.stability, '') + '</div>' +
+        tile('Stability', player.stability, '') + '</div>' + budget +
         sparkline(history.treasury, '#E8C572') +
         '<div class="bars" style="margin-top:4px">' +
-        barRow('Stability', dash(player.stability), player.stability || 0) +
-        barRow('Reputation', dash(player.reputation), player.reputation || 0) +
-        barRow('Food', dash(player.food), Math.min(100, player.food || 0)) +
-        barRow('Goods', dash(player.goods), Math.min(100, player.goods || 0)) +
+        iconBar('stability', 'Stability', dash(player.stability), player.stability || 0) +
+        iconBar('reputation', 'Reputation', dash(player.reputation), player.reputation || 0) +
+        iconBar('food', 'Food', dash(player.food), Math.min(100, player.food || 0)) +
+        iconBar('goods', 'Goods', dash(player.goods), Math.min(100, player.goods || 0)) +
         '</div>',
         '<div class="bars">' + (rateRows || '<p class="muted">No rates yet.</p>') + '</div>' +
         '<p class="muted">Every figure is the rate the simulation applied on the last turn.</p>']);
@@ -2551,8 +2590,11 @@
       var t = list[i];
       var state = t.done ? 'Researched' : (t.running ? 'Researching' : (t.available ? 'Available' : 'Locked'));
       var meta = (t.cost ? t.cost + ' pts' : '') + (t.effect ? ' \u00b7 ' + t.effect : '');
+      var fieldKind = /air|fighter|radar|bomb/i.test(t.name + ' ' + (t.effect || '')) ? 'air'
+        : /nav|fleet|ship|sub/i.test(t.name + ' ' + (t.effect || '')) ? 'naval'
+        : /tank|armour|armor|artillery|gun|weapon/i.test(t.name + ' ' + (t.effect || '')) ? 'armour' : 'support';
       techRows += '<div class="tech-row' + (t.done ? ' done' : '') + (t.available && !t.done && !t.running ? ' avail' : '') + '">' +
-        '<div class="tech-row-top"><span class="tech-row-name">' + escapeHtml(t.name) + '</span>' +
+        '<div class="tech-row-top">' + glyph(fieldKind) + '<span class="tech-row-name">' + escapeHtml(t.name) + '</span>' +
         '<span class="tech-state ' + (t.done ? 'ok' : t.running ? 'run' : t.available ? 'ready' : 'lock') + '">' + state + '</span></div>' +
         '<div class="tech-row-meta">' + escapeHtml(meta) + (t.needs ? ' \u00b7 needs ' + escapeHtml(t.needs) : '') + '</div>' +
         (t.running || t.done ? barRow('Progress', (t.progress || (t.done ? 100 : 0)) + '%', t.progress || (t.done ? 100 : 0)) : '') +
