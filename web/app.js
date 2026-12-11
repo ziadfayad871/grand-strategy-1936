@@ -936,7 +936,8 @@
     if (!rows.length) { openSheet('الدبلوماسية', '<p class="muted">مفيش دولة جنبك تتعامل معاها.</p>'); return; }
     // wars first, then allies, then the rest: the sort carries what the portrait version used section headers for
     rows.sort(function (a, b) {
-      var rank = function (row) { return row.atWar ? 0 : (row.ally ? 1 : 2); };
+      // wars first, then your own subjects (they are yours to order), then allies, then everyone else
+      var rank = function (row) { return row.atWar ? 0 : (row.subject ? 1 : (row.ally ? 2 : 3)); };
       if (rank(a) !== rank(b)) return rank(a) - rank(b);
       return b.grievance - a.grievance;
     });
@@ -948,7 +949,9 @@
       var tone = row.atWar ? '#A8442F' : (row.ally ? '#D9A33C' : 'rgba(56,52,42,0.45)');
       var pct = Math.max(0, Math.min(100, Math.round((row.grievance / 255) * 100)));
       html += '<tr data-dip="' + i + '">' +
-        '<td class="name">' + row.nameArabic + '</td>' +
+        '<td class="name">' + row.nameArabic +
+          (row.overlordName && row.subject !== 0 && row.tag !== (state.player && state.player.tag)
+            ? '<span class="dip-under">تحت ' + escapeHtml(row.overlordName) + '</span>' : '') + '</td>' +
         '<td>' + digits(row.provinces) + '</td>' +
         '<td><div class="dip-grievance"><span class="dip-track"><span style="width:' + pct + '%;background:' + tone +
           '"></span></span><span class="num">' + digits(row.grievance) + '</span></div></td>' +

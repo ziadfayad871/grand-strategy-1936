@@ -118,6 +118,19 @@ internal static class Program
             bridge.Call("clearselection", "{}");
         }
 
+        // A diplomacy sheet with a real subject of the player's in it
+        byte vassal = 0;
+        for (int i = 1; i < world.Nations.Length && vassal == 0; i++)
+            if (i != playerNation && !world.Nations[i].IsDefeated) vassal = (byte)i;
+        if (vassal != 0)
+        {
+            world.Nation(vassal).Subject = GrandStrategy.Sim.World.SubjectKind.Vassal;
+            world.Nation(vassal).Overlord = (byte)playerNation;
+            Save(outDir, "diplomacy-vassal", bridge.Call("diplomacy", "{}"));
+            world.Nation(vassal).Subject = GrandStrategy.Sim.World.SubjectKind.Independent;
+            world.Nation(vassal).Overlord = GrandStrategy.Sim.World.Subjects.NoOverlord;
+        }
+
         // A state where a machine nation is waiting for the player's answer to a demand for submission
         byte demander = 0;
         int demanderSize = -1;

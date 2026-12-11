@@ -84,7 +84,8 @@
       case 'book': return loadJson('book');
       case 'score': return loadJson('score');
       case 'memory': return loadJson('memory');
-      case 'diplomacy': return loadJson('diplomacy');
+      case 'diplomacy':
+        return params.get('vassal') === '1' ? loadJson('diplomacy-vassal') : loadJson('diplomacy');
       case 'log': return loadJson('log');
       case 'save': return Promise.resolve({ ok: true, kind: 'save', message: 'الحملة اتحفظت', bytes: 0 });
       case 'load': return loadJson('state');

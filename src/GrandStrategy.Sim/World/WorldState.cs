@@ -44,6 +44,19 @@ namespace GrandStrategy.Sim.World
 
         public NationState Nation(byte id) { return id < Nations.Length ? Nations[id] : null; }
 
+        /// <summary>Every nation that answers to this one, in id order. Derived from the world, never stored.</summary>
+        public List<byte> SubjectsOf(byte nation)
+        {
+            List<byte> result = new List<byte>();
+            for (int i = 1; i < Nations.Length; i++)
+            {
+                NationState subject = Nations[i];
+                if (subject == null || subject.IsDefeated) continue;
+                if (subject.Overlord == nation) result.Add(subject.Id);
+            }
+            return result;
+        }
+
         /// <summary>The faith most of each nation's people follow, summed over the provinces it owns. Derived
         /// from the map every time a world is created or loaded, so it never has to be saved.</summary>
         public void RecalculateStateReligions()

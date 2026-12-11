@@ -728,6 +728,9 @@ namespace GrandStrategy.Presentation
             }
             for (int i = 0; i < player.AtWarWith.Count; i++) seen.Add(player.AtWarWith[i]);
             for (int i = 0; i < player.Allies.Count; i++) seen.Add(player.Allies[i]);
+            // a subject may share no border with its overlord, so it is listed by the relation, not the map
+            List<byte> subjects = world.SubjectsOf(player.Id);
+            for (int i = 0; i < subjects.Count; i++) seen.Add(subjects[i]);
 
             foreach (int otherId in seen)
             {
@@ -762,6 +765,10 @@ namespace GrandStrategy.Presentation
                     { "tag", other.Tag },
                     { "subject", (int)other.Subject },
                     { "subjectName", Subjects.NameArabicOf(other.Subject) },
+                    { "overlordTag", other.Overlord != Subjects.NoOverlord && world.Nation(other.Overlord) != null
+                        ? world.Nation(other.Overlord).Tag : "" },
+                    { "overlordName", other.Overlord != Subjects.NoOverlord && world.Nation(other.Overlord) != null
+                        ? world.Nation(other.Overlord).NameArabic : "" },
                     { "nameArabic", other.NameArabic },
                     { "provinces", other.Id == player.Id ? 0 : CountProvinces(world, otherByte) },
                     { "grievance", other.Grievances[player.Id] },
