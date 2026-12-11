@@ -47,7 +47,7 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
-        public void EveryModernNationHasAnArabicName_AndARealFlag()
+        public void EveryModernNationHasAnArabicName_AndAVectorFlagSource()
         {
             int[] counts = Modern.CountProvincesPerNation();
             for (int i = 0; i < Modern.Nations.Length; i++)
@@ -56,12 +56,27 @@ namespace GrandStrategy.Sim.Tests
                 if (counts[nation.Id] == 0) continue;
                 Assert.False(string.IsNullOrEmpty(nation.NameArabic), "no Arabic name for " + nation.Tag);
                 Assert.Contains(nation.NameArabic, c => c >= '\u0600' && c <= '\u06FF');
-                string flag = Path.Combine(RepoPaths.FlagDirectory, nation.Tag.ToUpperInvariant() + ".png");
-                Assert.True(File.Exists(flag), "missing flag for " + nation.Tag + " at " + flag);
+                // the package carries no raster images: a flag is drawn from the vector source, and every nation
+                // in the world list carries the colour that drawing uses
+                string vector = Path.Combine(RepoPaths.FlagDirectory, nation.Tag.ToLowerInvariant() + ".svg");
+                bool drawn = File.Exists(vector) || !string.IsNullOrEmpty(NationColor(nation.Tag));
+                Assert.True(drawn, "no vector flag source and no colour for " + nation.Tag);
             }
             NationDefinition egypt = FindNation(Modern, "EGY");
             Assert.NotNull(egypt);
             Assert.Equal("\u0645\u0635\u0631", egypt.NameArabic);
+        }
+
+        private static string NationColor(string tag)
+        {
+            string path = Path.Combine(RepoPaths.Root, "web", "nations-data.js");
+            if (!File.Exists(path)) return null;
+            string text = File.ReadAllText(path);
+            int at = text.IndexOf("\"tag\":\"" + tag + "\"", StringComparison.Ordinal);
+            if (at < 0) return null;
+            int color = text.IndexOf("\"color\":\"#", at, StringComparison.Ordinal);
+            if (color < 0 || color - at > 400) return null;
+            return text.Substring(color, 20);
         }
 
         [Fact]

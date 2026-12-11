@@ -63,7 +63,7 @@
       case 'resume': return withState({});
       case 'pause': return withState({});
       case 'speed': return loadJson('state');
-      case 'selectbrush': return withState({});
+      case 'selectset': return withState({});
       case 'alliancescreen': return loadJson('alliancescreen');
       case 'invite': return withState({ message: 'الطلب اتبعت.' });
       case 'aid': return withState({ message: 'المساعدة وصلت.' });
@@ -122,13 +122,45 @@
       }
       return stubCall(method, args);
     },
+    // No image files: a flag is drawn here as an SVG data URI from the nation's own map colour. Two bands in
+    // that colour and a darker shade, and the tag written on it, so every nation is told apart at a glance and
+    // nothing raster ever enters the package.
     flagUrl: function (tag) {
-      if (!tag) return '';
-      if (GS.isNative) return 'https://appassets.androidplatform.net/flags/' + tag.toUpperCase() + '.png';
-      return '../data/flags/png-by-tag/' + tag.toUpperCase() + '.png';
+      if (!tag) return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"></svg>');
+      var code = String(tag).toUpperCase();
+      var base = '#7d8a86';
+      var lists = global.GS_NATIONS || {};
+      for (var era in lists) {
+        if (!lists.hasOwnProperty(era)) continue;
+        var nations = (lists[era] && lists[era].nations) || [];
+        for (var i = 0; i < nations.length; i++) {
+          if (nations[i].tag === code) { base = nations[i].color || base; break; }
+        }
+      }
+      var shade = shadeOf(base, -0.35);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">' +
+        '<rect width="60" height="40" rx="4" fill="' + base + '"/>' +
+        '<rect y="26" width="60" height="14" fill="' + shade + '"/>' +
+        '<rect x="0" y="0" width="6" height="40" fill="' + shade + '"/>' +
+        '<text x="33" y="26" font-family="Cairo, sans-serif" font-size="15" font-weight="700" ' +
+        'text-anchor="middle" fill="#1b1f22">' + code + '</text></svg>';
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
     },
     era: function () { return '2026'; }
   };
+
+  function shadeOf(hex, amount) {
+    var m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return hex;
+    var value = parseInt(m[1], 16);
+    var r = (value >> 16) & 255, g = (value >> 8) & 255, b = value & 255;
+    var adjust = function (channel) {
+      var next = amount < 0 ? channel * (1 + amount) : channel + (255 - channel) * amount;
+      return Math.max(0, Math.min(255, Math.round(next)));
+    };
+    var out = (adjust(r) << 16) | (adjust(g) << 8) | adjust(b);
+    return '#' + ('000000' + out.toString(16)).slice(-6);
+  }
 
   global.GS = GS;
 })(window);

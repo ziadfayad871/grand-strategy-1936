@@ -485,13 +485,15 @@ body.has-error #start { padding-top: 64px; }
 
 .brushbar {
   position: absolute;
-  right: 50%;
-  transform: translateX(50%);
-  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 6px;
+  right: 6px;
+  bottom: calc(max(5px, env(safe-area-inset-bottom)) + 40px);
   z-index: 8;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 40px;
   background: var(--card);
   border: 2px solid var(--ink);
   border-radius: var(--radius);
@@ -602,3 +604,14 @@ body.has-error #start { padding-top: 64px; }
   background: radial-gradient(circle, rgba(255,240,200,.95) 0%, rgba(226,178,95,.75) 35%, rgba(224,113,90,.35) 60%, transparent 72%);
   animation: blast 900ms ease-out forwards; }
 @keyframes blast { from { transform: scale(.2); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+
+
+/* icon-only controls: the mark carries the meaning, the number carries the cost */
+.btn.icon-only { display: inline-flex; align-items: center; gap: 5px; }
+.btn .ic { width: 20px; height: 20px; flex: 0 0 auto; }
+.btn.icon-only .ic { width: 18px; height: 18px; }
+.brushbar .btn { min-height: 34px; padding: 4px 10px; }
+.brushbar .btn .ic { width: 18px; height: 18px; }
+.btn.icon-only b { font-size: 12.5px; font-weight: 700; }
+.select-button .ic { width: 18px; height: 18px; }
+.action-row .btn.tile b { font-size: 12px; }

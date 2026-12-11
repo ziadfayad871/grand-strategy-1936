@@ -318,22 +318,10 @@
         ctx.restore();
       }
     }
-    if (brushMode) {
-      for (var brushed in brushSet) {
-        if (!brushSet.hasOwnProperty(brushed)) continue;
-        var brushedProvince = map.provinces[parseInt(brushed, 10)];
-        if (!brushedProvince || brushedProvince.cx == null) continue;
-        var brushedPoint = renderer.project(brushedProvince.cx, brushedProvince.cy, renderer.width, renderer.height);
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(view.x + brushedPoint[0] * view.scale, view.y + brushedPoint[1] * view.scale, 7, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(217,163,60,0.55)';
-        ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = '#38342A';
-        ctx.stroke();
-        ctx.restore();
-      }
+    if (brushMode && brushLayer) {
+      ctx.save();
+      ctx.drawImage(brushLayer, view.x, view.y, brushLayer.width * view.scale, brushLayer.height * view.scale);
+      ctx.restore();
     }
     if (boxDrag && boxDrag.moved) {
       ctx.save();
@@ -526,8 +514,10 @@
           digits(member.strength) + ' ألف</span></div>';
         if (!member.mine) {
           html += '<div class="alliance-actions">' +
-            '<button class="btn small" data-aid="' + member.tag + '" data-kind="0">سلّفه ٤٠</button>' +
-            '<button class="btn small" data-aid="' + member.tag + '" data-kind="1">ابعت ١٠ سلاح</button></div>';
+            '<button class="btn small icon-only" data-aid="' + member.tag + '" data-kind="0" aria-label="مساعدة بفلوس">' +
+            '<svg class="ic"><use href="#ic-coin"/></svg><b>٤٠</b></button>' +
+            '<button class="btn small icon-only" data-aid="' + member.tag + '" data-kind="1" aria-label="مساعدة بسلاح">' +
+            '<svg class="ic"><use href="#ic-weapons"/></svg><b>١٠</b></button></div>';
         }
       });
       html += '<h4>ممكن ينضم</h4>';
@@ -536,8 +526,9 @@
       candidates.forEach(function (candidate) {
         html += '<div class="row"><span>' + escapeHtml(candidate.name) + '</span><span>' + digits(candidate.provinces) +
           ' ولاية</span></div><div class="alliance-actions">' +
-          '<button class="btn small" data-invite="' + candidate.tag + '"' +
-          (candidate.affordable ? '' : ' disabled') + '>ادعوه (' + digits(payload.inviteCost) + ')</button></div>';
+          '<button class="btn small icon-only" data-invite="' + candidate.tag + '"' +
+          (candidate.affordable ? '' : ' disabled') + ' aria-label="دعوة">' +
+          '<svg class="ic"><use href="#ic-invite"/></svg><b>' + digits(payload.inviteCost) + '</b></button></div>';
       });
       openSheet('الحلف', html);
       Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-invite]'), function (button) {
@@ -812,6 +803,7 @@
   var brushBuild = false;
   var brushDown = false;
   var brushSet = {};
+  var brushLayer = null;
 
   function showPanel(payload) {
     if (!payload || !payload.ok || !payload.panel) return;
@@ -871,13 +863,12 @@
     for (var j = 0; j < shown.length; j++) strip.appendChild(buildTile(shown[j]));
     var more = document.createElement('button');
     more.className = 'btn act tile';
-    more.innerHTML = '<svg class="ic"><use href="#ic-more"/></svg><b>المزيد</b><span>كل المباني</span>';
+    more.innerHTML = '<svg class="ic"><use href="#ic-more"/></svg>';
     more.onclick = function () { showAllBuildings(); };
     strip.appendChild(more);
     var back = document.createElement('button');
     back.className = 'btn act tile back';
-    back.innerHTML = '<svg class="ic"><use href="#ic-back"/></svg><b>' + (brushBuild ? 'تمام' : 'رجوع') + '</b><span>' +
-      (brushBuild ? 'خلاص' : 'للأوامر') + '</span>';
+    back.innerHTML = '<svg class="ic"><use href="#' + (brushBuild ? 'ic-ok' : 'ic-back') + '"/></svg>';
     back.onclick = function () {
       if (brushBuild) { brushBuild = false; stopBrush(); return; }
       setActionRow('main');
@@ -891,8 +882,8 @@
     tile.disabled = !item.enabled;
     var selected = (currentPanel && currentPanel.selectionCount) || 0;
     tile.innerHTML = '<svg class="ic"><use href="#' + (BUILD_ICON[item.kind] || 'ic-build') + '"/></svg><b>' +
-      item.label + '</b><span>' + digits(item.cost) + ' · ' +
-      (selected > 1 && item.kind !== -1 ? digits(selected) + ' ولاية' : digits(item.months) + ' شهر') + '</span>';
+      digits(item.cost) + '</b>' +
+      (selected > 1 && item.kind !== -1 ? '<span>' + digits(selected) + '</span>' : '');
     tile.title = item.effect + (item.enabled ? '' : ' · ' + item.hint);
     tile.onclick = function () { orderBuild(item); };
     return tile;
@@ -943,6 +934,8 @@
     brushMode = true;
     brushBuild = false;
     brushSet = {};
+    lastInked = -1;
+    brushLayer = null;
     brushDown = false;
     $('actionbar').classList.add('hidden');
     $('hud').classList.add('hidden');
@@ -958,7 +951,7 @@
   function updateBrushCount() {
     var count = 0;
     for (var key in brushSet) if (brushSet.hasOwnProperty(key)) count++;
-    $('brush-count').textContent = digits(count) + ' ولاية من ولاياتك';
+    $('brush-count').textContent = digits(count);
   }
 
   // the brush only ever paints your own provinces: the owner byte comes from the engine's own owner map, not
@@ -967,6 +960,33 @@
     if (!map || !state || !state.player) return -1;
     for (var i = 0; i < map.nations.length; i++) if (map.nations[i].tag === state.player.tag) return map.nations[i].id;
     return -1;
+  }
+
+  function ensureBrushLayer() {
+    if (brushLayer) return brushLayer;
+    brushLayer = document.createElement('canvas');
+    brushLayer.width = renderer.width;
+    brushLayer.height = renderer.height;
+    return brushLayer;
+  }
+
+  // inking one province costs one path fill on the brush layer, and the frame after it is a single composite
+  function inkProvince(id, on) {
+    var layer = ensureBrushLayer();
+    var ctx2 = layer.getContext('2d');
+    var province = map.provinces[id];
+    if (!province) return;
+    ctx2.save();
+    ctx2.globalCompositeOperation = on ? 'source-over' : 'destination-out';
+    renderer.path(ctx2, province, layer.width, layer.height);
+    ctx2.fillStyle = on ? 'rgba(226, 178, 95, 0.55)' : '#000';
+    ctx2.fill();
+    if (on) {
+      ctx2.lineWidth = 1.4;
+      ctx2.strokeStyle = 'rgba(244, 238, 226, 0.85)';
+      ctx2.stroke();
+    }
+    ctx2.restore();
   }
 
   function paintAt(clientX, clientY) {
@@ -978,24 +998,30 @@
     if (id < 0) return;
     var owners = ownersFromBase64(state.owners);
     var mine = myNationId();
-    window.__paintDebug = { id: id, mine: mine, owner: owners[id], len: owners.length, cx: clientX, cy: clientY, scale: view.scale, vx: view.x, vy: view.y };
+    window.__paintDebug = { id: id, mine: mine, owner: owners[id], tag: state.player.tag };
     if (mine < 0 || owners[id] !== mine) {
-      $('brush-count').textContent = 'ولياتك بس';
+      $('brush-count').textContent = '٠';
       brushWrong = true;
       return;
     }
-    if (brushSet[id]) return;
-    brushSet[id] = true;
+    if (lastInked === id) return;
+    lastInked = id;
+    // painting over a province you already inked takes it back out
+    var on = !brushSet[id];
+    if (on) brushSet[id] = true; else delete brushSet[id];
+    inkProvince(id, on);
     brushWrong = false;
     updateBrushCount();
     draw();
   }
 
+  var lastInked = -1;
+
   function confirmBrush() {
     var ids = [];
     for (var key in brushSet) if (brushSet.hasOwnProperty(key)) ids.push(parseInt(key, 10));
     if (!ids.length) { stopBrush(); return; }
-    GS.call('selectbrush', { ids: ids }).then(function (payload) {
+    GS.call('selectset', { ids: ids }).then(function (payload) {
       if (payload && payload.state) { state = payload.state; refresh(); }
       return GS.call('selectprovince', { id: ids[ids.length - 1] });
     }).then(function (payload) {
@@ -1018,6 +1044,7 @@
   }
 
   function stopBrush() {
+    window.__stopStack = new Error().stack;
     brushMode = false;
     brushBuild = false;
     brushDown = false;
@@ -1585,6 +1612,7 @@
     zoom: zoomAt,
     chooseNation: startGame,
     selectProvince: selectProvince,
+    brushState: function () { return { on: brushMode, count: Object.keys(brushSet).length }; },
     selectArmy: function (id) { GS.call('selectarmy', { id: id }).then(showPanel); },
     openMenu: menu,
     openPanel: menuAction,

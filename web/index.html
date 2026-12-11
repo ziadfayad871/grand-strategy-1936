@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg width="0" height="0" style="position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;display:none" aria-hidden="true">
   <defs>
     <symbol id="ic-recruit" viewBox="0 0 24 24"><path d="M12 3.2 14 8h3.2l-2.6 2.1 1 3.3L12 11.6 8.4 13.4l1-3.3L6.8 8H10z" fill="currentColor"/><path d="M9.6 14.6h4.8L15 21H9z" fill="currentColor"/></symbol>
     <symbol id="ic-move" viewBox="0 0 24 24"><path d="M3 12h5l-1.6-2.2 1.5-1.2L11.4 12l-3.5 3.4-1.5-1.2L8 12H3z" fill="currentColor"/><path d="M13 5.5h7v2.2h-7zM13 10.9h7v2.2h-7zM13 16.3h7v2.2h-7z" fill="currentColor"/></symbol>
@@ -23,6 +23,13 @@
     <symbol id="ic-walls" viewBox="0 0 24 24"><path d="M3 20V8h4v3h3V8h4v3h3V8h4v12z" fill="currentColor"/></symbol>
     <symbol id="ic-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></symbol>
     <symbol id="ic-back" viewBox="0 0 24 24"><path d="M9 4 3 12l6 8V4z" fill="currentColor"/></symbol>
+    <symbol id="ic-brush" viewBox="0 0 24 24"><path d="M4 17.5 15.5 6l2.5 2.5L6.5 20H4z" fill="currentColor"/><path d="M17 4.2 19.8 7 18 8.8 15.2 6z" fill="currentColor"/></symbol>
+    <symbol id="ic-clear" viewBox="0 0 24 24"><path d="M5 5h14v3H5zM8 10h3v9H8zM13 10h3v9h-3z" fill="currentColor"/><path d="M4 20h16v1.6H4z" fill="currentColor"/></symbol>
+    <symbol id="ic-ok" viewBox="0 0 24 24"><path d="M4 12.5 9.2 18 20 6.6 17.9 4.8 9.2 14.3 6.1 10.7z" fill="currentColor"/></symbol>
+    <symbol id="ic-cancel" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" fill="none"/></symbol>
+    <symbol id="ic-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v9M9.4 9.8h4.2a1.7 1.7 0 0 1 0 3.4H9.4" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
+    <symbol id="ic-weapons" viewBox="0 0 24 24"><path d="M12 3.4 14.4 9h-4.8z" fill="currentColor"/><rect x="10.4" y="9.6" width="3.2" height="9.4" rx="1.2" fill="currentColor"/><rect x="9.6" y="19.4" width="4.8" height="1.6" rx="0.6" fill="currentColor"/></symbol>
+    <symbol id="ic-invite" viewBox="0 0 24 24"><circle cx="10" cy="8.4" r="3.4" fill="currentColor"/><path d="M3.6 20c0-3.6 2.9-5.8 6.4-5.8 1.3 0 2.5.3 3.5.9V20z" fill="currentColor"/><path d="M18 10.4v7M14.5 13.9h7" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
     <symbol id="ic-alliance" viewBox="0 0 24 24"><path d="M12 2.6 20 6v6.2c0 4.6-3.4 7.9-8 9.2-4.6-1.3-8-4.6-8-9.2V6z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   </defs>
 </svg>
@@ -75,22 +82,22 @@
         <button id="action-close" class="btn icon drawer-close" aria-label="اقفل">✕</button>
       </div>
       <div id="action-main" class="action-row">
-        <button class="btn act" id="act-recruit"><svg class="ic"><use href="#ic-recruit"/></svg><span>تعبئة</span></button>
-        <button class="btn act" id="act-move"><svg class="ic"><use href="#ic-move"/></svg><span>تحريك</span></button>
-        <button class="btn act" id="act-build"><svg class="ic"><use href="#ic-build"/></svg><span>بناء</span></button>
-        <button class="btn act" id="act-details"><svg class="ic"><use href="#ic-details"/></svg><span>تفاصيل</span></button>
+        <button class="btn act" id="act-recruit" aria-label="تعبئة"><svg class="ic"><use href="#ic-recruit"/></svg></button>
+        <button class="btn act" id="act-move" aria-label="تحريك"><svg class="ic"><use href="#ic-move"/></svg></button>
+        <button class="btn act" id="act-build" aria-label="بناء"><svg class="ic"><use href="#ic-build"/></svg></button>
+        <button class="btn act" id="act-details" aria-label="تفاصيل"><svg class="ic"><use href="#ic-details"/></svg></button>
       </div>
       <div id="action-build" class="action-row action-build hidden"></div>
       <div id="action-extra" class="action-row action-extra hidden"></div>
-      <button id="act-select" class="btn wide select-button">تحديد المحافظات</button>
-      <button id="act-clear" class="btn wide select-button hidden">امسح التحديد</button>
+      <button id="act-select" class="btn wide select-button" aria-label="تحديد المحافظات"><svg class="ic"><use href="#ic-brush"/></svg></button>
+      <button id="act-clear" class="btn wide select-button hidden" aria-label="امسح التحديد"><svg class="ic"><use href="#ic-clear"/></svg></button>
       <div id="action-message" class="panel-message"></div>
     </div>
 
     <div id="brushbar" class="brushbar hidden">
       <div id="brush-count" class="brush-count">٠ ولاية</div>
-      <button id="brush-cancel" class="btn">إلغاء</button>
-      <button id="brush-ok" class="btn primary">أوكي</button>
+      <button id="brush-cancel" class="btn" aria-label="إلغاء"><svg class="ic"><use href="#ic-cancel"/></svg></button>
+      <button id="brush-ok" class="btn primary" aria-label="أوكي"><svg class="ic"><use href="#ic-ok"/></svg></button>
     </div>
   </section>
 

@@ -96,7 +96,7 @@ namespace GrandStrategy.Presentation
                 case "build": return Json(Command(CommandType.BuildBuilding, 0, Int(args, "province", -1), -1, Int(args, "kind", 0)));
                 case "selecttoggle": return Json(Command(CommandType.ToggleSelectProvince, 0, Int(args, "province", -1)));
                 case "clearselection": return Json(Command(CommandType.ClearSelection, 0, -1));
-                case "selectbrush": return Json(SelectBrush(Str(args, "ids")));
+                case "selectset": return Json(SelectSet(Str(args, "ids")));
                 case "alliancescreen": return Json(AlliancePanel());
                 case "invite": return Json(Command(CommandType.InviteAlliance, NationByTag(Str(args, "tag")), -1));
                 case "aid": return Json(Command(CommandType.AidAlly, NationByTag(Str(args, "tag")), -1, -1,
@@ -1342,6 +1342,24 @@ namespace GrandStrategy.Presentation
             if (candidates.Count > 12) candidates = candidates.GetRange(0, 12);
             result["candidates"] = candidates;
             return result;
+        }
+
+        /// <summary>The brush as a set: the selection becomes exactly the provinces painted, whatever it held
+        /// before, through the same commands a tap uses.</summary>
+        private Dictionary<string, object> SelectSet(string ids)
+        {
+            Command(CommandType.ClearSelection, 0, -1);
+            if (!string.IsNullOrEmpty(ids))
+            {
+                string[] parts = ids.Split(',');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    int id;
+                    if (!int.TryParse(parts[i].Trim(), out id)) continue;
+                    Command(CommandType.ToggleSelectProvince, 0, id);
+                }
+            }
+            return StateResponse();
         }
 
         /// <summary>The brush gesture: every province painted in one drag goes into the selection through the same
