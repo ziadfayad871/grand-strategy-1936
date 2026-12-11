@@ -113,6 +113,8 @@ namespace GrandStrategy.Sim.Engine
                     else if (command.Amount == 2) actor.AutoArmy = !actor.AutoArmy;
                     else return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
                     return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.SetGovernment:
+                    return SetGovernment(command, actor);
                 case CommandType.DeclareWar:
                     return DiplomacySystem.DeclareWar(this, command, actor);
                 case CommandType.OfferPeace:
@@ -143,6 +145,25 @@ namespace GrandStrategy.Sim.Engine
                 default:
                     return new CommandResult(CommandOutcome.RejectedUnknownType, command);
             }
+        }
+
+        /// <summary>Change the form of government: costs treasury, shakes stability, and is refused when the
+        /// country cannot pay or already runs that form.</summary>
+        private CommandResult SetGovernment(SimCommand command, NationState actor)
+        {
+            if (!Governments.IsValid(command.Amount))
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            Government wanted = (Government)command.Amount;
+            if (actor.Government == wanted)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (actor.Treasury < Governments.ChangeCost)
+                return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= Governments.ChangeCost;
+            actor.Government = wanted;
+            actor.Stability = (byte)Math.Max(0, actor.Stability - Governments.ChangeStabilityHit);
+            World.Events.Append(new SimEvent(World.Tick, EventType.GovernmentChanged, actor.Id, 0, -1, -1,
+                command.Amount, -1, Visibility.For(actor.Id)));
+            return new CommandResult(CommandOutcome.Accepted, command);
         }
 
         private CommandResult Select(SimCommand command)

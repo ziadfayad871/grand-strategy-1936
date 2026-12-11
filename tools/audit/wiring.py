@@ -29,6 +29,7 @@ WIRED = {
     "BuildFortification": ("fort", "province drawer build row"),
     "BuildBuilding": ("build", "province drawer build row"),
     "ToggleAutomation": ("automation", "menu toggles"),
+    "SetGovernment": ("government", "nation drawer government row"),
     "DeclareWar": ("war", "province drawer actions"),
     "OfferPeace": ("peace", "province drawer actions"),
     "AcceptPeace": ("acceptpeace", "diplomacy sheet"),

@@ -90,6 +90,7 @@ namespace GrandStrategy.Presentation
                 case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
                 case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
                 case "tax": return Json(Command(CommandType.SetTaxRate, 0, -1, -1, Int(args, "rate", 40)));
+                case "government": return Json(Command(CommandType.SetGovernment, 0, -1, -1, Int(args, "kind", 0)));
                 case "build": return Json(Command(CommandType.BuildBuilding, 0, Int(args, "province", -1), -1, Int(args, "kind", 0)));
                 case "fort": return Json(Command(CommandType.BuildFortification, 0, Int(args, "province", -1)));
                 case "automation": return Json(Command(CommandType.ToggleAutomation, 0, -1, -1, Int(args, "which", 1)));
@@ -298,12 +299,33 @@ namespace GrandStrategy.Presentation
                         { "autoArmy", player.AutoArmy },
                         { "autoBuildReserve", player.AutoBuildReserve },
                         // what changes each month, so the bar can write the change with its period
-                        { "rates", Rates(player) }
+                        { "rates", Rates(player) },
+                        { "government", (int)player.Government },
+                        { "governmentName", GrandStrategy.Sim.World.Governments.NameOf(player.Government) },
+                        { "governmentCost", GrandStrategy.Sim.World.Governments.ChangeCost },
+                        { "governments", GovernmentChoices() }
                     }
                 },
                 { "message", _lastMessage }
             };
             return payload;
+        }
+
+        /// <summary>The forms a player can switch to, each with the line that says what it changes.</summary>
+        private List<object> GovernmentChoices()
+        {
+            List<object> rows = new List<object>();
+            for (int i = 0; i < GrandStrategy.Sim.World.Governments.Count; i++)
+            {
+                GrandStrategy.Sim.World.Government form = (GrandStrategy.Sim.World.Government)i;
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "kind", i },
+                    { "name", GrandStrategy.Sim.World.Governments.NameOf(form) },
+                    { "explain", GrandStrategy.Sim.World.Governments.Explain(form) }
+                });
+            }
+            return rows;
         }
 
         private Dictionary<string, object> Rates(NationState player)

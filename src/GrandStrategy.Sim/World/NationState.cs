@@ -26,6 +26,7 @@ namespace GrandStrategy.Sim.World
         public byte Stability;        // 0..100
         public byte WarExhaustion;    // 0..100
         public byte TaxRate;          // 0..100, percent
+        public Government Government;  // the form of government, see Governments for what it changes
         public NationWeights Weights;
         public bool IsPlayer;
         public bool IsHumanControlled;   // claimed by a person in a shared world

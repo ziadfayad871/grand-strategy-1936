@@ -364,3 +364,12 @@ body.has-error #start { padding-top: 64px; }
 .dip-chip.neutral { color: #4a4638; border-color: rgba(56,52,42,0.4); }
 .dip-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 8px; }
 .dip-actions .btn { font-size: 11px; padding: 5px 7px; min-height: 29px; }
+
+.gov-block { margin-top: 10px; border-top: 1px solid rgba(56,52,42,0.2); padding-top: 8px; }
+.gov-now { font-size: 12px; display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.gov-now b { font-size: 13.5px; }
+.gov-cost { font-size: 10px; opacity: 0.7; }
+.gov-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(56,52,42,0.12); }
+.gov-titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.gov-name { font-size: 12.5px; font-weight: 600; }
+.gov-explain { font-size: 10px; opacity: 0.72; }

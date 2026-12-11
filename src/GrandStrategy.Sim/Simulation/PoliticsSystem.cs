@@ -20,6 +20,11 @@ namespace GrandStrategy.Sim.Engine
                 NationState nation = world.Nations[i];
                 if (nation.IsDefeated) continue;
 
+                // the form of government pushes stability on its own, every month
+                int drift = GrandStrategy.Sim.World.Governments.StabilityPerMonth(nation.Government);
+                if (drift != 0)
+                    nation.Stability = (byte)Math.Max(0, Math.Min(100, nation.Stability + drift));
+
                 if (nation.AtWarWith.Count > 0)
                 {
                     int before = nation.WarExhaustion;

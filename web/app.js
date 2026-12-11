@@ -361,7 +361,8 @@
       ['سلاح', digits(player.weapons), ''],
       ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
     ];
-    var html = '<div class="nation-grid">';
+    // the government block leads the drawer: what the country runs now, and what switching would change
+    var html = governmentBlock(player) + '<div class="nation-grid">';
     for (var i = 0; i < cells.length; i++) {
       html += '<div class="stat"><span class="stat-label">' + cells[i][0] + '</span><span class="stat-value">' +
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
@@ -372,7 +373,36 @@
     $('drawer-nation-sub').textContent = state.date + ' · ' + digits(player.provinces) + ' ولاية';
     $('drawer-nation-flag').src = GS.flagUrl(player.tag);
     $('drawer-nation-body').innerHTML = html;
+    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-gov]'), function (button) {
+      button.onclick = function () {
+        GS.call('government', { kind: parseInt(button.getAttribute('data-gov'), 10) }).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          showNation();
+        });
+      };
+    });
     openDrawer('drawer-nation', 'right');
+  }
+
+  // the form of government: what it is now, and what switching to each other form would do
+  function governmentBlock(player) {
+    var forms = player.governments || [];
+    var cost = player.governmentCost || 0;
+    var html = '<div class="gov-block"><div class="gov-now">الحكم: <b>' + (player.governmentName || '—') +
+      '</b><span class="gov-cost">التغيير بيكلّف ' + digits(cost) + '</span></div>';
+    for (var i = 0; i < forms.length; i++) {
+      var form = forms[i];
+      var current = form.kind === player.government;
+      var affordable = player.treasury >= cost;
+      html += '<div class="gov-row"><div class="gov-titles"><span class="gov-name">' + form.name + '</span>' +
+        '<span class="gov-explain">' + form.explain + '</span></div>' +
+        (current ? '<span class="dip-chip ally">الحالي</span>' :
+          '<button class="btn small" data-gov="' + form.kind + '"' + (affordable ? '' : ' disabled') +
+          ' title="' + (affordable ? 'غيّر لـ' + form.name : 'الخزينة مش كفاية') + '">غيّر</button>') +
+        '</div>';
+    }
+    html += '</div>';
+    return html;
   }
 
   function change(rate, period) {

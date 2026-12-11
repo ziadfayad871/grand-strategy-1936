@@ -29,6 +29,7 @@ namespace GrandStrategy.Sim.Commands
         BuildFortification = 31,
         BuildBuilding = 32,
         ToggleAutomation = 33,
+        SetGovernment = 34,
 
         // diplomacy
         DeclareWar = 40,
