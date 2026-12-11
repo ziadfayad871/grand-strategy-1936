@@ -88,8 +88,14 @@ namespace GrandStrategy.Android
         /// <summary>The nation's own colour from the map data, muted toward the paper ground of the mockups.</summary>
         private int FillFor(ProvinceDefinition province)
         {
-            NationDefinition nation = _map.Nation(province.NationId);
-            if (nation == null || province.NationId == ProvinceMap.NeutralNation) return unchecked((int)0xFFDCD2BC);
+            byte ownerId = province.NationId;
+            if (_simulation != null && province.Id < _simulation.World.Provinces.Length)
+            {
+                byte simulated = _simulation.World.Provinces[province.Id].Owner;
+                if (simulated != 0) ownerId = simulated;
+            }
+            NationDefinition nation = _map.Nation(ownerId);
+            if (nation == null || ownerId == ProvinceMap.NeutralNation) return unchecked((int)0xFFDCD2BC);
             int r = (nation.Red + 246 * 2) / 3;
             int g = (nation.Green + 238 * 2) / 3;
             int b = (nation.Blue + 220 * 2) / 3;
@@ -207,6 +213,14 @@ namespace GrandStrategy.Android
         }
 
         /// <summary>Cover the view with the map and centre on a province, so the map is the whole screen.</summary>
+        /// <summary>Rebuild the rasterised map after ownership changed (a shared world, or a peace deal).</summary>
+        public void RefreshOwners()
+        {
+            if (_cache != null) _cache.Recycle();
+            BuildCache();
+            Invalidate();
+        }
+
         public void FitToScreen(int provinceId)
         {
             if (Width <= 0 || Height <= 0) return;

@@ -13,6 +13,7 @@ namespace GrandStrategy.Android
     public class StartView : FrameLayout
     {
         public event Action<byte> NationChosen;
+        public event Action SharedRequested;
 
         public StartView(Context context, ProvinceMap map) : base(context)
         {
@@ -30,6 +31,17 @@ namespace GrandStrategy.Android
             subtitle.Gravity = GravityFlags.Center;
             subtitle.SetPadding(0, 6, 0, 18);
             column.AddView(subtitle);
+
+            TextView sharedRow = UiTheme.Button(context, "عالم مشترك على سيرفر", UiTheme.Ink);
+            sharedRow.SetPadding(24, 18, 24, 18);
+            sharedRow.Click += delegate
+            {
+                Action handler = SharedRequested;
+                if (handler != null) handler();
+            };
+            LinearLayout.LayoutParams sharedParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+            sharedParams.BottomMargin = 14;
+            column.AddView(sharedRow, sharedParams);
 
             ScrollView scroll = new ScrollView(context);
             LinearLayout list = new LinearLayout(context) { Orientation = Orientation.Vertical };

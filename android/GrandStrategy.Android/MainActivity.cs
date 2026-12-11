@@ -35,6 +35,9 @@ namespace GrandStrategy.Android
         private int _speed = 2;
         private int _lastSeenEvent;
         private bool _defeatShown;
+        private ServerClient _client;
+        private long _lastServerTick;
+        private bool _shared;
         private int _selectedArmyId = -1;
         private Handler _handler;
         private Java.Lang.Runnable _ticker;
@@ -77,24 +80,163 @@ namespace GrandStrategy.Android
             _root = new FrameLayout(this);
             StartView start = new StartView(this, _map);
             start.NationChosen += delegate (byte nation) { StartGame(nation); };
+            start.SharedRequested += delegate { AskForServer(); };
             _root.AddView(start, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             SetContentView(_root);
         }
 
+        private void AskForServer()
+        {
+            EditText input = new EditText(this);
+            input.Hint = "http://عنوان-السيرفر:5099";
+            input.Text = "http://10.0.2.2:5099";
+            input.SetTextColor(UiTheme.Ink);
+            new AlertDialog.Builder(this)
+                .SetTitle("عنوان السيرفر")
+                .SetView(input)
+                .SetPositiveButton("اتصل", delegate
+                {
+                    string url = input.Text != null ? input.Text.Trim() : "";
+                    if (url.Length == 0) return;
+                    ServerClient client = new ServerClient(url);
+                    client.Player = "ziad";
+                    System.Threading.Tasks.Task.Run(async delegate
+                    {
+                        bool ok = await client.Health();
+                        RunOnUiThread(delegate
+                        {
+                            if (!ok) { ShowError("Server", new Exception("مش قادر أوصل للسيرفر: " + url)); return; }
+                            _client = client;
+                            _shared = true;
+                            ShowStartScreen();
+                        });
+                    });
+                })
+                .SetNegativeButton("إلغاء", delegate { })
+                .Show();
+        }
+
         private void StartGame(byte nation)
         {
-            System.Threading.Tasks.Task.Run(delegate
+            System.Threading.Tasks.Task.Run(async delegate
             {
                 try
                 {
+                    if (_shared && _client != null)
+                    {
+                        string refusal = await _client.Claim(nation);
+                        if (refusal != null)
+                        {
+                            RunOnUiThread(delegate { ShowError("Claim", new Exception("الدولة محجوزة: " + refusal)); });
+                            return;
+                        }
+                    }
                     Simulation simulation = Simulation.CreateNew(_map, 1936UL, new SimulationConfig(), nation);
-                    RunOnUiThread(delegate { BuildGameView(simulation); });
+                    RunOnUiThread(delegate
+                    {
+                        BuildGameView(simulation);
+                        if (_shared) StartSharedPolling();
+                    });
                 }
                 catch (Exception ex)
                 {
                     RunOnUiThread(delegate { ShowError("StartGame", ex); });
                 }
             });
+        }
+
+        private void StartSharedPolling()
+        {
+            if (_client == null) return;
+            _handler.PostDelayed(new Java.Lang.Runnable(PollServer), 800);
+        }
+
+        private void PollServer()
+        {
+            if (!_shared || _client == null || _simulation == null) return;
+            ServerClient client = _client;
+            long since = _lastServerTick;
+            System.Threading.Tasks.Task.Run(async delegate
+            {
+                try
+                {
+                    SharedState state = await client.State(since);
+                    RunOnUiThread(delegate { ApplySharedState(state); });
+                }
+                catch (Exception ex)
+                {
+                    RunOnUiThread(delegate { _eventLine.Text = "السيرفر مش متاح: " + ex.Message; });
+                }
+            });
+            _handler.PostDelayed(new Java.Lang.Runnable(PollServer), 2500);
+        }
+
+        private void ApplySharedState(SharedState state)
+        {
+            if (state == null || _simulation == null) return;
+            WorldState world = _simulation.World;
+            bool ownersChanged = false;
+            if (state.Provinces != null)
+            {
+                for (int i = 0; i < state.Provinces.Count; i++)
+                {
+                    SharedProvince p = state.Provinces[i];
+                    if (p.Id < 0 || p.Id >= world.Provinces.Length) continue;
+                    if (world.Provinces[p.Id].Owner != p.Owner || world.Provinces[p.Id].Controller != p.Controller)
+                    {
+                        world.Provinces[p.Id].Owner = p.Owner;
+                        world.Provinces[p.Id].Controller = p.Controller;
+                        ownersChanged = true;
+                    }
+                }
+            }
+            if (state.Armies != null)
+            {
+                world.Armies.Clear();
+                for (int i = 0; i < state.Armies.Count; i++)
+                {
+                    SharedArmy a = state.Armies[i];
+                    world.Armies.Add(new Army
+                    {
+                        Id = a.Id,
+                        Nation = a.Nation,
+                        ProvinceId = a.Province,
+                        Strength = a.Strength,
+                        Morale = a.Morale,
+                        Supply = 100,
+                        Stance = ArmyStance.Defensive,
+                        MoveTarget = -1,
+                        GeneralId = -1
+                    });
+                }
+            }
+            if (state.Nations != null)
+            {
+                for (int i = 0; i < state.Nations.Count; i++)
+                {
+                    SharedNation n = state.Nations[i];
+                    NationState local = world.Nation(n.Id);
+                    if (local == null) continue;
+                    local.Treasury = n.Treasury;
+                    local.Manpower = n.Manpower;
+                }
+            }
+            world.Tick = state.Tick;
+            _lastServerTick = state.Tick;
+            if (ownersChanged && _mapView != null) _mapView.RefreshOwners();
+            Refresh();
+            if (_mapView != null) _mapView.Invalidate();
+        }
+
+        private bool ApplyOrder(SimCommand command)
+        {
+            if (_shared && _client != null)
+            {
+                ServerClient client = _client;
+                System.Threading.Tasks.Task.Run(async delegate { await client.Order(command); });
+                return true;
+            }
+            return _simulation.Apply(command).Accepted;
         }
 
         private void BuildGameView(Simulation simulation)
@@ -208,7 +350,17 @@ namespace GrandStrategy.Android
             _running = !_running;
             _clockButton.Text = _running ? "إيقاف" : "تشغيل";
             _handler.RemoveCallbacks(_ticker);
-            if (_running) _handler.PostDelayed(_ticker, 400);
+            if (!_running) return;
+            if (_shared && _client != null) _handler.PostDelayed(new Java.Lang.Runnable(TickShared), DelayForSpeed());
+            else _handler.PostDelayed(_ticker, DelayForSpeed());
+        }
+
+        private void TickShared()
+        {
+            if (!_running || _client == null) { return; }
+            ServerClient client = _client;
+            System.Threading.Tasks.Task.Run(async delegate { await client.Advance(1); });
+            _handler.PostDelayed(new Java.Lang.Runnable(TickShared), DelayForSpeed());
         }
 
         private void Tick()
@@ -324,9 +476,9 @@ namespace GrandStrategy.Android
                 Army marching = _simulation.World.ArmyById(_selectedArmyId);
                 if (marching != null && marching.Nation == _simulation.World.PlayerNation && marching.ProvinceId != provinceId)
                 {
-                    CommandResult order = _simulation.Apply(new SimCommand(CommandType.MoveArmy, _simulation.World.PlayerNation,
+                    bool moved = ApplyOrder(new SimCommand(CommandType.MoveArmy, _simulation.World.PlayerNation,
                         _simulation.World.Tick, 0, provinceId, _selectedArmyId));
-                    _provinceSub.Text = order.Accepted ? "أمر التحرك اتقبل" : "التحرك مرفوض";
+                    _provinceSub.Text = moved ? "أمر التحرك اتقبل" : "التحرك مرفوض";
                     _mapView.Invalidate();
                     return;
                 }
@@ -381,9 +533,9 @@ namespace GrandStrategy.Android
             int provinceId = _simulation.World.SelectedProvince;
             if (provinceId < 0) return;
             byte owner = _map.Provinces[provinceId].NationId;
-            CommandResult result = _simulation.Apply(new SimCommand(CommandType.DeclareWar, _simulation.World.PlayerNation, _simulation.World.Tick, owner));
+            bool ok = ApplyOrder(new SimCommand(CommandType.DeclareWar, _simulation.World.PlayerNation, _simulation.World.Tick, owner));
             NationState nation = _simulation.World.Nation(owner);
-            _provinceSub.Text = result.Accepted
+            _provinceSub.Text = ok
                 ? "إعلان الحرب على " + (nation != null ? nation.NameArabic : "")
                 : "إعلان الحرب مرفوض";
             UpdateActions(_map.Provinces[provinceId]);
@@ -395,9 +547,9 @@ namespace GrandStrategy.Android
             if (_simulation == null) return;
             int provinceId = _simulation.World.SelectedProvince;
             if (provinceId < 0) provinceId = _map.Nations[_simulation.World.PlayerNation].CapitalProvince;
-            CommandResult result = _simulation.Apply(new SimCommand(CommandType.RecruitArmy, _simulation.World.PlayerNation,
+            bool ok = ApplyOrder(new SimCommand(CommandType.RecruitArmy, _simulation.World.PlayerNation,
                 _simulation.World.Tick, 0, provinceId));
-            _provinceSub.Text = result.Accepted ? "اتجنّد جيش جديد" : "التجنيد مرفوض - محتاج خزينة وجنود";
+            _provinceSub.Text = ok ? "اتجنّد جيش جديد" : "التجنيد مرفوض - محتاج خزينة وجنود";
             Refresh();
             _mapView.Invalidate();
         }
@@ -408,10 +560,10 @@ namespace GrandStrategy.Android
             int provinceId = _simulation.World.SelectedProvince;
             if (provinceId < 0) return;
             byte owner = _map.Provinces[provinceId].NationId;
-            CommandResult result = _simulation.Apply(new SimCommand(CommandType.OfferPeace, _simulation.World.PlayerNation,
+            bool ok = ApplyOrder(new SimCommand(CommandType.OfferPeace, _simulation.World.PlayerNation,
                 _simulation.World.Tick, owner));
             NationState nation = _simulation.World.Nation(owner);
-            _provinceSub.Text = result.Accepted
+            _provinceSub.Text = ok
                 ? "اتوقّع السلام مع " + (nation != null ? nation.NameArabic : "")
                 : "السلام مرفوض - الطرف التاني مش مستعد";
             UpdateActions(_map.Provinces[provinceId]);
@@ -424,10 +576,10 @@ namespace GrandStrategy.Android
             int provinceId = _simulation.World.SelectedProvince;
             if (provinceId < 0) return;
             byte owner = _map.Provinces[provinceId].NationId;
-            CommandResult result = _simulation.Apply(new SimCommand(CommandType.ProposeAlliance, _simulation.World.PlayerNation,
+            bool ok = ApplyOrder(new SimCommand(CommandType.ProposeAlliance, _simulation.World.PlayerNation,
                 _simulation.World.Tick, owner));
             NationState nation = _simulation.World.Nation(owner);
-            _provinceSub.Text = result.Accepted
+            _provinceSub.Text = ok
                 ? "اتعمل تحالف مع " + (nation != null ? nation.NameArabic : "")
                 : "التحالف مرفوض";
             UpdateActions(_map.Provinces[provinceId]);
@@ -438,9 +590,9 @@ namespace GrandStrategy.Android
             if (_simulation == null) return;
             int provinceId = _simulation.World.SelectedProvince;
             if (provinceId < 0) return;
-            CommandResult result = _simulation.Apply(new SimCommand(CommandType.RunSpyMission, _simulation.World.PlayerNation,
+            bool ok = ApplyOrder(new SimCommand(CommandType.RunSpyMission, _simulation.World.PlayerNation,
                 _simulation.World.Tick, 0, provinceId, -1, 0, 0));
-            _provinceSub.Text = result.Accepted ? "اتبعت جاسوس - التكلفة ١٥" : "الجاسوس مرفوض - الخزينة مش كفاية";
+            _provinceSub.Text = ok ? "اتبعت جاسوس - التكلفة ١٥" : "الجاسوس مرفوض - الخزينة مش كفاية";
             Refresh();
         }
 
