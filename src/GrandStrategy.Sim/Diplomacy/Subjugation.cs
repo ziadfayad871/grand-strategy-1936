@@ -52,21 +52,26 @@ namespace GrandStrategy.Sim.Diplomacy
                             target.Id, -1, -1, (int)SubjectKind.Vassal, -1, Visibility.Public));
                         break;
                     }
-                    simulation.Apply(new SimCommand(CommandType.DemandSubmission, demander.Id, world.Tick,
-                        target.Id, -1, -1, (int)SubjectKind.Vassal));
+                    // called directly rather than through Apply: this runs inside the monthly systems, and
+                    // re-entering the command loop from there would cut the month short for everyone else
+                    DiplomacySystem.DemandSubmission(simulation, new SimCommand(CommandType.DemandSubmission,
+                        demander.Id, world.Tick, target.Id, -1, -1, (int)SubjectKind.Vassal), demander);
                     break;
                 }
             }
         }
 
-        /// <summary>A good foreign minister cools old grudges: every nation with a competent one sheds a point of
-        /// grievance a month toward everyone, two at the top of the range.</summary>
+        /// <summary>A good foreign minister cools the grudges its own country carries: a point a month toward
+        /// everyone, two at the top of the range. It is applied to the player's nation only: the machine brains
+        /// score their targets off grievance, so quietly editing their numbers would change their wars behind the
+        /// player's back rather than giving the player a lever.</summary>
         public static void DecayGrievances(WorldState world)
         {
             for (int i = 1; i < world.Nations.Length; i++)
             {
                 NationState nation = world.Nations[i];
                 if (nation.IsDefeated) continue;
+                if (nation.Id != world.PlayerNation && !nation.IsHumanControlled) continue;
                 Minister foreign = nation.Ministers[3];
                 if (foreign == null || foreign.Competence < 65) continue;
                 int drop = foreign.Competence >= 85 ? 2 : 1;
