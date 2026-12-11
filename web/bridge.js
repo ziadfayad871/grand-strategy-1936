@@ -70,6 +70,8 @@
       case 'bases': return loadJson('bases');
       case 'air': return loadJson('air');
       case 'research': return loadJson('research');
+      case 'armies': return loadJson('armies');
+      case 'provinces': return loadJson('provinces');
       case 'fleets': return loadJson('fleets');
       case 'lend': return withState({ message: 'Loan recorded.' });
       case 'imfloan': return withState({ message: 'Loan disbursed.' });

@@ -112,6 +112,8 @@ namespace GrandStrategy.Presentation
                 case "fleets": return Json(FleetsPanel(Int(args, "province", -1)));
                 case "air": return Json(AirPanel(Int(args, "province", -1)));
                 case "research": return Json(ResearchPanel());
+                case "armies": return Json(ArmiesPanel());
+                case "provinces": return Json(ProvincesPanel());
                 case "startresearch": return Json(Command(CommandType.StartResearch, 0, -1, -1, Int(args, "tech", 0)));
                 case "buildair": return Json(Command(CommandType.BuildAirWing, 0, Int(args, "province", -1)));
                 case "airmission": return Json(Command(CommandType.SetAirMission, 0, -1, Int(args, "wing", -1), Int(args, "mission", 1)));
@@ -1313,6 +1315,113 @@ namespace GrandStrategy.Presentation
 
 
         /// <summary>What you owe, what you are owed, and what the market would charge you today.</summary>
+        /// <summary>
+        /// The military block: every army the player fields with what it is worth right now, plus the counts of
+        /// the other two services. Read from the world, never from the screen.
+        /// </summary>
+        private Dictionary<string, object> ArmiesPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            List<object> rows = new List<object>();
+            int totalStrength = 0, tanks = 0, planes = 0, morale = 0, supply = 0;
+            for (int i = 0; i < world.Armies.Count; i++)
+            {
+                Army army = world.Armies[i];
+                if (army.Nation != player.Id) continue;
+                totalStrength += army.Strength;
+                tanks += army.Tanks;
+                planes += army.Planes;
+                morale += army.Morale;
+                supply += army.Supply;
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "id", army.Id },
+                    { "place", world.Provinces[army.ProvinceId].NameArabic },
+                    { "strength", army.Strength },
+                    { "morale", army.Morale },
+                    { "supply", army.Supply },
+                    { "tanks", army.Tanks },
+                    { "planes", army.Planes },
+                    { "moving", army.IsMoving },
+                    { "target", army.MoveTarget >= 0 ? world.Provinces[army.MoveTarget].NameArabic : "" }
+                });
+            }
+            int count = rows.Count;
+            result["armies"] = rows;
+            result["count"] = count;
+            result["strength"] = totalStrength;
+            result["tanks"] = tanks;
+            result["planes"] = planes;
+            result["morale"] = count > 0 ? morale / count : 0;
+            result["supply"] = count > 0 ? supply / count : 0;
+            result["manpower"] = player.Manpower;
+            result["fleets"] = GrandStrategy.Sim.Military.NavySystem.Of(world, player.Id).Count;
+            int ships = 0;
+            List<GrandStrategy.Sim.Military.Fleet> mine = GrandStrategy.Sim.Military.NavySystem.Of(world, player.Id);
+            for (int i = 0; i < mine.Count; i++) ships += mine[i].Ships;
+            result["ships"] = ships;
+            int wings = 0, aircraft = 0;
+            for (int i = 0; i < world.AirWings.Count; i++)
+                if (world.AirWings[i].Nation == player.Id) { wings++; aircraft += world.AirWings[i].Planes; }
+            result["wings"] = wings;
+            result["aircraft"] = aircraft;
+            return result;
+        }
+
+        /// <summary>
+        /// The provinces block: the ground the player actually holds, richest first, with population, wealth,
+        /// unrest and supply. Capped so the panel stays a panel.
+        /// </summary>
+        private Dictionary<string, object> ProvincesPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            List<KeyValuePair<int, int>> byWealth = new List<KeyValuePair<int, int>>();
+            long population = 0;
+            int held = 0, unrest = 0, supply = 0;
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                ProvinceState province = world.Provinces[i];
+                if (province.Controller != player.Id) continue;
+                held++;
+                population += province.Population;
+                unrest += province.Unrest;
+                supply += province.SupplyLevel;
+                byWealth.Add(new KeyValuePair<int, int>(province.Wealth, i));
+            }
+            byWealth.Sort((a, b) => a.Key != b.Key ? b.Key.CompareTo(a.Key) : a.Value.CompareTo(b.Value));
+            List<object> rows = new List<object>();
+            for (int i = 0; i < byWealth.Count && i < 14; i++)
+            {
+                ProvinceState province = world.Provinces[byWealth[i].Value];
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "id", province.Id },
+                    { "name", province.NameArabic },
+                    { "population", province.Population },
+                    { "wealth", province.Wealth },
+                    { "unrest", province.Unrest },
+                    { "supply", province.SupplyLevel },
+                    { "building", province.Building == 0 ? "" : GrandStrategy.Sim.Economy.Buildings.NameOf((GrandStrategy.Sim.Economy.BuildingKind)province.Building) },
+                    { "growth", province.GrowthPermille }
+                });
+            }
+            result["provinces"] = rows;
+            result["held"] = held;
+            result["population"] = population;
+            result["unrest"] = held > 0 ? unrest / held : 0;
+            result["supply"] = held > 0 ? supply / held : 0;
+            result["capital"] = player.CapitalProvince;
+            return result;
+        }
+
         /// <summary>
         /// The research sheet: every technology with its cost, what it needs first, what it gives, and where the
         /// nation's own project stands. Nothing here is invented on the screen: the state comes from the nation.

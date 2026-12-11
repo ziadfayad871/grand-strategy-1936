@@ -525,8 +525,9 @@
   // says so and lists what it will carry, which is the honest version of a button that would otherwise do nothing.
   var SECTIONS = {
     diplomacy: { name: 'Diplomacy', open: function () { openDiplomacy(); } },
+    command: { name: 'Command', open: function () { showCommand(); } },
     economy: { name: 'Economy', open: function () { showEconomy(); } },
-    military: { name: 'Military', open: function () { showArmySection(); } },
+    military: { name: 'Military', open: function () { showMilitary(); } },
     navy: { name: 'Navy', soon: 'fleets, submarines and naval bases' },
     air: { name: 'Air Force', soon: 'air defence and missiles' },
     build: { name: 'Construction', open: function () { buildFromRail(); } },
@@ -1891,9 +1892,159 @@
     openSheet('Economy', '<div class="dash">' + left + right + '</div>');
   }
 
+  // the command screen: every block the reference sheet shows, in its order, all fed by the simulation
+  function nameOf(tag) {
+    if (map && map.nations) {
+      for (var i = 0; i < map.nations.length; i++) {
+        if (map.nations[i].tag === tag) return map.nations[i].name;
+      }
+    }
+    return tag || '';
+  }
+
+  function dash(value, suffix) {
+    if (value === null || value === undefined || value === '') return '-';
+    return String(value) + (suffix || '');
+  }
+
+  function commandBlocks(player, armies, provs, allies, orgs) {
+    remember('treasury', player.treasury);
+    remember('income', (player.rates || {}).treasury || 0);
+    remember('manpower', player.manpower);
+    remember('stability', player.stability);
+
+    var economy = block('Economy & Finance', ['Month'], '<div class="tiles">' +
+      tile('Treasury', player.treasury, changeText((player.rates || {}).treasury)) +
+      tile('Manpower', player.manpower, changeText((player.rates || {}).manpower)) +
+      tile('Provinces', player.provinces, '') +
+      tile('Stability', player.stability, '') +
+      tile('Food', player.food, '') +
+      tile('Goods', player.goods, '') +
+      '</div>' + sparkline(history.treasury, '#E8C572') +
+      '<div class="bars" style="margin-top:4px">' +
+      barRow('Stability', player.stability, player.stability) +
+      barRow('Reputation', player.reputation, player.reputation) +
+      '</div>');
+
+    var forces = block('Army & Forces', ['Army', 'Navy', 'Air'], '<div class="tiles">' +
+      tile('Armies', dash(armies.count), '') + tile('Men', dash(armies.strength), '') +
+      tile('Tanks', dash(armies.tanks), '') + tile('Aircraft', dash(armies.aircraft), '') +
+      tile('Ships', dash(armies.ships), '') + tile('Manpower', dash(armies.manpower), '') +
+      '</div><div class="bars" style="margin-top:4px">' +
+      barRow('Morale', dash(armies.morale), armies.morale || 0) +
+      barRow('Supply', dash(armies.supply), armies.supply || 0) +
+      '</div>');
+
+    var nuclear = player.nuclear || {};
+    var nukes = block('Nuclear Weapons', ['Programme'], '<div class="tiles">' +
+      tile('Progress', dash(nuclear.progress, '%'), '') +
+      tile('Factories', (nuclear.factories == null ? '-' : nuclear.factories + '/' + nuclear.requiredFactories), '') +
+      tile('Cost', dash(nuclear.cost), '') +
+      tile('Ready at', dash(nuclear.readyAt), '') +
+      '</div><div class="bars" style="margin-top:4px">' +
+      barRow('Programme', dash(nuclear.progress, '%'), nuclear.progress || 0) +
+      '</div>');
+
+    var relRows = '';
+    var cands = (allies.candidates || []).slice(0, 6);
+    for (var i = 0; i < cands.length; i++) {
+      relRows += '<div class="prow"><span class="pname">' + escapeHtml(nameOf(cands[i].tag)) +
+        '</span><span class="pval">' + cands[i].provinces + '</span></div>';
+    }
+    var orgRows = '';
+    var list = (orgs.rows || []).slice(0, 5);
+    for (var j = 0; j < list.length; j++) {
+      orgRows += '<div class="prow"><span class="pname">' + escapeHtml(list[j].name) +
+        '</span><span class="pval">' + (list[j].member ? 'Member' : '-') + '</span></div>';
+    }
+    var diplomacy = block('Diplomacy & Alliances', ['Alliances', 'Organisations'],
+      '<div class="tiles">' + tile('Alliance', dash(allies.name), '') +
+      tile('Members', dash(allies.members), '') + tile('Power', dash(allies.power), '') +
+      tile('Invite cost', dash(allies.inviteCost), '') + '</div>' +
+      (relRows ? '<div class="plist" style="margin-top:4px">' + relRows + '</div>' : '') +
+      (orgRows ? '<div class="plist">' + orgRows + '</div>' : ''));
+
+    var provRows = '';
+    var plist = (provs.provinces || []).slice(0, 6);
+    for (var k = 0; k < plist.length; k++) {
+      var v = plist[k];
+      provRows += '<div class="prow"><span class="pname">' + escapeHtml(v.name) +
+        (v.building ? ' · ' + escapeHtml(v.building) : '') + '</span><span class="pval">' +
+        v.population + 'k</span></div>' +
+        '<div class="pbar"><div class="pbar-fill" style="width:' + v.supply + '%"></div></div>';
+    }
+    var provinces = block('Provinces & Cities', ['All'], '<div class="tiles">' +
+      tile('Provinces', dash(provs.held), '') + tile('Population', dash(provs.population), '') +
+      tile('Unrest', dash(provs.unrest), '') + tile('Supply', dash(provs.supply), '') +
+      '</div>' + (provRows || '<p class="muted">Nothing held.</p>'));
+
+    return '<div class="dash">' + economy + forces + nukes + diplomacy + provinces + '</div>';
+  }
+
+  function showCommand() {
+    if (!state || !state.player) { openSheet('Command', '<p class="muted">Start a game first.</p>'); return; }
+    var player = state.player;
+    var calls = [GS.call('armies', {}), GS.call('provinces', {}),
+      GS.call('alliancescreen', {}), GS.call('organizations', {})];
+    Promise.all(calls).then(function (r) {
+      openSheet('Command', commandBlocks(player, r[0] || {}, r[1] || {}, r[2] || {}, r[3] || {}));
+    }).catch(function (error) { showError(error); });
+  }
+
   function changeText(rate) {
     if (rate == null || rate === 0) return '';
     return (rate > 0 ? '+' : '') + rate;
+  }
+
+  // military: tiles for the three services, then the armies themselves with morale and supply bars
+  function showMilitary() {
+    GS.call('armies', {}).then(function (p) {
+      if (!p || !p.ok) { openSheet('Military', '<p class="muted">Could not read the armies.</p>'); return; }
+      var tiles = tile('Armies', p.count, '') + tile('Men', p.strength, '') +
+        tile('Tanks', p.tanks, '') + tile('Aircraft', p.aircraft, '') +
+        tile('Ships', p.ships, '') + tile('Manpower', p.manpower, '');
+      var left = block('Forces', ['Army', 'Navy', 'Air'], '<div class="tiles">' + tiles + '</div>' +
+        '<div class="bars" style="margin-top:6px">' +
+        barRow('Average morale', p.morale, p.morale) +
+        barRow('Average supply', p.supply, p.supply) +
+        '</div>');
+      var rows = '';
+      var armies = p.armies || [];
+      if (!armies.length) rows = '<p class="muted">No army in the field.</p>';
+      for (var i = 0; i < armies.length && i < 8; i++) {
+        var a = armies[i];
+        rows += '<div class="bar-row"><div class="bl"><span>' + escapeHtml(a.place) + (a.moving ? ' → ' + escapeHtml(a.target) : '') +
+          '</span><span>' + a.strength + '</span></div>' +
+          '<div class="pbar"><div class="pbar-fill" style="width:' + a.morale + '%"></div></div></div>';
+      }
+      var right = block('In the field', [], rows);
+      openSheet('Military', '<div class="dash">' + left + right + '</div>');
+    });
+  }
+
+  // provinces: the ground actually held, richest first, with unrest and supply per province
+  function showProvinces() {
+    GS.call('provinces', {}).then(function (p) {
+      if (!p || !p.ok) { openSheet('Provinces', '<p class="muted">Could not read the provinces.</p>'); return; }
+      var tiles = tile('Provinces', p.held, '') + tile('Population', p.population, '') +
+        tile('Unrest', p.unrest, '') + tile('Supply', p.supply, '');
+      var left = block('Held', ['All'], '<div class="tiles">' + tiles + '</div>' +
+        '<div class="bars" style="margin-top:6px">' +
+        barRow('Average unrest', p.unrest, p.unrest) +
+        barRow('Average supply', p.supply, p.supply) +
+        '</div>');
+      var rows = '';
+      var list = p.provinces || [];
+      for (var i = 0; i < list.length; i++) {
+        var v = list[i];
+        rows += '<div class="prow"><span class="pname">' + escapeHtml(v.name) +
+          (v.building ? ' · ' + escapeHtml(v.building) : '') + '</span><span class="pval">' +
+          v.population + 'k</span></div>' +
+          '<div class="pbar"><div class="pbar-fill" style="width:' + v.supply + '%"></div></div>';
+      }
+      var right = block('Richest provinces', [], rows || '<p class="muted">Nothing held.</p>');
+      openSheet('Provinces', '<div class="dash">' + left + right + '</div>');
+    });
   }
 
   // one shape for every sheet: a dense grid of tiles, the chosen one outlined in gold, details kept to two
@@ -2141,6 +2292,9 @@
     showAir: showAir,
     showResearch: showResearch,
     showEconomy: showEconomy,
+    showMilitary: showMilitary,
+    showCommand: showCommand,
+    showProvinces: showProvinces,
     state: function () { return state; },
     map: function () { return map; },
     renderer: function () { return renderer; },
