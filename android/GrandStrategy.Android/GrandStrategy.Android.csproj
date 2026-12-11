@@ -28,6 +28,7 @@
     <AndroidAsset Include="..\..\data\flags\png-by-tag\*.png" Link="flags\%(Filename)%(Extension)" />
     <AndroidAsset Include="..\..\web\assets\logo.png" Link="web\assets\logo.png" />
     <AndroidAsset Include="..\..\web\assets\logo-mark.png" Link="web\assets\logo-mark.png" />
+    <AndroidAsset Include="..\..\web\assets\world-fade.png" Link="web\assets\world-fade.png" />
     <AndroidAsset Include="..\..\web\index.html" Link="web\index.html" />
     <AndroidAsset Include="..\..\web\styles.css" Link="web\styles.css" />
     <AndroidAsset Include="..\..\web\map.js" Link="web\map.js" />
