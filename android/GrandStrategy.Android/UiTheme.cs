@@ -57,6 +57,44 @@ namespace GrandStrategy.Android
             return view;
         }
 
+        private static readonly System.Collections.Generic.Dictionary<string, Bitmap> FlagCache =
+            new System.Collections.Generic.Dictionary<string, Bitmap>();
+
+        /// <summary>The real modern flag shipped in data/flags, keyed by the nation's map tag. Null when a
+        /// nation has no flag on file, so callers can just skip the image.</summary>
+        public static Bitmap Flag(Context context, string tag)
+        {
+            if (string.IsNullOrEmpty(tag)) return null;
+            Bitmap cached;
+            if (FlagCache.TryGetValue(tag, out cached)) return cached;
+            Bitmap bitmap = null;
+            try
+            {
+                using (System.IO.Stream stream = context.Assets.Open("flags/" + tag.ToUpperInvariant() + ".png"))
+                {
+                    bitmap = BitmapFactory.DecodeStream(stream);
+                }
+            }
+            catch
+            {
+                bitmap = null;
+            }
+            FlagCache[tag] = bitmap;
+            return bitmap;
+        }
+
+        public static ImageView FlagView(Context context, string tag, int widthDp, int heightDp)
+        {
+            ImageView view = new ImageView(context);
+            Bitmap bitmap = Flag(context, tag);
+            if (bitmap != null) view.SetImageBitmap(bitmap);
+            view.SetScaleType(ImageView.ScaleType.FitXy);
+            view.SetPadding(0, 0, 0, 0);
+            float density = context.Resources.DisplayMetrics.Density;
+            view.LayoutParameters = new LinearLayout.LayoutParams((int)(widthDp * density), (int)(heightDp * density));
+            return view;
+        }
+
         public static void Enable(TextView button, bool enabled)
         {
             button.Enabled = enabled;

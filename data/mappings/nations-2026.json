@@ -1,0 +1,1446 @@
+{
+ "era": "2026",
+ "description": "Present-day scenario. Provinces are today's Natural Earth admin-1 units, each owned by the sovereign state that administers it today; this table maps every modern admin-0 code to itself, so the borders on the map are today's borders. Arabic names are the common Arabic country names, authored in this repository; province names come from Natural Earth name_ar.",
+ "sources": {
+  "admin1": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson",
+  "places": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places.geojson",
+  "note": "Natural Earth 5.x, public domain. Downloaded 2026-12-11."
+ },
+ "exclude": [
+  "ESB",
+  "USG",
+  "KAS",
+  "KAB",
+  "WSB",
+  "ATA",
+  "CSI",
+  "PGA",
+  "ATC",
+  "CLP",
+  "IOA",
+  "IOT",
+  "SGS",
+  "HMD",
+  "UMI"
+ ],
+ "nations": {
+  "ARG": {
+   "name": "Argentina",
+   "arabic": "الأرجنتين",
+   "capitalFrom": "ARG"
+  },
+  "URY": {
+   "name": "Uruguay",
+   "arabic": "أوروغواي",
+   "capitalFrom": "URY"
+  },
+  "IDN": {
+   "name": "Indonesia",
+   "arabic": "إندونيسيا",
+   "capitalFrom": "IDN"
+  },
+  "MYS": {
+   "name": "Malaysia",
+   "arabic": "ماليزيا",
+   "capitalFrom": "MYS"
+  },
+  "CHL": {
+   "name": "Chile",
+   "arabic": "تشيلي",
+   "capitalFrom": "CHL"
+  },
+  "BOL": {
+   "name": "Bolivia",
+   "arabic": "بوليفيا",
+   "capitalFrom": "BOL"
+  },
+  "PER": {
+   "name": "Peru",
+   "arabic": "بيرو",
+   "capitalFrom": "PER"
+  },
+  "CYP": {
+   "name": "Cyprus",
+   "arabic": "قبرص",
+   "capitalFrom": "CYP"
+  },
+  "IND": {
+   "name": "India",
+   "arabic": "الهند",
+   "capitalFrom": "IND"
+  },
+  "CHN": {
+   "name": "China",
+   "arabic": "الصين",
+   "capitalFrom": "CHN"
+  },
+  "ISR": {
+   "name": "Israel",
+   "arabic": "إسرائيل",
+   "capitalFrom": "ISR"
+  },
+  "PSX": {
+   "name": "Gaza Strip",
+   "arabic": "قطاع غزة",
+   "capitalFrom": "PSX"
+  },
+  "LBN": {
+   "name": "Lebanon",
+   "arabic": "لبنان",
+   "capitalFrom": "LBN"
+  },
+  "ETH": {
+   "name": "Ethiopia",
+   "arabic": "إثيوبيا",
+   "capitalFrom": "ETH"
+  },
+  "SDS": {
+   "name": "S. Sudan",
+   "arabic": "جنوب السودان",
+   "capitalFrom": "SDS"
+  },
+  "SOM": {
+   "name": "Somalia",
+   "arabic": "الصومال",
+   "capitalFrom": "SOM"
+  },
+  "KEN": {
+   "name": "Kenya",
+   "arabic": "كينيا",
+   "capitalFrom": "KEN"
+  },
+  "MWI": {
+   "name": "Malawi",
+   "arabic": "مالاوي",
+   "capitalFrom": "MWI"
+  },
+  "TZA": {
+   "name": "United Republic of Tanzania",
+   "arabic": "تنزانيا",
+   "capitalFrom": "TZA"
+  },
+  "SYR": {
+   "name": "Syria",
+   "arabic": "سوريا",
+   "capitalFrom": "SYR"
+  },
+  "SOL": {
+   "name": "Somaliland",
+   "arabic": "صوماليلاند",
+   "capitalFrom": "SOL"
+  },
+  "FRA": {
+   "name": "France",
+   "arabic": "فرنسا",
+   "capitalFrom": "FRA"
+  },
+  "SUR": {
+   "name": "Suriname",
+   "arabic": "سورينام",
+   "capitalFrom": "SUR"
+  },
+  "GUY": {
+   "name": "Guyana",
+   "arabic": "غيانا",
+   "capitalFrom": "GUY"
+  },
+  "KOR": {
+   "name": "South Korea",
+   "arabic": "كوريا الجنوبية",
+   "capitalFrom": "KOR"
+  },
+  "PRK": {
+   "name": "North Korea",
+   "arabic": "كوريا الشمالية",
+   "capitalFrom": "PRK"
+  },
+  "MAR": {
+   "name": "Morocco",
+   "arabic": "المغرب",
+   "capitalFrom": "MAR"
+  },
+  "SAH": {
+   "name": "Western Sahara",
+   "arabic": "الصحراء الغربية",
+   "capitalFrom": "SAH"
+  },
+  "CRI": {
+   "name": "Costa Rica",
+   "arabic": "كوستاريكا",
+   "capitalFrom": "CRI"
+  },
+  "NIC": {
+   "name": "Nicaragua",
+   "arabic": "نيكاراغوا",
+   "capitalFrom": "NIC"
+  },
+  "COG": {
+   "name": "Republic of the Congo",
+   "arabic": "الكونغو",
+   "capitalFrom": "COG"
+  },
+  "COD": {
+   "name": "Democratic Republic of the Congo",
+   "arabic": "الكونغو الديمقراطية",
+   "capitalFrom": "COD"
+  },
+  "BTN": {
+   "name": "Bhutan",
+   "arabic": "بوتان",
+   "capitalFrom": "BTN"
+  },
+  "UKR": {
+   "name": "Ukraine",
+   "arabic": "أوكرانيا",
+   "capitalFrom": "UKR"
+  },
+  "BLR": {
+   "name": "Belarus",
+   "arabic": "بيلاروسيا",
+   "capitalFrom": "BLR"
+  },
+  "NAM": {
+   "name": "Namibia",
+   "arabic": "ناميبيا",
+   "capitalFrom": "NAM"
+  },
+  "ZAF": {
+   "name": "South Africa",
+   "arabic": "جنوب أفريقيا",
+   "capitalFrom": "ZAF"
+  },
+  "MAF": {
+   "name": "Saint Martin",
+   "arabic": "سان مارتن",
+   "capitalFrom": "MAF"
+  },
+  "SXM": {
+   "name": "Sint Maarten",
+   "arabic": "سينت مارتن",
+   "capitalFrom": "SXM"
+  },
+  "ARE": {
+   "name": "United Arab Emirates",
+   "arabic": "الإمارات",
+   "capitalFrom": "ARE"
+  },
+  "OMN": {
+   "name": "Oman",
+   "arabic": "عُمان",
+   "capitalFrom": "OMN"
+  },
+  "UZB": {
+   "name": "Uzbekistan",
+   "arabic": "أوزبكستان",
+   "capitalFrom": "UZB"
+  },
+  "KAZ": {
+   "name": "Kazakhstan",
+   "arabic": "كازاخستان",
+   "capitalFrom": "KAZ"
+  },
+  "TJK": {
+   "name": "Tajikistan",
+   "arabic": "طاجيكستان",
+   "capitalFrom": "TJK"
+  },
+  "LTU": {
+   "name": "Lithuania",
+   "arabic": "ليتوانيا",
+   "capitalFrom": "LTU"
+  },
+  "BRA": {
+   "name": "Brazil",
+   "arabic": "البرازيل",
+   "capitalFrom": "BRA"
+  },
+  "MNG": {
+   "name": "Mongolia",
+   "arabic": "منغوليا",
+   "capitalFrom": "MNG"
+  },
+  "RUS": {
+   "name": "Russia",
+   "arabic": "روسيا",
+   "capitalFrom": "RUS"
+  },
+  "CZE": {
+   "name": "Czech Republic",
+   "arabic": "التشيك",
+   "capitalFrom": "CZE"
+  },
+  "DEU": {
+   "name": "Germany",
+   "arabic": "ألمانيا",
+   "capitalFrom": "DEU"
+  },
+  "EST": {
+   "name": "Estonia",
+   "arabic": "إستونيا",
+   "capitalFrom": "EST"
+  },
+  "LVA": {
+   "name": "Latvia",
+   "arabic": "لاتفيا",
+   "capitalFrom": "LVA"
+  },
+  "NOR": {
+   "name": "Norway",
+   "arabic": "النرويج",
+   "capitalFrom": "NOR"
+  },
+  "SWE": {
+   "name": "Sweden",
+   "arabic": "السويد",
+   "capitalFrom": "SWE"
+  },
+  "FIN": {
+   "name": "Finland",
+   "arabic": "فنلندا",
+   "capitalFrom": "FIN"
+  },
+  "VNM": {
+   "name": "Vietnam",
+   "arabic": "فيتنام",
+   "capitalFrom": "VNM"
+  },
+  "KHM": {
+   "name": "Cambodia",
+   "arabic": "كمبوديا",
+   "capitalFrom": "KHM"
+  },
+  "LUX": {
+   "name": "Luxembourg",
+   "arabic": "لوكسمبورغ",
+   "capitalFrom": "LUX"
+  },
+  "BEL": {
+   "name": "Belgium",
+   "arabic": "بلجيكا",
+   "capitalFrom": "BEL"
+  },
+  "GEO": {
+   "name": "Georgia",
+   "arabic": "جورجيا",
+   "capitalFrom": "GEO"
+  },
+  "MKD": {
+   "name": "Macedonia",
+   "arabic": "مقدونيا الشمالية",
+   "capitalFrom": "MKD"
+  },
+  "ALB": {
+   "name": "Albania",
+   "arabic": "ألبانيا",
+   "capitalFrom": "ALB"
+  },
+  "AZE": {
+   "name": "Azerbaijan",
+   "arabic": "أذربيجان",
+   "capitalFrom": "AZE"
+  },
+  "KOS": {
+   "name": "Kosovo",
+   "arabic": "كوسوفو",
+   "capitalFrom": "KOS"
+  },
+  "TUR": {
+   "name": "Turkey",
+   "arabic": "تركيا",
+   "capitalFrom": "TUR"
+  },
+  "ESP": {
+   "name": "Spain",
+   "arabic": "إسبانيا",
+   "capitalFrom": "ESP"
+  },
+  "LAO": {
+   "name": "Laos",
+   "arabic": "لاوس",
+   "capitalFrom": "LAO"
+  },
+  "KGZ": {
+   "name": "Kyrgyzstan",
+   "arabic": "قيرغيزستان",
+   "capitalFrom": "KGZ"
+  },
+  "ARM": {
+   "name": "Armenia",
+   "arabic": "أرمينيا",
+   "capitalFrom": "ARM"
+  },
+  "DNK": {
+   "name": "Denmark",
+   "arabic": "الدنمارك",
+   "capitalFrom": "DNK"
+  },
+  "LBY": {
+   "name": "Libya",
+   "arabic": "ليبيا",
+   "capitalFrom": "LBY"
+  },
+  "TUN": {
+   "name": "Tunisia",
+   "arabic": "تونس",
+   "capitalFrom": "TUN"
+  },
+  "ROU": {
+   "name": "Romania",
+   "arabic": "رومانيا",
+   "capitalFrom": "ROU"
+  },
+  "HUN": {
+   "name": "Hungary",
+   "arabic": "المجر",
+   "capitalFrom": "HUN"
+  },
+  "SVK": {
+   "name": "Slovakia",
+   "arabic": "سلوفاكيا",
+   "capitalFrom": "SVK"
+  },
+  "POL": {
+   "name": "Poland",
+   "arabic": "بولندا",
+   "capitalFrom": "POL"
+  },
+  "IRL": {
+   "name": "Ireland",
+   "arabic": "أيرلندا",
+   "capitalFrom": "IRL"
+  },
+  "GBR": {
+   "name": "United Kingdom",
+   "arabic": "المملكة المتحدة",
+   "capitalFrom": "GBR"
+  },
+  "GRC": {
+   "name": "Greece",
+   "arabic": "اليونان",
+   "capitalFrom": "GRC"
+  },
+  "ZMB": {
+   "name": "Zambia",
+   "arabic": "زامبيا",
+   "capitalFrom": "ZMB"
+  },
+  "SLE": {
+   "name": "Sierra Leone",
+   "arabic": "سيراليون",
+   "capitalFrom": "SLE"
+  },
+  "GIN": {
+   "name": "Guinea",
+   "arabic": "غينيا",
+   "capitalFrom": "GIN"
+  },
+  "LBR": {
+   "name": "Liberia",
+   "arabic": "ليبيريا",
+   "capitalFrom": "LBR"
+  },
+  "CAF": {
+   "name": "Central African Republic",
+   "arabic": "أفريقيا الوسطى",
+   "capitalFrom": "CAF"
+  },
+  "SDN": {
+   "name": "Sudan",
+   "arabic": "السودان",
+   "capitalFrom": "SDN"
+  },
+  "DJI": {
+   "name": "Djibouti",
+   "arabic": "جيبوتي",
+   "capitalFrom": "DJI"
+  },
+  "ERI": {
+   "name": "Eritrea",
+   "arabic": "إريتريا",
+   "capitalFrom": "ERI"
+  },
+  "AUT": {
+   "name": "Austria",
+   "arabic": "النمسا",
+   "capitalFrom": "AUT"
+  },
+  "IRQ": {
+   "name": "Iraq",
+   "arabic": "العراق",
+   "capitalFrom": "IRQ"
+  },
+  "ITA": {
+   "name": "Italy",
+   "arabic": "إيطاليا",
+   "capitalFrom": "ITA"
+  },
+  "CHE": {
+   "name": "Switzerland",
+   "arabic": "سويسرا",
+   "capitalFrom": "CHE"
+  },
+  "IRN": {
+   "name": "Iran",
+   "arabic": "إيران",
+   "capitalFrom": "IRN"
+  },
+  "NLD": {
+   "name": "Netherlands",
+   "arabic": "هولندا",
+   "capitalFrom": "NLD"
+  },
+  "LIE": {
+   "name": "Liechtenstein",
+   "arabic": "ليختنشتاين",
+   "capitalFrom": "LIE"
+  },
+  "CIV": {
+   "name": "Ivory Coast",
+   "arabic": "ساحل العاج",
+   "capitalFrom": "CIV"
+  },
+  "SRB": {
+   "name": "Republic of Serbia",
+   "arabic": "صربيا",
+   "capitalFrom": "SRB"
+  },
+  "MLI": {
+   "name": "Mali",
+   "arabic": "مالي",
+   "capitalFrom": "MLI"
+  },
+  "SEN": {
+   "name": "Senegal",
+   "arabic": "السنغال",
+   "capitalFrom": "SEN"
+  },
+  "NGA": {
+   "name": "Nigeria",
+   "arabic": "نيجيريا",
+   "capitalFrom": "NGA"
+  },
+  "BEN": {
+   "name": "Benin",
+   "arabic": "بنين",
+   "capitalFrom": "BEN"
+  },
+  "AGO": {
+   "name": "Angola",
+   "arabic": "أنغولا",
+   "capitalFrom": "AGO"
+  },
+  "HRV": {
+   "name": "Croatia",
+   "arabic": "كرواتيا",
+   "capitalFrom": "HRV"
+  },
+  "SVN": {
+   "name": "Slovenia",
+   "arabic": "سلوفينيا",
+   "capitalFrom": "SVN"
+  },
+  "QAT": {
+   "name": "Qatar",
+   "arabic": "قطر",
+   "capitalFrom": "QAT"
+  },
+  "SAU": {
+   "name": "Saudi Arabia",
+   "arabic": "السعودية",
+   "capitalFrom": "SAU"
+  },
+  "BWA": {
+   "name": "Botswana",
+   "arabic": "بوتسوانا",
+   "capitalFrom": "BWA"
+  },
+  "ZWE": {
+   "name": "Zimbabwe",
+   "arabic": "زيمبابوي",
+   "capitalFrom": "ZWE"
+  },
+  "PAK": {
+   "name": "Pakistan",
+   "arabic": "باكستان",
+   "capitalFrom": "PAK"
+  },
+  "BGR": {
+   "name": "Bulgaria",
+   "arabic": "بلغاريا",
+   "capitalFrom": "BGR"
+  },
+  "THA": {
+   "name": "Thailand",
+   "arabic": "تايلاند",
+   "capitalFrom": "THA"
+  },
+  "SMR": {
+   "name": "San Marino",
+   "arabic": "سان مارينو",
+   "capitalFrom": "SMR"
+  },
+  "HTI": {
+   "name": "Haiti",
+   "arabic": "هايتي",
+   "capitalFrom": "HTI"
+  },
+  "DOM": {
+   "name": "Dominican Republic",
+   "arabic": "الدومينيكان",
+   "capitalFrom": "DOM"
+  },
+  "TCD": {
+   "name": "Chad",
+   "arabic": "تشاد",
+   "capitalFrom": "TCD"
+  },
+  "KWT": {
+   "name": "Kuwait",
+   "arabic": "الكويت",
+   "capitalFrom": "KWT"
+  },
+  "SLV": {
+   "name": "El Salvador",
+   "arabic": "السلفادور",
+   "capitalFrom": "SLV"
+  },
+  "GTM": {
+   "name": "Guatemala",
+   "arabic": "غواتيمالا",
+   "capitalFrom": "GTM"
+  },
+  "TLS": {
+   "name": "East Timor",
+   "arabic": "تيمور الشرقية",
+   "capitalFrom": "TLS"
+  },
+  "BRN": {
+   "name": "Brunei",
+   "arabic": "بروناي",
+   "capitalFrom": "BRN"
+  },
+  "MCO": {
+   "name": "Monaco",
+   "arabic": "موناكو",
+   "capitalFrom": "MCO"
+  },
+  "DZA": {
+   "name": "Algeria",
+   "arabic": "الجزائر",
+   "capitalFrom": "DZA"
+  },
+  "MOZ": {
+   "name": "Mozambique",
+   "arabic": "موزمبيق",
+   "capitalFrom": "MOZ"
+  },
+  "SWZ": {
+   "name": "Swaziland",
+   "arabic": "إسواتيني",
+   "capitalFrom": "SWZ"
+  },
+  "BDI": {
+   "name": "Burundi",
+   "arabic": "بوروندي",
+   "capitalFrom": "BDI"
+  },
+  "RWA": {
+   "name": "Rwanda",
+   "arabic": "رواندا",
+   "capitalFrom": "RWA"
+  },
+  "MMR": {
+   "name": "Myanmar",
+   "arabic": "ميانمار",
+   "capitalFrom": "MMR"
+  },
+  "BGD": {
+   "name": "Bangladesh",
+   "arabic": "بنغلاديش",
+   "capitalFrom": "BGD"
+  },
+  "AND": {
+   "name": "Andorra",
+   "arabic": "أندورا",
+   "capitalFrom": "AND"
+  },
+  "AFG": {
+   "name": "Afghanistan",
+   "arabic": "أفغانستان",
+   "capitalFrom": "AFG"
+  },
+  "MNE": {
+   "name": "Montenegro",
+   "arabic": "الجبل الأسود",
+   "capitalFrom": "MNE"
+  },
+  "BIH": {
+   "name": "Bosnia and Herzegovina",
+   "arabic": "البوسنة والهرسك",
+   "capitalFrom": "BIH"
+  },
+  "UGA": {
+   "name": "Uganda",
+   "arabic": "أوغندا",
+   "capitalFrom": "UGA"
+  },
+  "CUB": {
+   "name": "Cuba",
+   "arabic": "كوبا",
+   "capitalFrom": "CUB"
+  },
+  "HND": {
+   "name": "Honduras",
+   "arabic": "هندوراس",
+   "capitalFrom": "HND"
+  },
+  "ECU": {
+   "name": "Ecuador",
+   "arabic": "الإكوادور",
+   "capitalFrom": "ECU"
+  },
+  "COL": {
+   "name": "Colombia",
+   "arabic": "كولومبيا",
+   "capitalFrom": "COL"
+  },
+  "PRY": {
+   "name": "Paraguay",
+   "arabic": "باراغواي",
+   "capitalFrom": "PRY"
+  },
+  "PRT": {
+   "name": "Portugal",
+   "arabic": "البرتغال",
+   "capitalFrom": "PRT"
+  },
+  "MDA": {
+   "name": "Moldova",
+   "arabic": "مولدوفا",
+   "capitalFrom": "MDA"
+  },
+  "TKM": {
+   "name": "Turkmenistan",
+   "arabic": "تركمانستان",
+   "capitalFrom": "TKM"
+  },
+  "JOR": {
+   "name": "Jordan",
+   "arabic": "الأردن",
+   "capitalFrom": "JOR"
+  },
+  "NPL": {
+   "name": "Nepal",
+   "arabic": "نيبال",
+   "capitalFrom": "NPL"
+  },
+  "LSO": {
+   "name": "Lesotho",
+   "arabic": "ليسوتو",
+   "capitalFrom": "LSO"
+  },
+  "CMR": {
+   "name": "Cameroon",
+   "arabic": "الكاميرون",
+   "capitalFrom": "CMR"
+  },
+  "GAB": {
+   "name": "Gabon",
+   "arabic": "الغابون",
+   "capitalFrom": "GAB"
+  },
+  "NER": {
+   "name": "Niger",
+   "arabic": "النيجر",
+   "capitalFrom": "NER"
+  },
+  "BFA": {
+   "name": "Burkina Faso",
+   "arabic": "بوركينا فاسو",
+   "capitalFrom": "BFA"
+  },
+  "TGO": {
+   "name": "Togo",
+   "arabic": "توغو",
+   "capitalFrom": "TGO"
+  },
+  "GHA": {
+   "name": "Ghana",
+   "arabic": "غانا",
+   "capitalFrom": "GHA"
+  },
+  "GNB": {
+   "name": "Guinea Bissau",
+   "arabic": "غينيا بيساو",
+   "capitalFrom": "GNB"
+  },
+  "GIB": {
+   "name": "Gibraltar",
+   "arabic": "جبل طارق",
+   "capitalFrom": "GIB"
+  },
+  "USA": {
+   "name": "United States of America",
+   "arabic": "الولايات المتحدة",
+   "capitalFrom": "USA"
+  },
+  "CAN": {
+   "name": "Canada",
+   "arabic": "كندا",
+   "capitalFrom": "CAN"
+  },
+  "MEX": {
+   "name": "Mexico",
+   "arabic": "المكسيك",
+   "capitalFrom": "MEX"
+  },
+  "BLZ": {
+   "name": "Belize",
+   "arabic": "بليز",
+   "capitalFrom": "BLZ"
+  },
+  "PAN": {
+   "name": "Panama",
+   "arabic": "بنما",
+   "capitalFrom": "PAN"
+  },
+  "VEN": {
+   "name": "Venezuela",
+   "arabic": "فنزويلا",
+   "capitalFrom": "VEN"
+  },
+  "PNG": {
+   "name": "Papua New Guinea",
+   "arabic": "بابوا غينيا الجديدة",
+   "capitalFrom": "PNG"
+  },
+  "EGY": {
+   "name": "Egypt",
+   "arabic": "مصر",
+   "capitalFrom": "EGY"
+  },
+  "YEM": {
+   "name": "Yemen",
+   "arabic": "اليمن",
+   "capitalFrom": "YEM"
+  },
+  "MRT": {
+   "name": "Mauritania",
+   "arabic": "موريتانيا",
+   "capitalFrom": "MRT"
+  },
+  "GNQ": {
+   "name": "Equatorial Guinea",
+   "arabic": "غينيا الاستوائية",
+   "capitalFrom": "GNQ"
+  },
+  "GMB": {
+   "name": "Gambia",
+   "arabic": "غامبيا",
+   "capitalFrom": "GMB"
+  },
+  "HKG": {
+   "name": "Hong Kong S.A.R.",
+   "arabic": "هونغ كونغ",
+   "capitalFrom": "HKG"
+  },
+  "VAT": {
+   "name": "Vatican",
+   "arabic": "الفاتيكان",
+   "capitalFrom": "VAT"
+  },
+  "CYN": {
+   "name": "Northern Cyprus",
+   "arabic": "شمال قبرص",
+   "capitalFrom": "CYN"
+  },
+  "NZL": {
+   "name": "New Zealand",
+   "arabic": "نيوزيلندا",
+   "capitalFrom": "NZL"
+  },
+  "NCL": {
+   "name": "New Caledonia",
+   "arabic": "كاليدونيا الجديدة",
+   "capitalFrom": "NCL"
+  },
+  "AUS": {
+   "name": "Australia",
+   "arabic": "أستراليا",
+   "capitalFrom": "AUS"
+  },
+  "MDG": {
+   "name": "Madagascar",
+   "arabic": "مدغشقر",
+   "capitalFrom": "MDG"
+  },
+  "PHL": {
+   "name": "Philippines",
+   "arabic": "الفلبين",
+   "capitalFrom": "PHL"
+  },
+  "LKA": {
+   "name": "Sri Lanka",
+   "arabic": "سريلانكا",
+   "capitalFrom": "LKA"
+  },
+  "CUW": {
+   "name": "Curaçao",
+   "arabic": "كوراساو",
+   "capitalFrom": "CUW"
+  },
+  "ABW": {
+   "name": "Aruba",
+   "arabic": "أروبا",
+   "capitalFrom": "ABW"
+  },
+  "BHS": {
+   "name": "The Bahamas",
+   "arabic": "الباهاما",
+   "capitalFrom": "BHS"
+  },
+  "TCA": {
+   "name": "Turks and Caicos Islands",
+   "arabic": "جزر توركس وكايكوس",
+   "capitalFrom": "TCA"
+  },
+  "TWN": {
+   "name": "Taiwan",
+   "arabic": "تايوان",
+   "capitalFrom": "TWN"
+  },
+  "JPN": {
+   "name": "Japan",
+   "arabic": "اليابان",
+   "capitalFrom": "JPN"
+  },
+  "SPM": {
+   "name": "Saint Pierre and Miquelon",
+   "arabic": "سان بيير وميكلون",
+   "capitalFrom": "SPM"
+  },
+  "ISL": {
+   "name": "Iceland",
+   "arabic": "آيسلندا",
+   "capitalFrom": "ISL"
+  },
+  "GRL": {
+   "name": "Greenland",
+   "arabic": "غرينلاند",
+   "capitalFrom": "GRL"
+  },
+  "PCN": {
+   "name": "Pitcairn Islands",
+   "arabic": "جزر بيتكيرن",
+   "capitalFrom": "PCN"
+  },
+  "PYF": {
+   "name": "French Polynesia",
+   "arabic": "بولينيزيا الفرنسية",
+   "capitalFrom": "PYF"
+  },
+  "ATF": {
+   "name": "French Southern and Antarctic Lands",
+   "arabic": "الأراضي الفرنسية الجنوبية",
+   "capitalFrom": "ATF"
+  },
+  "SYC": {
+   "name": "Seychelles",
+   "arabic": "سيشل",
+   "capitalFrom": "SYC"
+  },
+  "KIR": {
+   "name": "Kiribati",
+   "arabic": "كيريباتي",
+   "capitalFrom": "KIR"
+  },
+  "MHL": {
+   "name": "Marshall Islands",
+   "arabic": "جزر مارشال",
+   "capitalFrom": "MHL"
+  },
+  "TTO": {
+   "name": "Trinidad and Tobago",
+   "arabic": "ترينيداد وتوباغو",
+   "capitalFrom": "TTO"
+  },
+  "GRD": {
+   "name": "Grenada",
+   "arabic": "غرينادا",
+   "capitalFrom": "GRD"
+  },
+  "VCT": {
+   "name": "Saint Vincent and the Grenadines",
+   "arabic": "سانت فنسنت والغرينادين",
+   "capitalFrom": "VCT"
+  },
+  "BRB": {
+   "name": "Barbados",
+   "arabic": "بربادوس",
+   "capitalFrom": "BRB"
+  },
+  "LCA": {
+   "name": "Saint Lucia",
+   "arabic": "سانت لوسيا",
+   "capitalFrom": "LCA"
+  },
+  "DMA": {
+   "name": "Dominica",
+   "arabic": "دومينيكا",
+   "capitalFrom": "DMA"
+  },
+  "MSR": {
+   "name": "Montserrat",
+   "arabic": "مونتسيرات",
+   "capitalFrom": "MSR"
+  },
+  "ATG": {
+   "name": "Antigua and Barbuda",
+   "arabic": "أنتيغوا وبربودا",
+   "capitalFrom": "ATG"
+  },
+  "KNA": {
+   "name": "Saint Kitts and Nevis",
+   "arabic": "سانت كيتس ونيفيس",
+   "capitalFrom": "KNA"
+  },
+  "VIR": {
+   "name": "United States Virgin Islands",
+   "arabic": "جزر فيرجن الأمريكية",
+   "capitalFrom": "VIR"
+  },
+  "BLM": {
+   "name": "Saint Barthelemy",
+   "arabic": "سان بارتيليمي",
+   "capitalFrom": "BLM"
+  },
+  "PRI": {
+   "name": "Puerto Rico",
+   "arabic": "بورتوريكو",
+   "capitalFrom": "PRI"
+  },
+  "AIA": {
+   "name": "Anguilla",
+   "arabic": "أنغيلا",
+   "capitalFrom": "AIA"
+  },
+  "VGB": {
+   "name": "British Virgin Islands",
+   "arabic": "جزر فيرجن البريطانية",
+   "capitalFrom": "VGB"
+  },
+  "JAM": {
+   "name": "Jamaica",
+   "arabic": "جامايكا",
+   "capitalFrom": "JAM"
+  },
+  "CYM": {
+   "name": "Cayman Islands",
+   "arabic": "جزر كايمان",
+   "capitalFrom": "CYM"
+  },
+  "BMU": {
+   "name": "Bermuda",
+   "arabic": "برمودا",
+   "capitalFrom": "BMU"
+  },
+  "SHN": {
+   "name": "Saint Helena",
+   "arabic": "سانت هيلينا",
+   "capitalFrom": "SHN"
+  },
+  "MUS": {
+   "name": "Mauritius",
+   "arabic": "موريشيوس",
+   "capitalFrom": "MUS"
+  },
+  "COM": {
+   "name": "Comoros",
+   "arabic": "جزر القمر",
+   "capitalFrom": "COM"
+  },
+  "STP": {
+   "name": "Sao Tome and Principe",
+   "arabic": "ساو تومي وبرينسيبي",
+   "capitalFrom": "STP"
+  },
+  "CPV": {
+   "name": "Cape Verde",
+   "arabic": "الرأس الأخضر",
+   "capitalFrom": "CPV"
+  },
+  "MLT": {
+   "name": "Malta",
+   "arabic": "مالطا",
+   "capitalFrom": "MLT"
+  },
+  "JEY": {
+   "name": "Jersey",
+   "arabic": "جيرسي",
+   "capitalFrom": "JEY"
+  },
+  "GGY": {
+   "name": "Guernsey",
+   "arabic": "غيرنزي",
+   "capitalFrom": "GGY"
+  },
+  "IMN": {
+   "name": "Isle of Man",
+   "arabic": "جزيرة مان",
+   "capitalFrom": "IMN"
+  },
+  "ALD": {
+   "name": "Aland",
+   "arabic": "جزر أولاند",
+   "capitalFrom": "ALD"
+  },
+  "FRO": {
+   "name": "Faroe Islands",
+   "arabic": "جزر فارو",
+   "capitalFrom": "FRO"
+  },
+  "SGP": {
+   "name": "Singapore",
+   "arabic": "سنغافورة",
+   "capitalFrom": "SGP"
+  },
+  "NFK": {
+   "name": "Norfolk Island",
+   "arabic": "جزيرة نورفولك",
+   "capitalFrom": "NFK"
+  },
+  "COK": {
+   "name": "Cook Islands",
+   "arabic": "جزر كوك",
+   "capitalFrom": "COK"
+  },
+  "FJI": {
+   "name": "Fiji",
+   "arabic": "فيجي",
+   "capitalFrom": "FJI"
+  },
+  "TON": {
+   "name": "Tonga",
+   "arabic": "تونغا",
+   "capitalFrom": "TON"
+  },
+  "WLF": {
+   "name": "Wallis and Futuna",
+   "arabic": "واليس وفوتونا",
+   "capitalFrom": "WLF"
+  },
+  "WSM": {
+   "name": "Samoa",
+   "arabic": "ساموا",
+   "capitalFrom": "WSM"
+  },
+  "SLB": {
+   "name": "Solomon Islands",
+   "arabic": "جزر سليمان",
+   "capitalFrom": "SLB"
+  },
+  "TUV": {
+   "name": "Tuvalu",
+   "arabic": "توفالو",
+   "capitalFrom": "TUV"
+  },
+  "MDV": {
+   "name": "Maldives",
+   "arabic": "المالديف",
+   "capitalFrom": "MDV"
+  },
+  "NRU": {
+   "name": "Nauru",
+   "arabic": "ناورو",
+   "capitalFrom": "NRU"
+  },
+  "FSM": {
+   "name": "Federated States of Micronesia",
+   "arabic": "ميكرونيزيا",
+   "capitalFrom": "FSM"
+  },
+  "FLK": {
+   "name": "Falkland Islands",
+   "arabic": "جزر فوكلاند",
+   "capitalFrom": "FLK"
+  },
+  "VUT": {
+   "name": "Vanuatu",
+   "arabic": "فانواتو",
+   "capitalFrom": "VUT"
+  },
+  "NIU": {
+   "name": "Niue",
+   "arabic": "نيوي",
+   "capitalFrom": "NIU"
+  },
+  "ASM": {
+   "name": "American Samoa",
+   "arabic": "ساموا الأمريكية",
+   "capitalFrom": "ASM"
+  },
+  "PLW": {
+   "name": "Palau",
+   "arabic": "بالاو",
+   "capitalFrom": "PLW"
+  },
+  "GUM": {
+   "name": "Guam",
+   "arabic": "غوام",
+   "capitalFrom": "GUM"
+  },
+  "MNP": {
+   "name": "Northern Mariana Islands",
+   "arabic": "جزر ماريانا الشمالية",
+   "capitalFrom": "MNP"
+  },
+  "BHR": {
+   "name": "Bahrain",
+   "arabic": "البحرين",
+   "capitalFrom": "BHR"
+  },
+  "MAC": {
+   "name": "Macau S.A.R",
+   "arabic": "ماكاو",
+   "capitalFrom": "MAC"
+  }
+ },
+ "modernTo1936": {
+  "ARG": "ARG",
+  "URY": "URY",
+  "IDN": "IDN",
+  "MYS": "MYS",
+  "CHL": "CHL",
+  "BOL": "BOL",
+  "PER": "PER",
+  "CYP": "CYP",
+  "IND": "IND",
+  "CHN": "CHN",
+  "ISR": "ISR",
+  "PSX": "PSX",
+  "LBN": "LBN",
+  "ETH": "ETH",
+  "SDS": "SDS",
+  "SOM": "SOM",
+  "KEN": "KEN",
+  "MWI": "MWI",
+  "TZA": "TZA",
+  "SYR": "SYR",
+  "SOL": "SOL",
+  "FRA": "FRA",
+  "SUR": "SUR",
+  "GUY": "GUY",
+  "KOR": "KOR",
+  "PRK": "PRK",
+  "MAR": "MAR",
+  "SAH": "SAH",
+  "CRI": "CRI",
+  "NIC": "NIC",
+  "COG": "COG",
+  "COD": "COD",
+  "BTN": "BTN",
+  "UKR": "UKR",
+  "BLR": "BLR",
+  "NAM": "NAM",
+  "ZAF": "ZAF",
+  "MAF": "MAF",
+  "SXM": "SXM",
+  "ARE": "ARE",
+  "OMN": "OMN",
+  "UZB": "UZB",
+  "KAZ": "KAZ",
+  "TJK": "TJK",
+  "LTU": "LTU",
+  "BRA": "BRA",
+  "MNG": "MNG",
+  "RUS": "RUS",
+  "CZE": "CZE",
+  "DEU": "DEU",
+  "EST": "EST",
+  "LVA": "LVA",
+  "NOR": "NOR",
+  "SWE": "SWE",
+  "FIN": "FIN",
+  "VNM": "VNM",
+  "KHM": "KHM",
+  "LUX": "LUX",
+  "BEL": "BEL",
+  "GEO": "GEO",
+  "MKD": "MKD",
+  "ALB": "ALB",
+  "AZE": "AZE",
+  "KOS": "KOS",
+  "TUR": "TUR",
+  "ESP": "ESP",
+  "LAO": "LAO",
+  "KGZ": "KGZ",
+  "ARM": "ARM",
+  "DNK": "DNK",
+  "LBY": "LBY",
+  "TUN": "TUN",
+  "ROU": "ROU",
+  "HUN": "HUN",
+  "SVK": "SVK",
+  "POL": "POL",
+  "IRL": "IRL",
+  "GBR": "GBR",
+  "GRC": "GRC",
+  "ZMB": "ZMB",
+  "SLE": "SLE",
+  "GIN": "GIN",
+  "LBR": "LBR",
+  "CAF": "CAF",
+  "SDN": "SDN",
+  "DJI": "DJI",
+  "ERI": "ERI",
+  "AUT": "AUT",
+  "IRQ": "IRQ",
+  "ITA": "ITA",
+  "CHE": "CHE",
+  "IRN": "IRN",
+  "NLD": "NLD",
+  "LIE": "LIE",
+  "CIV": "CIV",
+  "SRB": "SRB",
+  "MLI": "MLI",
+  "SEN": "SEN",
+  "NGA": "NGA",
+  "BEN": "BEN",
+  "AGO": "AGO",
+  "HRV": "HRV",
+  "SVN": "SVN",
+  "QAT": "QAT",
+  "SAU": "SAU",
+  "BWA": "BWA",
+  "ZWE": "ZWE",
+  "PAK": "PAK",
+  "BGR": "BGR",
+  "THA": "THA",
+  "SMR": "SMR",
+  "HTI": "HTI",
+  "DOM": "DOM",
+  "TCD": "TCD",
+  "KWT": "KWT",
+  "SLV": "SLV",
+  "GTM": "GTM",
+  "TLS": "TLS",
+  "BRN": "BRN",
+  "MCO": "MCO",
+  "DZA": "DZA",
+  "MOZ": "MOZ",
+  "SWZ": "SWZ",
+  "BDI": "BDI",
+  "RWA": "RWA",
+  "MMR": "MMR",
+  "BGD": "BGD",
+  "AND": "AND",
+  "AFG": "AFG",
+  "MNE": "MNE",
+  "BIH": "BIH",
+  "UGA": "UGA",
+  "CUB": "CUB",
+  "HND": "HND",
+  "ECU": "ECU",
+  "COL": "COL",
+  "PRY": "PRY",
+  "PRT": "PRT",
+  "MDA": "MDA",
+  "TKM": "TKM",
+  "JOR": "JOR",
+  "NPL": "NPL",
+  "LSO": "LSO",
+  "CMR": "CMR",
+  "GAB": "GAB",
+  "NER": "NER",
+  "BFA": "BFA",
+  "TGO": "TGO",
+  "GHA": "GHA",
+  "GNB": "GNB",
+  "GIB": "GIB",
+  "USA": "USA",
+  "CAN": "CAN",
+  "MEX": "MEX",
+  "BLZ": "BLZ",
+  "PAN": "PAN",
+  "VEN": "VEN",
+  "PNG": "PNG",
+  "EGY": "EGY",
+  "YEM": "YEM",
+  "MRT": "MRT",
+  "GNQ": "GNQ",
+  "GMB": "GMB",
+  "HKG": "HKG",
+  "VAT": "VAT",
+  "CYN": "CYN",
+  "NZL": "NZL",
+  "NCL": "NCL",
+  "AUS": "AUS",
+  "MDG": "MDG",
+  "PHL": "PHL",
+  "LKA": "LKA",
+  "CUW": "CUW",
+  "ABW": "ABW",
+  "BHS": "BHS",
+  "TCA": "TCA",
+  "TWN": "TWN",
+  "JPN": "JPN",
+  "SPM": "SPM",
+  "ISL": "ISL",
+  "GRL": "GRL",
+  "PCN": "PCN",
+  "PYF": "PYF",
+  "ATF": "ATF",
+  "SYC": "SYC",
+  "KIR": "KIR",
+  "MHL": "MHL",
+  "TTO": "TTO",
+  "GRD": "GRD",
+  "VCT": "VCT",
+  "BRB": "BRB",
+  "LCA": "LCA",
+  "DMA": "DMA",
+  "MSR": "MSR",
+  "ATG": "ATG",
+  "KNA": "KNA",
+  "VIR": "VIR",
+  "BLM": "BLM",
+  "PRI": "PRI",
+  "AIA": "AIA",
+  "VGB": "VGB",
+  "JAM": "JAM",
+  "CYM": "CYM",
+  "BMU": "BMU",
+  "SHN": "SHN",
+  "MUS": "MUS",
+  "COM": "COM",
+  "STP": "STP",
+  "CPV": "CPV",
+  "MLT": "MLT",
+  "JEY": "JEY",
+  "GGY": "GGY",
+  "IMN": "IMN",
+  "ALD": "ALD",
+  "FRO": "FRO",
+  "SGP": "SGP",
+  "NFK": "NFK",
+  "COK": "COK",
+  "FJI": "FJI",
+  "TON": "TON",
+  "WLF": "WLF",
+  "WSM": "WSM",
+  "SLB": "SLB",
+  "TUV": "TUV",
+  "MDV": "MDV",
+  "NRU": "NRU",
+  "FSM": "FSM",
+  "FLK": "FLK",
+  "VUT": "VUT",
+  "NIU": "NIU",
+  "ASM": "ASM",
+  "PLW": "PLW",
+  "GUM": "GUM",
+  "MNP": "MNP",
+  "BHR": "BHR",
+  "MAC": "MAC"
+ }
+}

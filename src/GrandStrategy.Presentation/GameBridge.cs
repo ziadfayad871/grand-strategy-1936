@@ -1,0 +1,698 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using GrandStrategy.Sim.Ai;
+using GrandStrategy.Sim.CatchUp;
+using GrandStrategy.Sim.Commands;
+using GrandStrategy.Sim.Core;
+using GrandStrategy.Sim.Engine;
+using GrandStrategy.Sim.Map;
+using GrandStrategy.Sim.Narrative;
+using GrandStrategy.Sim.World;
+
+namespace GrandStrategy.Presentation
+{
+    /// <summary>
+    /// The one place that turns the simulation into what a screen needs. The phone's WebView calls this through a
+    /// javascript bridge and the fixture dump calls the same methods, so what a screenshot shows is what the phone
+    /// shows. Nothing here changes state except the documented commands, and every command goes through
+    /// Simulation.Apply, so the presentation layer can never invent a rule.
+    /// </summary>
+    public sealed class GameBridge
+    {
+        private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
+        private readonly byte[] _mapBytes;
+        private readonly ProvinceMap _map;
+        private readonly SimulationConfig _config = new SimulationConfig();
+        private Simulation _sim;
+        private byte[] _lastSave;
+        private string _lastMessage = "";
+
+        public GameBridge(byte[] mapBytes)
+        {
+            if (mapBytes == null || mapBytes.Length == 0) throw new ArgumentException("no map bytes");
+            _mapBytes = mapBytes;
+            _map = ProvinceMap.FromBytes(mapBytes);
+        }
+
+        public string Era { get { return _map.Era; } }
+
+        public ProvinceMap Map { get { return _map; } }
+
+        public Simulation Simulation { get { return _sim; } }
+
+        public byte[] LastSave { get { return _lastSave; } }
+
+        public string Call(string method, string argsJson)
+        {
+            Dictionary<string, object> args = ParseArgs(argsJson);
+            switch ((method ?? "").Trim().ToLowerInvariant())
+            {
+                case "boot": return Json(Boot());
+                case "newgame": return Json(NewGame(Str(args, "tag")));
+                case "state": return Json(StateResponse());
+                case "tick": return Json(Tick(Int(args, "ticks", 1)));
+                case "speed": return Json(SetSpeed(Int(args, "speed", 2)));
+                case "pause": return Json(SetPaused(true));
+                case "resume": return Json(SetPaused(false));
+                case "selectprovince": return Json(ProvincePanel(Int(args, "id", -1)));
+                case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
+                case "move": return Json(Command(CommandType.MoveArmy, 0, -1, Int(args, "army", -1), Int(args, "province", -1)));
+                case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1)));
+                case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")), -1));
+                case "peace": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1));
+                case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
+                case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
+                case "tax": return Json(Command(CommandType.SetTaxRate, 0, -1, -1, Int(args, "rate", 40)));
+                case "why": return Json(WhyPanel());
+                case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
+                case "book": return Json(Book());
+                case "score": return Json(Score());
+                case "memory": return Json(Memory(Int(args, "province", -1)));
+                case "save": return Json(SaveGame());
+                case "load": return Json(LoadGame());
+                case "map": return Json(new Dictionary<string, object>
+                {
+                    { "ok", true }, { "kind", "map" }, { "era", _map.Era },
+                    { "base64", Convert.ToBase64String(_mapBytes) }
+                });
+                default: return Json(Error("unknown method " + method));
+            }
+        }
+
+        // ------------------------------------------------------------------ setup
+
+        private Dictionary<string, object> Boot()
+        {
+            List<object> nations = new List<object>();
+            int[] counts = _map.CountProvincesPerNation();
+            for (int i = 0; i < _map.Nations.Length; i++)
+            {
+                NationDefinition nation = _map.Nations[i];
+                if (counts[nation.Id] == 0) continue;
+                nations.Add(new Dictionary<string, object>
+                {
+                    { "tag", nation.Tag },
+                    { "name", nation.Name },
+                    { "nameArabic", nation.NameArabic },
+                    { "color", Color(nation) },
+                    { "provinces", counts[nation.Id] }
+                });
+            }
+            nations.Sort((a, b) => ((int)((Dictionary<string, object>)b)["provinces"]).CompareTo((int)((Dictionary<string, object>)a)["provinces"]));
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "boot" }, { "era", _map.Era },
+                { "year", GameTime.DefaultStartYear.ToString() },
+                { "nations", nations }
+            };
+        }
+
+        private Dictionary<string, object> NewGame(string tag)
+        {
+            byte nation = NationByTag(tag);
+            if (nation == 0) return Error("no such nation: " + tag);
+            ulong seed = 1936UL;
+            if (int.TryParse((_map.Era ?? "").Trim(), out int year)) seed = (ulong)year;
+            _sim = Simulation.CreateNew(_map, seed, _config, nation);
+            _sim.World.Paused = true;
+            return StateResponse();
+        }
+
+        // ------------------------------------------------------------------ state
+
+        private Dictionary<string, object> StateResponse()
+        {
+            if (_sim == null) return Error("no game running");
+            return new Dictionary<string, object> { { "ok", true }, { "kind", "state" }, { "state", StatePayload() } };
+        }
+
+        private Dictionary<string, object> StatePayload()
+        {
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            int[] counts = new int[_map.Nations.Length];
+            for (int i = 0; i < world.Provinces.Length; i++) counts[world.Provinces[i].Owner]++;
+
+            byte[] owners = new byte[world.Provinces.Length];
+            byte[] controllers = new byte[world.Provinces.Length];
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                owners[i] = world.Provinces[i].Owner;
+                controllers[i] = world.Provinces[i].Controller;
+            }
+
+            // Only the armies a player can actually see: their own, and any standing on their own ground.
+            // Sending every army in the world would put a few hundred kilobytes through the bridge on every tick.
+            List<object> armies = new List<object>();
+            int foreign = 0;
+            for (int i = 0; i < world.Armies.Count; i++)
+            {
+                Army army = world.Armies[i];
+                bool mine = army.Nation == world.PlayerNation;
+                bool onOurGround = army.ProvinceId >= 0 && army.ProvinceId < world.Provinces.Length &&
+                                   world.Provinces[army.ProvinceId].Owner == world.PlayerNation;
+                if (!mine && !onOurGround) { foreign++; continue; }
+                NationState owner = world.Nation(army.Nation);
+                armies.Add(new Dictionary<string, object>
+                {
+                    { "id", army.Id },
+                    { "nation", army.Nation },
+                    { "tag", owner != null ? owner.Tag : "" },
+                    { "province", army.ProvinceId },
+                    { "strength", army.Strength },
+                    { "morale", army.Morale },
+                    { "moveTarget", army.MoveTarget },
+                    { "progress", army.MoveProgress },
+                    { "mine", army.Nation == world.PlayerNation }
+                });
+            }
+
+            List<object> atWar = new List<object>();
+            List<object> allies = new List<object>();
+            if (player != null)
+            {
+                for (int i = 0; i < player.AtWarWith.Count; i++)
+                {
+                    NationState other = world.Nation(player.AtWarWith[i]);
+                    if (other != null) atWar.Add(other.Tag);
+                }
+                for (int i = 0; i < player.Allies.Count; i++)
+                {
+                    NationState other = world.Nation(player.Allies[i]);
+                    if (other != null) allies.Add(other.Tag);
+                }
+            }
+
+            Dictionary<string, object> payload = new Dictionary<string, object>
+            {
+                { "tick", world.Tick },
+                { "date", ArabicText.DateAt(world.Tick) },
+                { "isoDate", GameTime.FormatIso(GameTime.DateAt(world.Tick)) },
+                { "year", GameTime.DateAt(world.Tick).Year },
+                { "running", !world.Paused },
+                { "paused", world.Paused },
+                { "speed", world.Speed },
+                { "owners", Convert.ToBase64String(owners) },
+                { "controllers", Convert.ToBase64String(controllers) },
+                { "armies", armies },
+                { "foreignArmies", foreign },
+                { "atWar", atWar },
+                { "allies", allies },
+                { "player", player == null ? null : new Dictionary<string, object>
+                    {
+                        { "tag", player.Tag },
+                        { "name", player.Name },
+                        { "nameArabic", player.NameArabic },
+                        { "treasury", player.Treasury },
+                        { "manpower", player.Manpower },
+                        { "provinces", counts[player.Id] },
+                        { "stability", player.Stability },
+                        { "exhaustion", player.WarExhaustion },
+                        { "reputation", Math.Round(player.ReputationScore(), 2) },
+                        { "defeated", player.IsDefeated }
+                    }
+                },
+                { "message", _lastMessage }
+            };
+            return payload;
+        }
+
+        // ------------------------------------------------------------------ clock
+
+        private Dictionary<string, object> Tick(int ticks)
+        {
+            if (_sim == null) return Error("no game running");
+            if (ticks < 1) ticks = 1;
+            if (ticks > 240) ticks = 240;
+            _sim.World.Paused = false;
+            int simulated = _sim.AdvanceTo(_sim.World.Tick + ticks, true);
+            Dictionary<string, object> response = StateResponse();
+            ((Dictionary<string, object>)response["state"])["simulated"] = simulated;
+            return response;
+        }
+
+        private Dictionary<string, object> SetSpeed(int speed)
+        {
+            if (_sim == null) return Error("no game running");
+            if (speed < 1) speed = 1;
+            if (speed > 5) speed = 5;
+            _sim.World.Speed = (byte)speed;
+            return StateResponse();
+        }
+
+        private Dictionary<string, object> SetPaused(bool paused)
+        {
+            if (_sim == null) return Error("no game running");
+            _sim.World.Paused = paused;
+            return StateResponse();
+        }
+
+        // ------------------------------------------------------------------ commands
+
+        private Dictionary<string, object> Command(CommandType type, int targetNation, int provinceId, int armyId = -1, int amount = 0)
+        {
+            if (_sim == null) return Error("no game running");
+            byte actor = _sim.World.PlayerNation;
+            SimCommand command = new SimCommand(type, actor, _sim.World.Tick, (byte)Math.Max(0, targetNation), provinceId, armyId, amount);
+            CommandResult result = _sim.Apply(command);
+            _lastMessage = result.Accepted ? "" : OutcomeText(result.Outcome);
+            Dictionary<string, object> response = StateResponse();
+            response["accepted"] = result.Accepted;
+            response["outcome"] = result.Outcome.ToString();
+            response["message"] = _lastMessage;
+            return response;
+        }
+
+        private static string OutcomeText(CommandOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case CommandOutcome.Accepted: return "";
+                case CommandOutcome.RejectedInvalidActor: return "الأمر مش من دولتك";
+                case CommandOutcome.RejectedInvalidTarget: return "الهدف مش موجود";
+                case CommandOutcome.RejectedNotAllowed: return "الأمر مش مسموح دلوقتي";
+                case CommandOutcome.RejectedNoSuchArmy: return "مفيش جيش بالرقم ده";
+                case CommandOutcome.RejectedNoSupply: return "الجيش مش قادر يتحرك: مفيش إمداد";
+                case CommandOutcome.RejectedInsufficientFunds: return "الخزينة مش كفاية";
+                case CommandOutcome.RejectedAtWar: return "انت في حرب بالفعل";
+                case CommandOutcome.RejectedNotAtWar: return "انت مش في حرب معاهم";
+                default: return "الأمر ما اتنفذش";
+            }
+        }
+
+        // ------------------------------------------------------------------ panels
+
+        private Dictionary<string, object> ProvincePanel(int provinceId)
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            ProvinceState province = world.Province(provinceId);
+            if (province == null) return Error("no such province");
+            world.SelectedProvince = provinceId;
+
+            ProvinceDefinition geo = _map.Provinces[provinceId];
+            NationState owner = world.Nation(province.Owner);
+            NationState controller = world.Nation(province.Controller);
+            NationState player = world.Nation(world.PlayerNation);
+
+            List<object> lines = new List<object>
+            {
+                "المالك: " + (owner != null ? owner.NameArabic : "محايد"),
+                "السيطرة: " + (controller != null ? controller.NameArabic : "محايد"),
+                "سكان " + ArabicText.Digits(province.Population) + " ألف" + "   ·   " + "ثروة " + ArabicText.Digits(province.Wealth),
+                "تحصين " + ArabicText.Digits(province.Fortification) + "/١٠" + "   ·   " + "إمداد " + ArabicText.Digits(province.SupplyLevel),
+                "قلاقل " + ArabicText.Digits(province.Unrest) + "/١٠٠"
+            };
+            if (province.IsOccupied && controller != null)
+                lines.Add("محتلة من " + controller.NameArabic + (owner != null ? " بدل " + owner.NameArabic : ""));
+
+            List<Army> here = world.ArmiesIn(provinceId);
+            if (here.Count > 0)
+            {
+                for (int i = 0; i < here.Count; i++)
+                {
+                    NationState armyOwner = world.Nation(here[i].Nation);
+                    lines.Add("جيش " + (armyOwner != null ? armyOwner.NameArabic : "?") + ": " +
+                              ArabicText.Digits(here[i].Strength) + " ألف · روح " + ArabicText.Digits(here[i].Morale));
+                }
+            }
+
+            List<object> actions = new List<object>();
+            bool mine = player != null && province.Owner == player.Id;
+            bool enemy = player != null && owner != null && owner.Id != player.Id && player.IsAtWarWith(owner.Id);
+            actions.Add(Action("recruit", "جنّد جيش", mine, mine ? "جيش جديد في الولاية" : "ولاية مش بتاعتك"));
+            if (owner != null && player != null && owner.Id != player.Id)
+            {
+                actions.Add(Action("war", "أعلن حرب", !player.IsAtWarWith(owner.Id), owner.NameArabic));
+                actions.Add(Action("peace", "اعرض سلام", player.IsAtWarWith(owner.Id), owner.NameArabic));
+                actions.Add(Action("alliance", "تحالف", !player.IsAlliedWith(owner.Id), owner.NameArabic));
+                actions.Add(Action("spy", "جواسيس", true, "حوالين " + ArabicText.Digits(50) + " من الخزينة"));
+            }
+            if (enemy && player != null && player.ArmyIds.Count > 0)
+                actions.Add(Action("move", "حرّك جيش", true, "اختار جيش من الخريطة الأول"));
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "province" },
+                { "panel", new Dictionary<string, object>
+                    {
+                        { "province", provinceId },
+                        { "title", geo != null ? (geo.NameArabic ?? geo.Name) : "ولاية" },
+                        { "ownerTag", owner != null ? owner.Tag : "" },
+                        { "ownerName", owner != null ? owner.NameArabic : "محايد" },
+                        { "controllerTag", controller != null ? controller.Tag : "" },
+                        { "lines", lines },
+                        { "actions", actions },
+                        { "memory", MemoryLines(provinceId) }
+                    }
+                }
+            };
+        }
+
+        private Dictionary<string, object> ArmyPanel(int armyId)
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            Army army = world.ArmyById(armyId);
+            if (army == null) return Error("no such army");
+            NationState owner = world.Nation(army.Nation);
+            ProvinceDefinition at = army.ProvinceId >= 0 ? _map.Provinces[army.ProvinceId] : null;
+            List<object> lines = new List<object>
+            {
+                "قوة " + ArabicText.Digits(army.Strength) + " ألف",
+                "روح " + ArabicText.Digits(army.Morale) + "/١٠٠" + "   ·   " + "إمداد " + ArabicText.Digits(army.Supply) + "/١٠٠",
+                "مكان " + (at != null ? (at.NameArabic ?? at.Name) : "?"),
+                army.IsMoving && army.MoveTarget >= 0 && _map.Provinces[army.MoveTarget] != null
+                    ? "ماشي ناحية " + (_map.Provinces[army.MoveTarget].NameArabic ?? _map.Provinces[army.MoveTarget].Name) + " · " + ArabicText.Digits(army.MoveProgress) + "%"
+                    : "واقف مكانه"
+            };
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "army" },
+                { "panel", new Dictionary<string, object>
+                    {
+                        { "army", army.Id },
+                        { "title", "جيش " + (owner != null ? owner.NameArabic : "") },
+                        { "ownerTag", owner != null ? owner.Tag : "" },
+                        { "lines", lines },
+                        { "mine", army.Nation == world.PlayerNation }
+                    }
+                }
+            };
+        }
+
+        private Dictionary<string, object> WhyPanel()
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            Explanation explanation = null;
+            for (int i = world.Decisions.All.Count - 1; i >= 0 && explanation == null; i--)
+            {
+                DecisionRecord record = world.Decisions.All[i];
+                if (record.TargetNation != world.PlayerNation) continue;
+                if (record.Nation == world.PlayerNation) continue;
+                if (record.Action != ActionType.AttackProvince) continue;
+                explanation = ExplanationPanel.Explain(world, record.Nation, world.PlayerNation, record.Action);
+            }
+            // Nothing was attacked yet: explain the most recent hostile decision instead of showing nothing.
+            for (int i = world.Decisions.All.Count - 1; i >= 0 && explanation == null; i--)
+            {
+                DecisionRecord record = world.Decisions.All[i];
+                if (record.TargetNation != world.PlayerNation) continue;
+                if (record.Nation == world.PlayerNation) continue;
+                explanation = ExplanationPanel.Explain(world, record.Nation, world.PlayerNation, record.Action);
+            }
+            if (explanation == null)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "ok", true }, { "kind", "why" },
+                    { "why", new Dictionary<string, object>
+                        {
+                            { "title", "ليه هجم عليّ؟" },
+                            { "empty", true },
+                            { "lines", new List<object> { "مفيش قرار عدائي اتسجل ضدك لسه. أي قرار بياخده أي بلد بيتسجل، فلما يحصل هتلاقي التفاصيل هنا." } },
+                            { "factors", new List<object>() },
+                            { "alternatives", new List<object>() },
+                            { "counterfactuals", new List<object>() }
+                        }
+                    }
+                };
+            }
+
+            List<object> factors = new List<object>();
+            for (int i = 0; i < explanation.Factors.Count; i++)
+            {
+                factors.Add(new Dictionary<string, object>
+                {
+                    { "label", explanation.Factors[i].Label },
+                    { "points", Math.Round(explanation.Factors[i].Points, 1) }
+                });
+            }
+            List<object> alternatives = new List<object>();
+            for (int i = 0; i < explanation.Alternatives.Count; i++)
+            {
+                alternatives.Add(new Dictionary<string, object>
+                {
+                    { "label", explanation.Alternatives[i].Label },
+                    { "score", Math.Round(explanation.Alternatives[i].Score, 1) }
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "why" },
+                { "why", new Dictionary<string, object>
+                    {
+                        { "title", "ليه هجم عليّ؟" },
+                        { "empty", false },
+                        { "summary", explanation.Summary },
+                        { "actor", explanation.NationName },
+                        { "target", explanation.TargetName },
+                        { "action", explanation.ActionLabel },
+                        { "date", explanation.DateText },
+                        { "score", explanation.ScoreText },
+                        { "weights", new Dictionary<string, object>
+                            {
+                                { "aggression", Math.Round(explanation.WeightAggression, 2) },
+                                { "caution", Math.Round(explanation.WeightCaution, 2) },
+                                { "trade", Math.Round(explanation.WeightTrade, 2) },
+                                { "revenge", Math.Round(explanation.WeightRevenge, 2) }
+                            }
+                        },
+                        { "factors", factors },
+                        { "alternatives", alternatives },
+                        { "counterfactuals", explanation.Counterfactuals },
+                        { "lines", new List<object> { explanation.Summary } }
+                    }
+                }
+            };
+        }
+
+        private Dictionary<string, object> CatchUp(int hours)
+        {
+            if (_sim == null) return Error("no game running");
+            if (hours < 1) hours = 1;
+            if (hours > 240) hours = 240;
+            // One tick is one game hour, so an absence of N hours is N ticks.
+            long target = _sim.World.Tick + hours;
+            CatchUpReport report = CatchUpRunner.Run(_sim, target, (int)GameTime.TicksPerDay);
+            List<object> items = new List<object>();
+            for (int i = 0; i < report.Items.Count; i++)
+            {
+                CatchUpItem item = report.Items[i];
+                items.Add(new Dictionary<string, object>
+                {
+                    { "when", item.When },
+                    { "type", item.Type.ToString() },
+                    { "actor", item.ActorName },
+                    { "target", item.TargetName },
+                    { "value", item.Value }
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "catchup" },
+                { "report", new Dictionary<string, object>
+                    {
+                        { "title", "تقرير الغياب" },
+                        { "hours", hours },
+                        { "fromDate", ArabicText.DateAt(report.FromTick) },
+                        { "toDate", ArabicText.DateAt(report.ToTick) },
+                        { "wars", report.WarsDeclared },
+                        { "provinces", report.ProvincesTaken },
+                        { "battles", report.BattlesFought },
+                        { "treaties", report.TreatiesBroken },
+                        { "defeated", report.NationsDefeated },
+                        { "elapsed", report.ElapsedMilliseconds },
+                        { "items", items }
+                    }
+                }
+            };
+        }
+
+        private Dictionary<string, object> Book()
+        {
+            if (_sim == null) return Error("no game running");
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "book" },
+                { "text", CampaignBook.Build(_sim.World, _sim.World.PlayerNation) }
+            };
+        }
+
+        private Dictionary<string, object> Score()
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            List<object> rows = new List<object>();
+            if (player != null)
+            {
+                rows.Add(Row("ولايات", ArabicText.Digits(world.CountProvincesOf(player.Id))));
+                rows.Add(Row("خزينة", ArabicText.Digits(player.Treasury)));
+                rows.Add(Row("جنود", ArabicText.Digits(player.Manpower)));
+                rows.Add(Row("سمعة", ArabicText.Digits((int)Math.Round(player.ReputationScore() * 100)) + "%"));
+                rows.Add(Row("حروب أعلنتها", ArabicText.Digits(player.WarsDeclared)));
+                rows.Add(Row("ولايات خدتها", ArabicText.Digits(player.ProvincesTaken)));
+                rows.Add(Row("عهود خرقتها", ArabicText.Digits(player.TreatyBreaks)));
+            }
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "score" },
+                { "rows", rows },
+                { "title", "حساب الحملة" }
+            };
+        }
+
+        private Dictionary<string, object> Memory(int provinceId)
+        {
+            if (_sim == null) return Error("no game running");
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "memory" },
+                { "title", "ذاكرة الولاية" },
+                { "lines", MemoryLines(provinceId) }
+            };
+        }
+
+        private List<object> MemoryLines(int provinceId)
+        {
+            List<object> lines = new List<object>();
+            if (_sim == null || provinceId < 0) return lines;
+            List<ProvinceHistoryLine> history = ProvinceMemoryService.History(_sim.World, provinceId);
+            for (int i = 0; i < history.Count; i++) lines.Add(history[i].Text);
+            return lines;
+        }
+
+        // ------------------------------------------------------------------ save
+
+        private Dictionary<string, object> SaveGame()
+        {
+            if (_sim == null) return Error("no game running");
+            _lastSave = _sim.Save();
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "save" },
+                { "bytes", _lastSave.Length },
+                { "base64", Convert.ToBase64String(_lastSave) },
+                { "message", "الحملة اتحفظت" }
+            };
+        }
+
+        private Dictionary<string, object> LoadGame()
+        {
+            if (_sim == null || _lastSave == null) return Error("مفيش حملة محفوظة");
+            _sim = Simulation.Load(_lastSave, _map, _config);
+            return StateResponse();
+        }
+
+        /// <summary>Loads a save handed in by the host (the phone's app files), so a restart can resume.</summary>
+        public bool LoadFrom(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length == 0) return false;
+            try
+            {
+                _sim = Simulation.Load(bytes, _map, _config);
+                _lastSave = bytes;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private static Dictionary<string, object> Action(string id, string label, bool enabled, string hint)
+        {
+            return new Dictionary<string, object>
+            {
+                { "id", id }, { "label", label }, { "enabled", enabled }, { "hint", hint ?? "" }
+            };
+        }
+
+        private static Dictionary<string, object> Row(string label, string value)
+        {
+            return new Dictionary<string, object> { { "label", label }, { "value", value } };
+        }
+
+        private static Dictionary<string, object> Error(string message)
+        {
+            return new Dictionary<string, object> { { "ok", false }, { "error", message } };
+        }
+
+        private string Color(NationDefinition nation)
+        {
+            return "#" + nation.Red.ToString("x2") + nation.Green.ToString("x2") + nation.Blue.ToString("x2");
+        }
+
+        private byte NationByTag(string tag)
+        {
+            if (string.IsNullOrEmpty(tag)) return 0;
+            for (int i = 0; i < _map.Nations.Length; i++)
+            {
+                if (string.Equals(_map.Nations[i].Tag, tag, StringComparison.OrdinalIgnoreCase)) return _map.Nations[i].Id;
+            }
+            return 0;
+        }
+
+        private static Dictionary<string, object> ParseArgs(string json)
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(json)) return result;
+            try
+            {
+                using (JsonDocument document = JsonDocument.Parse(json))
+                {
+                    if (document.RootElement.ValueKind != JsonValueKind.Object) return result;
+                    foreach (JsonProperty property in document.RootElement.EnumerateObject())
+                    {
+                        switch (property.Value.ValueKind)
+                        {
+                            case JsonValueKind.Number: result[property.Name] = property.Value.GetInt32(); break;
+                            case JsonValueKind.String: result[property.Name] = property.Value.GetString(); break;
+                            case JsonValueKind.True: result[property.Name] = true; break;
+                            case JsonValueKind.False: result[property.Name] = false; break;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // a malformed argument object is treated as no arguments
+            }
+            return result;
+        }
+
+        private static int Int(Dictionary<string, object> args, string name, int fallback)
+        {
+            object value;
+            if (!args.TryGetValue(name, out value) || value == null) return fallback;
+            if (value is int) return (int)value;
+            int parsed;
+            if (value is string && int.TryParse((string)value, out parsed)) return parsed;
+            return fallback;
+        }
+
+        private static string Str(Dictionary<string, object> args, string name)
+        {
+            object value;
+            if (!args.TryGetValue(name, out value) || value == null) return "";
+            return value.ToString();
+        }
+
+        private static string Json(object payload)
+        {
+            return JsonSerializer.Serialize(payload, Options);
+        }
+    }
+}

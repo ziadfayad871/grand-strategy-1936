@@ -17,3 +17,4 @@ unity/Client/UserSettings/
 # local scratch
 *.save
 /tmp/
+web/fixtures-*/

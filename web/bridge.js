@@ -1,0 +1,92 @@
+/* The one seam between the page and the simulation.
+   On the phone, window.GSAndroid is the C# javascript bridge and every call crosses into the real simulation.
+   In the browser harness there is no bridge, so the same calls replay payloads the fixture dump recorded from
+   the real simulation: identical shapes, real numbers, no hand-written state. */
+(function (global) {
+  'use strict';
+
+  var params = new URLSearchParams(global.location.search);
+  var fixtureDir = params.get('fixtures') || 'fixtures-2026';
+  var cache = {};
+
+  function loadJson(name) {
+    if (!cache[name]) {
+      cache[name] = fetch(fixtureDir + '/' + name + '.json').then(function (response) {
+        if (!response.ok) throw new Error('missing fixture ' + name);
+        return response.json();
+      });
+    }
+    return cache[name];
+  }
+
+  function loadText(name) {
+    if (!cache[name]) {
+      cache[name] = fetch(fixtureDir + '/' + name).then(function (response) {
+        if (!response.ok) throw new Error('missing fixture ' + name);
+        return response.text();
+      });
+    }
+    return cache[name];
+  }
+
+  var stateCache = null;
+
+  function withState(extra) {
+    return loadJson('state').then(function (payload) {
+      stateCache = payload;
+      var merged = JSON.parse(JSON.stringify(payload));
+      if (extra) for (var key in extra) merged[key] = extra[key];
+      return merged;
+    });
+  }
+
+  function stubCall(method, args) {
+    method = (method || '').toLowerCase();
+    args = args || {};
+    switch (method) {
+      case 'map': return loadText('map.b64').then(function (base64) {
+        return { ok: true, kind: 'map', era: '2026', base64: base64 };
+      });
+      case 'boot': return loadJson('boot');
+      case 'newgame': return loadJson('newgame');
+      case 'state': return loadJson('state');
+      case 'tick': return loadJson('state');
+      case 'resume': return withState({});
+      case 'pause': return withState({});
+      case 'speed': return loadJson('state');
+      case 'selectprovince': {
+        var wanted = 'province-own';
+        if (args.id === 1) wanted = 'province-other';
+        return loadJson(wanted).catch(function () { return loadJson('province-other'); });
+      }
+      case 'selectarmy': return Promise.resolve({ ok: false, error: 'stub' });
+      case 'why': return loadJson('why');
+      case 'catchup': return loadJson('catchup');
+      case 'book': return loadJson('book');
+      case 'score': return loadJson('score');
+      case 'memory': return loadJson('memory');
+      case 'save': return Promise.resolve({ ok: true, kind: 'save', message: 'الحملة اتحفظت', bytes: 0 });
+      case 'load': return loadJson('state');
+      default: return withState({ accepted: true, message: '' });
+    }
+  }
+
+  var GS = {
+    isNative: !!global.GSAndroid,
+    call: function (method, args) {
+      if (GS.isNative) {
+        var raw = global.GSAndroid.call(method, JSON.stringify(args || {}));
+        return Promise.resolve(JSON.parse(raw));
+      }
+      return stubCall(method, args);
+    },
+    flagUrl: function (tag) {
+      if (!tag) return '';
+      if (GS.isNative) return 'file:///android_asset/flags/' + tag.toUpperCase() + '.png';
+      return '../data/flags/png-by-tag/' + tag.toUpperCase() + '.png';
+    },
+    era: function () { return '2026'; }
+  };
+
+  global.GS = GS;
+})(window);

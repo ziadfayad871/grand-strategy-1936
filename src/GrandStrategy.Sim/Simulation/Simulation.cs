@@ -39,6 +39,7 @@ namespace GrandStrategy.Sim.Engine
 
         public static Simulation CreateNew(ProvinceMap map, ulong seed, SimulationConfig config, byte playerNation = 1)
         {
+            GrandStrategy.Sim.Core.GameTime.UseEra(map != null ? map.Era : null);
             WorldState world = WorldFactory.Create(map, seed, config, playerNation);
             Simulation simulation = new Simulation(map, world, config);
             SupplySystem.Recalculate(simulation);
@@ -49,6 +50,7 @@ namespace GrandStrategy.Sim.Engine
 
         public static Simulation Load(byte[] bytes, ProvinceMap map, SimulationConfig config)
         {
+            GrandStrategy.Sim.Core.GameTime.UseEra(map != null ? map.Era : null);
             WorldState world = SaveCodec.ReadWorld(bytes, map);
             return new Simulation(map, world, config);
         }

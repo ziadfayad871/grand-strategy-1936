@@ -6,8 +6,8 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.ziad.grandstrategy1936</ApplicationId>
-    <ApplicationVersion>11</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>12</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AndroidLinkMode>None</AndroidLinkMode>
@@ -23,7 +23,9 @@
     <AssemblyName>GrandStrategy.Android</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <AndroidAsset Include="..\..\data\provinces\world-2026.gsmap" Link="world-2026.gsmap" />
     <AndroidAsset Include="..\..\data\provinces\world-1936.gsmap" Link="world-1936.gsmap" />
+    <AndroidAsset Include="..\..\data\flags\png-by-tag\*.png" Link="flags\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\GrandStrategy.Sim\GrandStrategy.Sim.csproj" />

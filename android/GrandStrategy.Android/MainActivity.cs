@@ -20,17 +20,22 @@ using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Android
 {
-    [Activity(Label = "1936", MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen")]
+    [Activity(Label = "Grand Strategy", MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen")]
     public class MainActivity : Activity
     {
-        private const string Tag = "GS1936";
-        private const string MapAsset = "world-1936.gsmap";
+        private const string Tag = "GS";
 
+        /// <summary>The eras this build ships, newest first: today's borders by default, 1936 kept behind the switch.</summary>
+        private static readonly string[] MapAssets = { "world-2026.gsmap", "world-1936.gsmap" };
+        private static readonly string[] EraLabels = { "\u0662\u0660\u0662\u0666", "\u0661\u0669\u0663\u0666" };
+
+        private ProvinceMap[] _maps;
         private ProvinceMap _map;
         private Simulation _simulation;
         private MapView _mapView;
         private FrameLayout _root;
         private TextView _dateText, _statsText, _provinceTitle, _provinceSub, _clockButton, _whyButton, _warButton;
+        private ImageView _playerFlag;
         private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton, _menuButton, _speedButton, _eventLine, _chip;
         private bool _running;
         private int _speed = 2;
@@ -58,14 +63,19 @@ namespace GrandStrategy.Android
 
             try
             {
-                byte[] bytes;
-                using (Stream stream = Assets.Open(MapAsset))
-                using (MemoryStream memory = new MemoryStream())
+                _maps = new ProvinceMap[MapAssets.Length];
+                for (int i = 0; i < MapAssets.Length; i++)
                 {
-                    stream.CopyTo(memory);
-                    bytes = memory.ToArray();
+                    byte[] bytes;
+                    using (Stream stream = Assets.Open(MapAssets[i]))
+                    using (MemoryStream memory = new MemoryStream())
+                    {
+                        stream.CopyTo(memory);
+                        bytes = memory.ToArray();
+                    }
+                    _maps[i] = ProvinceMap.FromBytes(bytes);
                 }
-                _map = ProvinceMap.FromBytes(bytes);
+                _map = _maps[0];
                 _handler = new Handler(Looper.MainLooper);
                 _ticker = new Java.Lang.Runnable(Tick);
                 ShowStartScreen();
@@ -79,8 +89,12 @@ namespace GrandStrategy.Android
         private void ShowStartScreen()
         {
             _root = new FrameLayout(this);
-            StartView start = new StartView(this, _map);
-            start.NationChosen += delegate (byte nation) { StartGame(nation); };
+            StartView start = new StartView(this, EraLabels, _maps);
+            start.NationChosen += delegate (ProvinceMap map, byte nation)
+            {
+                _map = map;
+                StartGame(nation);
+            };
             start.SharedRequested += delegate { AskForServer(); };
             _root.AddView(start, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             SetContentView(_root);
@@ -255,6 +269,10 @@ namespace GrandStrategy.Android
                 LinearLayout hud = new LinearLayout(this) { Orientation = Orientation.Horizontal };
                 hud.Background = UiTheme.Panel(UiTheme.Paper, UiTheme.Ink, 12f, 2f);
                 hud.SetPadding(22, 14, 22, 14);
+                _playerFlag = new ImageView(this);
+                _playerFlag.SetScaleType(ImageView.ScaleType.FitXy);
+                float hudDensity = Resources.DisplayMetrics.Density;
+                hud.AddView(_playerFlag, new LinearLayout.LayoutParams((int)(46 * hudDensity), (int)(31 * hudDensity)));
                 _chip = UiTheme.Label(this, "", 13f, UiTheme.Paper);
                 _chip.Gravity = GravityFlags.Center;
                 _chip.SetPadding(14, 4, 14, 4);
@@ -342,6 +360,11 @@ namespace GrandStrategy.Android
             _dateText.Text = ArabicText.DateAt(world.Tick);
             if (nation != null)
             {
+                if (_playerFlag != null)
+                {
+                    Bitmap flag = UiTheme.Flag(this, nation.Tag);
+                    if (flag != null) _playerFlag.SetImageBitmap(flag);
+                }
                 _statsText.Text = (nation.NameArabic ?? "") + "  ·  " +
                                   "خزينة " + ArabicText.Digits(nation.Treasury) + "  ·  " +
                                   "جنود " + ArabicText.Digits(nation.Manpower) + "  ·  " +

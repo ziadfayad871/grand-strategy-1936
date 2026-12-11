@@ -1,0 +1,404 @@
+/* Presentation and input only: every number here came from the simulation through the bridge. */
+(function (global) {
+  'use strict';
+
+  var state = null;
+  var map = null;
+  var renderer = null;
+  var view = { scale: 1, x: 0, y: 0 };
+  var canvas = null, ctx = null, dpr = 1;
+  var selectedProvince = -1;
+  var clockTimer = null;
+  var speed = 2;
+  var running = false;
+
+  var SPEED_MS = { 1: 1600, 2: 900, 3: 500, 4: 260, 5: 120 };
+
+  function $(id) { return document.getElementById(id); }
+
+  function digits(value) {
+    var text = String(value);
+    var out = '';
+    for (var i = 0; i < text.length; i++) {
+      var code = text.charCodeAt(i);
+      out += (code >= 48 && code <= 57) ? String.fromCharCode(0x0660 + (code - 48)) : text[i];
+    }
+    return out;
+  }
+
+  function boot() {
+    return GS.call('map').then(function (payload) {
+      map = GSMap.parseBase64(payload.base64);
+      renderer = new GSMap.MapRenderer(map);
+      return GS.call('boot');
+    }).then(function (boot) {
+      buildStart(boot);
+      $('start').classList.remove('hidden');
+      window.__ready = true;
+    }).catch(function (error) {
+      document.body.innerHTML = '<pre style="padding:20px;font:14px monospace">' + error.message + '</pre>';
+    });
+  }
+
+  function buildStart(boot) {
+    var eraRow = $('era-row');
+    eraRow.innerHTML = '';
+    ['٢٠٢٦', '١٩٣٦'].forEach(function (label, index) {
+      var button = document.createElement('button');
+      button.className = 'btn' + (index === 0 ? ' active' : '');
+      button.textContent = label;
+      button.onclick = function () {
+        if (index === 1) { openSheet('١٩٣٦', '<p class="muted">الخريطة دي موجودة في اللعبة على الموبايل. الشاشة اللي بتشوفها هنا بتشتغل على سيناريو ٢٠٢٦.</p>'); return; }
+      };
+      eraRow.appendChild(button);
+    });
+    $('start-year').textContent = '٢٠٢٦';
+
+    var list = $('nation-list');
+    list.innerHTML = '';
+    boot.nations.forEach(function (nation) {
+      var row = document.createElement('div');
+      row.className = 'nation-row';
+      row.dataset.tag = nation.tag;
+      var flag = document.createElement('img');
+      flag.className = 'flag';
+      flag.src = GS.flagUrl(nation.tag);
+      flag.alt = '';
+      var name = document.createElement('div');
+      name.className = 'nation-name';
+      name.textContent = nation.nameArabic || nation.name;
+      var count = document.createElement('div');
+      count.className = 'nation-count';
+      count.textContent = digits(nation.provinces) + ' ولاية';
+      row.appendChild(flag);
+      row.appendChild(name);
+      row.appendChild(count);
+      row.onclick = function () { startGame(nation.tag); };
+      list.appendChild(row);
+    });
+  }
+
+  function startGame(tag) {
+    return GS.call('newgame', { tag: tag }).then(function (payload) {
+      if (!payload.ok) throw new Error(payload.error || 'newgame failed');
+      state = payload.state;
+      $('start').classList.add('hidden');
+      $('game').classList.remove('hidden');
+      setupCanvas();
+      centreOnPlayer();
+      refresh();
+    });
+  }
+
+  function setupCanvas() {
+    canvas = $('map');
+    dpr = Math.min(global.devicePixelRatio || 1, 2);
+    resize();
+    global.addEventListener('resize', resize);
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('wheel', function (event) {
+      event.preventDefault();
+      zoomAt(event.offsetX, event.offsetY, event.deltaY > 0 ? 0.9 : 1.1);
+    }, { passive: false });
+  }
+
+  function resize() {
+    if (!canvas) return;
+    var rect = canvas.getBoundingClientRect();
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx = canvas.getContext('2d');
+    draw();
+  }
+
+  function centreOnPlayer() {
+    if (!state || !state.player) return;
+    var nation = map.nations.find(function (n) { return n.tag === state.player.tag; });
+    if (!nation) return;
+    var province = map.provinces[nation.capital] || map.provinces[0];
+    var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+    var rect = canvas.getBoundingClientRect();
+    view.scale = Math.max(rect.width / renderer.width * 5, 1.4);
+    view.x = rect.width / 2 - point[0] * view.scale;
+    view.y = rect.height / 2 - point[1] * view.scale;
+  }
+
+  function draw() {
+    if (!ctx || !state) return;
+    var rect = canvas.getBoundingClientRect();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#C6D6D5';
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    if (!renderer.base) return;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(renderer.base, view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
+  }
+
+  function ownersFromBase64(base64) {
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function refresh() {
+    if (!state) return;
+    var owners = ownersFromBase64(state.owners);
+    var controllers = ownersFromBase64(state.controllers);
+    renderer.buildOwners(owners, controllers, selectedProvince);
+
+    $('hud-nation').textContent = state.player.nameArabic;
+    $('hud-date').textContent = state.date;
+    var stats = 'خزينة ' + digits(state.player.treasury) + '<br>جنود ' + digits(state.player.manpower) +
+                '<br>ولايات ' + digits(state.player.provinces);
+    if (state.atWar && state.atWar.length) stats += '<br>حرب: ' + state.atWar.join('، ');
+    $('hud-stats').innerHTML = stats;
+    $('hud-flag').src = GS.flagUrl(state.player.tag);
+    $('clock-button').textContent = running ? 'إيقاف' : 'تشغيل';
+    $('speed-button').textContent = 'سرعة ' + digits(speed);
+    if (state.message) $('panel-message').textContent = state.message;
+    draw();
+  }
+
+  function showPanel(payload) {
+    if (!payload || !payload.ok || !payload.panel) return;
+    var panel = payload.panel;
+    $('panel-title').textContent = panel.title;
+    if (panel.ownerTag) {
+      $('panel-flag').src = GS.flagUrl(panel.ownerTag);
+      $('panel-flag').style.visibility = 'visible';
+    } else {
+      $('panel-flag').style.visibility = 'hidden';
+    }
+    var lines = $('panel-lines');
+    lines.innerHTML = '';
+    (panel.lines || []).forEach(function (line) {
+      var div = document.createElement('div');
+      div.textContent = line;
+      lines.appendChild(div);
+    });
+    var actions = $('panel-actions');
+    actions.innerHTML = '';
+    (panel.actions || []).forEach(function (action) {
+      var button = document.createElement('button');
+      button.className = 'btn' + (action.id === 'war' ? ' warning' : '');
+      button.textContent = action.label;
+      button.disabled = !action.enabled;
+      button.onclick = function () { runAction(action); };
+      actions.appendChild(button);
+    });
+  }
+
+  function runAction(action) {
+    var args = {};
+    if (action.id === 'recruit') args = { province: selectedProvince };
+    if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy') {
+      args = { tag: currentPanelOwner || (state.player && state.player.tag) };
+    }
+    if (action.id === 'move') { openSheet('حرّك جيش', '<p class="muted">اختار جيش من الخريطة الأول.</p>'); return; }
+    GS.call(action.id, args).then(function (payload) {
+      if (payload.state) { state = payload.state; refresh(); }
+      if (payload.message) $('panel-message').textContent = payload.message;
+      if (selectedProvince >= 0) return GS.call('selectprovince', { id: selectedProvince });
+    }).then(function (panel) { if (panel) showPanel(panel); });
+  }
+
+  var currentPanelOwner = null;
+
+  function selectProvince(id) {
+    selectedProvince = id;
+    GS.call('selectprovince', { id: id }).then(function (payload) {
+      if (!payload.ok) return;
+      currentPanelOwner = payload.panel.ownerTag;
+      showPanel(payload);
+      refresh();
+    });
+  }
+
+  function onPointerDown(event) {
+    drag = { x: event.clientX, y: event.clientY, moved: false, viewX: view.x, viewY: view.y };
+    canvas.setPointerCapture(event.pointerId);
+  }
+
+  var drag = null;
+
+  function onPointerMove(event) {
+    if (!drag) return;
+    var dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    view.x = drag.viewX + dx;
+    view.y = drag.viewY + dy;
+    draw();
+  }
+
+  function onPointerUp(event) {
+    if (!drag) return;
+    var moved = drag.moved;
+    drag = null;
+    if (moved) return;
+    var rect = canvas.getBoundingClientRect();
+    var worldX = (event.clientX - rect.left - view.x) / view.scale;
+    var worldY = (event.clientY - rect.top - view.y) / view.scale;
+    var id = renderer.pick(worldX, worldY);
+    if (id >= 0) selectProvince(id);
+  }
+
+  function zoomAt(x, y, factor) {
+    var next = Math.min(Math.max(view.scale * factor, 0.6), 12);
+    var ratio = next / view.scale;
+    view.x = x - (x - view.x) * ratio;
+    view.y = y - (y - view.y) * ratio;
+    view.scale = next;
+    draw();
+  }
+
+  function setRunning(next) {
+    running = next;
+    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+    if (running) {
+      clockTimer = setInterval(function () {
+        GS.call('tick', { ticks: 1 }).then(function (payload) {
+          if (payload.state) { state = payload.state; refresh(); }
+        });
+      }, SPEED_MS[speed] || 900);
+    }
+    $('clock-button').textContent = running ? 'إيقاف' : 'تشغيل';
+  }
+
+  function openSheet(title, html) {
+    $('sheet-title').textContent = title;
+    $('sheet-body').innerHTML = html;
+    $('sheet').classList.remove('hidden');
+  }
+
+  function closeSheet() { $('sheet').classList.add('hidden'); }
+
+  function menu() {
+    var rows = [
+      { id: 'catchup', label: 'تقرير الغياب' },
+      { id: 'why', label: 'ليه هجم عليّ؟' },
+      { id: 'book', label: 'كتاب الحملة' },
+      { id: 'score', label: 'حساب الحملة' },
+      { id: 'save', label: 'احفظ الحملة' }
+    ];
+    var html = '';
+    rows.forEach(function (row, index) {
+      html += '<div class="row" data-menu="' + row.id + '"><span>' + row.label + '</span><span>›</span></div>';
+    });
+    openSheet('القائمة', html);
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-menu]'), function (element) {
+      element.onclick = function () { menuAction(element.getAttribute('data-menu')); };
+    });
+  }
+
+  function menuAction(id) {
+    GS.call(id, {}).then(function (payload) {
+      if (id === 'catchup') return showCatchUp(payload);
+      if (id === 'why') return showWhy(payload);
+      if (id === 'book') return openSheet('كتاب الحملة', '<div style="white-space:pre-wrap">' + escapeHtml(payload.text) + '</div>');
+      if (id === 'score') return showScore(payload);
+      if (id === 'save') return openSheet('حفظ', '<p>' + (payload.message || 'اتحفظت') + '</p>');
+      openSheet('—', '<p class="muted">—</p>');
+    });
+  }
+
+  function showWhy(payload) {
+    var why = payload.why || {};
+    var html = '';
+    if (why.empty) {
+      html = '<p class="muted">' + (why.lines || [''])[0] + '</p>';
+    } else {
+      html += '<p>' + escapeHtml(why.summary || '') + '</p>';
+      html += '<div class="row"><span>القرار</span><span>' + escapeHtml(why.action) + ' · ' + escapeHtml(why.date) + '</span></div>';
+      html += '<div class="row"><span>النتيجة</span><span>' + escapeHtml(why.score) + '</span></div>';
+      if (why.weights) {
+        html += '<h4>الأوزان</h4>';
+        html += '<div class="row"><span>عدوانية</span><span>' + why.weights.aggression + '</span></div>';
+        html += '<div class="row"><span>حذر</span><span>' + why.weights.caution + '</span></div>';
+        html += '<div class="row"><span>تجارة</span><span>' + why.weights.trade + '</span></div>';
+        html += '<div class="row"><span>انتقام</span><span>' + why.weights.revenge + '</span></div>';
+      }
+      if (why.factors && why.factors.length) {
+        html += '<h4>العوامل</h4>';
+        why.factors.forEach(function (factor) {
+          html += '<div class="row"><span>' + escapeHtml(factor.label) + '</span><span>' + factor.points + '</span></div>';
+        });
+      }
+      if (why.alternatives && why.alternatives.length) {
+        html += '<h4>البدائل</h4>';
+        why.alternatives.forEach(function (alternative) {
+          html += '<div class="row"><span>' + escapeHtml(alternative.label) + '</span><span>' + alternative.score + '</span></div>';
+        });
+      }
+      if (why.counterfactuals && why.counterfactuals.length) {
+        html += '<h4>لو كان اختلف إيه</h4>';
+        why.counterfactuals.forEach(function (line) {
+          html += '<div class="item">' + escapeHtml(line) + '</div>';
+        });
+      }
+    }
+    openSheet('ليه هجم عليّ؟', html);
+  }
+
+  function showCatchUp(payload) {
+    var report = payload.report || {};
+    var html = '<div class="row"><span>من</span><span>' + escapeHtml(report.fromDate) + '</span></div>';
+    html += '<div class="row"><span>إلى</span><span>' + escapeHtml(report.toDate) + '</span></div>';
+    html += '<div class="row"><span>حروب</span><span>' + digits(report.wars) + '</span></div>';
+    html += '<div class="row"><span>ولايات اتاخدت</span><span>' + digits(report.provinces) + '</span></div>';
+    html += '<div class="row"><span>معارك</span><span>' + digits(report.battles) + '</span></div>';
+    html += '<div class="row"><span>عهود اتخرقت</span><span>' + digits(report.treaties) + '</span></div>';
+    if (report.items && report.items.length) {
+      html += '<h4>اللي حصل</h4>';
+      report.items.forEach(function (item) {
+        html += '<div class="item">' + escapeHtml(item.when) + ' · ' + escapeHtml(item.actor) +
+                (item.target ? ' ← ' + escapeHtml(item.target) : '') + ' · ' + escapeHtml(item.type) + '</div>';
+      });
+    } else {
+      html += '<p class="muted">مفيش حاجة كبيرة حصلت وانت بعيد.</p>';
+    }
+    openSheet('تقرير الغياب', html);
+  }
+
+  function showScore(payload) {
+    var html = '';
+    (payload.rows || []).forEach(function (row) {
+      html += '<div class="row"><span>' + escapeHtml(row.label) + '</span><span>' + escapeHtml(row.value) + '</span></div>';
+    });
+    openSheet(payload.title || 'حساب الحملة', html);
+  }
+
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (character) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+    });
+  }
+
+  global.addEventListener('DOMContentLoaded', function () {
+    $('clock-button').onclick = function () { setRunning(!running); };
+    $('speed-button').onclick = function () {
+      speed = speed % 5 + 1;
+      $('speed-button').textContent = 'سرعة ' + digits(speed);
+      if (running) setRunning(true);
+    };
+    $('menu-button').onclick = menu;
+    $('sheet-close').onclick = closeSheet;
+    $('sheet').onclick = function (event) { if (event.target === $('sheet')) closeSheet(); };
+    $('shared-button').onclick = function () {
+      openSheet('عالم مشترك', '<p class="muted">العالم المشترك بيدور على سيرفر بتشغله انت. التفاصيل في الريبو.</p>');
+    };
+    boot();
+  });
+
+  // hooks the screenshot harness drives
+  global.GSApp = {
+    chooseNation: startGame,
+    selectProvince: selectProvince,
+    openMenu: menu,
+    openPanel: menuAction,
+    state: function () { return state; },
+    map: function () { return map; }
+  };
+})(window);

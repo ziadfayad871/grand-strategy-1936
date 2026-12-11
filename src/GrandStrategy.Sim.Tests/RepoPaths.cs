@@ -30,5 +30,11 @@ namespace GrandStrategy.Sim.Tests
         public static string MapFile { get { return Path.Combine(Root, "data", "provinces", "world-1936.gsmap"); } }
 
         public static string ManifestFile { get { return Path.Combine(Root, "data", "provinces", "world-1936.manifest.json"); } }
+
+        public static string ModernMapFile { get { return Path.Combine(Root, "data", "provinces", "world-2026.gsmap"); } }
+
+        public static string ModernManifestFile { get { return Path.Combine(Root, "data", "provinces", "world-2026.manifest.json"); } }
+
+        public static string FlagDirectory { get { return Path.Combine(Root, "data", "flags", "png-by-tag"); } }
     }
 }

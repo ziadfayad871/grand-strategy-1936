@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Grand Strategy</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- start screen -->
+  <section id="start" class="screen">
+    <header class="start-head">
+      <div id="start-year" class="year">٢٠٢٦</div>
+      <div class="subtitle">اختار الدولة اللي هتلعب بيها</div>
+      <div class="era-row" id="era-row"></div>
+      <button id="shared-button" class="btn wide">عالم مشترك على سيرفر</button>
+    </header>
+    <div id="nation-list" class="nation-list"></div>
+  </section>
+
+  <!-- game -->
+  <section id="game" class="screen hidden">
+    <canvas id="map"></canvas>
+    <div id="hud" class="hud">
+      <img id="hud-flag" class="flag" alt="">
+      <div class="hud-main">
+        <div id="hud-nation" class="hud-nation">—</div>
+        <div id="hud-date" class="hud-date">—</div>
+      </div>
+      <div id="hud-stats" class="hud-stats">—</div>
+      <button id="menu-button" class="btn icon" aria-label="القائمة">☰</button>
+    </div>
+
+    <div id="panel" class="panel">
+      <div class="panel-head">
+        <img id="panel-flag" class="flag small" alt="">
+        <div class="panel-title" id="panel-title">اختار ولاية من الخريطة</div>
+      </div>
+      <div id="panel-lines" class="panel-lines"></div>
+      <div id="panel-actions" class="panel-actions"></div>
+      <div id="panel-message" class="panel-message"></div>
+      <div class="panel-clock">
+        <button id="clock-button" class="btn">تشغيل</button>
+        <button id="speed-button" class="btn">سرعة ٢</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- modal sheet for why / catch-up / book / score / memory -->
+  <div id="sheet" class="sheet hidden">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div id="sheet-title" class="sheet-title">—</div>
+        <button id="sheet-close" class="btn icon">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+</div>
+<script src="map.js"></script>
+<script src="bridge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

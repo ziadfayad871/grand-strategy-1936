@@ -16,9 +16,26 @@ namespace GrandStrategy.Sim.Core
         public const long TicksPerMonth = TicksPerDay * 30;
         public const long TicksPerYear = TicksPerMonth * 12;
 
-        /// <summary>Tick 0 is 1 January 1936, 00:00. The campaign clock is 1936-based and 360 days a year,
+        /// <summary>The year the 1936 scenario starts in. Kept as the fallback for maps that carry no era.</summary>
+        public const int DefaultStartYear = 1936;
+
+        /// <summary>Tick 0 is 1 January of this year, 00:00. The map file says which era it holds, so the
+        /// present-day map starts in 2026 and the 1936 map still starts in 1936. The clock is 360 days a year,
         /// which keeps every month the same length so no tick lands on a missing 31st.</summary>
-        public const int StartYear = 1936;
+        public static int StartYear = DefaultStartYear;
+
+        /// <summary>Reads the start year out of a map's era string ("2026", "1936"). Anything unusable
+        /// leaves the 1936 default in place, so a bad era can never move the clock.</summary>
+        public static void UseEra(string era)
+        {
+            int year = DefaultStartYear;
+            if (!string.IsNullOrEmpty(era))
+            {
+                int value;
+                if (int.TryParse(era.Trim(), out value) && value > 1000 && value < 3000) year = value;
+            }
+            StartYear = year;
+        }
 
         public static GameDate DateAt(long tick)
         {
