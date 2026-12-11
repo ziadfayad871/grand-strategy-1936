@@ -211,14 +211,28 @@
           size: 'Text size', shared: 'Shared world on a server', pick: 'Play', back: 'Back',
           optionsTitle: 'OPTIONS', done: 'Done',
           diffEasy: 'Easy', diffNormal: 'Normal', diffHard: 'Hard',
-          sizeS: 'Small', sizeM: 'Normal', sizeL: 'Large' },
+          sizeS: 'Small', sizeM: 'Normal', sizeL: 'Large',
+          tabEmpire: 'Empire', tabArmy: 'Army', tabNavy: 'Navy', tabAir: 'Air Force',
+          tabResearch: 'Research', tabConstitution: 'Constitution', tabDiplomacy: 'Diplomacy',
+          tabIntel: 'Intelligence', tabMore: 'More', build: 'Build', recruit: 'Recruit',
+          move: 'Move', details: 'Details', select: 'Select', cancel: 'Cancel',
+          sharedNote: 'Online play is not built yet — coming later. Everything here works offline.',
+          speedLabel: 'Speed', turnLabel: 'Turn' },
     ar: { start: 'ابدأ', options: 'الخيارات', arabic: 'English', difficulty: 'الصعوبة', era: 'العصر',
           cheats: 'ابدأ والكونسول مفتوح (الغش)', language: 'اللغة', speed: 'السرعة',
           size: 'حجم الخط', shared: 'عالم مشترك على سيرفر', pick: 'العب', back: 'رجوع',
           optionsTitle: 'الخيارات', done: 'تم',
           diffEasy: 'سهل', diffNormal: 'عادي', diffHard: 'صعب',
-          sizeS: 'صغير', sizeM: 'عادي', sizeL: 'كبير' }
+          sizeS: 'صغير', sizeM: 'عادي', sizeL: 'كبير',
+          tabEmpire: 'الإمبراطورية', tabArmy: 'الجيش', tabNavy: 'البحرية', tabAir: 'الجوية',
+          tabResearch: 'البحث', tabConstitution: 'الدستور', tabDiplomacy: 'الدبلوماسية',
+          tabIntel: 'المخابرات', tabMore: 'المزيد', build: 'بناء', recruit: 'تجنيد',
+          move: 'تحريك', details: 'التفاصيل', select: 'تحديد', cancel: 'إلغاء',
+          sharedNote: 'اللعب أونلاين لسه مش موجود — جاي بعدين. كل حاجة هنا شغالة بدون إنترنت.',
+          speedLabel: 'السرعة', turnLabel: 'دور' }
   };
+
+  function words() { return WORDS[settings.lang] || WORDS.en; }
 
   function markSeg(selector, attribute, value) {
     var box = document.querySelector(selector);
@@ -932,10 +946,10 @@
     $('hud-flag').src = GS.flagUrl(state.player.tag);
     var hour = state.tick % 24;
     var turn = Math.floor(state.tick / 24) + 1;
-    setText('hud-turn', 'Turn ' + digits(turn));
+    setText('hud-turn', words().turnLabel + ' ' + digits(turn));
     setText('clock-button', running ? '❚❚' : '▶');
     paintTurnRing(hour, turn);
-    setHtml('speed-button', 'Speed <b>' + digits(speed) + '</b>');
+    setHtml('speed-button', words().speedLabel + ' <b>' + digits(speed) + '</b>');
     if (state.message) setText('action-message', state.message);
     var ticker = $('ticker');
     if (ticker) {
@@ -3964,7 +3978,7 @@
       GS.call('speed', { speed: speed }).then(function (payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
       });
-      setText('speed-button', 'Speed ' + digits(speed));
+      setText('speed-button', words().speedLabel + ' ' + digits(speed));
       if (running) setRunning(true);
     });
     if ($('menu-button')) $('menu-button').onclick = menu;   // the menu tab is the only entry point now
