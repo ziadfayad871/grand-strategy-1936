@@ -13,6 +13,9 @@ namespace GrandStrategy.Sim.World
     {
         public long Tick;
         public bool Paused;
+        /// <summary>Set before the game starts. With it off, every cheat command is refused, so a world played
+        /// straight can never be edited by one by accident.</summary>
+        public bool CheatsEnabled;
         public byte Speed = 2;          // 1..5, the client turns this into real seconds per tick
         public ulong RngState;
         public ulong Seed;

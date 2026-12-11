@@ -123,6 +123,8 @@ namespace GrandStrategy.Sim.Engine
                     return AnswerDemand(command, actor, true);
                 case CommandType.RefuseSubmission:
                     return AnswerDemand(command, actor, false);
+                case CommandType.ApplyCheat:
+                    return ApplyCheat(command, actor);
                 case CommandType.RefusePeace:
                     return AnswerPeaceOffer(command, actor, false);
                 case CommandType.ToggleAutomation:
@@ -378,6 +380,39 @@ namespace GrandStrategy.Sim.Engine
             }
             if (any) return new CommandResult(CommandOutcome.Accepted, command);
             return firstRefusal ?? new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+        }
+
+        /// <summary>The console. Refused outright unless the world was started with cheats enabled, so a straight
+        /// campaign cannot be edited by accident.</summary>
+        private CommandResult ApplyCheat(SimCommand command, NationState actor)
+        {
+            if (!World.CheatsEnabled) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            switch (command.Amount)
+            {
+                case Cheats.Money:
+                    actor.Treasury = Math.Min(Config.MaxTreasury, actor.Treasury + 1000);
+                    break;
+                case Cheats.Manpower:
+                    actor.Manpower += 100;
+                    break;
+                case Cheats.Stability:
+                    actor.Stability = 100;
+                    break;
+                case Cheats.FinishBuilds:
+                    for (int i = 0; i < World.Provinces.Length; i++)
+                    {
+                        ProvinceState province = World.Provinces[i];
+                        if (province.Controller != actor.Id) continue;
+                        if (province.Building == 0) continue;
+                        province.BuildProgress = 100;
+                    }
+                    break;
+                default:
+                    return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            }
+            World.Events.Append(new SimEvent(World.Tick, EventType.CheatApplied, actor.Id, 0, -1, -1,
+                command.Amount, -1, Visibility.For(actor.Id)));
+            return new CommandResult(CommandOutcome.Accepted, command);
         }
 
         /// <summary>Answer a peace offer that is waiting: accept it and the war ends, refuse it and it is gone.</summary>

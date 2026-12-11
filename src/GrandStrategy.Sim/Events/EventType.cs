@@ -56,6 +56,7 @@ namespace GrandStrategy.Sim.Events
         SubmissionExpired = 54,
         PeaceOffered = 55,
         PeaceRefused = 56,
+        CheatApplied = 57,
 
         SituationRaised = 50,
         GoalAchieved = 51,

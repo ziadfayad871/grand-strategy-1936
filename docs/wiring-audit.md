@@ -46,8 +46,9 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | AdvanceWorld | - | - | internal: the clock advances through tick/pause/resume |
 | ClaimNation | - | - | internal: single player: the nation is chosen at the start screen |
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
+| ApplyCheat | cheat | console sheet (menu) | reachable |
 
-Commands reachable from a screen: 34 of 41.
+Commands reachable from a screen: 35 of 42.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

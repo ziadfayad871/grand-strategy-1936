@@ -62,6 +62,9 @@ namespace GrandStrategy.Sim.Commands
         ClaimNation = 62,
 
         // scenario and challenge
-        SetScenarioGoal = 70
+        SetScenarioGoal = 70,
+
+        // console: only accepted in a world that was started with cheats on
+        ApplyCheat = 80
     }
 }

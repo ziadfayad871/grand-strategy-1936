@@ -118,6 +118,11 @@ internal static class Program
             bridge.Call("clearselection", "{}");
         }
 
+        // A world started with the console enabled
+        world.CheatsEnabled = true;
+        Save(outDir, "state-cheats", bridge.Call("state", "{}"));
+        world.CheatsEnabled = false;
+
         // A state where a machine nation is offering the player peace
         byte peaceFrom = 0;
         for (int i = 1; i < world.Nations.Length && peaceFrom == 0; i++)

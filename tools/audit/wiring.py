@@ -49,6 +49,7 @@ WIRED = {
     "AcceptSubmission": ("acceptsubmission", "nation drawer demand block"),
     "RefuseSubmission": ("refusesubmission", "nation drawer demand block"),
     "RefusePeace": ("refusepeace", "nation drawer peace offer block"),
+    "ApplyCheat": ("cheat", "console sheet (menu)"),
     "FundRebels": ("rebels", "diplomacy sheet"),
     "RunSpyMission": ("spy", "province drawer actions"),
 }

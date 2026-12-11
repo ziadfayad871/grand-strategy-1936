@@ -75,7 +75,7 @@ namespace GrandStrategy.Presentation
             switch ((method ?? "").Trim().ToLowerInvariant())
             {
                 case "boot": return Json(Boot());
-                case "newgame": return Json(NewGame(Str(args, "tag")));
+                case "newgame": return Json(NewGame(Str(args, "tag"), Bool(args, "cheats")));
                 case "state": return Json(StateResponse());
                 case "tick": return Json(Tick(Int(args, "ticks", 1)));
                 case "speed": return Json(SetSpeed(Int(args, "speed", 2)));
@@ -113,6 +113,7 @@ namespace GrandStrategy.Presentation
                 case "nukestrike": return Json(Command(CommandType.NuclearStrike, 0, Int(args, "province", -1)));
                 case "acceptsubmission": return Json(Command(CommandType.AcceptSubmission, 0, -1));
                 case "refusepeace": return Json(Command(CommandType.RefusePeace, 0, -1));
+                case "cheat": return Json(Command(CommandType.ApplyCheat, 0, -1, -1, Int(args, "which", 0)));
                 case "peacetribute": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1, -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Tribute, Int(args, "amount", 100)));
                 case "peacecede": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.CedeProvince));
                 case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
@@ -162,7 +163,7 @@ namespace GrandStrategy.Presentation
             };
         }
 
-        private Dictionary<string, object> NewGame(string tag)
+        private Dictionary<string, object> NewGame(string tag, bool cheats)
         {
             byte nation = NationByTag(tag);
             if (nation == 0) return Error("no such nation: " + tag);
@@ -170,6 +171,7 @@ namespace GrandStrategy.Presentation
             if (int.TryParse((_map.Era ?? "").Trim(), out int year)) seed = (ulong)year;
             _sim = Simulation.CreateNew(_map, seed, _config, nation);
             _sim.World.Paused = true;
+            _sim.World.CheatsEnabled = cheats;
             return StateResponse();
         }
 
@@ -296,6 +298,8 @@ namespace GrandStrategy.Presentation
                 { "allies", allies },
                 { "relations", relations },
                 { "selection", SelectionPayload(world) },
+                { "cheatsEnabled", world.CheatsEnabled },
+                { "cheats", CheatRows() },
                 { "player", player == null ? null : new Dictionary<string, object>
                     {
                         { "tag", player.Tag },
@@ -415,6 +419,16 @@ namespace GrandStrategy.Presentation
         }
 
         // ------------------------------------------------------------------ commands
+
+        private static bool Bool(Dictionary<string, object> args, string key)
+        {
+            if (args == null || !args.ContainsKey(key)) return false;
+            object value = args[key];
+            if (value is bool) return (bool)value;
+            if (value is string) return string.Equals((string)value, "true", StringComparison.OrdinalIgnoreCase) || (string)value == "1";
+            if (value is double) return (double)value != 0;
+            return false;
+        }
 
         private Dictionary<string, object> Command(CommandType type, int targetNation, int provinceId, int armyId = -1,
             int amount = 0, int textId = 0)
@@ -797,6 +811,19 @@ namespace GrandStrategy.Presentation
                 { "title", "الدبلوماسية" },
                 { "rows", rows }
             };
+        }
+
+        /// <summary>The console's buttons, with the world's cheat flag in front of them.</summary>
+        private static List<object> CheatRows()
+        {
+            List<object> rows = new List<object>();
+            for (int cheat = 1; cheat <= Cheats.Count; cheat++)
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "which", cheat },
+                    { "label", Cheats.NameArabicOf(cheat) }
+                });
+            return rows;
         }
 
         /// <summary>A peace offer waiting for the player's answer.</summary>

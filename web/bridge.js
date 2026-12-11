@@ -53,6 +53,7 @@
         if (params.get('demand') === '1') return loadJson('state-demanded');
         if (params.get('demand') === '1') return loadJson('state-demanded');
         if (params.get('peace') === '1') return loadJson('state-peace');
+        if (params.get('cheats') === '1') return loadJson('state-cheats');
         return loadJson('newgame');
       case 'state':
         if (params.get('armed') === '1') return loadJson('state-armed');

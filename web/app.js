@@ -150,7 +150,8 @@
       renderer = new GSMap.MapRenderer(map);
     });
     return ready.then(function () {
-      return GS.call('newgame', { tag: tag, era: era });
+      var cheatsBox = $('cheats-check');
+      return GS.call('newgame', { tag: tag, era: era, cheats: !!(cheatsBox && cheatsBox.checked) });
     }).then(function (payload) {
       if (!payload || !payload.ok) throw new Error((payload && payload.error) || 'newgame failed');
       state = payload.state;
@@ -1048,6 +1049,27 @@
     });
   }
 
+  // the console: only in a world that was started with cheats on, and it says so when it is not
+  function showConsole() {
+    if (!state || !state.cheatsEnabled) {
+      openSheet('الكونسول', '<p class="muted">العالم ده بدأ من غير غش، فالكونسول مقفول. ابدأ عالم جديد وفعّل «ابدأ بالغش متاح».</p>');
+      return;
+    }
+    var html = '<p class="muted">دوس على أي غش، والتغيير بيتسجل في اللوج.</p>';
+    (state.cheats || []).forEach(function (cheat) {
+      html += '<button class="btn wide" data-cheat="' + cheat.which + '">' + escapeHtml(cheat.label) + '</button>';
+    });
+    openSheet('الكونسول', html);
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-cheat]'), function (button) {
+      button.onclick = function () {
+        GS.call('cheat', { which: parseInt(button.getAttribute('data-cheat'), 10) }).then(function (payload) {
+          if (payload && payload.state) { state = payload.state; refresh(); }
+          showConsole();
+        });
+      };
+    });
+  }
+
   function openSheet(title, html) {
     $('sheet-title').textContent = title;
     $('sheet-body').innerHTML = html;
@@ -1069,6 +1091,8 @@
     if (player) {
       rows.push({ id: 'tax', label: 'الضرائب: ' + digits(player.taxRate == null ? 40 : player.taxRate) + '٪' });
       rows.push({ id: 'autobuild', label: 'بناء تلقائي: ' + (player.autoBuild ? 'شغال' : 'مقفول') });
+      // the console only exists in a world that was started with it, and the menu says so either way
+      rows.push({ id: 'console', label: state.cheatsEnabled ? 'الكونسول (غش)' : 'الكونسول: مقفول' });
       rows.push({ id: 'autoarmy', label: 'تجنيد تلقائي: ' + (player.autoArmy ? 'شغال' : 'مقفول') });
       rows.push({ id: 'reserveup', label: 'احتياطي الخزينة: ' + digits(player.autoBuildReserve) + ' (+١٠)' });
       rows.push({ id: 'reservedown', label: 'احتياطي الخزينة: ' + digits(player.autoBuildReserve) + ' (−١٠)' });
@@ -1086,6 +1110,7 @@
   function menuAction(id) {
     var player = state && state.player;
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });
+    if (id === 'console') return showConsole();
     if (id === 'autoarmy') return simpleCall('automation', { which: 2 });
     if (id === 'tax') {
       var next = player && player.taxRate != null ? (player.taxRate % 60) + 10 : 40;
