@@ -1325,3 +1325,22 @@ body.picking .movebar { display: none !important; }
 .pick-head .flag { width: 30px; height: 20px; object-fit: cover; border-radius: 2px; flex: 0 0 auto; }
 .pick-head { white-space: nowrap; overflow: hidden; }
 .pick-head span { overflow: hidden; text-overflow: ellipsis; }
+
+/* the door: the world map sits behind the logo, faded, so the screen reads full at every height */
+#start {
+  display: flex; flex-direction: column; justify-content: center;
+  overflow-y: auto;
+  background:
+    linear-gradient(180deg, rgba(6,10,17,.72) 0%, rgba(6,10,17,.28) 42%, rgba(6,10,17,.88) 100%),
+    radial-gradient(120% 90% at 50% 0%, rgba(18,33,58,.30) 0%, rgba(7,12,20,.55) 62%),
+    url('assets/world-fade.png') center / cover no-repeat,
+    #070C14;
+}
+#start .start-head { padding: 8px 16px; }
+.start-foot {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 26px;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  font-size: 8.5px; letter-spacing: 1.6px; color: rgba(244,238,226,.48);
+  border-top: 1px solid rgba(244,238,226,.10);
+  background: linear-gradient(180deg, rgba(6,10,17,0), rgba(6,10,17,.6));
+}

@@ -155,7 +155,6 @@
       map = GSMap.parseBase64(payload.base64);
       mapEra = era;
       renderer = new GSMap.MapRenderer(map);
-      if (!canvas) setupCanvas(); else { canvas.width = 0; canvas.height = 0; resize(); }
     });
     ready.then(function () {
       pickingNation = true;
@@ -163,7 +162,9 @@
       $('start').classList.add('hidden');
       $('game').classList.remove('hidden');
       $('pick-card').classList.add('hidden');
-      fitToScreen();
+      // the canvas can only be measured once the game screen is on: a hidden element has no width
+      if (!canvas) setupCanvas(); else { canvas.width = 0; canvas.height = 0; resize(); }
+      fitToScreen(true);
       draw();
     }).catch(function (error) { showError('Could not open the map: ' + error.message); });
   }
@@ -397,6 +398,7 @@
   function resize() {
     if (!canvas) return;
     var rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;   // hidden screen: nothing to size against yet
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
     ctx = canvas.getContext('2d');
@@ -463,12 +465,18 @@
     var night = theme === 'night' || theme === 'navy';
     ctx.fillStyle = night ? '#101820' : '#C6D6D5';
     ctx.fillRect(0, 0, rect.width, rect.height);
-    if (!renderer.base) return;
+    // before a nation is chosen there is no game state to colour the map from: paint the world from the map's own
+    // ownership so the picker is a real map, not an empty canvas
+    if (!renderer.base) renderer.buildOwners(null, null, -1);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(renderer.base, view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
+    // while a nation is being picked the map is the whole screen: no night wash, the colours are the choice
     if (night) {
       ctx.save();
-      ctx.fillStyle = theme === 'navy' ? 'rgba(6, 12, 20, 0.55)' : 'rgba(10, 16, 22, 0.46)';
+      // while a nation is being picked the map is the whole screen: a light wash only, so the colours stay the choice
+      ctx.fillStyle = pickingNation
+        ? 'rgba(6, 12, 20, 0.22)'
+        : (theme === 'navy' ? 'rgba(6, 12, 20, 0.55)' : 'rgba(10, 16, 22, 0.46)');
       ctx.fillRect(view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
       ctx.restore();
     }
@@ -488,7 +496,7 @@
     ctx.restore();
 
     if (state) drawProvinceLabels(ctx, rect);
-    if (state.armies && state.armies.length) {
+    if (state && state.armies && state.armies.length) {
       var screenArmies = [];
       for (var a = 0; a < state.armies.length; a++) {
         var army = state.armies[a];
@@ -1942,12 +1950,17 @@
     if (id >= 0) selectProvince(id);
   }
 
-  function fitToScreen() {
+  // contain keeps the whole world on screen; cover fills the screen edge to edge, which is what picking a nation
+  // needs: no dark bands beside the map, the map IS the screen
+  function fitToScreen(cover) {
     if (!renderer) return;
+    cover = cover === true;   // only an explicit true covers: an event object must never widen the map
     var rect = canvas.getBoundingClientRect();
-    var scale = Math.min(rect.width / renderer.width, rect.height / renderer.height);
+    var scale = cover
+      ? Math.max(rect.width / renderer.width, rect.height / renderer.height)
+      : Math.min(rect.width / renderer.width, rect.height / renderer.height);
     fitScale = scale;
-    MIN_SCALE = scale * 0.95;   // the whole world is the floor, whatever the screen size
+    MIN_SCALE = scale * (cover ? 0.5 : 0.95);
     view.scale = Math.min(Math.max(scale, MIN_SCALE), MAX_SCALE);
     view.x = (rect.width - renderer.width * view.scale) / 2;
     view.y = (rect.height - renderer.height * view.scale) / 2;
