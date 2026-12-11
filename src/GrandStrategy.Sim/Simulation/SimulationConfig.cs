@@ -8,8 +8,9 @@ namespace GrandStrategy.Sim.Engine
     {
         // --- world creation -------------------------------------------------
         public int PopulationPerSquareDegree = 900;      // thousands of people per deg^2 of province area
-        public int MinProvincePopulation = 40;
-        public int MaxProvincePopulation = 9000;
+        public int MinProvincePopulation = 5;        // real data can go lower; a desert province still has people
+        public int MaxProvincePopulation = 400000;   // real data can go far higher; the largest admin-1 units
+                                                     // (a whole Indian state, for instance) must not be clamped
         public int StartingTreasury = 120;
         public int StartingManpower = 60;
         public int StartingArmyStrength = 6;             // thousands of men

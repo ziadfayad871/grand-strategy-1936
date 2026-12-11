@@ -50,7 +50,7 @@
     var r = new Reader(bytes);
     if (bytes[0] !== 71 || bytes[1] !== 83 || bytes[2] !== 80 || bytes[3] !== 77) throw new Error('not a GSPM map');
     r.pos = 4;
-    r.u16(); r.u16();
+    var version = r.u16(); r.u16();
     var map = { era: r.str(), nations: [], provinces: [] };
     var nationCount = r.i32(), provinceCount = r.i32();
     map.minLon = r.i32() / SCALE; map.minLat = r.i32() / SCALE;
@@ -64,10 +64,21 @@
     for (var p = 0; p < provinceCount; p++) {
       var province = {
         id: p, owner: r.u8(), code: r.str(), name: r.str(), nameArabic: r.str(), flags: r.u8(),
-        cx: r.i32() / SCALE, cy: r.i32() / SCALE,
-        minLon: r.i32() / SCALE, minLat: r.i32() / SCALE, maxLon: r.i32() / SCALE, maxLat: r.i32() / SCALE,
-        rings: []
+        population: 0, religion: null, rings: []
       };
+      if (version >= 3) {
+        // people in thousands, then one byte per religion slot (see ReligionSlot in the simulation)
+        province.population = r.varint();
+        var slots = [];
+        for (var slot = 0; slot < 8; slot++) slots.push(r.u8());
+        province.religion = slots;
+      }
+      province.cx = r.i32() / SCALE;
+      province.cy = r.i32() / SCALE;
+      province.minLon = r.i32() / SCALE;
+      province.minLat = r.i32() / SCALE;
+      province.maxLon = r.i32() / SCALE;
+      province.maxLat = r.i32() / SCALE;
       var ringCount = r.varuint();
       for (var k = 0; k < ringCount; k++) {
         var points = r.varuint();
