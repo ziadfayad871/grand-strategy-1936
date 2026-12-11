@@ -799,13 +799,13 @@ body.has-error #start { padding-top: 64px; }
 /* ---- the dashboard: panels docked around the map, the map stays the heart of the screen ---- */
 .dash-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3;
   display: grid; grid-template-columns: 300px 1fr 286px; grid-template-rows: 1fr auto; gap: 6px;
-  padding: 34px 44px 4px 6px; }
+  padding: 34px 62px 4px 6px; }
 .dock { display: flex; flex-direction: column; gap: 6px; min-height: 0; pointer-events: none; }
-.dock-left { grid-column: 1; grid-row: 1 / span 2; }
-.dock-right { grid-column: 3; grid-row: 1 / span 2; }
+.dock-left { grid-column: 1; grid-row: 1 / span 2; overflow-y: auto; pointer-events: auto; padding-right: 2px; }
+.dock-right { grid-column: 3; grid-row: 1 / span 2; overflow-y: auto; pointer-events: auto; padding-right: 2px; }
 .dock-foot { grid-column: 2; grid-row: 2; align-items: center; }
 .dock-slot { pointer-events: auto; }
-.dock-left .dock-slot, .dock-right .dock-slot { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.dock-left .dock-slot, .dock-right .dock-slot { flex: 0 0 auto; min-height: 0; }
 .dock-foot .dock-slot { width: 100%; max-width: 460px; }
 .dash-layer .block { height: 100%; display: flex; flex-direction: column; margin: 0;
   background: #0A1220; border: 1px solid var(--line); border-radius: 6px;

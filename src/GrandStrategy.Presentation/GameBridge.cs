@@ -533,8 +533,8 @@ namespace GrandStrategy.Presentation
             List<object> panelReligion = new List<object>();
             List<object> lines = new List<object>
             {
-                "Owner: " + (owner != null ? owner.NameArabic : "Neutral"),
-                "Control: " + (controller != null ? controller.NameArabic : "Neutral"),
+                "Owner: " + (owner != null ? owner.Name : "Neutral"),
+                "Control: " + (controller != null ? controller.Name : "Neutral"),
                 "Population " + ArabicText.Digits(province.Population) + " k" + "   ·   " + "Wealth " + ArabicText.Digits(province.Wealth),
                 "Fortification " + ArabicText.Digits(province.Fortification) + "/10" + "   ·   " + "Supply " + ArabicText.Digits(province.SupplyLevel),
                 "Unrest " + ArabicText.Digits(province.Unrest) + "/100"
@@ -549,7 +549,7 @@ namespace GrandStrategy.Presentation
             lines.Add("Food " + ArabicText.Digits(province.Food) + " · Water " + ArabicText.Digits(province.Water) +
                       " · Goods " + ArabicText.Digits(province.Goods) + " · Weapons " + ArabicText.Digits(province.Weapons));
             if (province.IsOccupied && controller != null)
-                lines.Add("Occupied by " + controller.NameArabic + (owner != null ? " instead of " + owner.NameArabic : ""));
+                lines.Add("Occupied by " + controller.Name + (owner != null ? " instead of " + owner.Name : ""));
             // the faith the province actually holds, and whether it is the ruler's own faith
             int religionTotal = GrandStrategy.Sim.Engine.ReligionSystem.Total(province);
             if (religionTotal > 0)
@@ -581,7 +581,7 @@ namespace GrandStrategy.Presentation
                 for (int i = 0; i < here.Count; i++)
                 {
                     NationState armyOwner = world.Nation(here[i].Nation);
-                    lines.Add("Army " + (armyOwner != null ? armyOwner.NameArabic : "?") + ": " +
+                    lines.Add("Army " + (armyOwner != null ? armyOwner.Name : "?") + ": " +
                               ArabicText.Digits(here[i].Strength) + " k · Morale " + ArabicText.Digits(here[i].Morale));
                 }
             }
@@ -655,9 +655,9 @@ namespace GrandStrategy.Presentation
             }
             if (owner != null && player != null && owner.Id != player.Id)
             {
-                actions.Add(Action("war", "Declare war", !player.IsAtWarWith(owner.Id), owner.NameArabic));
-                actions.Add(Action("peace", "Offer peace", player.IsAtWarWith(owner.Id), owner.NameArabic));
-                actions.Add(Action("alliance", "Alliance", !player.IsAlliedWith(owner.Id), owner.NameArabic));
+                actions.Add(Action("war", "Declare war", !player.IsAtWarWith(owner.Id), owner.Name));
+                actions.Add(Action("peace", "Offer peace", player.IsAtWarWith(owner.Id), owner.Name));
+                actions.Add(Action("alliance", "Alliance", !player.IsAlliedWith(owner.Id), owner.Name));
                 actions.Add(Action("spy", "Spies", true, "Around " + ArabicText.Digits(50) + " from the treasury"));
             }
             if (enemy && player != null && player.ArmyIds.Count > 0)
@@ -669,7 +669,7 @@ namespace GrandStrategy.Presentation
                 if (standing != null) baseHint = standing.Name + " · " + BaseKind.Name(standing.Kind);
                 else if (BaseSystem.CanBuildOn(_sim.World, player.Id, province.Id))
                     baseHint = "Build one here for " + ArabicText.Digits(BaseSystem.BuildCost);
-                else baseHint = "Ask " + (owner != null ? owner.NameArabic : "the owner") + " for ground";
+                else baseHint = "Ask " + (owner != null ? owner.Name : "the owner") + " for ground";
                 actions.Add(Action("base", "Base", true, baseHint));
             }
 
@@ -679,9 +679,9 @@ namespace GrandStrategy.Presentation
                 { "panel", new Dictionary<string, object>
                     {
                         { "province", provinceId },
-                        { "title", geo != null ? (geo.NameArabic ?? geo.Name) : "Province" },
+                        { "title", geo != null ? (geo.Name ?? geo.Name) : "Province" },
                         { "ownerTag", owner != null ? owner.Tag : "" },
-                        { "ownerName", owner != null ? owner.NameArabic : "Neutral" },
+                        { "ownerName", owner != null ? owner.Name : "Neutral" },
                         { "controllerTag", controller != null ? controller.Tag : "" },
                         { "building", Buildings.NameOf((BuildingKind)province.Building) },
                         { "buildingKind", province.Building },
@@ -719,9 +719,9 @@ namespace GrandStrategy.Presentation
                 "Tanks " + ArabicText.Digits(army.Tanks) + " · Planes " + ArabicText.Digits(army.Planes) +
                     " · Strength multiplier ×" + army.EquipmentMultiplier.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
                 "Morale " + ArabicText.Digits(army.Morale) + "/100" + "   ·   " + "Supply " + ArabicText.Digits(army.Supply) + "/100",
-                "At " + (at != null ? (at.NameArabic ?? at.Name) : "?"),
+                "At " + (at != null ? (at.Name ?? at.Name) : "?"),
                 army.IsMoving && army.MoveTarget >= 0 && _map.Provinces[army.MoveTarget] != null
-                    ? "Moving to " + (_map.Provinces[army.MoveTarget].NameArabic ?? _map.Provinces[army.MoveTarget].Name) + " · " + ArabicText.Digits(army.MoveProgress) + "%"
+                    ? "Moving to " + (_map.Provinces[army.MoveTarget].Name ?? _map.Provinces[army.MoveTarget].Name) + " · " + ArabicText.Digits(army.MoveProgress) + "%"
                     : "Standing still"
             };
             return new Dictionary<string, object>
@@ -730,7 +730,7 @@ namespace GrandStrategy.Presentation
                 { "panel", new Dictionary<string, object>
                     {
                         { "army", army.Id },
-                        { "title", "Army " + (owner != null ? owner.NameArabic : "") },
+                        { "title", "Army " + (owner != null ? owner.Name : "") },
                         { "ownerTag", owner != null ? owner.Tag : "" },
                         { "lines", lines },
                         { "mine", army.Nation == world.PlayerNation },
@@ -826,7 +826,7 @@ namespace GrandStrategy.Presentation
                                  player.Overlord == Subjects.NoOverlord &&
                                  (atWar || mine >= theirs * 2) && player.Treasury >= Subjects.DemandCost;
                 string submitHint;
-                if (other.Subject != SubjectKind.Independent) submitHint = "Under the protection of " + world.Nation(other.Overlord).NameArabic;
+                if (other.Subject != SubjectKind.Independent) submitHint = "Under the protection of " + world.Nation(other.Overlord).Name;
                 else if (player.Overlord != Subjects.NoOverlord) submitHint = "You are a subject yourself";
                 else if (!atWar && mine < theirs * 2) submitHint = "Win a war against it, or be twice its size";
                 else if (player.Treasury < Subjects.DemandCost) submitHint = "Treasury is short";
@@ -842,7 +842,7 @@ namespace GrandStrategy.Presentation
                     { "overlordTag", other.Overlord != Subjects.NoOverlord && world.Nation(other.Overlord) != null
                         ? world.Nation(other.Overlord).Tag : "" },
                     { "overlordName", other.Overlord != Subjects.NoOverlord && world.Nation(other.Overlord) != null
-                        ? world.Nation(other.Overlord).NameArabic : "" },
+                        ? world.Nation(other.Overlord).Name : "" },
                     { "nameArabic", other.NameArabic },
                     { "provinces", other.Id == player.Id ? 0 : CountProvinces(world, otherByte) },
                     { "grievance", other.Grievances[player.Id] },
@@ -870,7 +870,7 @@ namespace GrandStrategy.Presentation
             {
                 NationState member = world.Nation(bloc.Members[i]);
                 if (member == null || member.Id == player.Id) continue;
-                others.Add(member.NameArabic);
+                others.Add(member.Name);
             }
             return new Dictionary<string, object>
             {
@@ -1208,9 +1208,9 @@ namespace GrandStrategy.Presentation
             for (int i = 0; i < world.Provinces.Length && i < _map.ProvinceCount; i++)
             {
                 ProvinceState province = world.Provinces[i];
-                if (!string.IsNullOrEmpty(province.NameArabic)) continue;
+                if (!string.IsNullOrEmpty(province.Name)) continue;
                 ProvinceDefinition definition = _map.Provinces[i];
-                province.NameArabic = string.IsNullOrEmpty(definition.NameArabic) ? definition.Name : definition.NameArabic;
+                province.Name = string.IsNullOrEmpty(definition.Name) ? definition.Name : definition.Name;
             }
         }
 
@@ -1340,14 +1340,14 @@ namespace GrandStrategy.Presentation
                 rows.Add(new Dictionary<string, object>
                 {
                     { "id", army.Id },
-                    { "place", world.Provinces[army.ProvinceId].NameArabic },
+                    { "place", world.Provinces[army.ProvinceId].Name },
                     { "strength", army.Strength },
                     { "morale", army.Morale },
                     { "supply", army.Supply },
                     { "tanks", army.Tanks },
                     { "planes", army.Planes },
                     { "moving", army.IsMoving },
-                    { "target", army.MoveTarget >= 0 ? world.Provinces[army.MoveTarget].NameArabic : "" }
+                    { "target", army.MoveTarget >= 0 ? world.Provinces[army.MoveTarget].Name : "" }
                 });
             }
             int count = rows.Count;
@@ -1404,7 +1404,7 @@ namespace GrandStrategy.Presentation
                 rows.Add(new Dictionary<string, object>
                 {
                     { "id", province.Id },
-                    { "name", province.NameArabic },
+                    { "name", province.Name },
                     { "population", province.Population },
                     { "wealth", province.Wealth },
                     { "unrest", province.Unrest },
@@ -1490,7 +1490,7 @@ namespace GrandStrategy.Presentation
                 wings.Add(new Dictionary<string, object>
                 {
                     { "id", wing.Id },
-                    { "place", world.Provinces[wing.ProvinceId].NameArabic },
+                    { "place", world.Provinces[wing.ProvinceId].Name },
                     { "planes", wing.Planes },
                     { "mission", AirMission.Name(wing.Mission) },
                     { "base", runway != null ? runway.Name : "" }
@@ -1500,7 +1500,7 @@ namespace GrandStrategy.Presentation
 
             if (provinceId >= 0 && provinceId < world.Provinces.Length)
             {
-                result["place"] = world.Provinces[provinceId].NameArabic;
+                result["place"] = world.Provinces[provinceId].Name;
                 result["runway"] = AirSystem.HasRunway(world, provinceId, player.Id);
                 result["affordable"] = player.Treasury >= AirSystem.PlaneCost * AirSystem.PlanesPerBuild;
                 AirWing here = null;
@@ -1536,12 +1536,12 @@ namespace GrandStrategy.Presentation
                 {
                     { "id", fleet.Id },
                     { "province", fleet.ProvinceId },
-                    { "place", world.Provinces[fleet.ProvinceId].NameArabic },
+                    { "place", world.Provinces[fleet.ProvinceId].Name },
                     { "ships", fleet.Ships },
                     { "strength", fleet.Strength },
                     { "mission", FleetMission.Name(fleet.Mission) },
                     { "moving", fleet.IsMoving },
-                    { "target", fleet.MoveTarget >= 0 ? world.Provinces[fleet.MoveTarget].NameArabic : "" }
+                    { "target", fleet.MoveTarget >= 0 ? world.Provinces[fleet.MoveTarget].Name : "" }
                 });
             }
             result["fleets"] = mine;
@@ -1554,7 +1554,7 @@ namespace GrandStrategy.Presentation
                     targets.Add(new Dictionary<string, object>
                     {
                         { "province", reach[i] },
-                        { "place", world.Provinces[reach[i]].NameArabic }
+                        { "place", world.Provinces[reach[i]].Name }
                     });
                 result["coastal"] = _sim.Map.Provinces[provinceId].IsCoastal;
                 result["mine"] = world.Provinces[provinceId].Controller == player.Id;
@@ -1571,8 +1571,8 @@ namespace GrandStrategy.Presentation
                 NationState holder = world.Nation(fleet.Nation);
                 blockading.Add(new Dictionary<string, object>
                 {
-                    { "place", world.Provinces[fleet.ProvinceId].NameArabic },
-                    { "nation", holder != null ? holder.NameArabic : "" }
+                    { "place", world.Provinces[fleet.ProvinceId].Name },
+                    { "nation", holder != null ? holder.Name : "" }
                 });
             }
             result["blockaders"] = blockading;
@@ -1601,9 +1601,9 @@ namespace GrandStrategy.Presentation
                 ProvinceState province = world.Provinces[provinceId];
                 NationState owner = world.Nation(province.Owner);
                 MilitaryBase standing = BaseSystem.At(world, provinceId);
-                result["place"] = province.NameArabic;
+                result["place"] = province.Name;
                 result["ownerTag"] = owner != null ? owner.Tag : "";
-                result["ownerName"] = owner != null ? owner.NameArabic : "";
+                result["ownerName"] = owner != null ? owner.Name : "";
                 result["canBuild"] = BaseSystem.CanBuildOn(world, player.Id, provinceId) && standing == null;
                 result["canAsk"] = owner != null && owner.Id != player.Id && standing == null;
                 result["affordable"] = player.Treasury >= BaseSystem.BuildCost;
@@ -1613,8 +1613,8 @@ namespace GrandStrategy.Presentation
                     {
                         { "name", standing.Name },
                         { "kind", BaseKind.Name(standing.Kind) },
-                        { "owner", world.Nation(standing.Owner) != null ? world.Nation(standing.Owner).NameArabic : "" },
-                        { "host", world.Nation(standing.Host) != null ? world.Nation(standing.Host).NameArabic : "" },
+                        { "owner", world.Nation(standing.Owner) != null ? world.Nation(standing.Owner).Name : "" },
+                        { "host", world.Nation(standing.Host) != null ? world.Nation(standing.Host).Name : "" },
                         { "mine", standing.Owner == player.Id },
                         { "expel", standing.Host == player.Id && standing.Owner != player.Id }
                     };
@@ -1637,8 +1637,8 @@ namespace GrandStrategy.Presentation
                     { "name", b.Name },
                     { "kind", BaseKind.Name(b.Kind) },
                     { "mine", b.Owner == player.Id },
-                    { "hostName", world.Nation(b.Host) != null ? world.Nation(b.Host).NameArabic : "" },
-                    { "ownerName", world.Nation(b.Owner) != null ? world.Nation(b.Owner).NameArabic : "" }
+                    { "hostName", world.Nation(b.Host) != null ? world.Nation(b.Host).Name : "" },
+                    { "ownerName", world.Nation(b.Owner) != null ? world.Nation(b.Owner).Name : "" }
                 });
             }
             result["held"] = held;
@@ -1659,12 +1659,12 @@ namespace GrandStrategy.Presentation
                 if (loan.Borrower == player.Id)
                 {
                     owed += loan.Outstanding;
-                    mine.Add(LoanRow(world, loan, loan.Lender == 0 ? "the IMF" : world.Nation(loan.Lender).NameArabic));
+                    mine.Add(LoanRow(world, loan, loan.Lender == 0 ? "the IMF" : world.Nation(loan.Lender).Name));
                 }
                 else if (loan.Lender == player.Id)
                 {
                     lent += loan.Outstanding;
-                    theirs.Add(LoanRow(world, loan, world.Nation(loan.Borrower).NameArabic));
+                    theirs.Add(LoanRow(world, loan, world.Nation(loan.Borrower).Name));
                 }
             }
             Organization fund = world.Organization("IMF");
@@ -1687,7 +1687,7 @@ namespace GrandStrategy.Presentation
                 offers.Add(new Dictionary<string, object>
                 {
                     { "tag", other.Tag },
-                    { "name", other.NameArabic },
+                    { "name", other.Name },
                     { "rate", DebtSystem.OfferedRate(world, other.Id) }
                 });
             }
@@ -1731,7 +1731,7 @@ namespace GrandStrategy.Presentation
                     members.Add(new Dictionary<string, object>
                     {
                         { "tag", member.Tag },
-                        { "name", member.NameArabic },
+                        { "name", member.Name },
                         { "suspended", organization.IsSuspended(member.Id) },
                         { "sanctioned", organization.Sanctioned.Contains(member.Id) }
                     });
@@ -1794,7 +1794,7 @@ namespace GrandStrategy.Presentation
                 members.Add(new Dictionary<string, object>
                 {
                     { "tag", member.Tag },
-                    { "name", member.NameArabic },
+                    { "name", member.Name },
                     { "provinces", world.CountControlledBy(member.Id) },
                     { "strength", strength },
                     { "mine", member.Id == player.Id },
@@ -1816,7 +1816,7 @@ namespace GrandStrategy.Presentation
                 candidates.Add(new Dictionary<string, object>
                 {
                     { "tag", other.Tag },
-                    { "name", other.NameArabic },
+                    { "name", other.Name },
                     { "provinces", provinces },
                     { "grievance", other.Grievances[player.Id] },
                     { "affordable", player.Treasury >= DiplomacySystem.AllianceInviteCost }

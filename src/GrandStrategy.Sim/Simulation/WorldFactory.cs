@@ -63,6 +63,7 @@ namespace GrandStrategy.Sim.Engine
                 {
                     Id = i,
                     NameArabic = string.IsNullOrEmpty(definition.NameArabic) ? definition.Name : definition.NameArabic,
+                    Name = string.IsNullOrEmpty(definition.Name) ? definition.NameArabic : definition.Name,
                     Owner = definition.NationId,
                     Controller = definition.NationId,
                     Fortification = 0,

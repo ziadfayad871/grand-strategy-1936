@@ -7,6 +7,7 @@ namespace GrandStrategy.Sim.World
     {
         public int Id;
         public string NameArabic;   // the name the player reads, copied from the map at world creation
+        public string Name;         // the English name from the map, what the interface shows
         public byte Owner;
         public byte Controller;
         public byte Fortification;   // 0..10

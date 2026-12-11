@@ -148,7 +148,7 @@
       flag.alt = '';
       var name = document.createElement('div');
       name.className = 'nation-name';
-      name.textContent = nation.nameArabic || nation.name;
+      name.textContent = nation.name || nation.nameArabic;
       var count = document.createElement('div');
       count.className = 'nation-count';
       count.textContent = digits(nation.provinces) + ' provinces';
@@ -387,7 +387,7 @@
       if (cells[key]) continue;
       cells[key] = true;
       var owner = owners[i];
-      var label = province.nameArabic || province.name;
+      var label = province.name || province.nameArabic;
       if (!label) continue;
       ctx.globalAlpha = owner === mine ? 0.95 : 0.72;
       ctx.lineWidth = 2.6;
@@ -426,7 +426,7 @@
     var controllers = ownersFromBase64(state.controllers);
     renderer.buildOwners(owners, controllers, selectedProvince);
 
-    setText('hud-nation', state.player.nameArabic);
+    setText('hud-nation', (state.player.name || state.player.nameArabic));
     setHtml('hud-date', '<svg class="ic"><use href="#ic-clock"/></svg>' + escapeHtml(state.date));
     setHtml('hud-stats', statRows(state.player));
     Array.prototype.forEach.call($('hud-stats').querySelectorAll('button[data-stat]'), function (button) {
@@ -566,7 +566,7 @@
   }
 
   function showNationSheet() {
-    setText('sheet-title', state.player.nameArabic + ' · ' + state.date);
+    setText('sheet-title', (state.player.name || state.player.nameArabic) + ' · ' + state.date);
     showNation();
   }
 
@@ -775,7 +775,7 @@
     }
     html += '</div>';
     if (state.atWar && state.atWar.length) html += '<p class="muted">At war with: ' + state.atWar.join(', ') + '</p>';
-    setText('sheet-title', player.nameArabic + ' · ' + state.date);
+    setText('sheet-title', (player.name || player.nameArabic) + ' · ' + state.date);
     setHtml('sheet-body', html);
     $('sheet').classList.remove('hidden');
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-peace]'), function (button) {
@@ -863,7 +863,7 @@
   function peaceOfferBlock(player) {
     var o = player.peaceOffer;
     if (!o) return '';
-    return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(o.nameArabic) +
+    return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(o.name || o.nameArabic) +
       ' offers peace<span class="gov-cost">' + (o.daysLeft > 0 ? 'in ' + digits(o.daysLeft) + ' days' : '') + '</span></div>' +
       '<div class="gov-explain">' + escapeHtml(o.terms) + '</div>' +
       '<div class="gov-row"><div class="gov-titles"><span class="gov-name">Your call</span></div>' +
@@ -875,7 +875,7 @@
   function demandBlock(player) {
     var d = player.demand;
     if (!d) return '';
-    return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(d.nameArabic) +
+    return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(d.name || d.nameArabic) +
       ' demands your submission<span class="gov-cost">' + digits(d.provinces) + ' provinces</span></div>' +
       '<div class="gov-explain">' + escapeHtml(d.terms) + '</div>' +
       '<div class="gov-explain">' + escapeHtml(d.cost) + '</div>' +
@@ -1501,7 +1501,7 @@
       var tone = row.atWar ? '#A8442F' : (row.ally ? '#D9A33C' : 'rgba(56,52,42,0.45)');
       var pct = Math.max(0, Math.min(100, Math.round((row.grievance / 255) * 100)));
       html += '<tr data-dip="' + i + '">' +
-        '<td class="name">' + row.nameArabic +
+        '<td class="name">' + (row.name || row.nameArabic) +
           (row.overlordName && row.subject !== 0 && row.tag !== (state.player && state.player.tag)
             ? '<span class="dip-under">under ' + escapeHtml(row.overlordName) + '</span>' : '') + '</td>' +
         '<td>' + digits(row.provinces) + '</td>' +
@@ -1992,7 +1992,7 @@
   // the dashboard: the same blocks, docked around the map instead of stacked in a sheet
   function dashPanel(title, tabs, body) { return block(title, tabs, body); }
 
-  function renderDashboard(player, armies, provs, allies, orgs, research) {
+  function renderDashboard(player, armies, provs, allies, orgs, research, scores) {
     remember('treasury', player.treasury);
     remember('income', (player.rates || {}).treasury || 0);
     var rates = player.rates || {};
@@ -2040,6 +2040,49 @@
       tile('Power', amount(allies.power), '') + tile('Invite', amount(allies.inviteCost), '') + '</div>' +
       '<div class="plist">' + (orow || '<p class="muted">No organisations.</p>') + '</div>'));
 
+    // government and parliament: the form of rule, the ministers who carry it out
+    var govRows = '';
+    var ministers = player.ministers || [];
+    for (var g = 0; g < ministers.length; g++) {
+      govRows += '<div class="prow"><span class="pname">' + escapeHtml(ministers[g].name) + '</span>' +
+        '<span class="pval">' + ministers[g].competence + '</span></div>' +
+        '<div class="pbar"><div class="pbar-fill" style="width:' + ministers[g].competence + '%"></div></div>';
+    }
+    setHtml('dock-government', dashPanel('Government', ['Rule', 'Ministers'],
+      '<div class="tiles">' + tile('Government', amount(player.governmentName), '') +
+      tile('Stability', dash(player.stability), '') + tile('Reputation', dash(player.reputation), '') +
+      tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') + '</div>' +
+      '<div class="plist">' + (govRows || '<p class="muted">No ministers appointed.</p>') + '</div>'));
+
+    // leaders: the same ministers read as people, competence and loyalty side by side
+    var leadRows = '';
+    for (var m = 0; m < ministers.length; m++) {
+      leadRows += '<div class="prow"><span class="pname">' + escapeHtml(ministers[m].name) + '</span>' +
+        '<span class="pval">' + ministers[m].competence + ' / ' + ministers[m].loyalty + '</span></div>';
+    }
+    setHtml('dock-leaders', dashPanel('Leaders & Ministers', ['Cabinet'],
+      '<div class="plist">' + (leadRows || '<p class="muted">-</p>') + '</div>'));
+
+    // statistics: what the score screen counts, read straight from the simulation
+    var statRowsHtml = '';
+    var scoreRows = (scores.rows || []);
+    for (var s2 = 0; s2 < scoreRows.length; s2++) {
+      statRowsHtml += '<div class="prow"><span class="pname">' + escapeHtml(scoreRows[s2].label) + '</span>' +
+        '<span class="pval">' + escapeHtml(String(scoreRows[s2].value)) + '</span></div>';
+    }
+    setHtml('dock-statistics', dashPanel('Statistics', ['Empire'],
+      '<div class="plist">' + (statRowsHtml || '<p class="muted">-</p>') + '</div>'));
+
+    // world: the organisations the country belongs to, and the blocs that shape the map
+    var wRows = '';
+    var orgsList = (orgs.rows || []);
+    for (var w = 0; w < orgsList.length; w++) {
+      wRows += '<div class="prow"><span class="pname">' + escapeHtml(orgsList[w].name) + '</span>' +
+        '<span class="pval">' + (orgsList[w].member ? 'Member' : '-') + '</span></div>';
+    }
+    setHtml('dock-world', dashPanel('World & Maps', ['Organisations'],
+      '<div class="plist">' + (wRows || '<p class="muted">-</p>') + '</div>'));
+
     var tech = research && research.currentName ? research.currentName : '';
     setHtml('dock-research', dashPanel('Research', ['Science', 'Technology'],
       '<div class="tiles">' + tile('Points', dash(research && research.points), '') +
@@ -2051,9 +2094,11 @@
     if (!state || !state.player) { return; }
     var player = state.player;
     var calls = [GS.call('armies', {}), GS.call('provinces', {}), GS.call('alliancescreen', {}),
-      GS.call('organizations', {}), GS.call('research', {})];
+      GS.call('organizations', {}), GS.call('research', {}), GS.call('score', {})];
     return Promise.all(calls).then(function (r) {
-      renderDashboard(player, r[0] || {}, r[1] || {}, r[2] || {}, r[3] || {}, r[4] || {});
+      renderDashboard(player, r[0] || {}, r[1] || {}, r[2] || {}, r[3] || {}, r[4] || {}, r[5] || {});
+      var hud = $('hud');
+      if (hud) $('dash').style.paddingTop = (hud.getBoundingClientRect().bottom + 4) + 'px';
       $('dash').classList.remove('hidden');
     }).catch(function (error) { showError(error); });
   }

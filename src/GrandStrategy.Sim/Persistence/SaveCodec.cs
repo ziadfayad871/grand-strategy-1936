@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 19;
+        public const int Version = 20;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -183,6 +183,7 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(province.OccupiedFrom);
                 writer.WriteBool(province.IsCapital);
                 writer.WriteString(province.NameArabic ?? "");
+                writer.WriteString(province.Name ?? "");
                 writer.WriteByte(province.Building);
                 writer.WriteByte(province.BuildProgress);
                 writer.WriteVarInt(province.Food);
@@ -482,6 +483,10 @@ namespace GrandStrategy.Sim.Persistence
                 province.OccupiedFrom = reader.ReadByte();
                 province.IsCapital = reader.ReadBool();
                 if (version >= 2) province.NameArabic = reader.ReadString();
+                if (version >= 20) province.Name = reader.ReadString();
+                // a save written before the English name was stored, or a world built without one, reads it from the map
+                if (string.IsNullOrEmpty(province.Name) && map != null && province.Id >= 0 && province.Id < map.ProvinceCount)
+                    province.Name = map.Provinces[province.Id].Name;
                 // religion is map data, not save data: copy it back from the map the save was loaded with
                 if (map != null && province.Id >= 0 && province.Id < map.ProvinceCount && map.Provinces[province.Id].Religion != null)
                     province.Religion = (byte[])map.Provinces[province.Id].Religion.Clone();
