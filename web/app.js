@@ -61,6 +61,97 @@
     global.setTimeout(function () { if (ripple.parentNode) ripple.parentNode.removeChild(ripple); }, 460);
   }, { passive: true });
 
+  // ---- touch safety: a tap must always reach the button under the finger -------------------------------
+  // Android WebView does not always deliver a synthetic click (an overlay, a swallowed touch, a busy main
+  // thread), and a button that only listens for click then looks dead. Every press is therefore resolved on
+  // pointerup/touchend as well, and the click that follows is ignored so one press never fires twice.
+  var lastPressAt = {};
+  var touchLog = [];
+
+  function pressableFrom(target) {
+    var node = target;
+    while (node && node !== document.body) {
+      if (node.onclick || (node.classList && (node.classList.contains('btn') || node.classList.contains('hud-btn') ||
+          node.classList.contains('hud-stat') || node.classList.contains('tab') || node.classList.contains('btab') ||
+          node.classList.contains('panel-close') || node.classList.contains('rail-btn')))) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function pressAt(x, y, kind) {
+    var target = document.elementFromPoint(x, y);
+    var button = pressableFrom(target);
+    touchLog.push({
+      kind: kind, x: Math.round(x), y: Math.round(y),
+      hit: target ? (target.id || target.className || target.tagName) : 'nothing',
+      button: button ? (button.id || button.className || button.tagName) : 'none',
+      handled: false
+    });
+    if (touchLog.length > 12) touchLog.shift();
+    if (!button || !button.onclick) return;
+    var key = button.id || button.className;
+    var now = Date.now();
+    if (lastPressAt[key] && now - lastPressAt[key] < 350) return;   // the click that follows this press
+    lastPressAt[key] = now;
+    touchLog[touchLog.length - 1].handled = true;
+    try { button.onclick({ target: button, currentTarget: button, preventDefault: function () {}, stopPropagation: function () {} }); }
+    catch (error) { recordError(error); }
+  }
+
+  function recordError(error) {
+    var text = (error && (error.message || error.reason)) ? (error.message || error.reason) : String(error);
+    try { showError('A command failed: ' + text); } catch (ignored) {}
+  }
+
+  function recordErrorQuiet(error) {
+    var text = (error && (error.message || error.reason)) ? (error.message || error.reason) : String(error);
+    touchLog.push({ kind: 'error', hit: text.slice(0, 120), button: '', handled: false });
+    if (touchLog.length > 12) touchLog.shift();
+    if (global.console) global.console.error('caught: ' + text);
+  }
+
+  document.addEventListener('pointerup', function (event) {
+    pressAt(event.clientX, event.clientY, 'pointerup');
+  }, { passive: true });
+
+  document.addEventListener('touchend', function (event) {
+    var touch = (event.changedTouches && event.changedTouches[0]) || null;
+    if (!touch) return;
+    pressAt(touch.clientX, touch.clientY, 'touchend');
+  }, { passive: true });
+
+  global.addEventListener('error', function (event) { recordError(event.error || event.message); });
+  global.addEventListener('unhandledrejection', function (event) { recordError(event.reason); });
+
+  // a hidden diagnosis screen: three taps on the logo, and it says what the last taps actually hit
+  var logoPresses = 0, logoPressTimer = null;
+
+  function showTouchPanel() {
+    var bridge = global.__bridge || 'unknown';
+    var rows = touchLog.map(function (entry) {
+      return '<div class="dbg-row"><b>' + escapeHtml(entry.kind) + '</b> ' +
+        escapeHtml(String(entry.x || '')) + ',' + escapeHtml(String(entry.y || '')) +
+        ' → ' + escapeHtml(String(entry.hit || '')) + (entry.handled ? ' ✓' : '') + '</div>';
+    }).join('');
+    if (!rows) rows = '<div class="dbg-row">no taps recorded yet</div>';
+    openSheet('Diagnosis', '<p class="muted">Engine: ' + escapeHtml(String(bridge)) + '</p>' +
+      '<p class="muted">Screen: ' + global.innerWidth + '×' + global.innerHeight + ' · dpr ' + (global.devicePixelRatio || 1) + '</p>' +
+      '<div class="dbg-list">' + rows + '</div>' +
+      '<p class="muted">Three taps on the logo opens this again.</p>');
+  }
+
+  function watchLogoForDiagnosis() {
+    var logo = $('hud-logo');
+    if (!logo) return;
+    logo.addEventListener('pointerup', function () {
+      logoPresses++;
+      global.clearTimeout(logoPressTimer);
+      logoPressTimer = global.setTimeout(function () { logoPresses = 0; }, 900);
+      if (logoPresses >= 3) { logoPresses = 0; showTouchPanel(); }
+    });
+  }
+
   // the interface is English, so numbers keep Western digits everywhere
   // Large counts read as 1.2K / 50.8M / 1.2B everywhere, so no block shows a raw scaled number like 50777k.
   function fmt(value) {
@@ -217,7 +308,7 @@
           tabIntel: 'Intelligence', tabMore: 'More', build: 'Build', recruit: 'Recruit',
           move: 'Move', details: 'Details', select: 'Select', cancel: 'Cancel',
           sharedNote: 'Online play is not built yet — coming later. Everything here works offline.',
-          speedLabel: 'Speed', turnLabel: 'Turn' },
+          speedLabel: 'Speed', turnLabel: 'Turn', diag: 'Diagnosis' },
     ar: { start: 'ابدأ', options: 'الخيارات', arabic: 'English', difficulty: 'الصعوبة', era: 'العصر',
           cheats: 'ابدأ والكونسول مفتوح (الغش)', language: 'اللغة', speed: 'السرعة',
           size: 'حجم الخط', shared: 'عالم مشترك على سيرفر', pick: 'العب', back: 'رجوع',
@@ -229,10 +320,46 @@
           tabIntel: 'المخابرات', tabMore: 'المزيد', build: 'بناء', recruit: 'تجنيد',
           move: 'تحريك', details: 'التفاصيل', select: 'تحديد', cancel: 'إلغاء',
           sharedNote: 'اللعب أونلاين لسه مش موجود — جاي بعدين. كل حاجة هنا شغالة بدون إنترنت.',
-          speedLabel: 'السرعة', turnLabel: 'دور' }
+          speedLabel: 'السرعة', turnLabel: 'دور', diag: 'التشخيص' }
   };
 
   function words() { return WORDS[settings.lang] || WORDS.en; }
+
+  // the diagnosis screen: what the last commands were, what the bridge answered, and what the last taps hit
+  function renderDiag() {
+    var body = $('diag-body');
+    if (!body) return;
+    var calls = global.__gsCallLog || [];
+    var rows = '';
+    for (var i = calls.length - 1; i >= 0; i--) {
+      var c = calls[i];
+      rows += '<div class="dbg-row"><b>' + escapeHtml(String(c.method)) + '</b> ' +
+        (c.ok ? '✓' : '✕') + ' ' + escapeHtml(String(c.ms)) + 'ms ' + escapeHtml(String(c.detail || '')) + '</div>';
+    }
+    if (!rows) rows = '<div class="dbg-row">no commands yet</div>';
+    var taps = '';
+    for (var j = touchLog.length - 1; j >= 0; j--) {
+      var t = touchLog[j];
+      taps += '<div class="dbg-row"><b>' + escapeHtml(String(t.kind)) + '</b> ' +
+        escapeHtml(String(t.hit || '')) + (t.handled ? ' ✓' : '') + '</div>';
+    }
+    if (!taps) taps = '<div class="dbg-row">no taps yet</div>';
+    body.innerHTML =
+      '<p class="muted">Engine: ' + escapeHtml(String(global.__bridge || (global.GSAndroid ? 'native bridge present' : 'no bridge'))) + '</p>' +
+      '<p class="muted">Screen: ' + global.innerWidth + '×' + global.innerHeight + ' · dpr ' + (global.devicePixelRatio || 1) + '</p>' +
+      '<div class="dbg-title">Last commands</div><div class="dbg-list">' + rows + '</div>' +
+      '<div class="dbg-title">Last taps</div><div class="dbg-list">' + taps + '</div>';
+  }
+
+  global.__onBridgeError = function (method, error) {
+    try { showError('The engine refused ' + method + ': ' + error); } catch (ignored) {}
+  };
+
+  function showDiag(show) {
+    var box = $('diag');
+    if (!box) return;
+    if (show) { renderDiag(); box.classList.remove('hidden'); } else box.classList.add('hidden');
+  }
 
   var AR_MONTHS = {
     January: 'يناير', February: 'فبراير', March: 'مارس', April: 'أبريل', May: 'مايو', June: 'يونيو',
@@ -432,6 +559,7 @@
       $('game').classList.remove('hidden');
       // one broken node must never take the whole interface down with it
       try { setupCanvas(); } catch (error) { if (global.console) global.console.error('setup: ' + (error && error.message)); }
+      try { watchLogoForDiagnosis(); } catch (error) { recordError(error); }
       centreOnPlayer();
       refresh();
       var fromScale = Math.max(MIN_SCALE, view.scale * 0.55);
@@ -890,18 +1018,6 @@
   }
 
   // the turn ring fills as the day runs, so the bar shows the clock without reading the date
-  function paintTurnRing(hour, turn) {
-    var host = $('hud-turn-ring');
-    if (!host) return;
-    var share = Math.max(0, Math.min(1, hour / 24));
-    var r = 9, c = 2 * Math.PI * r;
-    host.innerHTML = '<svg viewBox="0 0 24 24"><circle class="tr-track" cx="12" cy="12" r="' + r + '"/>' +
-      '<circle class="tr-fill" cx="12" cy="12" r="' + r + '" stroke-dasharray="' + c.toFixed(1) +
-      '" stroke-dashoffset="' + (c * (1 - share)).toFixed(1) + '"/></svg>' +
-      '<span class="tr-lab">' + digits(hour) + '/24</span>';
-    host.setAttribute('title', 'Turn ' + digits(turn));
-  }
-
   var lastRates = {};
   var tickInFlight = false;
   var advancing = false;
@@ -971,7 +1087,6 @@
     var turn = Math.floor(state.tick / 24) + 1;
     setHtml('hud-turn', words().turnLabel + ' ' + ltr(digits(turn)));
     setText('clock-button', running ? '❚❚' : '▶');
-    paintTurnRing(hour, turn);
     setHtml('speed-button', words().speedLabel + ' <b>' + ltr(digits(speed)) + '</b>');
     if (state.message) setText('action-message', state.message);
     var ticker = $('ticker');
@@ -2696,8 +2811,8 @@
       '<circle class="ring-track" cx="27" cy="27" r="' + r + '"/>' +
       '<circle class="ring-fill" cx="27" cy="27" r="' + r + '" stroke="' + (colour || '#E8C572') +
       '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - share)).toFixed(1) + '"/></svg>' +
-      '<span class="ring-val">' + escapeHtml(String(value)) + '</span></div>' +
-      '<div class="ring-lab">' + escapeHtml(label || '') + '</div>';
+      '<span class="ring-val">' + ltr(escapeHtml(String(value))) + '</span></div>' +
+      '<div class="ring-lab">' + escapeHtml(L(label || '')) + '</div>';
   }
 
   // a donut of shares, drawn from the numbers the screen already holds
@@ -2717,7 +2832,7 @@
     var legend = '';
     for (i = 0; i < parts.length; i++) {
       legend += '<div class="dlegend-row"><i style="background:' + parts[i].colour + '"></i>' +
-        '<span>' + escapeHtml(parts[i].label) + '</span><b>' + Math.round((parts[i].value || 0) / total * 100) + '%</b></div>';
+        '<span>' + escapeHtml(L(parts[i].label)) + '</span><b>' + ltr(Math.round((parts[i].value || 0) / total * 100) + '%') + '</b></div>';
     }
     return '<div class="donut-wrap"><svg class="donut" viewBox="0 0 68 68">' + arcs +
       '<circle cx="34" cy="34" r="18" fill="rgba(10,18,32,.85)"/></svg>' +
@@ -2726,7 +2841,7 @@
 
   function sparkline(values, colour) {
     var w = 100, h = 30;
-    if (!values || values.length === 0) return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '"></svg>';
+    if (!values || values.length === 0) return '';   // no history yet is no chart: an empty frame is a hole on the screen
     if (values.length === 1) values = [values[0], values[0]];   // one reading is a flat line, not an empty box
     var min = values[0], max = values[0];
     for (var i = 1; i < values.length; i++) { if (values[i] < min) min = values[i]; if (values[i] > max) max = values[i]; }
@@ -2762,6 +2877,34 @@
     return s;
   }
 
+  // the labels the panels are built from, so one dictionary covers every block, tile, bar and ring
+  var AR_UI = {
+    'Treasury': 'الخزانة', 'Manpower': 'القوى البشرية', 'Provinces': 'الولايات', 'Stability': 'الاستقرار',
+    'Food': 'الغذاء', 'Goods': 'السلع', 'Reputation': 'السمعة', 'Tax rate': 'نسبة الضريبة',
+    'Armies': 'الجيوش', 'Men': 'الجنود', 'Tanks': 'الدبابات', 'Aircraft': 'الطائرات', 'Ships': 'السفن',
+    'Morale': 'المعنويات', 'Supply': 'الإمداد', 'Naval supply': 'الإمداد البحري',
+    'Air readiness': 'الجاهزية الجوية', 'Nuclear Weapons': 'الأسلحة النووية', 'Programme': 'البرنامج',
+    'Economy & Finance': 'الاقتصاد والمالية', 'Army & Forces': 'الجيش والقوات',
+    'Month': 'الشهر', 'Budget': 'الميزانية', 'Progress': 'التقدم', 'Factories': 'المصانع',
+    'Cost': 'التكلفة', 'Ready at': 'جاهز في', 'Army': 'الجيش', 'Navy': 'البحرية', 'Air': 'الجوية',
+    'Research': 'البحث', 'Diplomacy': 'الدبلوماسية', 'Statistics': 'الإحصاءات', 'Economy': 'الاقتصاد',
+    'Empire': 'الإمبراطورية', 'Nothing to split yet.': 'مفيش حاجة تتقسم لسه.',
+    'Economy & Finance': 'الاقتصاد والمالية', 'Investment': 'الاستثمار', 'Tax': 'الضريبة',
+    'Monthly income': 'الدخل الشهري', 'Upkeep': 'النفقات', 'Balance': 'الميزان',
+    'Construction': 'البناء', 'Infrastructure': 'البنية التحتية', 'Trade': 'التجارة',
+    'Debt': 'الدين', 'Loans': 'القروض', 'Interest': 'الفوائد', 'Sanctions': 'العقوبات',
+    'Close': 'إغلاق', 'Details': 'التفاصيل', 'History': 'التاريخ', 'Overview': 'نظرة عامة',
+    'Provinces': 'الولايات', 'Military': 'الجيش', 'Government': 'الحكومة',
+    'Leaders & Ministers': 'القادة والوزراء', 'World & Maps': 'العالم والخرايط',
+    'Treasury': 'الخزانة', 'Budget': 'الميزانية', 'Forces': 'القوات', 'Nukes': 'النووي'
+  };
+
+  function L(text) {
+    if (settings.lang !== 'ar') return text;
+    var key = String(text == null ? '' : text);
+    return Object.prototype.hasOwnProperty.call(AR_UI, key) ? AR_UI[key] : key;
+  }
+
   function tile(label, value, rate) {
     var cls = '';
     if (rate) cls = rate.charAt(0) === '-' ? ' down' : ' up';
@@ -2769,8 +2912,8 @@
     var icon = TILE_ICON[key];
     var colour = RESOURCE_COLOUR[key] || '#C8A25C';
     var mark = icon ? '<svg class="ic tile-ic" style="color:' + colour + '"><use href="#' + icon + '"/></svg>' : '';
-    return '<div class="tile">' + mark + '<span class="tile-lab">' + escapeHtml(label) + '</span>' +
-      '<span class="tile-val">' + escapeHtml(tileText(value)) + '</span>' +
+    return '<div class="tile">' + mark + '<span class="tile-lab">' + escapeHtml(L(label)) + '</span>' +
+      '<span class="tile-val">' + ltr(escapeHtml(tileText(value))) + '</span>' +
       (rate ? '<span class="tile-rate' + cls + '">' + escapeHtml(rate) + '</span>' : '') + '</div>';
   }
 
@@ -2785,14 +2928,14 @@
     sheetBodies[key] = bodies;
     var live = bodies.length > 1 || !!liveTabs;
     var html = '<div class="block' + (wide ? ' wide' : '') + '"><div class="block-head">' +
-      '<span class="block-title">' + escapeHtml(title) + '</span>';
+      '<span class="block-title">' + escapeHtml(L(title)) + '</span>';
     if (tabs && tabs.length) {
       html += '<span class="block-tabs">';
       for (var i = 0; i < tabs.length; i++) {
         var cls = 'btab' + (i === 0 ? ' on' : '') + (live ? '' : ' static');
         html += live
-          ? '<button class="' + cls + '" data-stab="' + key + ':' + i + '">' + escapeHtml(tabs[i]) + '</button>'
-          : '<span class="' + cls + '">' + escapeHtml(tabs[i]) + '</span>';
+          ? '<button class="' + cls + '" data-stab="' + key + ':' + i + '">' + escapeHtml(L(tabs[i])) + '</button>'
+          : '<span class="' + cls + '">' + escapeHtml(L(tabs[i])) + '</span>';
       }
       html += '</span>';
     }
@@ -2807,13 +2950,13 @@
     var colour = RESOURCE_COLOUR[resource] || '#C8A25C';
     var icon = RESOURCE_GLYPH[resource] || 'ic-production';
     return '<div class="bar-row ico-row"><div class="bl"><span class="ico-lab"><svg class="ic" style="color:' + colour + '">' +
-      '<use href="#' + icon + '"/></svg>' + escapeHtml(label) + '</span><span>' + escapeHtml(String(value)) + '</span></div>' +
+      '<use href="#' + icon + '"/></svg>' + escapeHtml(L(label)) + '</span><span>' + ltr(escapeHtml(String(value))) + '</span></div>' +
       '<div class="pbar"><div class="pbar-fill" style="width:' + p + '%;background:linear-gradient(90deg,' + colour + '55,' + colour + ')"></div></div></div>';
   }
 
   function barRow(label, value, percent) {
     var p = Math.max(0, Math.min(100, percent));
-    return '<div class="bar-row"><div class="bl"><span>' + escapeHtml(label) + '</span><span>' + escapeHtml(String(value)) + '</span></div>' +
+    return '<div class="bar-row"><div class="bl"><span>' + escapeHtml(L(label)) + '</span><span>' + ltr(escapeHtml(String(value))) + '</span></div>' +
       '<div class="pbar"><div class="pbar-fill" style="width:' + p + '%"></div></div></div>';
   }
 
@@ -3266,14 +3409,14 @@
   var panelTabBodies = [];
 
   function panelHead(title, tabs, closeId, liveTabs) {
-    var html = '<div class="block-head"><span class="block-title">' + escapeHtml(title) + '</span>';
+    var html = '<div class="block-head"><span class="block-title">' + escapeHtml(L(title)) + '</span>';
     if (tabs && tabs.length) {
       html += '<span class="block-tabs">';
       for (var i = 0; i < tabs.length; i++) {
         var cls = 'btab' + (i === 0 ? ' on' : '') + (liveTabs ? '' : ' static');
         html += liveTabs
-          ? '<button class="' + cls + '" data-ptab="' + i + '">' + escapeHtml(tabs[i]) + '</button>'
-          : '<span class="' + cls + '">' + escapeHtml(tabs[i]) + '</span>';
+          ? '<button class="' + cls + '" data-ptab="' + i + '">' + escapeHtml(L(tabs[i])) + '</button>'
+          : '<span class="' + cls + '">' + escapeHtml(L(tabs[i])) + '</span>';
       }
       html += '</span>';
     }
@@ -3849,7 +3992,7 @@
   }
 
   function openSheet(title, html) {
-    setText('sheet-title', title);
+    setText('sheet-title', L(title));
     setHtml('sheet-body', html);
     wireSheetTaps();
     $('sheet').classList.remove('hidden');
@@ -4025,6 +4168,8 @@
       setOptionsOpen(!!(box && box.classList.contains('hidden')));
     });
     wire('options-done', function () { setOptionsOpen(false); });
+    wire('diag-button', function () { showDiag(true); });
+    wire('diag-close', function () { showDiag(false); });
     wire('pick-play', function () {
       if (!pickedTag) return;
       pickingNation = false;

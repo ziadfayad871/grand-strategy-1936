@@ -113,9 +113,22 @@
     }
   }
 
+  // every command the page sends is remembered, so a device that answers nothing can be read off the screen
+  var callLog = [];
+  global.__gsCallLog = callLog;
+
+  function logCall(entry) {
+    callLog.push(entry);
+    if (callLog.length > 20) callLog.shift();
+  }
+
   var GS = {
     isNative: !!global.GSAndroid,
     call: function (method, args) {
+      var started = Date.now();
+      var finish = function (ok, extra) {
+        logCall({ method: method, ok: ok, ms: Date.now() - started, detail: extra || '' });
+      };
       // harness mode: a bridge that answers null and throws, to prove the page still says something readable
       if (params.get('stub') === 'broken') {
         if (method === 'map' || method === 'boot' || method === 'newgame') {
@@ -128,13 +141,22 @@
         // page can show it instead of dying on a bare throw.
         try {
           var raw = global.GSAndroid.call(method, JSON.stringify(args || {}));
-          if (raw === null || raw === undefined) throw new Error('bridge returned null');
-          return Promise.resolve(JSON.parse(raw));
+          if (raw === null || raw === undefined) throw new Error('bridge returned null for ' + method);
+          var payload = JSON.parse(raw);
+          if (payload && payload.ok === false) {
+            finish(false, String(payload.error || 'refused'));
+            // a refused command is shown, never swallowed: silence is what makes a game look dead
+            if (typeof global.__onBridgeError === 'function') global.__onBridgeError(method, payload.error || 'refused');
+          }
+          else finish(true, payload && payload.kind ? String(payload.kind) : '');
+          return Promise.resolve(payload);
         } catch (error) {
+          finish(false, String((error && error.message) || error));
           return Promise.reject(error);
         }
       }
-      return stubCall(method, args);
+      return stubCall(method, args).then(function (payload) { finish(true, 'fixture'); return payload; },
+        function (error) { finish(false, String((error && error.message) || error)); throw error; });
     },
     // Flags are the one picture the game carries: a real flag image per nation, bundled with the app.
     flagUrl: function (tag) {

@@ -55,6 +55,11 @@
 <div id="app">
   <div id="error-banner" class="error-banner hidden" role="alert"></div>
   <!-- start screen -->
+  <div id="diag" class="diag hidden">
+    <div class="diag-head"><span data-i18n="diag">Diagnosis</span><button id="diag-close" class="btn small" data-i18n="done">Done</button></div>
+    <div id="diag-body" class="diag-body"></div>
+  </div>
+
   <section id="start" class="screen">
     <header class="start-head">
       <div class="brand">
@@ -114,6 +119,7 @@
           </div>
         </div>
         <button id="shared-button" class="btn wide" data-i18n="shared" disabled aria-disabled="true" data-tip="Coming later|Online play is not built yet: single player works offline today">Shared world on a server</button>
+        <button id="diag-button" class="btn wide" data-i18n="diag">Diagnosis</button>
         <div class="opt-note wide" data-i18n="sharedNote">Online play is not built yet — coming later. Everything here works offline.</div>
       </div>
     </header>
@@ -147,7 +153,6 @@
       <div class="hud-dateblock">
         <div id="hud-date" class="hud-date">—</div>
         <div id="hud-turn" class="hud-turn">—</div>
-      <div id="hud-turn-ring" class="hud-turn-ring" aria-label="Day progress">—</div>
       </div>
       <button id="clock-button" data-tip="Play or pause|Starts and stops the simulation clock" class="hud-btn" aria-label="Play or pause" title="Play or pause">▶</button>
       <button id="speed-button" data-tip="Game speed|How fast the clock runs" class="hud-speed" aria-label="Game speed" title="Game speed">Speed <b>2</b></button>
