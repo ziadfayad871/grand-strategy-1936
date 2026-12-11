@@ -173,6 +173,12 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.World.BaseSystem.Close(this, command, actor.Id);
                 case CommandType.BuildFleet:
                     return Military.NavySystem.Build(this, command, actor.Id);
+                case CommandType.BuildAirWing:
+                    return Military.AirSystem.Build(this, command, actor.Id);
+                case CommandType.SetAirMission:
+                    return Military.AirSystem.SetMission(this, command, actor.Id);
+                case CommandType.DisbandAirWing:
+                    return Military.AirSystem.Disband(this, command, actor.Id);
                 case CommandType.MoveFleet:
                     return Military.NavySystem.Move(this, command, actor.Id);
                 case CommandType.SetFleetMission:
@@ -647,6 +653,7 @@ namespace GrandStrategy.Sim.Engine
             World.Tick++;
             MovementSystem.Tick(this);
             NavySystem.Tick(this);
+            AirSystem.Tick(this);
             CombatSystem.Tick(this);
             if (World.Tick % Config.SupplyRecalcTicks == 0) SupplySystem.Recalculate(this);
             if (World.Tick % Config.AiDecisionTicks == 0) UtilityBrain.RunAll(this);

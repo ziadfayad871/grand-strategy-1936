@@ -30,6 +30,7 @@ namespace GrandStrategy.Sim.World
         public List<General> Generals = new List<General>();
         public List<MilitaryBase> Bases = new List<MilitaryBase>();
         public List<GrandStrategy.Sim.Military.Fleet> Fleets = new List<GrandStrategy.Sim.Military.Fleet>();
+        public List<GrandStrategy.Sim.Military.AirWing> AirWings = new List<GrandStrategy.Sim.Military.AirWing>();
 
         public int NextArmyId = 1;
         public int NextTreatyId = 1;
@@ -37,6 +38,7 @@ namespace GrandStrategy.Sim.World
         public int NextLoanId = 1;
         public int NextBaseId = 1;
         public int NextFleetId = 1;
+        public int NextWingId = 1;
 
         public readonly EventLog Events = new EventLog();
         public readonly DecisionLog Decisions = new DecisionLog();

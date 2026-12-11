@@ -96,6 +96,8 @@ namespace GrandStrategy.Sim.Military
             for (int i = 0; i < count; i++)
             {
                 int distance = world.SupplyDistance[i];
+                if (distance >= 0 && world.Provinces[i].Controller != 0)
+                    distance += AirSystem.InterdictionCut(simulation, world.Provinces[i].Controller, i) / 10;
                 byte level;
                 if (distance < 0) level = 0;
                 else

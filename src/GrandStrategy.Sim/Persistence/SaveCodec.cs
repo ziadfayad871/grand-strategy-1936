@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 17;
+        public const int Version = 18;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -85,6 +85,17 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(fleet.Mission);
                 writer.WriteVarInt(fleet.MoveTarget);
                 writer.WriteByte(fleet.MoveProgress);
+            }
+            writer.WriteVarInt(world.NextWingId);
+            writer.WriteVarUInt((uint)world.AirWings.Count);
+            for (int i = 0; i < world.AirWings.Count; i++)
+            {
+                GrandStrategy.Sim.Military.AirWing wing = world.AirWings[i];
+                writer.WriteVarInt(wing.Id);
+                writer.WriteByte(wing.Nation);
+                writer.WriteVarInt(wing.ProvinceId);
+                writer.WriteVarInt(wing.Planes);
+                writer.WriteByte(wing.Mission);
             }
 
             writer.WriteVarUInt((uint)world.Nations.Length);
@@ -345,6 +356,22 @@ namespace GrandStrategy.Sim.Persistence
                         Mission = reader.ReadByte(),
                         MoveTarget = reader.ReadVarInt(),
                         MoveProgress = reader.ReadByte()
+                    });
+                }
+            }
+            if (version >= 18)
+            {
+                world.NextWingId = reader.ReadVarInt();
+                int wingCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < wingCount; i++)
+                {
+                    world.AirWings.Add(new GrandStrategy.Sim.Military.AirWing
+                    {
+                        Id = reader.ReadVarInt(),
+                        Nation = reader.ReadByte(),
+                        ProvinceId = reader.ReadVarInt(),
+                        Planes = reader.ReadVarInt(),
+                        Mission = reader.ReadByte()
                     });
                 }
             }

@@ -115,6 +115,8 @@ namespace GrandStrategy.Sim.Military
             double power = army.Strength * morale * supply * army.EquipmentMultiplier;
             // an air base covers the ground around it: ten percent while the army fights inside its reach
             power *= GrandStrategy.Sim.World.BaseSystem.AirSupportMultiplier(simulation, army.Nation, army.ProvinceId);
+            // wings on superiority cover the ground they can reach, on top of what the airfield itself gives
+            power *= AirSystem.CombatMultiplier(simulation, army.Nation, army.ProvinceId);
             if (defending)
             {
                 power *= simulation.Config.CombatDefenderBonus;

@@ -109,6 +109,10 @@ namespace GrandStrategy.Presentation
                 case "closebase": return Json(Command(CommandType.CloseBase, 0, Int(args, "province", -1)));
                 case "bases": return Json(BasesPanel(Int(args, "province", -1)));
                 case "fleets": return Json(FleetsPanel(Int(args, "province", -1)));
+                case "air": return Json(AirPanel(Int(args, "province", -1)));
+                case "buildair": return Json(Command(CommandType.BuildAirWing, 0, Int(args, "province", -1)));
+                case "airmission": return Json(Command(CommandType.SetAirMission, 0, -1, Int(args, "wing", -1), Int(args, "mission", 1)));
+                case "disbandair": return Json(Command(CommandType.DisbandAirWing, 0, -1, Int(args, "wing", -1)));
                 case "buildfleet": return Json(Command(CommandType.BuildFleet, 0, Int(args, "province", -1)));
                 case "movefleet": return Json(Command(CommandType.MoveFleet, 0, Int(args, "province", -1), Int(args, "fleet", -1)));
                 case "fleetmission": return Json(Command(CommandType.SetFleetMission, 0, -1, Int(args, "fleet", -1), Int(args, "mission", 1)));
@@ -1306,6 +1310,53 @@ namespace GrandStrategy.Presentation
 
 
         /// <summary>What you owe, what you are owed, and what the market would charge you today.</summary>
+        /// <summary>
+        /// The air sheet: your wings and their runways, the mission each one flies, and where a new wing could
+        /// be formed. A wing needs an air base you own, which is why this screen names the base it flies from.
+        /// </summary>
+        private Dictionary<string, object> AirPanel(int provinceId)
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["buildCost"] = AirSystem.PlaneCost * AirSystem.PlanesPerBuild;
+            result["planesPerBuild"] = AirSystem.PlanesPerBuild;
+            result["combatPercent"] = AirSystem.CombatPercent;
+            result["supplyCut"] = AirSystem.InterdictionSupplyCut;
+            result["reach"] = AirSystem.ReachHops;
+
+            List<object> wings = new List<object>();
+            for (int i = 0; i < world.AirWings.Count; i++)
+            {
+                AirWing wing = world.AirWings[i];
+                if (wing.Nation != player.Id) continue;
+                MilitaryBase runway = BaseSystem.At(world, wing.ProvinceId);
+                wings.Add(new Dictionary<string, object>
+                {
+                    { "id", wing.Id },
+                    { "place", world.Provinces[wing.ProvinceId].NameArabic },
+                    { "planes", wing.Planes },
+                    { "mission", AirMission.Name(wing.Mission) },
+                    { "base", runway != null ? runway.Name : "" }
+                });
+            }
+            result["wings"] = wings;
+
+            if (provinceId >= 0 && provinceId < world.Provinces.Length)
+            {
+                result["place"] = world.Provinces[provinceId].NameArabic;
+                result["runway"] = AirSystem.HasRunway(world, provinceId, player.Id);
+                result["affordable"] = player.Treasury >= AirSystem.PlaneCost * AirSystem.PlanesPerBuild;
+                AirWing here = null;
+                for (int i = 0; i < world.AirWings.Count; i++)
+                    if (world.AirWings[i].ProvinceId == provinceId && world.AirWings[i].Nation == player.Id) here = world.AirWings[i];
+                if (here != null) result["wingHere"] = here.Id;
+            }
+            return result;
+        }
+
         /// <summary>
         /// The navy sheet: your fleets, what each one is doing, who is blockading whom, and where a new fleet
         /// could be laid down. Numbers come from the simulation, never from the screen.

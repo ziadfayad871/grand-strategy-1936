@@ -68,6 +68,8 @@
       case 'organizations': return loadJson('organizations');
       case 'debts': return loadJson('debts');
       case 'bases': return loadJson('bases');
+      case 'air': return loadJson('air');
+      case 'fleets': return loadJson('fleets');
       case 'lend': return withState({ message: 'Loan recorded.' });
       case 'imfloan': return withState({ message: 'Loan disbursed.' });
       case 'invite': return withState({ message: 'Request sent.' });

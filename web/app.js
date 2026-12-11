@@ -228,7 +228,7 @@
     });
     $('tab-army').onclick = function () { railSection('military', null); };
     $('tab-navy').onclick = function () { showFleets(); };
-    $('tab-air').onclick = function () { railSection('air', null); };
+    $('tab-air').onclick = function () { showAir(); };
     $('tab-research').onclick = function () { railSection('research', null); };
     $('tab-constitution').onclick = function () { railSection('politics', null); };
     $('tab-diplomacy').onclick = function () { openDiplomacy(); };
@@ -1736,6 +1736,53 @@
     });
   }
 
+  // air: the wings you fly, the runway each one uses, and what a wing does from there
+  function showAir() {
+    var province = selectedProvince >= 0 ? selectedProvince : -1;
+    GS.call('air', { province: province }).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('Air Force', '<p class="muted">Could not read the wings.</p>'); return; }
+      var html = '';
+      if (province >= 0 && payload.runway) {
+        html += '<h4>' + escapeHtml(payload.place) + ' · form a wing · ' + payload.buildCost + '</h4>' +
+          '<div class="alliance-actions"><button class="btn small" data-airbuild="1">' + payload.planesPerBuild + ' planes</button></div>';
+      } else if (province >= 0) {
+        html += '<p class="muted">' + escapeHtml(payload.place || '') + ' has no air base of yours. Build an air base there first.</p>';
+      }
+      html += '<p class="muted">Superiority adds ' + payload.combatPercent + '% to your armies within ' + payload.reach +
+        ' provinces; interdiction takes ' + payload.supplyCut + ' supply off enemy ground in the same reach.</p>';
+      var wings = payload.wings || [];
+      html += '<h4>Your wings (' + wings.length + ')</h4>';
+      if (!wings.length) html += '<p class="muted">You fly nothing yet.</p>';
+      for (var i = 0; i < wings.length; i++) {
+        var w = wings[i];
+        html += '<div class="row"><span>' + escapeHtml(w.place) + ' · ' + w.planes + ' planes' + (w.base ? ' · ' + escapeHtml(w.base) : '') +
+          '</span><span>' + escapeHtml(w.mission) + '</span></div>' +
+          '<div class="alliance-actions">' +
+          '<button class="btn small" data-airmission="1" data-wing="' + w.id + '">Superiority</button>' +
+          '<button class="btn small" data-airmission="2" data-wing="' + w.id + '">Interdiction</button>' +
+          '<button class="btn small warning" data-airdisband="' + w.id + '">Stand down</button></div>';
+      }
+      openSheet('Air Force', html);
+      var body = $('sheet-body');
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-airbuild]'), function (button) {
+        button.onclick = function () { GS.call('buildair', { province: province }).then(after); };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-airmission]'), function (button) {
+        button.onclick = function () {
+          GS.call('airmission', { wing: parseInt(button.getAttribute('data-wing'), 10), mission: parseInt(button.getAttribute('data-airmission'), 10) }).then(after);
+        };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-airdisband]'), function (button) {
+        button.onclick = function () { GS.call('disbandair', { wing: parseInt(button.getAttribute('data-airdisband'), 10) }).then(after); };
+      });
+      function after(payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        if (payload && payload.message) setText('action-message', payload.message);
+        showAir();
+      }
+    });
+  }
+
   function openSheet(title, html) {
     setText('sheet-title', title);
     setHtml('sheet-body', html);
@@ -1908,6 +1955,7 @@
     openPanel: menuAction,
     showBases: showBases,
     showFleets: showFleets,
+    showAir: showAir,
     state: function () { return state; },
     map: function () { return map; },
     renderer: function () { return renderer; },

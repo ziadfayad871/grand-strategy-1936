@@ -105,6 +105,8 @@ internal static class Program
         Save(outDir, "organizations", bridge.Call("organizations", "{}"));
         Save(outDir, "debts", bridge.Call("debts", "{}"));
         Save(outDir, "bases", bridge.Call("bases", "{\"province\":" + own + "}"));
+        Save(outDir, "air", bridge.Call("air", "{\"province\":" + own + "}"));
+        Save(outDir, "fleets", bridge.Call("fleets", "{\"province\":" + own + "}"));
         if (own >= 0) Save(outDir, "province-own", bridge.Call("selectprovince", "{\"id\":" + own + "}"));
         if (other >= 0) Save(outDir, "province-other", bridge.Call("selectprovince", "{\"id\":" + other + "}"));
         if (third >= 0) Save(outDir, "province-third", bridge.Call("selectprovince", "{\"id\":" + third + "}"));
