@@ -290,6 +290,20 @@
     view.y = rect.height / 2 - point[1] * view.scale;
   }
 
+  function updateRing() {
+    var ring = $('ring');
+    if (!ring) return;
+    if (selectedProvince < 0 || !map || !map.provinces[selectedProvince] || !renderer || !renderer.project) {
+      ring.classList.add('hidden');
+      return;
+    }
+    var province = map.provinces[selectedProvince];
+    var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+    ring.style.left = Math.round(view.x + point[0] * view.scale) + 'px';
+    ring.style.top = Math.round(view.y + point[1] * view.scale) + 'px';
+    ring.classList.remove('hidden');
+  }
+
   function draw() {
     if (!ctx || !state) return;
     var rect = canvas.getBoundingClientRect();
@@ -374,6 +388,7 @@
       ctx.strokeRect(bx, by, bw, bh);
       ctx.restore();
     }
+    updateRing();
   }
 
   // Province names are on the map all the time, not only after a tap. The labels thin out as you zoom out so the
@@ -434,6 +449,21 @@
     }, 140);
   }
 
+  var lastRates = {};
+
+  function bumpRates() {
+    Array.prototype.forEach.call(document.querySelectorAll('.hud-stat .rate[data-rate]'), function (node) {
+      var label = node.getAttribute('data-rate');
+      var now = node.textContent;
+      if (lastRates[label] != null && lastRates[label] !== now) {
+        node.classList.remove('bump');
+        void node.offsetWidth;   // restart the animation on every change
+        node.classList.add('bump');
+      }
+      lastRates[label] = now;
+    });
+  }
+
   function refresh() {
     if (!state) return;
     if (interacting > 0) { pendingState = state; return; }
@@ -444,6 +474,7 @@
     setText('hud-nation', (state.player.name || state.player.nameArabic));
     setHtml('hud-date', '<svg class="ic"><use href="#ic-clock"/></svg>' + escapeHtml(state.date));
     setHtml('hud-stats', statRows(state.player));
+    bumpRates();
     Array.prototype.forEach.call($('hud-stats').querySelectorAll('button[data-stat]'), function (button) {
       var key = button.getAttribute('data-stat');
       button.onclick = function () { showStat(key); };
@@ -518,7 +549,7 @@
               '<span class="stat-value">' + digits(row.value) + '</span>';
       if (row.rate != null && row.rate !== 0) {
         var sign = row.rate > 0 ? '+' : '−';
-        html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '">' + sign + digits(Math.abs(row.rate)) +
+        html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '" data-rate="' + row.label + '">' + sign + digits(Math.abs(row.rate)) +
                 (rates.periodShort || (' ' + rates.period)) + '</span>';
       }
       html += '</button>';
@@ -1030,6 +1061,7 @@
       regionRow('Food', panel.food) + regionRow('Water', panel.water) +
       regionRow('Goods', panel.goods) + regionRow('Weapons', panel.weapons));
     host.classList.remove('hidden');
+    host.classList.add('in');
   }
 
   function hideRegion() {
@@ -1310,6 +1342,7 @@
   function selectProvince(id) {
     selectedProvince = id;
     focusProvince(id);
+    updateRing();
     GS.call('selectprovince', { id: id }).then(function (payload) {
       if (!payload.ok) return;
       currentPanelOwner = payload.panel.ownerTag;
@@ -2376,7 +2409,10 @@
   function closePanel() {
     openPanelName = null;
     var host = $('dash');
-    if (host) host.classList.add('hidden');
+    if (host) {
+      host.classList.add('closing');
+      global.setTimeout(function () { host.classList.add('hidden'); host.classList.remove('closing', 'in'); }, 140);
+    }
     Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
       button.classList.remove('on');
     });
@@ -2393,7 +2429,8 @@
       var d = { armies: r[0] || {}, provs: r[1] || {}, allies: r[2] || {}, orgs: r[3] || {},
         research: r[4] || {}, scores: r[5] || {} };
       setHtml('dock-panel', panelHtml(name, player, d));
-      host.classList.remove('hidden');
+      host.classList.remove('hidden', 'closing');
+      host.classList.add('in');
       Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
         button.classList.toggle('on', button.getAttribute('data-rail') === RAIL_PANEL[name]);
       });

@@ -869,3 +869,67 @@ body.has-error #start { padding-top: 64px; }
 .region-body .rb.wide { grid-column: 1 / -1; }
 .region-body .rb.wide b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 118px; }
 .region-actions { display: flex; gap: 4px; padding-top: 5px; }
+
+/* ================= liveliness pass: motion, depth, light ================= */
+@keyframes panelIn { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes panelOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.99); } }
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(201,162,75,.45), 0 0 10px rgba(201,162,75,.18); }
+  50% { box-shadow: 0 0 0 1px rgba(201,162,75,.8), 0 0 18px rgba(201,162,75,.45); }
+}
+@keyframes nodePulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(201,162,75,.35); }
+  50% { box-shadow: 0 0 0 1px rgba(201,162,75,.95), 0 0 12px rgba(201,162,75,.45); }
+}
+@keyframes sweep { from { background-position: -140% 0; } to { background-position: 140% 0; } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.2); color: #7CE08A; } 100% { transform: scale(1); } }
+@keyframes drift { from { opacity: .45; transform: translate3d(-1%, -1%, 0) scale(1.02); } to { opacity: .85; transform: translate3d(1%, 1%, 0) scale(1.04); } }
+@keyframes breathe { 0%, 100% { transform: scale(.82); opacity: .5; } 50% { transform: scale(1.18); opacity: .95; } }
+
+/* depth: a lit rim, a header gradient and layered shadows on every card */
+.block, .sheet-card, .actionbar, .region-panel {
+  background: linear-gradient(180deg, #101d31 0%, #0A1220 62%);
+  border: 1px solid rgba(201, 162, 75, 0.30);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .4),
+              inset 0 1px 0 rgba(255, 235, 190, .07); }
+.block-head { background: linear-gradient(180deg, rgba(201,162,75,.18), rgba(201,162,75,.02) 85%);
+  border-bottom: 1px solid rgba(201,162,75,.20); }
+.block-title { text-shadow: 0 0 10px rgba(201,162,75,.35); }
+
+/* panels arrive and leave instead of snapping */
+.panel-host.in .block, .sheet:not(.hidden) .sheet-card, .region-panel.in { animation: panelIn 190ms cubic-bezier(.2,.7,.3,1) both; }
+.panel-host.closing { animation: panelOut 140ms ease-in both; pointer-events: none; }
+.sheet.closing .sheet-card { animation: panelOut 120ms ease-in both; }
+
+/* every tappable thing answers the finger */
+.btn, .tab, .rail-item, .hud-stat, .hud-btn, .prow-btn, .tech-node, .card, .btab, .tech-cat, .panel-close {
+  transition: transform 90ms ease, box-shadow 130ms ease, border-color 130ms ease, background-color 130ms ease; }
+.btn:active, .tab:active, .rail-item:active, .hud-stat:active, .hud-btn:active,
+.prow-btn:active, .tech-node:active, .card:active, .btab:active, .tech-cat:active, .panel-close:active {
+  transform: scale(.955); }
+.btn.primary, #tab-next-turn, .tab-turn { animation: glowPulse 2.8s ease-in-out infinite; }
+.rail-item.on { box-shadow: 0 0 0 1px rgba(201,162,75,.65), 0 0 12px rgba(201,162,75,.35); }
+
+/* research: available nodes breathe, running nodes sweep, locked nodes stay flat */
+.tech-node.avail { animation: nodePulse 2.4s ease-in-out infinite; }
+.tech-node.running { position: absolute; overflow: hidden; }
+.tech-node.running::after { content: ''; position: absolute; inset: 0; border-radius: 6px;
+  background: linear-gradient(90deg, transparent 0%, rgba(201,162,75,.38) 50%, transparent 100%);
+  background-size: 200% 100%; animation: sweep 1.7s linear infinite; }
+.tech-node.locked { animation: none; }
+
+/* the top bar breathes with the economy */
+.hud-stat .rate.bump { animation: bump 480ms ease-out; }
+
+/* the selected province keeps a breathing ring, and the map has a slow light drift over it */
+#ring { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 2px solid rgba(232,197,114,.9); box-shadow: 0 0 14px rgba(232,197,114,.55); z-index: 2;
+  pointer-events: none; animation: breathe 2.3s ease-in-out infinite; }
+#game::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(120% 85% at 28% 18%, rgba(255,214,140,.07), transparent 62%),
+              radial-gradient(90% 70% at 78% 82%, rgba(120,180,255,.05), transparent 60%);
+  animation: drift 20s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .panel-host.in .block, .sheet:not(.hidden) .sheet-card, .region-panel.in, #game::after,
+  .tech-node.avail, .tech-node.running::after, .btn.primary, #tab-next-turn, .tab-turn, #ring { animation: none; }
+}
