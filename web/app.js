@@ -1229,6 +1229,7 @@
       args = { tag: currentPanelOwner || (state.player && state.player.tag) };
     }
     if (action.id === 'move') { openSheet('Move an army', '<p class="muted">Pick an army on the map first.</p>'); return; }
+    if (action.id === 'base') { showBases(selectedProvince); return; }
     GS.call(action.id, args).then(function (payload) {
       if (payload.state) { state = payload.state; refresh(); }
       if (payload.message) setText('action-message', payload.message);
@@ -1611,6 +1612,66 @@
     });
   }
 
+  // bases: what stands here, what it costs to build one, who to ask when the ground is not ours
+  function showBases(provinceId) {
+    GS.call('bases', { province: provinceId }).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('Bases', '<p class="muted">Could not read the bases.</p>'); return; }
+      var html = '';
+      if (payload.place) html += '<p class="muted">' + escapeHtml(payload.place) + ' · ' + escapeHtml(payload.ownerName || '') + '</p>';
+      if (payload.standing) {
+        var s = payload.standing;
+        html += '<div class="row"><span>' + escapeHtml(s.name) + '</span><span>' + escapeHtml(s.kind) + '</span></div>';
+        html += '<div class="row"><span>Holder</span><span>' + escapeHtml(s.owner) + '</span></div>';
+        html += '<div class="row"><span>Host</span><span>' + escapeHtml(s.host) + '</span></div>';
+        if (s.mine) html += '<div class="alliance-actions"><button class="btn small warning" data-baseclose="1">Close this base</button></div>';
+        else if (s.expel) html += '<div class="alliance-actions"><button class="btn small warning" data-baseclose="1">Expel the base</button></div>';
+      } else {
+        var kinds = payload.kinds || [];
+        if (payload.canBuild) {
+          html += '<h4>Build here · ' + payload.buildCost + '</h4><div class="alliance-actions">';
+          for (var i = 0; i < kinds.length; i++)
+            html += '<button class="btn small" data-basebuild="' + kinds[i].kind + '">' + escapeHtml(kinds[i].name) + '</button>';
+          html += '</div>';
+        }
+        if (payload.canAsk) {
+          html += '<h4>Ask ' + escapeHtml(payload.ownerName) + ' · ' + payload.requestCost + '</h4><div class="alliance-actions">';
+          for (var j = 0; j < kinds.length; j++)
+            html += '<button class="btn small" data-baserequest="' + kinds[j].kind + '">' + escapeHtml(kinds[j].name) + '</button>';
+          html += '</div>';
+        }
+        if (!payload.canBuild && !payload.canAsk) html += '<p class="muted">Nothing can be based here.</p>';
+      }
+      html += '<p class="muted">An air base adds ' + payload.airPercent + '% to your armies within ' + payload.airHops + ' provinces.</p>';
+      var held = payload.held || [];
+      html += '<h4>Your bases (' + held.length + ')</h4>';
+      if (!held.length) html += '<p class="muted">You hold no bases yet.</p>';
+      for (var k = 0; k < held.length; k++)
+        html += '<div class="row"><span>' + escapeHtml(held[k].name) + (held[k].mine ? '' : ' · guest') + '</span><span>' + escapeHtml(held[k].kind) + '</span></div>';
+      openSheet('Bases', html);
+      var body = $('sheet-body');
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-basebuild]'), function (button) {
+        button.onclick = function () {
+          var kind = parseInt(button.getAttribute('data-basebuild'), 10);
+          GS.call('buildbase', { province: provinceId, kind: kind }).then(afterBase);
+        };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-baserequest]'), function (button) {
+        button.onclick = function () {
+          var kind = parseInt(button.getAttribute('data-baserequest'), 10);
+          GS.call('requestbase', { tag: payload.ownerTag, province: provinceId, kind: kind }).then(afterBase);
+        };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-baseclose]'), function (button) {
+        button.onclick = function () { GS.call('closebase', { province: provinceId }).then(afterBase); };
+      });
+      function afterBase(payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        if (payload && payload.message) setText('action-message', payload.message);
+        showBases(provinceId);
+      }
+    });
+  }
+
   function openSheet(title, html) {
     setText('sheet-title', title);
     setHtml('sheet-body', html);
@@ -1781,6 +1842,7 @@
     selectArmy: function (id) { GS.call('selectarmy', { id: id }).then(showPanel); },
     openMenu: menu,
     openPanel: menuAction,
+    showBases: showBases,
     state: function () { return state; },
     map: function () { return map; },
     renderer: function () { return renderer; },

@@ -26,14 +26,44 @@ namespace GrandStrategy.Sim.Military
             {
                 NationState nation = world.Nations[nationId];
                 if (nation.IsDefeated) continue;
-                int capital = nation.CapitalProvince;
-                if (capital < 0) continue;
-                ProvinceState capitalState = world.Provinces[capital];
-                if (capitalState.Controller != nationId) continue;
-
                 int head = 0, tail = 0;
-                queue[tail++] = capital;
-                world.SupplyDistance[capital] = 0;
+                bool hasSource = false;
+                int capital = nation.CapitalProvince;
+                if (capital >= 0 && world.Provinces[capital].Controller == nationId)
+                {
+                    queue[tail++] = capital;
+                    world.SupplyDistance[capital] = 0;
+                    hasSource = true;
+                }
+
+                // a base is a supply source of its own: the capital falling does not cut a nation that still
+                // holds one, and a naval base throws a lane to the owner's own coast without holding the sea
+                for (int b = 0; b < world.Bases.Count; b++)
+                {
+                    MilitaryBase held = world.Bases[b];
+                    if (held.Owner != nationId) continue;
+                    int baseProvince = held.ProvinceId;
+                    if (baseProvince < 0 || baseProvince >= count) continue;
+                    if (world.SupplyDistance[baseProvince] >= 0) continue;
+                    byte controller = world.Provinces[baseProvince].Controller;
+                    if (controller != nationId && controller != held.Host) continue;
+                    world.SupplyDistance[baseProvince] = 0;
+                    queue[tail++] = baseProvince;
+                    hasSource = true;
+                    if (held.Kind == BaseKind.Naval)
+                    {
+                        List<int> reach = BaseSystem.NavalReach(simulation, baseProvince, (byte)nationId);
+                        for (int r = 0; r < reach.Count; r++)
+                        {
+                            int lane = reach[r];
+                            if (world.SupplyDistance[lane] >= 0) continue;
+                            world.SupplyDistance[lane] = BaseSystem.NavalSeedDistance;
+                            queue[tail++] = lane;
+                        }
+                    }
+                }
+
+                if (!hasSource) continue;
                 while (head < tail)
                 {
                     int current = queue[head++];

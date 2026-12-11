@@ -77,6 +77,8 @@ namespace GrandStrategy.Sim.Engine
             }
 
             world.Alliances = Alliances.Build(map);
+            world.Bases = BaseSystem.Seed(map, world);
+            world.NextBaseId = world.Bases.Count + 1;
             world.Organizations = Organizations.Build(map);
             world.RecalculateStateReligions();
             for (int i = 1; i < world.Nations.Length; i++)

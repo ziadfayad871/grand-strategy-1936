@@ -165,6 +165,12 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.Economy.DebtSystem.Lend(this, command, actor);
                 case CommandType.TakeImfLoan:
                     return GrandStrategy.Sim.Economy.DebtSystem.ImfLoan(this, command, actor);
+                case CommandType.BuildBase:
+                    return GrandStrategy.Sim.World.BaseSystem.Build(this, command, actor.Id);
+                case CommandType.RequestBase:
+                    return GrandStrategy.Sim.World.BaseSystem.Request(this, command, actor.Id);
+                case CommandType.CloseBase:
+                    return GrandStrategy.Sim.World.BaseSystem.Close(this, command, actor.Id);
                 case CommandType.FundRebels:
                     return EspionageSystem.FundRebels(this, command, actor);
                 case CommandType.RunSpyMission:

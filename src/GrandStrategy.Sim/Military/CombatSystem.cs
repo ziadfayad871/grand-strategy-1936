@@ -113,6 +113,8 @@ namespace GrandStrategy.Sim.Military
             double morale = army.Morale / 100.0;
             double supply = 0.45 + 0.55 * (army.Supply / 100.0);
             double power = army.Strength * morale * supply * army.EquipmentMultiplier;
+            // an air base covers the ground around it: ten percent while the army fights inside its reach
+            power *= GrandStrategy.Sim.World.BaseSystem.AirSupportMultiplier(simulation, army.Nation, army.ProvinceId);
             if (defending)
             {
                 power *= simulation.Config.CombatDefenderBonus;

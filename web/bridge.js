@@ -67,6 +67,7 @@
       case 'alliancescreen': return loadJson('alliancescreen');
       case 'organizations': return loadJson('organizations');
       case 'debts': return loadJson('debts');
+      case 'bases': return loadJson('bases');
       case 'lend': return withState({ message: 'Loan recorded.' });
       case 'imfloan': return withState({ message: 'Loan disbursed.' });
       case 'invite': return withState({ message: 'Request sent.' });

@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 15;
+        public const int Version = 16;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -57,6 +57,20 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteVarInt(loan.MissedPayments);
                 writer.WriteVarInt(loan.ConditionBreaches);
                 writer.WriteBool(loan.Defaulted);
+            }
+            writer.WriteVarInt(world.NextBaseId);
+            writer.WriteVarUInt((uint)world.Bases.Count);
+            for (int i = 0; i < world.Bases.Count; i++)
+            {
+                MilitaryBase b = world.Bases[i];
+                writer.WriteVarInt(b.Id);
+                writer.WriteVarInt(b.ProvinceId);
+                writer.WriteByte(b.Owner);
+                writer.WriteByte(b.Host);
+                writer.WriteByte(b.Kind);
+                writer.WriteString(b.Name);
+                writer.WriteVarInt((int)b.BuiltTick);
+                writer.WriteBool(b.Granted);
             }
 
             writer.WriteVarUInt((uint)world.Nations.Length);
@@ -279,6 +293,25 @@ namespace GrandStrategy.Sim.Persistence
                         MissedPayments = reader.ReadVarInt(),
                         ConditionBreaches = reader.ReadVarInt(),
                         Defaulted = reader.ReadBool()
+                    });
+                }
+            }
+            if (version >= 16)
+            {
+                world.NextBaseId = reader.ReadVarInt();
+                int baseCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < baseCount; i++)
+                {
+                    world.Bases.Add(new MilitaryBase
+                    {
+                        Id = reader.ReadVarInt(),
+                        ProvinceId = reader.ReadVarInt(),
+                        Owner = reader.ReadByte(),
+                        Host = reader.ReadByte(),
+                        Kind = reader.ReadByte(),
+                        Name = reader.ReadString(),
+                        BuiltTick = reader.ReadVarInt(),
+                        Granted = reader.ReadBool()
                     });
                 }
             }

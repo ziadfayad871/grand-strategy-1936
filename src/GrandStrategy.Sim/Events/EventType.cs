@@ -65,6 +65,10 @@ namespace GrandStrategy.Sim.Events
         SaveCreated = 60,
         CatchUpChunk = 61,
         CatchUpCompleted = 62,
-        StandingOrdersUpdated = 63
+        StandingOrdersUpdated = 63,
+
+        BaseBuilt = 70,
+        BaseRequested = 71,
+        BaseClosed = 72
     }
 }

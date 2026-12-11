@@ -103,6 +103,10 @@ namespace GrandStrategy.Presentation
                 case "lend": return Json(Command(CommandType.LendToNation, NationByTag(Str(args, "tag")), -1, -1,
                     Int(args, "amount", 100), Int(args, "rate", 60)));
                 case "imfloan": return Json(Command(CommandType.TakeImfLoan, 0, -1, -1, Int(args, "amount", 200)));
+                case "buildbase": return Json(Command(CommandType.BuildBase, 0, Int(args, "province", -1), -1, Int(args, "kind", 1)));
+                case "requestbase": return Json(Command(CommandType.RequestBase, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, Int(args, "kind", 1)));
+                case "closebase": return Json(Command(CommandType.CloseBase, 0, Int(args, "province", -1)));
+                case "bases": return Json(BasesPanel(Int(args, "province", -1)));
                 case "invite": return Json(Command(CommandType.InviteAlliance, NationByTag(Str(args, "tag")), -1));
                 case "aid": return Json(Command(CommandType.AidAlly, NationByTag(Str(args, "tag")), -1, -1,
                     Int(args, "amount", 40), Int(args, "kind", 0)));
@@ -643,6 +647,16 @@ namespace GrandStrategy.Presentation
             }
             if (enemy && player != null && player.ArmyIds.Count > 0)
                 actions.Add(Action("move", "Move army", true, "Pick an army on the map first"));
+            if (player != null)
+            {
+                MilitaryBase standing = BaseSystem.At(_sim.World, province.Id);
+                string baseHint;
+                if (standing != null) baseHint = standing.Name + " · " + BaseKind.Name(standing.Kind);
+                else if (BaseSystem.CanBuildOn(_sim.World, player.Id, province.Id))
+                    baseHint = "Build one here for " + ArabicText.Digits(BaseSystem.BuildCost);
+                else baseHint = "Ask " + (owner != null ? owner.NameArabic : "the owner") + " for ground";
+                actions.Add(Action("base", "Base", true, baseHint));
+            }
 
             return new Dictionary<string, object>
             {
@@ -1286,6 +1300,72 @@ namespace GrandStrategy.Presentation
 
 
         /// <summary>What you owe, what you are owed, and what the market would charge you today.</summary>
+        /// <summary>
+        /// The base sheet: what stands in this province, what it would cost to build here, who to ask when the
+        /// ground is not ours, and every base we already hold.
+        /// </summary>
+        private Dictionary<string, object> BasesPanel(int provinceId)
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["province"] = provinceId;
+            result["buildCost"] = BaseSystem.BuildCost;
+            result["requestCost"] = BaseSystem.RequestCost;
+            result["airPercent"] = BaseSystem.AirSupportPercent;
+            result["airHops"] = BaseSystem.AirSupportHops;
+
+            if (provinceId >= 0 && provinceId < world.Provinces.Length)
+            {
+                ProvinceState province = world.Provinces[provinceId];
+                NationState owner = world.Nation(province.Owner);
+                MilitaryBase standing = BaseSystem.At(world, provinceId);
+                result["place"] = province.NameArabic;
+                result["ownerTag"] = owner != null ? owner.Tag : "";
+                result["ownerName"] = owner != null ? owner.NameArabic : "";
+                result["canBuild"] = BaseSystem.CanBuildOn(world, player.Id, provinceId) && standing == null;
+                result["canAsk"] = owner != null && owner.Id != player.Id && standing == null;
+                result["affordable"] = player.Treasury >= BaseSystem.BuildCost;
+                if (standing != null)
+                {
+                    result["standing"] = new Dictionary<string, object>
+                    {
+                        { "name", standing.Name },
+                        { "kind", BaseKind.Name(standing.Kind) },
+                        { "owner", world.Nation(standing.Owner) != null ? world.Nation(standing.Owner).NameArabic : "" },
+                        { "host", world.Nation(standing.Host) != null ? world.Nation(standing.Host).NameArabic : "" },
+                        { "mine", standing.Owner == player.Id },
+                        { "expel", standing.Host == player.Id && standing.Owner != player.Id }
+                    };
+                }
+            }
+
+            List<object> kinds = new List<object>();
+            for (byte kind = BaseKind.Army; kind <= BaseKind.Air; kind++)
+                kinds.Add(new Dictionary<string, object> { { "kind", kind }, { "name", BaseKind.Name(kind) } });
+            result["kinds"] = kinds;
+
+            List<object> held = new List<object>();
+            for (int i = 0; i < world.Bases.Count; i++)
+            {
+                MilitaryBase b = world.Bases[i];
+                if (b.Owner != player.Id && b.Host != player.Id) continue;
+                held.Add(new Dictionary<string, object>
+                {
+                    { "province", b.ProvinceId },
+                    { "name", b.Name },
+                    { "kind", BaseKind.Name(b.Kind) },
+                    { "mine", b.Owner == player.Id },
+                    { "hostName", world.Nation(b.Host) != null ? world.Nation(b.Host).NameArabic : "" },
+                    { "ownerName", world.Nation(b.Owner) != null ? world.Nation(b.Owner).NameArabic : "" }
+                });
+            }
+            result["held"] = held;
+            return result;
+        }
+
         private Dictionary<string, object> DebtPanel()
         {
             Dictionary<string, object> result = new Dictionary<string, object>();

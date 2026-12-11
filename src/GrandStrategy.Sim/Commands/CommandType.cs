@@ -55,6 +55,9 @@ namespace GrandStrategy.Sim.Commands
         AidAlly = 56,
         LendToNation = 57,
         TakeImfLoan = 58,
+        BuildBase = 59,
+        RequestBase = 63,
+        CloseBase = 64,
 
         // covert
         FundRebels = 50,
