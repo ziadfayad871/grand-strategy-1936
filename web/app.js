@@ -2069,19 +2069,29 @@
       (rate ? '<span class="tile-rate' + cls + '">' + escapeHtml(rate) + '</span>' : '') + '</div>';
   }
 
+  // A block in a sheet: title strip, a tab row that really switches the body, and the body itself.
+  // Pass one body or an array; an array makes the tabs live and remembers every body for the switch.
+  var sheetBodies = {};
+  var blockSeq = 0;
+
   function block(title, tabs, body, wide, liveTabs) {
+    var bodies = Object.prototype.toString.call(body) === '[object Array]' ? body : [body];
+    var key = 'b' + (++blockSeq);
+    sheetBodies[key] = bodies;
+    var live = bodies.length > 1 || !!liveTabs;
     var html = '<div class="block' + (wide ? ' wide' : '') + '"><div class="block-head">' +
       '<span class="block-title">' + escapeHtml(title) + '</span>';
     if (tabs && tabs.length) {
       html += '<span class="block-tabs">';
       for (var i = 0; i < tabs.length; i++) {
-        var cls = 'btab' + (i === 0 ? ' on' : '') + (liveTabs ? '' : ' static');
-        html += (liveTabs ? '<button class="' + cls + '">' : '<span class="' + cls + '">') + escapeHtml(tabs[i]) +
-          (liveTabs ? '</button>' : '</span>');
+        var cls = 'btab' + (i === 0 ? ' on' : '') + (live ? '' : ' static');
+        html += live
+          ? '<button class="' + cls + '" data-stab="' + key + ':' + i + '">' + escapeHtml(tabs[i]) + '</button>'
+          : '<span class="' + cls + '">' + escapeHtml(tabs[i]) + '</span>';
       }
       html += '</span>';
     }
-    return html + '</div><div class="block-body">' + body + '</div></div>';
+    return html + '</div><div class="block-body" data-sbody="' + key + '">' + (bodies[0] || '') + '</div></div>';
   }
 
   var RESOURCE_COLOUR = { treasury: '#E8C572', manpower: '#9DB07A', tax: '#C8A25C', stability: '#7FD3E0',
@@ -2176,37 +2186,53 @@
     remember('manpower', player.manpower);
     remember('stability', player.stability);
 
-    var economy = block('Economy & Finance', ['Month'], '<div class="tiles">' +
-      tile('Treasury', player.treasury, changeText((player.rates || {}).treasury)) +
-      tile('Manpower', player.manpower, changeText((player.rates || {}).manpower)) +
+    var rates = player.rates || {};
+    var economy = block('Economy & Finance', ['Month', 'Budget'], [
+      '<div class="tiles">' +
+      tile('Treasury', player.treasury, changeText(rates.treasury)) +
+      tile('Manpower', player.manpower, changeText(rates.manpower)) +
       tile('Provinces', player.provinces, '') +
       tile('Stability', player.stability, '') +
       tile('Food', player.food, '') +
       tile('Goods', player.goods, '') +
       '</div>' + sparkline(history.treasury, '#E8C572') +
       '<div class="bars" style="margin-top:4px">' +
-      barRow('Stability', player.stability, player.stability) +
-      barRow('Reputation', player.reputation, player.reputation) +
-      '</div>');
+      iconBar('stability', 'Stability', dash(player.stability), player.stability || 0) +
+      iconBar('reputation', 'Reputation', dash(player.reputation), player.reputation || 0) +
+      iconBar('food', 'Food', dash(player.food), Math.min(100, player.food || 0)) +
+      iconBar('goods', 'Goods', dash(player.goods), Math.min(100, player.goods || 0)) +
+      '</div>',
+      donut([{ label: 'Treasury', value: Math.max(0, player.treasury || 0), colour: '#E8C572' },
+             { label: 'Manpower', value: Math.max(0, player.manpower || 0), colour: '#9DB07A' },
+             { label: 'Goods', value: Math.max(0, player.goods || 0), colour: '#6FA8E0' },
+             { label: 'Food', value: Math.max(0, player.food || 0), colour: '#B08FD6' }]) +
+      '<div class="bars" style="margin-top:4px">' +
+      iconBar('tax', 'Tax rate', dash(player.taxRate == null ? 40 : player.taxRate, '%'), player.taxRate == null ? 40 : player.taxRate) +
+      '</div>']);
 
-    var forces = block('Army & Forces', ['Army', 'Navy', 'Air'], '<div class="tiles">' +
-      tile('Armies', dash(armies.count), '') + tile('Men', dash(armies.strength), '') +
+    var forces = block('Army & Forces', ['Army', 'Navy', 'Air'], [
+      '<div class="tiles">' +
+      tile('Armies', dash(armies.count), '') + tile('Men', dash(armies.strength), 'k') +
       tile('Tanks', dash(armies.tanks), '') + tile('Aircraft', dash(armies.aircraft), '') +
-      tile('Ships', dash(armies.ships), '') + tile('Manpower', dash(armies.manpower), '') +
-      '</div><div class="bars" style="margin-top:4px">' +
-      barRow('Morale', dash(armies.morale), armies.morale || 0) +
-      barRow('Supply', dash(armies.supply), armies.supply || 0) +
-      '</div>');
+      tile('Ships', dash(armies.ships), '') + tile('Manpower', dash(armies.manpower), 'k') +
+      '</div><div class="army-charts"><div class="rings">' +
+      ring(dash(armies.morale), 100, 'Morale', '#9DB07A') + ring(dash(armies.supply), 100, 'Supply', '#6FA8E0') +
+      '</div></div>',
+      '<div class="tiles">' + tile('Ships', dash(armies.ships), '') + tile('Supply', dash(armies.supply), '') + '</div>' +
+      '<div class="bars" style="margin-top:4px">' + barRow('Naval supply', dash(armies.supply), armies.supply || 0) + '</div>',
+      '<div class="tiles">' + tile('Aircraft', dash(armies.aircraft), '') + tile('Morale', dash(armies.morale), '') + '</div>' +
+      '<div class="bars" style="margin-top:4px">' + barRow('Air readiness', dash(armies.morale), armies.morale || 0) + '</div>']);
 
     var nuclear = player.nuclear || {};
-    var nukes = block('Nuclear Weapons', ['Programme'], '<div class="tiles">' +
+    var nukes = block('Nuclear Weapons', ['Programme'], [
+      '<div class="tiles">' +
       tile('Progress', dash(nuclear.progress, '%'), '') +
       tile('Factories', (nuclear.factories == null ? '-' : nuclear.factories + '/' + nuclear.requiredFactories), '') +
       tile('Cost', dash(nuclear.cost), '') +
       tile('Ready at', dash(nuclear.readyAt), '') +
-      '</div><div class="bars" style="margin-top:4px">' +
-      barRow('Programme', dash(nuclear.progress, '%'), nuclear.progress || 0) +
-      '</div>');
+      '</div><div class="army-charts"><div class="rings">' +
+      ring(dash(nuclear.progress, '%'), 100, 'Programme', '#E0A06F') + '</div></div>' +
+      '<div class="bars" style="margin-top:4px">' + barRow('Programme', dash(nuclear.progress, '%'), nuclear.progress || 0) + '</div>']);
 
     var relRows = '';
     var cands = (allies.candidates || []).slice(0, 6);
@@ -2220,12 +2246,13 @@
       orgRows += '<div class="prow"><span class="pname">' + escapeHtml(list[j].name) +
         '</span><span class="pval">' + (list[j].member ? 'Member' : '-') + '</span></div>';
     }
-    var diplomacy = block('Diplomacy & Alliances', ['Alliances', 'Organisations'],
-      '<div class="tiles">' + tile('Alliance', dash(allies.name), '') +
+    var diplomacy = block('Diplomacy & Alliances', ['Alliances', 'Organisations'], [
+      '<div class="tiles">' + tile('Alliance', amount(allies.name), '') +
       tile('Members', amount(allies.members), '') + tile('Power', dash(allies.power), '') +
       tile('Invite cost', dash(allies.inviteCost), '') + '</div>' +
-      (relRows ? '<div class="plist" style="margin-top:4px">' + relRows + '</div>' : '') +
-      (orgRows ? '<div class="plist">' + orgRows + '</div>' : ''));
+      '<p class="member-line"><b>' + amount(allies.members) + ' members:</b> ' + escapeHtml(namesOf(allies.members, 6)) + '</p>' +
+      (relRows ? '<div class="plist" style="margin-top:4px">' + relRows + '</div>' : ''),
+      orgRows ? '<div class="plist">' + orgRows + '</div>' : '<p class="muted">-</p>']);
 
     var provRows = '';
     var plist = (provs.provinces || []).slice(0, 6);
@@ -3025,9 +3052,34 @@
   }
 
 
+  var sheetTapsWired = false;
+
+  function wireSheetTaps() {
+    var body = $('sheet-body');
+    if (!body || sheetTapsWired) return;
+    sheetTapsWired = true;
+    body.addEventListener('click', function (event) {
+      var node = event.target;
+      while (node && node !== body && !node.getAttribute) node = node.parentNode;
+      var tab = node && node.getAttribute ? node : null;
+      if (!tab || !tab.getAttribute('data-stab')) return;
+      var parts = tab.getAttribute('data-stab').split(':');
+      var bodies = sheetBodies[parts[0]];
+      var target = body.querySelector('[data-sbody="' + parts[0] + '"]');
+      if (!bodies || !target) return;
+      var index = parseInt(parts[1], 10) || 0;
+      target.innerHTML = bodies[index] || '';
+      var row = tab.parentNode;
+      Array.prototype.forEach.call(row.querySelectorAll('[data-stab]'), function (button) {
+        button.classList.toggle('on', button === tab);
+      });
+    });
+  }
+
   function openSheet(title, html) {
     setText('sheet-title', title);
     setHtml('sheet-body', html);
+    wireSheetTaps();
     $('sheet').classList.remove('hidden');
     var bar = $('actionbar');
     if (bar && !bar.classList.contains('hidden')) { bar.dataset.wasOpen = '1'; bar.classList.add('hidden'); }
