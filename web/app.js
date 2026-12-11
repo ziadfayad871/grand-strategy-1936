@@ -1736,34 +1736,54 @@
     });
   }
 
-  // air: the wings you fly, the runway each one uses, and what a wing does from there
+  // air: a strip of wings, the chosen one opened underneath, and one card at the end to form another
+  var airSelected = null;
   function showAir() {
     var province = selectedProvince >= 0 ? selectedProvince : -1;
     GS.call('air', { province: province }).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Air Force', '<p class="muted">Could not read the wings.</p>'); return; }
-      var html = '';
-      if (province >= 0 && payload.runway) {
-        html += '<h4>' + escapeHtml(payload.place) + ' · form a wing · ' + payload.buildCost + '</h4>' +
-          '<div class="alliance-actions"><button class="btn small" data-airbuild="1">' + payload.planesPerBuild + ' planes</button></div>';
-      } else if (province >= 0) {
-        html += '<p class="muted">' + escapeHtml(payload.place || '') + ' has no air base of yours. Build an air base there first.</p>';
+      var wings = payload.wings || [];
+      var cards = [];
+      for (var i = 0; i < wings.length; i++)
+        cards.push({ id: 'w' + wings[i].id, icon: 'ic-rail-air', name: wings[i].place, meta: wings[i].planes + ' planes', tag: wings[i].mission });
+      if (province >= 0)
+        cards.push({ id: 'add', icon: 'ic-recruit', name: 'Form a wing',
+          meta: payload.runway ? payload.buildCost + ' · ' + payload.planesPerBuild + ' planes' : 'needs an air base',
+          add: true, off: !payload.runway });
+      if (!cards.length) {
+        openSheet('Air Force', '<p class="muted">Pick a province with an air base of yours, then form a wing.</p>');
+        return;
+      }
+      var known = false;
+      for (var k = 0; k < cards.length; k++) if (cards[k].id === airSelected) known = true;
+      if (!known) airSelected = cards[0].id;
+
+      var html = cardStrip(cards, airSelected);
+      var chosen = null;
+      for (var w = 0; w < wings.length; w++) if ('w' + wings[w].id === airSelected) chosen = wings[w];
+      if (chosen) {
+        html += '<h4>' + escapeHtml(chosen.place) + '</h4>' +
+          '<div class="row"><span>Planes</span><span>' + chosen.planes + '</span></div>' +
+          '<div class="row"><span>Runway</span><span>' + escapeHtml(chosen.base || '—') + '</span></div>' +
+          '<div class="row"><span>Mission</span><span>' + escapeHtml(chosen.mission) + '</span></div>' +
+          '<div class="alliance-actions">' +
+          '<button class="btn small" data-airmission="1" data-wing="' + chosen.id + '">Superiority</button>' +
+          '<button class="btn small" data-airmission="2" data-wing="' + chosen.id + '">Interdiction</button>' +
+          '<button class="btn small warning" data-airdisband="' + chosen.id + '">Stand down</button></div>';
+      } else {
+        html += '<h4>Form a wing</h4>' +
+          (payload.runway
+            ? '<div class="row"><span>' + escapeHtml(payload.place || '') + '</span><span>' + payload.buildCost + '</span></div>' +
+              '<div class="alliance-actions"><button class="btn small" data-airbuild="1">' + payload.planesPerBuild + ' planes</button></div>'
+            : '<p class="muted">' + escapeHtml(payload.place || 'This province') + ' has no air base of yours. Build an air base there first.</p>');
       }
       html += '<p class="muted">Superiority adds ' + payload.combatPercent + '% to your armies within ' + payload.reach +
         ' provinces; interdiction takes ' + payload.supplyCut + ' supply off enemy ground in the same reach.</p>';
-      var wings = payload.wings || [];
-      html += '<h4>Your wings (' + wings.length + ')</h4>';
-      if (!wings.length) html += '<p class="muted">You fly nothing yet.</p>';
-      for (var i = 0; i < wings.length; i++) {
-        var w = wings[i];
-        html += '<div class="row"><span>' + escapeHtml(w.place) + ' · ' + w.planes + ' planes' + (w.base ? ' · ' + escapeHtml(w.base) : '') +
-          '</span><span>' + escapeHtml(w.mission) + '</span></div>' +
-          '<div class="alliance-actions">' +
-          '<button class="btn small" data-airmission="1" data-wing="' + w.id + '">Superiority</button>' +
-          '<button class="btn small" data-airmission="2" data-wing="' + w.id + '">Interdiction</button>' +
-          '<button class="btn small warning" data-airdisband="' + w.id + '">Stand down</button></div>';
-      }
       openSheet('Air Force', html);
       var body = $('sheet-body');
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-card]'), function (button) {
+        button.onclick = function () { airSelected = button.getAttribute('data-card'); showAir(); };
+      });
       Array.prototype.forEach.call(body.querySelectorAll('button[data-airbuild]'), function (button) {
         button.onclick = function () { GS.call('buildair', { province: province }).then(after); };
       });
@@ -1773,7 +1793,7 @@
         };
       });
       Array.prototype.forEach.call(body.querySelectorAll('button[data-airdisband]'), function (button) {
-        button.onclick = function () { GS.call('disbandair', { wing: parseInt(button.getAttribute('data-airdisband'), 10) }).then(after); };
+        button.onclick = function () { airSelected = null; GS.call('disbandair', { wing: parseInt(button.getAttribute('data-airdisband'), 10) }).then(after); };
       });
       function after(payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
@@ -1783,27 +1803,66 @@
     });
   }
 
-  // research: one project at a time, what it costs, what it needs first, what it gives
+  // one shape for every sheet: a strip of cards on top, the chosen card's details and actions under it
+  function cardStrip(cards, selected) {
+    var html = '<div class="card-strip">';
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      html += '<button class="card' + (c.id === selected ? ' sel' : '') + (c.off ? ' off' : '') + (c.add ? ' add' : '') +
+        '" data-card="' + c.id + '">' +
+        (c.icon ? '<svg class="ic card-ico"><use href="#' + c.icon + '"/></svg>' : '') +
+        '<span class="card-name">' + escapeHtml(c.name) + '</span>' +
+        (c.meta ? '<span class="card-meta">' + escapeHtml(c.meta) + '</span>' : '') +
+        (c.tag ? '<span class="card-tag">' + escapeHtml(c.tag) + '</span>' : '') +
+        '</button>';
+    }
+    return html + '</div>';
+  }
+
+  // research: a strip of technologies, the chosen one opened underneath with its cost and its effect
+  var researchSelected = null;
   function showResearch() {
     GS.call('research', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Research', '<p class="muted">Could not read the research.</p>'); return; }
-      var html = '<div class="row"><span>Points a month</span><span>' + payload.points + '</span></div>';
-      if (payload.currentName) {
-        html += '<div class="row"><span>' + escapeHtml(payload.currentName) + '</span><span>' +
-          payload.progress + ' / ' + payload.currentCost + '</span></div>';
-      } else {
-        html += '<p class="muted">Nothing in the laboratory. Pick a project below.</p>';
-      }
       var techs = payload.techs || [];
+      var cards = [];
       for (var i = 0; i < techs.length; i++) {
-        var t = techs[i];
-        html += '<div class="row"><span>' + escapeHtml(t.name) + ' · ' + escapeHtml(t.category) + '</span><span>' +
-          (t.done ? 'Done' : (t.running ? 'Running' : t.cost)) + '</span></div>' +
-          '<div class="muted">' + escapeHtml(t.effect) + (t.needs ? ' · needs ' + escapeHtml(t.needs) : '') + '</div>';
-        if (t.available && !t.running) html += '<div class="alliance-actions"><button class="btn small" data-tech="' + t.id + '">Start</button></div>';
+        var tech = techs[i];
+        cards.push({
+          id: 't' + tech.id, icon: 'ic-rail-research', name: tech.name,
+          meta: tech.cost + ' points',
+          tag: tech.done ? 'Done' : (tech.running ? 'Running' : (tech.available ? tech.category : 'Locked')),
+          off: !tech.done && !tech.available && !tech.running
+        });
+      }
+      var known = false;
+      for (var k = 0; k < cards.length; k++) if (cards[k].id === researchSelected) known = true;
+      if (!known) researchSelected = cards.length ? cards[0].id : null;
+
+      var html = '<div class="row"><span>Points a month</span><span>' + payload.points + '</span></div>';
+      if (payload.currentName)
+        html += '<div class="row"><span>' + escapeHtml(payload.currentName) + '</span><span>' + payload.progress + ' / ' + payload.currentCost + '</span></div>';
+      else
+        html += '<p class="muted">Nothing in the laboratory. Pick a technology below.</p>';
+      html += cardStrip(cards, researchSelected);
+
+      var chosen = null;
+      for (var w = 0; w < techs.length; w++) if ('t' + techs[w].id === researchSelected) chosen = techs[w];
+      if (chosen) {
+        html += '<h4>' + escapeHtml(chosen.name) + '</h4>' +
+          '<div class="row"><span>Cost</span><span>' + chosen.cost + '</span></div>' +
+          '<div class="row"><span>Effect</span><span>' + escapeHtml(chosen.effect) + '</span></div>' +
+          (chosen.needs ? '<div class="row"><span>Needs</span><span>' + escapeHtml(chosen.needs) + '</span></div>' : '') +
+          '<div class="row"><span>State</span><span>' + (chosen.done ? 'Done' : (chosen.running ? 'Running' : (chosen.available ? 'Ready to start' : 'Locked'))) + '</span></div>';
+        if (chosen.available && !chosen.running)
+          html += '<div class="alliance-actions"><button class="btn small" data-tech="' + chosen.id + '">Start this project</button></div>';
       }
       openSheet('Research', html);
-      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-tech]'), function (button) {
+      var body = $('sheet-body');
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-card]'), function (button) {
+        button.onclick = function () { researchSelected = button.getAttribute('data-card'); showResearch(); };
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-tech]'), function (button) {
         button.onclick = function () {
           GS.call('startresearch', { tech: parseInt(button.getAttribute('data-tech'), 10) }).then(function (res) {
             if (res && res.state) { state = res.state; refresh(); }
