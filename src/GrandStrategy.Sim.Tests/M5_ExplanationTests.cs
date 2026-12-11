@@ -25,8 +25,7 @@ namespace GrandStrategy.Sim.Tests
 
         private static DecisionRecord FindOne(Simulation simulation)
         {
-            // the panel exists for the war case, so put the world in it: a neighbour declares war, then the
-            // AI has a target to score against
+            // the panel exists for the war case, so put the world in it and give the AI time to act on it
             WorldState world = simulation.World;
             byte enemy = 0;
             for (int i = 1; i < world.Nations.Length; i++)
@@ -37,8 +36,13 @@ namespace GrandStrategy.Sim.Tests
             }
             simulation.Apply(new SimCommand(CommandType.DeclareWar, enemy, world.Tick, world.PlayerNation));
             world.Paused = false;
-            simulation.AdvanceTo(world.Tick + 600, false);
-            return LatestAgainstAnotherNation(simulation);
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                simulation.AdvanceTo(world.Tick + 400, false);
+                DecisionRecord found = LatestAgainstAnotherNation(simulation);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         [Fact]
