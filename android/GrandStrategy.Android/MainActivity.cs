@@ -12,6 +12,8 @@ using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.Narrative;
 using GrandStrategy.Sim.Commands;
+using GrandStrategy.Sim.Ai;
+using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Android
 {
@@ -29,6 +31,7 @@ namespace GrandStrategy.Android
         private LinearLayout _root;
         private TextView _status;
         private Button _clockButton;
+        private Button _whyButton;
         private MapView _mapView;
         private Simulation _simulation;
         private bool _running;
@@ -95,6 +98,13 @@ namespace GrandStrategy.Android
             _clockButton.Click += delegate { ToggleClock(); };
             bar.AddView(_clockButton);
 
+            _whyButton = new Button(this);
+            _whyButton.Text = "ليه هجم عليّ؟";
+            _whyButton.Enabled = false;
+            _whyButton.SetTextColor(Color.ParseColor("#38342A"));
+            _whyButton.Click += delegate { ShowWhy(); };
+            bar.AddView(_whyButton);
+
             _status = new TextView(this);
             _status.SetTextColor(Color.ParseColor("#38342A"));
             _status.TextSize = 15f;
@@ -134,6 +144,7 @@ namespace GrandStrategy.Android
                     _simulation = simulation;
                     _mapView = new MapView(this, simulation, map);
                     _mapView.ProvinceTapped += OnProvinceTapped;
+                    _mapView.ArmyTapped += OnArmyTapped;
                     _root.RemoveViewAt(0);
                     _root.AddView(_mapView, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
                     _clockButton.Enabled = true;
@@ -229,7 +240,79 @@ namespace GrandStrategy.Android
         {
             if (provinceId < 0 || _simulation == null) return;
             _simulation.Apply(SimCommand.Select(_simulation.World.PlayerNation, provinceId, _simulation.World.Tick));
+            _mapView.SelectedArmyId = -1;
+            UpdateWhyButton(provinceId);
             if (_mapView != null) _mapView.Invalidate();
+        }
+
+        private void OnArmyTapped(int armyId)
+        {
+            if (_simulation == null || _mapView == null) return;
+            Army army = null;
+            var armies = _simulation.World.Armies;
+            for (int i = 0; i < armies.Count; i++) if (armies[i].Id == armyId) { army = armies[i]; break; }
+            if (army == null) return;
+            _mapView.SelectedArmyId = armyId;
+            NationState nation = _simulation.World.Nation(army.Nation);
+            _status.Text = "جيش " + (nation != null ? nation.NameArabic : "") + " · " +
+                           ArabicText.Digits(army.Strength) + " ألف · معنويات " + ArabicText.Digits(army.Morale);
+            _mapView.Invalidate();
+        }
+
+        private void UpdateWhyButton(int provinceId)
+        {
+            bool show = false;
+            if (_simulation != null && provinceId >= 0 && provinceId < _simulation.Map.ProvinceCount)
+            {
+                byte owner = _simulation.Map.Provinces[provinceId].NationId;
+                show = owner != 0 && owner != _simulation.World.PlayerNation;
+            }
+            if (_whyButton != null) _whyButton.Enabled = show;
+        }
+
+        private void ShowWhy()
+        {
+            if (_simulation == null) return;
+            int provinceId = _simulation.World.SelectedProvince;
+            if (provinceId < 0) return;
+            byte owner = _simulation.Map.Provinces[provinceId].NationId;
+            byte player = _simulation.World.PlayerNation;
+
+            DecisionRecord record = null;
+            var decisions = _simulation.World.Decisions.All;
+            for (int i = decisions.Count - 1; i >= 0; i--)
+            {
+                if (decisions[i].Nation == owner && decisions[i].TargetNation == player) { record = decisions[i]; break; }
+            }
+
+            string text = record == null
+                ? "لا يوجد قرار مسجّل من هذه الدولة ضدك بعد."
+                : FormatExplanation(ExplanationPanel.Explain(_simulation.World, record.Nation, record.TargetNation, record.Action));
+
+            new AlertDialog.Builder(this).SetTitle("ليه هجم عليّ؟").SetMessage(text).SetPositiveButton("تمام", delegate { }).Show();
+        }
+
+        private static string FormatExplanation(Explanation explanation)
+        {
+            if (explanation == null) return "لا يوجد قرار مسجّل.";
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine(explanation.Summary);
+            builder.AppendLine(explanation.NationName + " → " + explanation.TargetName + " · " + explanation.ActionLabel + " · " + explanation.DateText);
+            builder.AppendLine("النتيجة: " + explanation.ScoreText);
+            for (int i = 0; i < explanation.Factors.Count; i++)
+            {
+                builder.AppendLine("• " + explanation.Factors[i].Label + ": " + explanation.Factors[i].PointsText);
+            }
+            if (explanation.Alternatives != null && explanation.Alternatives.Count > 0)
+            {
+                builder.AppendLine("البدائل:");
+                for (int i = 0; i < explanation.Alternatives.Count; i++)
+                {
+                    builder.AppendLine((explanation.Alternatives[i].Chosen ? "✔ " : "  ") + explanation.Alternatives[i].Label + ": " + explanation.Alternatives[i].ScoreText);
+                }
+            }
+            for (int i = 0; i < explanation.Counterfactuals.Count; i++) builder.AppendLine("• " + explanation.Counterfactuals[i]);
+            return builder.ToString();
         }
     }
 }

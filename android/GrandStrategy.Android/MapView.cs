@@ -6,6 +6,7 @@ using Android.Views;
 using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.Narrative;
+using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Android
 {
@@ -16,6 +17,10 @@ namespace GrandStrategy.Android
     public class MapView : View
     {
         public event Action<int> ProvinceTapped;
+        public event Action<int> ArmyTapped;
+
+        /// <summary>The army the player has selected, -1 when none. The view draws a ring around it.</summary>
+        public int SelectedArmyId = -1;
 
         private readonly Simulation _simulation;
         private readonly ProvinceMap _map;
@@ -145,8 +150,41 @@ namespace GrandStrategy.Android
             Invalidate();
         }
 
+        /// <summary>Screen position of a province centre under the current pan and zoom.</summary>
+        private bool TryProject(int provinceId, out float x, out float y)
+        {
+            x = y = 0f;
+            if (provinceId < 0 || provinceId >= _map.Provinces.Length) return false;
+            ProvinceDefinition province = _map.Provinces[provinceId];
+            float bx = (province.CenterLon - _map.MinLon) / _lonRange * BitmapWidth;
+            float by = (_map.MaxLat - province.CenterLat) / _latRange * _bitmapHeight;
+            x = _offsetX + bx * _scale;
+            y = _offsetY + by * _scale;
+            return true;
+        }
+
+        private int ArmyAt(float x, float y)
+        {
+            var armies = _simulation.World.Armies;
+            for (int i = 0; i < armies.Count; i++)
+            {
+                float ax, ay;
+                if (!TryProject(armies[i].ProvinceId, out ax, out ay)) continue;
+                float dx = ax - x, dy = ay - y;
+                if (dx * dx + dy * dy <= 48f * 48f) return armies[i].Id;
+            }
+            return -1;
+        }
+
         internal void OnTap(float x, float y)
         {
+            int armyId = ArmyAt(x, y);
+            if (armyId >= 0)
+            {
+                Action<int> armyHandler = ArmyTapped;
+                if (armyHandler != null) armyHandler(armyId);
+                return;
+            }
             float bx = (x - _offsetX) / _scale;
             float by = (y - _offsetY) / _scale;
             if (bx < 0 || by < 0 || bx > BitmapWidth || by > _bitmapHeight) return;
@@ -175,6 +213,8 @@ namespace GrandStrategy.Android
             RectF destination = new RectF(_offsetX, _offsetY, _offsetX + BitmapWidth * _scale, _offsetY + _bitmapHeight * _scale);
             canvas.DrawBitmap(_cache, null, destination, _bitmapPaint);
 
+            DrawArmies(canvas);
+
             int selectedId = _simulation.World.SelectedProvince;
             if (selectedId >= 0 && selectedId < _map.Provinces.Length)
             {
@@ -191,6 +231,37 @@ namespace GrandStrategy.Android
                     path.Dispose();
                 }
                 DrawPanel(canvas, province);
+            }
+        }
+
+        private void DrawArmies(Canvas canvas)
+        {
+            Paint fill = new Paint(PaintFlags.AntiAlias);
+            Paint ring = new Paint(PaintFlags.AntiAlias) { StrokeWidth = 3f };
+            ring.SetStyle(Paint.Style.Stroke);
+            ring.Color = new Color(_ink);
+            Paint label = new Paint(PaintFlags.AntiAlias);
+            label.TextSize = 26f;
+            label.TextAlign = Paint.Align.Center;
+            label.Color = new Color(_ink);
+
+            var armies = _simulation.World.Armies;
+            for (int i = 0; i < armies.Count; i++)
+            {
+                Army army = armies[i];
+                float x, y;
+                if (!TryProject(army.ProvinceId, out x, out y)) continue;
+                bool mine = army.Nation == _simulation.World.PlayerNation;
+                fill.Color = mine ? new Color(_selected) : Color.ParseColor("#A8442F");
+                canvas.DrawCircle(x, y, mine ? 20f : 16f, fill);
+                canvas.DrawCircle(x, y, mine ? 20f : 16f, ring);
+                label.TextSize = 24f;
+                canvas.DrawText(ArabicText.Digits(army.Strength), x, y + 9f, label);
+                if (army.Id == SelectedArmyId)
+                {
+                    _accentPaint.StrokeWidth = 4f;
+                    canvas.DrawCircle(x, y, 30f, _accentPaint);
+                }
             }
         }
 
