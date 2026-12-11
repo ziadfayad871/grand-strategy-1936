@@ -4231,7 +4231,7 @@
         '<div class="tech-cats">' + catRows + '</div></div></div>';
 
       var center = '<div class="block wide"><div class="block-head"><span class="block-title">' + escapeHtml(L('Technology tree')) + '</span>' +
-        '<span class="block-tabs"><button class="btab on">' + escapeHtml(L('Nodes')) + '</button><button class="btab" id="tech-list-view">' + escapeHtml(L('List')) + '</button></span></div>' +
+        '<span class="block-tabs"><span class="btab on">' + escapeHtml(L('Nodes')) + '</span></span></div>' +
         '<div class="block-body tech-scroll">' + techTreeHtml(shown, techSelected) + '</div>' +
         '<div class="tech-pick">' + techPickHtml(chosen, ar) + '</div></div>';
 

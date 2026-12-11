@@ -24,6 +24,7 @@
     'The small number': 'الرقم الصغير',
     'The change per month of game time': 'التغيير في الشهر',
     'Relations': 'العلاقات', 'Ours': 'عندنا',
+    'Save': 'حفظ', 'Campaign saved': 'الحملة اتحفظت',
     'Effect': 'التأثير', 'Field': 'المجال', 'Needs': 'محتاج', 'State': 'الحالة',
     'All': 'الكل', 'Technology tree': 'شجرة التقنيات', 'Nodes': 'العقد', 'List': 'قائمة',
     'Pick a technology': 'اختار تقنية', 'Selected': 'المختار', 'Science': 'العلوم',
