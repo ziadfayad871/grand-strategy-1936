@@ -1418,11 +1418,36 @@ body.ui-l #app { zoom: 1.08; }
 .block-body { overflow-y: auto; padding-bottom: 12px; }
 .dlegend { justify-content: center; }
 
-.panel-host .donut-wrap { height: 54px; }
-.panel-host .donut-wrap svg { width: 48px; height: 48px; }
+.panel-host .donut-wrap { height: 46px; }
+.panel-host .donut-wrap svg { width: 44px; height: 44px; }
 .panel-host .dlegend { font-size: 9px; justify-content: flex-start; }
 .panel-host .dlegend-row { gap: 4px; }
 .panel-host .dlegend-row span { flex: 0 0 auto; }
 
 .sheet-body .tiles { display: flex; flex-wrap: wrap; align-content: flex-start; }
 .sheet-body .tiles > .tile { flex: 1 1 calc(33.33% - 4px); min-width: 0; }
+
+.rec-form { display: flex; flex-direction: column; gap: 5px; }
+.rec-qty { display: flex; align-items: center; gap: 6px; }
+.rec-input { width: 76px; text-align: center; font-size: 15px; padding: 6px; background: #0C1626;
+  color: #E8EEF6; border: 1px solid var(--line); border-radius: 6px; }
+.rec-unit { font-size: 11px; opacity: 0.8; }
+.rec-warn { color: #E0A06F; font-size: 11px; margin: 2px 0 0; }
+.rec-gens { display: flex; flex-direction: column; gap: 4px; max-height: 118px; overflow-y: auto; }
+.rec-gen { display: flex; justify-content: space-between; gap: 8px; text-align: start; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 6px; background: #0C1626; color: #E8EEF6; font-size: 11px; }
+.rec-gen.on { border-color: var(--gold); background: rgba(201,162,75,0.18); }
+.rec-gen-eff { opacity: 0.75; }
+.rec-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 2px; }
+
+#sheet-body .rec-quote { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+#sheet-body .rec-quote .row { border-bottom: 1px dashed var(--line); padding: 4px 0; }
+#sheet-body .rec-gens { max-height: none; flex-direction: row; flex-wrap: wrap; }
+#sheet-body .rec-gen { flex: 1 1 calc(50% - 4px); }
+#sheet-body .rec-form h4 { margin: 2px 0 4px; font-size: 13px; }
+
+.rec-when { font-size: 11px; opacity: 0.75; margin: 0; }
+.sheet-card { max-height: 96%; }
+
+#sheet-body .rec-actions .btn { padding: 4px 10px; min-height: 28px; }
+.panel-host .prow { padding: 0; }

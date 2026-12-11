@@ -606,7 +606,7 @@
     dpr = Math.min(global.devicePixelRatio || 1, 2);
     resize();
     global.addEventListener('resize', resize);
-    wire('act-recruit', function () { runAction({ id: 'recruit', label: 'Recruit' }); });
+    wire('act-recruit', function () { showRecruit(); });
     wire('act-move', function () { runAction({ id: 'move', label: 'Move' }); });
     wire('move-confirm', function () { confirmMove(); });
 
@@ -2002,6 +2002,102 @@
     }).then(function (panel) { if (panel) showPanel(panel); });
   }
 
+  // Recruiting is an order, not a tap: pick the size, see the price before paying, pick the commander who leads it.
+  var recruitStrength = 10, recruitGeneral = -1, recruitQuote = null;
+
+  function showRecruit() {
+    if (!state || !state.player) return;
+    if (selectedProvince == null || selectedProvince < 0) {
+      openSheet('Recruit', '<p class="muted">' + escapeHtml(L('Pick one of your provinces on the map first.')) + '</p>');
+      return;
+    }
+    recruitStrength = 10; recruitGeneral = -1; recruitQuote = null;
+    openSheet('Recruit', '<div class="rec-form">' +
+      '<div class="rec-qty"><button class="btn small" id="rec-minus">-</button>' +
+      '<input id="rec-strength" class="rec-input" type="number" inputmode="numeric" min="1" step="1" value="10">' +
+      '<button class="btn small" id="rec-plus">+</button>' +
+      '<span class="rec-unit">' + escapeHtml(L('thousand men')) + ' · ' + escapeHtml(L('Enters service this turn')) + '</span></div>' +
+      '<div id="rec-quote" class="rec-quote"></div>' +
+      '<div id="rec-generals"></div>' +
+      '<div class="rec-actions"><button class="btn small" id="rec-cancel">' + escapeHtml(L('Cancel')) + '</button>' +
+      '<button class="btn small" id="rec-confirm" disabled>' + escapeHtml(L('Confirm')) + '</button></div></div>');
+    var input = $('rec-strength');
+    if (input) input.oninput = function () { setRecruitStrength(parseInt(input.value, 10)); };
+    if ($('rec-minus')) $('rec-minus').onclick = function () { setRecruitStrength(recruitStrength - 5); };
+    if ($('rec-plus')) $('rec-plus').onclick = function () { setRecruitStrength(recruitStrength + 5); };
+    if ($('rec-cancel')) $('rec-cancel').onclick = closeSheet;
+    if ($('rec-confirm')) $('rec-confirm').onclick = sendRecruit;
+    refreshRecruitQuote();
+  }
+
+  function setRecruitStrength(value) {
+    var max = recruitQuote && recruitQuote.max ? recruitQuote.max : 200;
+    var next = parseInt(value, 10);
+    if (!isFinite(next)) next = 1;
+    recruitStrength = Math.max(1, Math.min(max, next));
+    var input = $('rec-strength');
+    if (input && String(input.value) !== String(recruitStrength)) input.value = recruitStrength;
+    refreshRecruitQuote();
+  }
+
+  function refreshRecruitQuote() {
+    GS.call('recruitquote', { strength: recruitStrength }).then(function (q) {
+      if (!q || !q.ok) return;
+      recruitQuote = q;
+      var box = $('rec-quote');
+      if (!box) return;
+      var short = '';
+      if (!q.affordable) {
+        if ((state.player.treasury || 0) < q.treasury) short = L('Not enough in the treasury.');
+        else short = L('Not enough manpower.');
+      }
+      var html = '<div class="row"><span>' + escapeHtml(L('Cost')) + '</span><span>' + ltr(dash(q.treasury)) + '</span></div>' +
+        '<div class="row"><span>' + escapeHtml(L('Men drawn')) + '</span><span>' + ltr(dash(q.manpower)) + '</span></div>';
+      if (short) html += '<p class="muted rec-warn">' + escapeHtml(short) + '</p>';
+      box.innerHTML = html;
+      paintRecruitGenerals(q.generals || [], q.affordable);
+    }, function () { /* the engine refused the quote; the confirm stays disabled */ });
+  }
+
+  function paintRecruitGenerals(list, affordable) {
+    var box = $('rec-generals');
+    if (!box) return;
+    var html = '<h4>' + escapeHtml(L('Commander')) + '</h4><div class="rec-gens">' +
+      '<button class="rec-gen' + (recruitGeneral < 0 ? ' on' : '') + '" data-gen="-1">' +
+      escapeHtml(L('No commander')) + '</button>';
+    for (var i = 0; i < list.length; i++) {
+      var g = list[i];
+      html += '<button class="rec-gen' + (recruitGeneral === g.id ? ' on' : '') + '" data-gen="' + g.id + '">' +
+        escapeHtml(nameOf(g.name) || g.name || '-') +
+        '<span class="rec-gen-eff">' + escapeHtml(L('Skill')) + ' ' + ltr(dash(g.skill)) + ' · ' +
+        escapeHtml(L('Loyalty')) + ' ' + ltr(dash(g.loyalty)) + '</span></button>';
+    }
+    html += '</div>';
+    if (!list.length) html += '<p class="muted">' + escapeHtml(L('Every commander already leads an army.')) + '</p>';
+    box.innerHTML = html;
+    var buttons = box.querySelectorAll('.rec-gen');
+    Array.prototype.forEach.call(buttons, function (button) {
+      button.onclick = function () {
+        recruitGeneral = parseInt(button.getAttribute('data-gen'), 10);
+        paintRecruitGenerals(list, affordable);
+      };
+    });
+    if (global.GSAr && global.GSAr.pass) global.GSAr.pass(box);
+    var confirm = $('rec-confirm');
+    if (confirm) confirm.disabled = !affordable;
+  }
+
+  function sendRecruit() {
+    if (!recruitQuote || !recruitQuote.affordable) return;
+    GS.call('recruit', { province: selectedProvince, strength: recruitStrength, general: recruitGeneral })
+      .then(function (payload) {
+        if (payload.state) { state = payload.state; refresh(); }
+        if (payload.message) setText('action-message', payload.message);
+        closeSheet();
+        if (selectedProvince >= 0) return GS.call('selectprovince', { id: selectedProvince });
+      }).then(function (panel) { if (panel) showPanel(panel); });
+  }
+
   var currentPanelOwner = null;
   var currentArmy = -1;
   var mergeInto = -1;
@@ -3255,7 +3351,7 @@
         tile('Ships', dash(p.ships), '') + tile('Manpower', dash(p.manpower), 'k') +
         '</div><div class="army-charts"><div class="rings">' +
         ring(dash(p.morale), 100, 'Morale', '#9DB07A') + ring(dash(p.supply), 100, 'Supply', '#6FA8E0') +
-        ring(dash(p.count), Math.max(1, p.count || 1), 'Divisions', '#C8A25C') + '</div></div>');
+        '</div></div>');
 
       // the units as a dense comparison table: one row per unit, the columns the simulation really holds
       var pageCount = Math.max(1, Math.ceil(list.length / PAGE));
@@ -3492,6 +3588,10 @@
         tile('Manpower', player.manpower, changeText(rates.manpower)) +
         tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
         tile('Stability', player.stability, '') + '</div>' + budget +
+        '<div class="plist" style="margin-top:2px">' +
+        '<div class="prow"><span class="pname">' + escapeHtml(L('Food')) + '</span><span class="pval">' + ltr(dash(player.food)) + '</span></div>' +
+        '<div class="prow"><span class="pname">' + escapeHtml(L('Goods')) + '</span><span class="pval">' + ltr(dash(player.goods)) + '</span></div>' +
+        '</div>' +
         sparkline(history.treasury, '#E8C572') +
         '',
         '<div class="bars">' + (rateRows || '<p class="muted">No rates yet.</p>') + '</div>' +

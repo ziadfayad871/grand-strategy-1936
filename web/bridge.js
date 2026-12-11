@@ -73,6 +73,21 @@
       case 'air': return loadJson('air');
       case 'research': return loadJson('research');
       case 'armies': return loadJson('armies');
+      case 'recruit': return withState({ message: 'Army raised.' });
+      // the same arithmetic the simulation uses for an order it has not been given yet
+      case 'recruitquote': {
+        var strength = Math.max(1, Math.min(200, parseInt(args.strength, 10) || 10));
+        return Promise.all([loadJson('state'), loadJson('armies')]).then(function (r) {
+          var player = (r[0] && r[0].state && r[0].state.player) || {};
+          var cost = strength * 4;
+          var gens = (r[1] && r[1].generals) || [];
+          var free = [];
+          for (var i = 0; i < gens.length; i++) if (!gens[i].army || gens[i].army < 0)
+            free.push({ id: gens[i].id, name: gens[i].name, skill: gens[i].skill, loyalty: gens[i].loyalty });
+          return { ok: true, kind: 'recruitquote', strength: strength, max: 200, treasury: cost, manpower: strength,
+            affordable: (player.treasury || 0) >= cost && (player.manpower || 0) >= strength, generals: free };
+        });
+      }
       case 'provinces': return loadJson('provinces');
       case 'fleets': return loadJson('fleets');
       case 'lend': return withState({ message: 'Loan recorded.' });
