@@ -1791,6 +1791,7 @@ namespace GrandStrategy.Presentation
             result["progress"] = player.ResearchProgress;
             TechDefinition running = Techs.Get(player.ResearchTech);
             result["currentName"] = running != null ? running.Name : "";
+            result["currentNameArabic"] = running != null ? (running.NameArabic ?? running.Name) : "";
             result["currentCost"] = running != null ? running.Cost : 0;
 
             List<object> rows = new List<object>();
@@ -1803,14 +1804,19 @@ namespace GrandStrategy.Presentation
                 {
                     { "id", tech.Id },
                     { "name", tech.Name },
+                    { "nameArabic", tech.NameArabic ?? tech.Name },
+                    { "effectArabic", tech.EffectArabic ?? tech.Effect },
+                    { "categoryArabic", tech.CategoryArabic ?? tech.Category },
                     { "short", tech.Short },
+                    { "progress", player.ResearchTech == tech.Id ? player.ResearchProgress : (done ? tech.Cost : 0) },
                     { "category", tech.Category },
                     { "cost", tech.Cost },
                     { "effect", tech.Effect },
                     { "done", done },
                     { "running", player.ResearchTech == tech.Id },
                     { "available", !done && ResearchSystem.CanStart(player, tech) },
-                    { "needs", required != null ? required.Name : "" }
+                    { "needs", required != null ? required.Name : "" },
+                    { "needsArabic", required != null ? (required.NameArabic ?? required.Name) : "" }
                 });
             }
             result["techs"] = rows;

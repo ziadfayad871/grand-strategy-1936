@@ -179,8 +179,11 @@ namespace GrandStrategy.Sim.Military
                     if (defender.ProvinceId != attacker.ProvinceId) continue;
                     NationState a = world.Nation(attacker.Nation), b = world.Nation(defender.Nation);
                     if (a == null || b == null || !a.IsAtWarWith(b.Id)) continue;
-                    double attackerPower = attacker.Strength * (attacker.Mission == FleetMission.Patrol ? 1.0 : 0.6);
-                    double defenderPower = defender.Strength * (defender.Mission == FleetMission.Patrol ? 1.0 : 0.6);
+                    // a completed naval doctrine is worth something in the fight itself, not only on a screen
+                    double attackerPower = attacker.Strength * (attacker.Mission == FleetMission.Patrol ? 1.0 : 0.6) *
+                        GrandStrategy.Sim.Science.ResearchSystem.NavyMultiplier(world, attacker.Nation);
+                    double defenderPower = defender.Strength * (defender.Mission == FleetMission.Patrol ? 1.0 : 0.6) *
+                        GrandStrategy.Sim.Science.ResearchSystem.NavyMultiplier(world, defender.Nation);
                     double total = attackerPower + defenderPower;
                     if (total <= 0) continue;
                     int attackerLoss = (int)Math.Max(1, Math.Round(attacker.Ships * (defenderPower / total) * 0.25));

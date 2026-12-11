@@ -4118,6 +4118,7 @@
   }
 
   function techTreeHtml(techs, selectedId) {
+    var arabic = settings.lang === 'ar';
     var byName = {}, i;
     for (i = 0; i < techs.length; i++) byName[techs[i].name] = techs[i];
     var columns = {}, depthOf = {};
@@ -4127,7 +4128,7 @@
       columns[d] = columns[d] || [];
       columns[d].push(techs[i]);
     }
-    var COL = 132, ROW = 56, nodes = {}, html = '';
+    var COL = 124, ROW = 50, nodes = {}, html = '';
     var maxRow = 0;
     for (var key in columns) {
       if (!columns.hasOwnProperty(key)) continue;
@@ -4164,16 +4165,36 @@
       var cls = tk.done ? ' done' : (tk.running ? ' running' : (tk.available ? ' avail' : ' locked'));
       html += '<button class="tech-node' + cls + (tk.id === selectedId ? ' sel' : '') + '" data-tech-node="' + tk.id +
         '" style="left:' + n.x + 'px;top:' + n.y + 'px">' +
-        '<span class="tn-name">' + escapeHtml(tk.short || tk.name) + '</span>' +
+        '<span class="tn-name">' + escapeHtml(arabic ? (tk.nameArabic || tk.name) : (tk.short || tk.name)) + '</span>' +
         '<span class="tn-meta">' + (tk.done ? 'done' : tk.cost) + '</span></button>';
     }
     return html + '</div>';
+  }
+
+
+  // the selected technology, as one strip under the tree: the Start button must never be off the screen
+  function techPickHtml(chosen, ar) {
+    if (!chosen) return '<span class="tp-empty">' + escapeHtml(L('Pick a technology')) + '</span>';
+    var name = ar ? (chosen.nameArabic || chosen.name) : chosen.name;
+    var effect = ar ? (chosen.effectArabic || chosen.effect) : chosen.effect;
+    var needs = ar ? (chosen.needsArabic || '') : (chosen.needs || '');
+    var state = chosen.done ? L('Researched') : (chosen.running ? L('Researching')
+      : (chosen.available ? L('Available') : L('Locked')));
+    return '<div class="tp-top"><b>' + escapeHtml(name) + '</b>' +
+      '<span class="tp-cost">' + ltr(digits(chosen.cost)) + '</span>' +
+      '<span class="tp-state ' + (chosen.done ? 'ok' : chosen.running ? 'run' : chosen.available ? 'ready' : 'lock') + '">' +
+      escapeHtml(state) + '</span>' +
+      (chosen.available && !chosen.running
+        ? '<button class="btn tiny" id="tech-start">' + escapeHtml(L('Start research')) + '</button>' : '') +
+      '</div>' +
+      '<div class="tp-eff">' + signedLtr(escapeHtml(effect || '-')) + (needs ? ' · ' + escapeHtml(L('Needs')) + ' ' + escapeHtml(needs) : '') + '</div>';
   }
 
   function showResearch() {
     GS.call('research', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Research', '<p class="muted">Could not read the research.</p>'); return; }
       var techs = payload.techs || [];
+      var ar = settings.lang === 'ar';
       remember('research', payload.points);
       var cats = ['All'], i;
       for (i = 0; i < techs.length; i++)
@@ -4192,38 +4213,49 @@
       for (i = 0; i < cats.length; i++) {
         var count = 0;
         for (var k = 0; k < techs.length; k++) if (cats[i] === 'All' || techs[k].category === cats[i]) count++;
+        var catLabel = cats[i];
+        if (ar && cats[i] !== 'All') {
+          for (var c = 0; c < techs.length; c++) if (techs[c].category === cats[i] && techs[c].categoryArabic) { catLabel = techs[c].categoryArabic; break; }
+        } else if (cats[i] === 'All') catLabel = L('All');
         catRows += '<button class="tech-cat' + (techCategory === cats[i] ? ' on' : '') + '" data-tech-cat="' + escapeHtml(cats[i]) + '">' +
-          escapeHtml(cats[i]) + '<span class="tc-count">' + count + '</span></button>';
+          escapeHtml(catLabel) + '<span class="tc-count">' + count + '</span></button>';
       }
 
       var done = 0, running = 0;
       for (i = 0; i < techs.length; i++) { if (techs[i].done) done++; if (techs[i].running) running++; }
 
-      var left = '<div class="block"><div class="block-head"><span class="block-title">Research</span>' +
-        '<span class="block-tabs"><span class="btab on">Science</span></span></div><div class="block-body">' +
-        '<div class="tiles">' + tile('Points', dash(payload.points), '') + tile('Done', done, '') +
-        tile('Running', running, '') + tile('Progress', dash(payload.progress, '%'), '') + '</div>' +
+      var left = '<div class="block"><div class="block-head"><span class="block-title">' + escapeHtml(L('Research')) + '</span>' +
+        '<span class="block-tabs"><span class="btab on">' + escapeHtml(L('Science')) + '</span></span></div><div class="block-body">' +
+        '<div class="tiles">' + tile(L('Points'), dash(payload.points), '') + tile(L('Researched'), done, '') +
+        tile(L('Researching'), running, '') + tile(L('Progress'), dash(payload.progress, '%'), '') + '</div>' +
         '<div class="tech-cats">' + catRows + '</div></div></div>';
 
-      var center = '<div class="block wide"><div class="block-head"><span class="block-title">Technology tree</span>' +
-        '<span class="block-tabs"><button class="btab on">Nodes</button><button class="btab" id="tech-list-view">List</button></span></div>' +
-        '<div class="block-body tech-scroll">' + techTreeHtml(shown, techSelected) + '</div></div>';
+      var center = '<div class="block wide"><div class="block-head"><span class="block-title">' + escapeHtml(L('Technology tree')) + '</span>' +
+        '<span class="block-tabs"><button class="btab on">' + escapeHtml(L('Nodes')) + '</button><button class="btab" id="tech-list-view">' + escapeHtml(L('List')) + '</button></span></div>' +
+        '<div class="block-body tech-scroll">' + techTreeHtml(shown, techSelected) + '</div>' +
+        '<div class="tech-pick">' + techPickHtml(chosen, ar) + '</div></div>';
 
-      var detail = '<p class="muted">Pick a technology.</p>';
+      var detail = '<p class="muted">' + escapeHtml(L('Pick a technology')) + '</p>';
       if (chosen) {
-        detail = '<div class="prow"><span class="pname">' + escapeHtml(chosen.name) + '</span>' +
-          '<span class="pval">' + chosen.cost + ' pts</span></div>' +
-          '<div class="prow"><span class="pname">Effect</span><span class="pval">' + escapeHtml(chosen.effect || '-') + '</span></div>' +
-          '<div class="prow"><span class="pname">Field</span><span class="pval">' + escapeHtml(chosen.category || '-') + '</span></div>' +
-          '<div class="prow"><span class="pname">Needs</span><span class="pval">' + escapeHtml(chosen.needs || 'nothing') + '</span></div>' +
-          '<div class="prow"><span class="pname">State</span><span class="pval">' +
-          (chosen.done ? 'done' : (chosen.running ? 'in progress' : (chosen.available ? 'available' : 'locked'))) + '</span></div>' +
-          (chosen.available && !chosen.running ? '<div class="row-actions"><button class="btn tiny" id="tech-start">Start research</button></div>' : '');
+        var tName = ar ? (chosen.nameArabic || chosen.name) : chosen.name;
+        var tEffect = ar ? (chosen.effectArabic || chosen.effect) : chosen.effect;
+        var tField = ar ? (chosen.categoryArabic || chosen.category) : chosen.category;
+        var tNeeds = ar ? (chosen.needsArabic || 'مفيش') : (chosen.needs || 'nothing');
+        var tState = chosen.done ? L('Researched') : (chosen.running ? L('Researching')
+          : (chosen.available ? L('Available') : L('Locked')));
+        detail = '<div class="prow"><span class="pname">' + escapeHtml(tName) + '</span>' +
+          '<span class="pval">' + ltr(digits(chosen.cost) + (ar ? ' نقطة' : ' pts')) + '</span></div>' +
+          '<div class="prow"><span class="pname">' + escapeHtml(L('Effect')) + '</span><span class="pval">' + escapeHtml(tEffect || '-') + '</span></div>' +
+          '<div class="prow"><span class="pname">' + escapeHtml(L('Field')) + '</span><span class="pval">' + escapeHtml(tField || '-') + '</span></div>' +
+          '<div class="prow"><span class="pname">' + escapeHtml(L('Needs')) + '</span><span class="pval">' + escapeHtml(tNeeds) + '</span></div>' +
+          '<div class="prow"><span class="pname">' + escapeHtml(L('State')) + '</span><span class="pval">' + tState + '</span></div>' +
+          (chosen.available && !chosen.running ? '<div class="row-actions"><button class="btn tiny" id="tech-start">' + escapeHtml(L('Start research')) + '</button></div>' : '');
       }
-      var right = '<div class="block"><div class="block-head"><span class="block-title">Selected</span></div>' +
+      var right = '<div class="block"><div class="block-head"><span class="block-title">' + escapeHtml(L('Selected')) + '</span></div>' +
         '<div class="block-body">' + detail + '</div></div>';
 
-      openSheet('Research', '<div class="dash">' + left + center + right + '</div>');
+      // two columns on a phone: the tree, and one stacked column with the summary above the selected node
+      openSheet(L('Research'), '<div class="dash research"><div class="stack">' + left + '</div>' + center + '</div>');
       var body = $('sheet-body');
       Array.prototype.forEach.call(body.querySelectorAll('button[data-tech-node]'), function (button) {
         button.onclick = function () { techSelected = parseInt(button.getAttribute('data-tech-node'), 10); showResearch(); };
@@ -4239,7 +4271,11 @@
           showResearch();
         }).catch(function (error) { showError(error); });
       };
-    }).catch(function (error) { showError(error); });
+    }).catch(function (error) {
+      // a broken research screen must say why on the console, not vanish
+      if (global.console) global.console.error('research screen: ' + (error && error.message ? error.message : error));
+      showError(error);
+    });
   }
 
 
@@ -4368,7 +4404,8 @@
 
   // A signed number inside an Arabic sentence keeps its sign on the left: +2, never 2+.
   function signedLtr(text) {
-    return String(text == null ? '' : text).replace(/([+-]\d+(?:\.\d+)?)/g, '<bdi dir="ltr">$1</bdi>');
+    // the sign, the digits and a percent sign travel as one left-to-right unit
+    return String(text == null ? '' : text).replace(/([+-]?\d+(?:\.\d+)?%?)/g, '<bdi dir="ltr">$1</bdi>');
   }
 
   function showWhy(payload) {

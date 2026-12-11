@@ -1427,7 +1427,11 @@ body.ui-l #app { zoom: 1.08; }
 .sheet-body .tiles { display: flex; flex-wrap: wrap; align-content: flex-start; }
 .sheet-body .tiles > .tile { flex: 1 1 calc(33.33% - 4px); min-width: 0; }
 
-.rec-form { display: flex; flex-direction: column; gap: 5px; }
+.rec-form { display: flex; flex-direction: column; gap: 5px; max-width: 460px; }
+/* the quote reads as label → value pairs sitting together, not pushed to the ends of a wide sheet */
+#sheet-body .rec-quote { grid-template-columns: repeat(2, minmax(0, max-content)); gap: 0 22px; justify-content: start; }
+#sheet-body .rec-quote .row { display: flex; gap: 10px; min-width: 132px; }
+.btn[disabled], .btn:disabled { opacity: 0.45; }
 .rec-qty { display: flex; align-items: center; gap: 6px; }
 .rec-input { width: 76px; text-align: center; font-size: 15px; padding: 6px; background: #0C1626;
   color: #E8EEF6; border: 1px solid var(--line); border-radius: 6px; }
@@ -1482,3 +1486,40 @@ body.ui-l #app { zoom: 1.08; }
 .ca-eff { grid-area: e; font-size: 10px; color: #B9B0A0; }
 .ca-eff.why { color: #E0A06F; }
 .ca.off { opacity: 0.55; }
+
+/* research: the tree takes the wide column, the summary and the selected node stack in the narrow one */
+.dash.research { grid-template-columns: 236px 1fr; align-items: start; }
+.dash.research .stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dash.research .stack .block { min-width: 0; }
+/* the sheet lets blocks grow; the research sheet pins them to the screen instead, so the tree scrolls and
+   the selected node's button stays visible */
+.sheet-body .dash.research > .block.wide { max-height: 262px; display: flex; flex-direction: column; overflow: hidden; }
+/* three whole rows of the tree, so no node is ever cut in half by the scroll edge */
+.sheet-body .dash.research .tech-scroll { flex: 0 0 auto; height: 158px; max-height: none; overflow-y: auto; }
+.sheet-body .dash.research .stack > .block { max-height: 262px; overflow: hidden; }
+.sheet-body .dash.research .stack .block-body { overflow-y: auto; }
+.sheet-body .dash.research .tech-cats { display: flex; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.sheet-body .dash.research .tech-cat { padding: 3px 7px; font-size: 10px; flex: 0 0 auto; }
+/* the tree is laid out in pixels from the left: keep its own coordinates so the first column is never clipped */
+.sheet-body .dash.research .tech-scroll { direction: ltr; }
+
+.tech-pick { border-top: 1px solid var(--line); padding: 3px 8px 4px; background: rgba(232,197,114,0.05); line-height: 1.2; }
+.tech-pick .tp-top { display: flex; align-items: center; gap: 6px; }
+.tech-pick .tp-top b { font-size: 12px; color: #E8C572; }
+.tech-pick .tp-cost { font-size: 10px; color: var(--gold-bright); }
+.tech-pick .tp-state { font-size: 10px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); }
+.tech-pick .tp-state.ok { color: #8FD9A0; }
+.tech-pick .tp-state.run { color: #C9A24B; }
+.tech-pick .tp-state.ready { color: #6FA8E0; }
+.tech-pick .tp-state.lock { color: #9a9a9a; }
+.tech-pick .tp-eff { font-size: 10px; color: #B9B0A0; margin-top: 2px; }
+.tech-pick .tp-empty { font-size: 11px; color: #9a9a9a; }
+.tech-pick .btn.tiny { font-size: 10.5px; padding: 1px 8px; margin-inline-start: auto; }
+
+/* ---- recruitment sheet, last word: a compact form whose label and value sit together ---- */
+#sheet-body .rec-form { max-width: 470px; }
+#sheet-body .rec-quote { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content); gap: 0 26px; justify-content: start; }
+#sheet-body .rec-quote .row { display: flex; gap: 10px; min-width: 140px; justify-content: space-between; }
+#sheet-body .rec-qty { flex-wrap: wrap; row-gap: 4px; }
+#sheet-body .rec-actions { justify-content: flex-start; }
+#sheet-body .rec-gens { max-height: 96px; }

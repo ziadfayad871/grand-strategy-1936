@@ -17,6 +17,9 @@ namespace GrandStrategy.Sim.Science
         public byte Requires;     // 0 for none
         public string Effect;     // the line the player reads
         public string Short;      // the one-line name a card can show without truncating
+        public string NameArabic; // the name the Arabic screen shows
+        public string EffectArabic;
+        public string CategoryArabic;
     }
 
     /// <summary>
@@ -35,17 +38,35 @@ namespace GrandStrategy.Sim.Science
         public const byte AssemblyLine = 6;
         public const byte SyntheticFuel = 7;
         public const byte Logistics = 8;
+        public const byte MotorisedInfantry = 9;
+        public const byte NavalDoctrine = 10;
+        public const byte TradeNetworks = 11;
+        public const byte PublicSchools = 12;
+        public const byte Universities = 13;
+        public const byte ResearchCouncil = 14;
 
         public static readonly TechDefinition[] All =
         {
-            new TechDefinition { Id = InfantryWeapons, Name = "Improved Infantry Weapons", Category = "Army", Cost = 60, Requires = 0, Effect = "+6% army power", Short = "Infantry" },
-            new TechDefinition { Id = ArtilleryDoctrine, Name = "Artillery Doctrine", Category = "Army", Cost = 90, Requires = InfantryWeapons, Effect = "+8% army power", Short = "Artillery" },
-            new TechDefinition { Id = Armour, Name = "Armour", Category = "Army", Cost = 130, Requires = ArtilleryDoctrine, Effect = "+10% army power", Short = "Armour" },
-            new TechDefinition { Id = FighterAircraft, Name = "Fighter Aircraft", Category = "Air", Cost = 100, Requires = 0, Effect = "+4% army power, +10% in the air", Short = "Fighters" },
-            new TechDefinition { Id = Radar, Name = "Radar", Category = "Science", Cost = 110, Requires = FighterAircraft, Effect = "+5% army power", Short = "Radar" },
-            new TechDefinition { Id = AssemblyLine, Name = "Assembly Line", Category = "Industry", Cost = 100, Requires = 0, Effect = "+8% income", Short = "Assembly Line" },
-            new TechDefinition { Id = SyntheticFuel, Name = "Synthetic Fuel", Category = "Industry", Cost = 140, Requires = AssemblyLine, Effect = "+6% income", Short = "Synthetic Fuel" },
-            new TechDefinition { Id = Logistics, Name = "Logistics", Category = "Science", Cost = 120, Requires = 0, Effect = "+1 supply hop", Short = "Logistics" }
+            // army
+            new TechDefinition { Id = InfantryWeapons, Name = "Improved Infantry Weapons", NameArabic = "تسليح المشاة", Category = "Army", CategoryArabic = "الجيش", Cost = 60, Requires = 0, Effect = "+6% army power", EffectArabic = "+6% قوة الجيش", Short = "Infantry" },
+            new TechDefinition { Id = ArtilleryDoctrine, Name = "Artillery Doctrine", NameArabic = "عقيدة المدفعية", Category = "Army", CategoryArabic = "الجيش", Cost = 90, Requires = InfantryWeapons, Effect = "+8% army power", EffectArabic = "+8% قوة الجيش", Short = "Artillery" },
+            new TechDefinition { Id = Armour, Name = "Armour", NameArabic = "المدرعات", Category = "Army", CategoryArabic = "الجيش", Cost = 130, Requires = ArtilleryDoctrine, Effect = "+10% army power", EffectArabic = "+10% قوة الجيش", Short = "Armour" },
+            new TechDefinition { Id = MotorisedInfantry, Name = "Motorised Infantry", NameArabic = "مشاة آليات", Category = "Army", CategoryArabic = "الجيش", Cost = 110, Requires = InfantryWeapons, Effect = "+5% army power", EffectArabic = "+5% قوة الجيش", Short = "Motorised" },
+            // air and naval
+            new TechDefinition { Id = FighterAircraft, Name = "Fighter Aircraft", NameArabic = "طائرات مقاتلة", Category = "Air", CategoryArabic = "الجو", Cost = 100, Requires = 0, Effect = "+4% army power, +10% in the air", EffectArabic = "+4% قوة الجيش، +10% في الجو", Short = "Fighters" },
+            new TechDefinition { Id = Radar, Name = "Radar", NameArabic = "الرادار", Category = "Air", CategoryArabic = "الجو", Cost = 110, Requires = FighterAircraft, Effect = "+5% army power", EffectArabic = "+5% قوة الجيش", Short = "Radar" },
+            new TechDefinition { Id = NavalDoctrine, Name = "Naval Doctrine", NameArabic = "عقيدة بحرية", Category = "Navy", CategoryArabic = "البحر", Cost = 120, Requires = 0, Effect = "+6% navy power", EffectArabic = "+6% قوة البحرية", Short = "Navy" },
+            // industry and economy
+            new TechDefinition { Id = AssemblyLine, Name = "Assembly Line", NameArabic = "خط التجميع", Category = "Industry", CategoryArabic = "الاقتصاد", Cost = 100, Requires = 0, Effect = "+8% income", EffectArabic = "+8% الدخل", Short = "Assembly Line" },
+            new TechDefinition { Id = SyntheticFuel, Name = "Synthetic Fuel", NameArabic = "وقود صناعي", Category = "Industry", CategoryArabic = "الاقتصاد", Cost = 140, Requires = AssemblyLine, Effect = "+6% income", EffectArabic = "+6% الدخل", Short = "Synthetic Fuel" },
+            new TechDefinition { Id = TradeNetworks, Name = "Trade Networks", NameArabic = "شبكات التجارة", Category = "Industry", CategoryArabic = "الاقتصاد", Cost = 120, Requires = AssemblyLine, Effect = "+6% income", EffectArabic = "+6% الدخل", Short = "Trade" },
+            // civilian science
+            new TechDefinition { Id = PublicSchools, Name = "Public Schools", NameArabic = "مدارس عامة", Category = "Civilian", CategoryArabic = "مدني", Cost = 70, Requires = 0, Effect = "+1 research point a month", EffectArabic = "+1 نقطة بحث شهريًا", Short = "Schools" },
+            new TechDefinition { Id = Universities, Name = "Universities", NameArabic = "جامعات", Category = "Civilian", CategoryArabic = "مدني", Cost = 150, Requires = PublicSchools, Effect = "+2 research points a month", EffectArabic = "+2 نقطة بحث شهريًا", Short = "Universities" },
+            new TechDefinition { Id = Logistics, Name = "Logistics", NameArabic = "الإمداد", Category = "Civilian", CategoryArabic = "مدني", Cost = 120, Requires = 0, Effect = "+1 supply hop", EffectArabic = "+1 خط إمداد", Short = "Logistics" },
+            // the one reward that lands in more than one field
+            new TechDefinition { Id = ResearchCouncil, Name = "National Research Council", NameArabic = "مجلس البحث القومي", Category = "Science", CategoryArabic = "العلوم", Cost = 260, Requires = Universities,
+                Effect = "+5% income, +4% army power, +2 research points a month", EffectArabic = "+5% الدخل، +4% قوة الجيش، +2 نقطة بحث شهريًا", Short = "Council" }
         };
 
         public static TechDefinition Get(int id)
@@ -78,8 +99,20 @@ namespace GrandStrategy.Sim.Science
                 provinces++;
                 if (province.Building == (byte)GrandStrategy.Sim.Economy.BuildingKind.CivilianFactory) factories++;
             }
-            int points = BasePointsPerMonth + factories + provinces / 20;
+            int points = BasePointsPerMonth + factories + provinces / 20 + ResearchPoints(world, nation);
             return points > MaxPointsPerMonth ? MaxPointsPerMonth : points;
+        }
+
+        /// <summary>Extra research points a month from the schools, the universities and the council.</summary>
+        public static int ResearchPoints(WorldState world, byte nation)
+        {
+            NationState state = world.Nation(nation);
+            if (state == null) return 0;
+            int points = 0;
+            if (Has(state, Techs.PublicSchools)) points += 1;
+            if (Has(state, Techs.Universities)) points += 2;
+            if (Has(state, Techs.ResearchCouncil)) points += 2;
+            return points;
         }
 
         public static bool Has(NationState nation, int techId)
@@ -168,6 +201,8 @@ namespace GrandStrategy.Sim.Science
             if (Has(state, Techs.Armour)) bonus += 0.10;
             if (Has(state, Techs.FighterAircraft)) bonus += 0.04;
             if (Has(state, Techs.Radar)) bonus += 0.05;
+            if (Has(state, Techs.MotorisedInfantry)) bonus += 0.05;
+            if (Has(state, Techs.ResearchCouncil)) bonus += 0.04;
             return 1.0 + bonus;
         }
 
@@ -185,7 +220,17 @@ namespace GrandStrategy.Sim.Science
             double bonus = 0;
             if (Has(state, Techs.AssemblyLine)) bonus += 0.08;
             if (Has(state, Techs.SyntheticFuel)) bonus += 0.06;
+            if (Has(state, Techs.TradeNetworks)) bonus += 0.06;
+            if (Has(state, Techs.ResearchCouncil)) bonus += 0.05;
             return 1.0 + bonus;
+        }
+
+        /// <summary>The navy multiplier: one doctrine, read by the naval fight.</summary>
+        public static double NavyMultiplier(WorldState world, byte nation)
+        {
+            NationState state = world.Nation(nation);
+            if (state == null) return 1.0;
+            return Has(state, Techs.NavalDoctrine) ? 1.06 : 1.0;
         }
 
         public static int ExtraSupplyHops(WorldState world, byte nation)
