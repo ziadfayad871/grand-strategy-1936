@@ -71,3 +71,30 @@ Both source files come from Natural Earth (public domain). See `docs/data-pipeli
 - No LLM in nation decisions.
 - No promise the free hosting cannot keep: the world catches up when someone connects, and there are no
   background notifications.
+
+## The phone build (v1.0.0)
+
+`android/GrandStrategy.Android` is the net8.0-android client. It references the same
+`GrandStrategy.Sim` library the tests run, so the phone and the tests cannot drift apart.
+
+```
+dotnet workload install android
+dotnet build android/GrandStrategy.Android -c Release \
+  -p:AndroidSdkDirectory=$ANDROID_HOME -p:JavaSdkDirectory=$JAVA_HOME -p:AndroidLinkMode=SdkOnly
+```
+Embed the assemblies (`EmbedAssembliesIntoApk=true` is set in the project file) - a Debug
+fast-deployment build installs but never starts, because the code is expected to be pushed
+by adb.
+
+## The shared-world server
+
+```
+GS_MAP=data/provinces/world-1936.gsmap GS_SAVES=server/saves \
+  dotnet run --project server/GrandStrategy.Server -c Release --urls http://0.0.0.0:5099
+```
+
+Endpoints: `POST /worlds/{id}/claim`, `POST /worlds/{id}/orders`, `POST /worlds/{id}/advance`,
+`GET /worlds/{id}/state?player=&sinceTick=`. The world is one `Simulation` behind
+`SharedWorldHost`, saved to disk after every advance. The phone client enters this address on
+the start screen ("عالم مشترك على سيرفر") and then sends its orders to the server instead of
+applying them locally.
