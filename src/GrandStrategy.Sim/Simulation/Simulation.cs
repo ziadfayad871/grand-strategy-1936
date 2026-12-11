@@ -57,6 +57,14 @@ namespace GrandStrategy.Sim.Engine
 
         public CommandResult Apply(SimCommand command)
         {
+            int firstEvent = World.Events.Count;
+            CommandResult result = ApplyCore(command);
+            if (result.Accepted && command.Actor != World.PlayerNation) AutoPaused(firstEvent);
+            return result;
+        }
+
+        private CommandResult ApplyCore(SimCommand command)
+        {
             NationState actor = World.Nation(command.Actor);
             if (actor == null || command.Actor == 0) return new CommandResult(CommandOutcome.RejectedInvalidActor, command);
 
@@ -268,6 +276,7 @@ namespace GrandStrategy.Sim.Engine
             int simulated = 0;
             while (World.Tick < targetTick)
             {
+                if (respectAutoPause && World.Paused) break;
                 int before = World.Events.Count;
                 AdvanceOneTick();
                 simulated++;

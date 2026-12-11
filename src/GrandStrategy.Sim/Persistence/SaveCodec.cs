@@ -50,10 +50,10 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(nation.Stability);
                 writer.WriteByte(nation.WarExhaustion);
                 writer.WriteByte(nation.TaxRate);
-                writer.WriteSingle((float)nation.Weights.Aggression);
-                writer.WriteSingle((float)nation.Weights.Caution);
-                writer.WriteSingle((float)nation.Weights.Trade);
-                writer.WriteSingle((float)nation.Weights.Revenge);
+                writer.WriteDouble(nation.Weights.Aggression);
+                writer.WriteDouble(nation.Weights.Caution);
+                writer.WriteDouble(nation.Weights.Trade);
+                writer.WriteDouble(nation.Weights.Revenge);
                 writer.WriteBool(nation.IsPlayer);
                 writer.WriteBool(nation.IsHumanControlled);
                 writer.WriteBool(nation.IsAway);
@@ -213,7 +213,7 @@ namespace GrandStrategy.Sim.Persistence
                 nation.Stability = reader.ReadByte();
                 nation.WarExhaustion = reader.ReadByte();
                 nation.TaxRate = reader.ReadByte();
-                nation.Weights = new NationWeights(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                nation.Weights = new NationWeights(reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble());
                 nation.IsPlayer = reader.ReadBool();
                 nation.IsHumanControlled = reader.ReadBool();
                 nation.IsAway = reader.ReadBool();

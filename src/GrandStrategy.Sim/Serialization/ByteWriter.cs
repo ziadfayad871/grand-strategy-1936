@@ -63,6 +63,8 @@ namespace GrandStrategy.Sim.Serialization
 
         public void WriteUInt64(ulong value) { WriteInt64(unchecked((long)value)); }
 
+        public void WriteDouble(double value) { WriteInt64(BitConverter.DoubleToInt64Bits(value)); }
+
         public void WriteSingle(float value) { WriteInt32(BitConverter.ToInt32(BitConverter.GetBytes(value), 0)); }
 
         /// <summary>Zig-zag varint: small magnitudes cost one byte, which keeps 690k map points in the low megabytes.</summary>
@@ -154,6 +156,8 @@ namespace GrandStrategy.Sim.Serialization
         }
 
         public ulong ReadUInt64() { return unchecked((ulong)ReadInt64()); }
+
+        public double ReadDouble() { return BitConverter.Int64BitsToDouble(ReadInt64()); }
 
         public float ReadSingle() { return BitConverter.ToSingle(BitConverter.GetBytes(ReadInt32()), 0); }
 
