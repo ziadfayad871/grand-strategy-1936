@@ -92,6 +92,8 @@ namespace GrandStrategy.Sim.Engine
                     return Recruit(command, actor);
                 case CommandType.MoveArmy:
                     return OrderMove(command, actor);
+                case CommandType.SuppressUnrest:
+                    return GrandStrategy.Sim.Politics.UnrestSystem.Suppress(this, command, actor.Id);
                 case CommandType.SplitArmy:
                     return SplitArmy(command, actor);
                 case CommandType.MergeArmies:
@@ -728,6 +730,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Science.ResearchSystem.Monthly(this);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
+            GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);
             // elections are checked every tick so a term never runs long by a day
             for (int e = 1; e < World.Nations.Length; e++)
                 GrandStrategy.Sim.Politics.ElectionSystem.Step(this, World.Nations[e]);

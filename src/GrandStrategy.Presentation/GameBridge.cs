@@ -93,6 +93,8 @@ namespace GrandStrategy.Presentation
                 case "liftsanction": return Json(Command(CommandType.LiftSanctions, NationByTag(Str(args, "tag")), -1));
                 case "tradepact": return Json(Command(CommandType.SignTradePact, NationByTag(Str(args, "tag")), -1));
                 case "courtcase": return Json(Command(CommandType.FileCourtCase, NationByTag(Str(args, "tag")), -1));
+                case "suppress": return Json(Command(CommandType.SuppressUnrest, 0, Int(args, "province", -1)));
+                case "unrest": return Json(UnrestPanel());
                 case "split": return Json(Command(CommandType.SplitArmy, 0, -1, Int(args, "army", -1), Int(args, "share", 50)));
                 case "peace": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1));
                 case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
@@ -1189,6 +1191,35 @@ namespace GrandStrategy.Presentation
                 }
             }
             result["targets"] = targets;
+            return result;
+        }
+
+        /// <summary>The most restless provinces the player holds, worst first, with what the police cost.</summary>
+        private Dictionary<string, object> UnrestPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "unrest";
+            result["cost"] = GrandStrategy.Sim.Politics.UnrestSystem.SuppressCost;
+            result["amount"] = GrandStrategy.Sim.Politics.UnrestSystem.SuppressAmount;
+            result["threshold"] = GrandStrategy.Sim.Politics.UnrestSystem.RiotThreshold;
+            List<object> rows = new List<object>();
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                ProvinceState province = world.Provinces[i];
+                if (province.Controller != player.Id || province.Unrest <= 0) continue;
+                rows.Add(new Dictionary<string, object> { { "province", i }, { "name", province.Name }, { "unrest", province.Unrest } });
+            }
+            rows.Sort(delegate(object a, object b)
+            {
+                int first = Convert.ToInt32(((Dictionary<string, object>)a)["unrest"]);
+                int second = Convert.ToInt32(((Dictionary<string, object>)b)["unrest"]);
+                return second.CompareTo(first);
+            });
+            result["rows"] = rows.Count > 8 ? rows.GetRange(0, 8) : rows;
             return result;
         }
 

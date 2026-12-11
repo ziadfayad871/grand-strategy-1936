@@ -102,6 +102,7 @@
       case 'book': return loadJson('book');
       case 'score': return loadJson('score');
       case 'politics': return loadJson('politics');
+      case 'unrest': return loadJson('unrest');
       case 'memory': return loadJson('memory');
       case 'diplomacy':
         return params.get('vassal') === '1' ? loadJson('diplomacy-vassal') : loadJson('diplomacy');

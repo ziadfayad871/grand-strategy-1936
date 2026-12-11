@@ -248,6 +248,7 @@ internal static class Program
         Save(outDir, "book", bridge.Call("book", "{}"));
         Save(outDir, "score", bridge.Call("score", "{}"));
         Save(outDir, "politics", bridge.Call("politics", "{}"));
+        Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 
         Console.WriteLine("wrote fixtures to " + outDir + " (era " + bridge.Era + ")");

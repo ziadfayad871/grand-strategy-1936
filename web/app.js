@@ -1942,7 +1942,8 @@
 
   // The parliament screen: the government, who holds the most seats, the split, and when the country next votes.
   function showPolitics() {
-    GS.call('politics', {}).then(function (payload) {
+    Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
+      var payload = both[0] || {}, unrest = both[1] || {};
       if (!payload || !payload.ok) { openSheet('Politics', '<p class="muted">Could not read the government.</p>'); return; }
       var parties = payload.parties || [];
       var head = '<div class="tiles">' + tile('Government', escapeHtml(payload.government || '-'), '') +
@@ -1959,6 +1960,16 @@
       parliament += '<div class="prow"><span class="pname">Next election</span><span class="pval">' +
         (payload.holdsElections ? escapeHtml(payload.nextElection || '-') : 'This government holds no elections') +
         '</span></div></div>';
+      var restless = unrest.rows || [];
+      var streetRows = '';
+      for (var u = 0; u < restless.length; u++) {
+        var row = restless[u];
+        var hot = row.unrest >= (unrest.threshold || 70);
+        streetRows += '<div class="prow"><span class="pname">' + escapeHtml(row.name) +
+          '<div class="muted">Unrest ' + digits(row.unrest) + (hot ? ' · rioting' : '') + '</div></span>' +
+          '<span class="pval"><button class="btn tiny" data-suppress="' + row.province + '">Police (' +
+          digits(unrest.cost || 0) + ')</button></span></div>';
+      }
       var recent = payload.recent || [];
       var news = '';
       for (var r = 0; r < recent.length; r++) {
@@ -1984,7 +1995,18 @@
         block('Parliament', ['Seats'], parliament, true) +
         block('Cabinet', ['Ministers'], cabinet || '<p class="muted">No ministers appointed.</p>', true) +
         block('Form of government', ['Change'], '<div class="row-actions">' + formButtons + '</div>', true) +
-        block('The street', ['Recent'], news || '<p class="muted">Nothing on the street.</p>', true) + '</div>');
+        block('The street', ['Recent'], news || '<p class="muted">Nothing on the street.</p>', true) +
+        block('Restless provinces', ['Police'], streetRows || '<p class="muted">No province is restless.</p>', true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-suppress]'), function (button) {
+        button.onclick = function () {
+          button.disabled = true;
+          GS.call('suppress', { province: parseInt(button.getAttribute('data-suppress'), 10) }).then(function (response) {
+            if (response && response.state) { state = response.state; refresh(); }
+            if (response && response.message) setText('action-message', response.message);
+            showPolitics();
+          }).catch(function (error) { showError(error); });
+        };
+      });
       Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-gov]'), function (button) {
         button.onclick = function () {
           GS.call('government', { kind: parseInt(button.getAttribute('data-gov'), 10) }).then(function (response) {

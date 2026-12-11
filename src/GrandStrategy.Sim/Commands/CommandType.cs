@@ -86,6 +86,7 @@ namespace GrandStrategy.Sim.Commands
 
         FileCourtCase = 94,
         SplitArmy = 95,
+        SuppressUnrest = 96,
 
         // missiles
         BuildMissile = 85,
