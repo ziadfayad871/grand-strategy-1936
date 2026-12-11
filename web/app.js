@@ -554,6 +554,39 @@
     });
   }
 
+  // the international bodies: each one with its membership, what it pays, and where you stand in it
+  function showOrganizations() {
+    GS.call('organizations', {}).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('المنظمات الدولية', '<p class="muted">مش قادر أقرأ المنظمات.</p>'); return; }
+      var rows = payload.rows || [];
+      var html = '<div class="row"><span>مضاعف دخلك من العضويات</span><span>×' + number(payload.incomeMultiplier, 2) + '</span></div>';
+      if (payload.sanctioned) html += '<p class="muted">انت تحت عقوبات: دخلك بينقص ربع، والاستقرار بينزل كل شهر.</p>';
+      rows.forEach(function (org) {
+        var status = org.suspended ? 'موقوف' : (org.member ? 'عضو' : 'مش عضو');
+        html += '<div class="item"><div class="row"><span><b>' + escapeHtml(org.name) + '</b> · ' + escapeHtml(org.founded) +
+          '</span><span>' + digits(org.count) + ' · ' + status + '</span></div>' +
+          '<div class="muted">' + (org.tradeBonus > 0 ? 'دخل +' + Math.round(org.tradeBonus * 100) + '٪ · ' : '') +
+          (org.stability > 0 ? 'استقرار +' + digits(org.stability) + ' شهريًا' : 'من غير ميزة مباشرة') + '</div>' +
+          '<button class="btn small" data-org="' + org.id + '">الأعضاء</button></div>';
+      });
+      openSheet('المنظمات الدولية', html);
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-org]'), function (button) {
+        button.onclick = function () {
+          var id = button.getAttribute('data-org');
+          var org = null;
+          rows.forEach(function (row) { if (row.id === id) org = row; });
+          if (!org) return;
+          var body = '';
+          (org.members || []).forEach(function (member) {
+            body += '<div class="row"><span>' + escapeHtml(member.name) + '</span><span>' +
+              (member.suspended ? 'موقوف' : (member.sanctioned ? 'عقوبات' : '')) + '</span></div>';
+          });
+          openSheet(org.name, body);
+        };
+      });
+    });
+  }
+
   function showStat(label) {
     var player = state && state.player;
     if (!player) return;
@@ -1460,6 +1493,7 @@
   function menu() {
     var rows = [
       { id: 'diplomacy', label: 'الدبلوماسية' },
+      { id: 'orgs', label: 'المنظمات الدولية' },
       { id: 'catchup', label: 'تقرير الغياب' },
       { id: 'why', label: 'ليه هجم عليّ؟' },
       { id: 'book', label: 'كتاب الحملة' },
@@ -1488,6 +1522,7 @@
 
   function menuAction(id) {
     var player = state && state.player;
+    if (id === 'orgs') { showOrganizations(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });
     if (id === 'console') return showConsole();
     if (id === 'autoarmy') return simpleCall('automation', { which: 2 });

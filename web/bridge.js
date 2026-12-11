@@ -65,6 +65,7 @@
       case 'speed': return loadJson('state');
       case 'selectset': return withState({});
       case 'alliancescreen': return loadJson('alliancescreen');
+      case 'organizations': return loadJson('organizations');
       case 'invite': return withState({ message: 'الطلب اتبعت.' });
       case 'aid': return withState({ message: 'المساعدة وصلت.' });
       case 'selectprovince': {

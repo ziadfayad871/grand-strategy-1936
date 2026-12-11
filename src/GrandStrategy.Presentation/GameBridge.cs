@@ -98,6 +98,7 @@ namespace GrandStrategy.Presentation
                 case "clearselection": return Json(Command(CommandType.ClearSelection, 0, -1));
                 case "selectset": return Json(SelectSet(Str(args, "ids")));
                 case "alliancescreen": return Json(AlliancePanel());
+                case "organizations": return Json(OrganizationPanel());
                 case "invite": return Json(Command(CommandType.InviteAlliance, NationByTag(Str(args, "tag")), -1));
                 case "aid": return Json(Command(CommandType.AidAlly, NationByTag(Str(args, "tag")), -1, -1,
                     Int(args, "amount", 40), Int(args, "kind", 0)));
@@ -1272,6 +1273,54 @@ namespace GrandStrategy.Presentation
             }
             NationState nation = world.Nation(best);
             return nation == null ? "" : nation.Tag;
+        }
+
+
+        /// <summary>The international bodies, with what each one is worth to this player and where they stand in it.</summary>
+        private Dictionary<string, object> OrganizationPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            List<object> rows = new List<object>();
+            for (int i = 0; i < world.Organizations.Count; i++)
+            {
+                Organization organization = world.Organizations[i];
+                List<object> members = new List<object>();
+                for (int m = 0; m < organization.Members.Count; m++)
+                {
+                    NationState member = world.Nation(organization.Members[m]);
+                    if (member == null) continue;
+                    members.Add(new Dictionary<string, object>
+                    {
+                        { "tag", member.Tag },
+                        { "name", member.NameArabic },
+                        { "suspended", organization.IsSuspended(member.Id) },
+                        { "sanctioned", organization.Sanctioned.Contains(member.Id) }
+                    });
+                }
+                bool member2 = player != null && organization.Contains(player.Id);
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "id", organization.Id },
+                    { "name", organization.NameArabic },
+                    { "kind", organization.Kind },
+                    { "founded", organization.FoundedNote },
+                    { "count", organization.Members.Count },
+                    { "tradeBonus", organization.TradeBonus },
+                    { "stability", organization.StabilityBonus },
+                    { "member", member2 },
+                    { "suspended", player != null && organization.IsSuspended(player.Id) },
+                    { "sanctioned", player != null && organization.Sanctioned.Contains(player.Id) },
+                    { "members", members }
+                });
+            }
+            result["ok"] = true;
+            result["rows"] = rows;
+            result["sanctioned"] = player != null && world.IsSanctioned(player.Id);
+            result["incomeMultiplier"] = player == null ? 1.0 : OrganizationSystem.IncomeMultiplier(world, player.Id);
+            return result;
         }
 
         /// <summary>The alliance screen: your bloc's mark, its level and power, every member with what it brings,

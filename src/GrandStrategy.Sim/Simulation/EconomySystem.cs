@@ -57,6 +57,9 @@ namespace GrandStrategy.Sim.Engine
                     population += province.Population;
                 }
 
+                // membership pays or costs before anything else touches the ledger
+                income *= OrganizationSystem.IncomeMultiplier(world, nation.Id);
+
                 double upkeep = 0;
                 for (int a = 0; a < world.Armies.Count; a++)
                     if (world.Armies[a].Nation == nation.Id) upkeep += world.Armies[a].Strength * config.ArmyUpkeepPerThousand;
@@ -86,6 +89,14 @@ namespace GrandStrategy.Sim.Engine
                 if (nation.WarExhaustion > 0 && nation.AtWarWith.Count == 0) nation.WarExhaustion--;
             }
 
+            OrganizationSystem.Monthly(simulation);
+            for (int i = 1; i < world.Nations.Length; i++)
+            {
+                NationState nation = world.Nations[i];
+                if (nation == null || nation.IsDefeated) continue;
+                int drift = OrganizationSystem.StabilityDrift(world, nation.Id);
+                if (drift != 0) nation.Stability = (byte)Math.Max(0, Math.Min(100, nation.Stability + drift));
+            }
             ReligionSystem.Monthly(simulation);
             GrandStrategy.Sim.Economy.ProductionSystem.Monthly(simulation);
             GrandStrategy.Sim.Economy.Chokepoints.Monthly(simulation);
