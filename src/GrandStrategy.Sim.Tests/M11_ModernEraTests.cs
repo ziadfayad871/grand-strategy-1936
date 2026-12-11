@@ -47,7 +47,7 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
-        public void EveryModernNationHasAnArabicName_AndAVectorFlagSource()
+        public void EveryModernNationHasAnArabicName_AndARealFlag()
         {
             int[] counts = Modern.CountProvincesPerNation();
             for (int i = 0; i < Modern.Nations.Length; i++)
@@ -56,11 +56,8 @@ namespace GrandStrategy.Sim.Tests
                 if (counts[nation.Id] == 0) continue;
                 Assert.False(string.IsNullOrEmpty(nation.NameArabic), "no Arabic name for " + nation.Tag);
                 Assert.Contains(nation.NameArabic, c => c >= '\u0600' && c <= '\u06FF');
-                // the package carries no raster images: a flag is drawn from the vector source, and every nation
-                // in the world list carries the colour that drawing uses
-                string vector = Path.Combine(RepoPaths.FlagDirectory, nation.Tag.ToLowerInvariant() + ".svg");
-                bool drawn = File.Exists(vector) || !string.IsNullOrEmpty(NationColor(nation.Tag));
-                Assert.True(drawn, "no vector flag source and no colour for " + nation.Tag);
+                string flag = Path.Combine(RepoPaths.FlagDirectory, nation.Tag.ToUpperInvariant() + ".png");
+                Assert.True(File.Exists(flag), "missing flag for " + nation.Tag + " at " + flag);
             }
             NationDefinition egypt = FindNation(Modern, "EGY");
             Assert.NotNull(egypt);

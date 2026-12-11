@@ -402,7 +402,7 @@
     renderer.buildOwners(owners, controllers, selectedProvince);
 
     $('hud-nation').textContent = state.player.nameArabic;
-    $('hud-date').textContent = state.date;
+    $('hud-date').innerHTML = '<svg class="ic"><use href="#ic-clock"/></svg>' + escapeHtml(state.date);
     $('hud-stats').innerHTML = statRows(state.player);
     Array.prototype.forEach.call($('hud-stats').querySelectorAll('button[data-stat]'), function (button) {
       var key = button.getAttribute('data-stat');
@@ -464,17 +464,18 @@
   function statRows(player) {
     var rates = player.rates || { period: 'شهرياً', treasury: 0, manpower: 0 };
     var rows = [
-      { label: 'خزينة', value: player.treasury, rate: rates.treasury },
-      { label: 'جنود', value: player.manpower, rate: rates.manpower },
-      { label: 'ولايات', value: player.provinces, rate: null },
-      { label: 'استقرار', value: player.stability, rate: null },
-      { label: 'إنهاك', value: player.exhaustion, rate: null }
+      { label: 'خزينة', icon: 'ic-treasury', value: player.treasury, rate: rates.treasury },
+      { label: 'جنود', icon: 'ic-soldiers', value: player.manpower, rate: rates.manpower },
+      { label: 'ولايات', icon: 'ic-provinces', value: player.provinces, rate: null },
+      { label: 'استقرار', icon: 'ic-stability', value: player.stability, rate: null },
+      { label: 'إنهاك', icon: 'ic-production', value: player.exhaustion, rate: null }
     ];
     var html = '';
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
-      html += '<button class="hud-stat" data-stat="' + row.label + '"><span class="stat-label">' + row.label +
-              '</span><span class="stat-value">' + digits(row.value) + '</span>';
+      html += '<button class="hud-stat" data-stat="' + row.label + '" aria-label="' + row.label + '">' +
+              '<svg class="ic"><use href="#' + row.icon + '"/></svg>' +
+              '<span class="stat-value">' + digits(row.value) + '</span>';
       if (row.rate != null && row.rate !== 0) {
         var sign = row.rate > 0 ? '+' : '−';
         html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '">' + sign + digits(Math.abs(row.rate)) +

@@ -615,3 +615,13 @@ body.has-error #start { padding-top: 64px; }
 .btn.icon-only b { font-size: 12.5px; font-weight: 700; }
 .select-button .ic { width: 18px; height: 18px; }
 .action-row .btn.tile b { font-size: 12px; }
+
+
+/* the top bar: a mark, then the number. The flag is the only picture on it. */
+.hud-stat { align-items: center; flex-direction: row; gap: 4px; padding: 2px 6px; }
+.hud-stat .ic { width: 14px; height: 14px; opacity: 0.85; }
+.hud-dateblock { display: flex; align-items: center; gap: 4px; }
+.hud-date .ic { width: 13px; height: 13px; vertical-align: -2px; margin-inline-end: 3px; opacity: 0.85; }
+
+
+.hud-nation { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 132px; }

@@ -122,29 +122,11 @@
       }
       return stubCall(method, args);
     },
-    // No image files: a flag is drawn here as an SVG data URI from the nation's own map colour. Two bands in
-    // that colour and a darker shade, and the tag written on it, so every nation is told apart at a glance and
-    // nothing raster ever enters the package.
+    // Flags are the one picture the game carries: a real flag image per nation, bundled with the app.
     flagUrl: function (tag) {
-      if (!tag) return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"></svg>');
-      var code = String(tag).toUpperCase();
-      var base = '#7d8a86';
-      var lists = global.GS_NATIONS || {};
-      for (var era in lists) {
-        if (!lists.hasOwnProperty(era)) continue;
-        var nations = (lists[era] && lists[era].nations) || [];
-        for (var i = 0; i < nations.length; i++) {
-          if (nations[i].tag === code) { base = nations[i].color || base; break; }
-        }
-      }
-      var shade = shadeOf(base, -0.35);
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">' +
-        '<rect width="60" height="40" rx="4" fill="' + base + '"/>' +
-        '<rect y="26" width="60" height="14" fill="' + shade + '"/>' +
-        '<rect x="0" y="0" width="6" height="40" fill="' + shade + '"/>' +
-        '<text x="33" y="26" font-family="Cairo, sans-serif" font-size="15" font-weight="700" ' +
-        'text-anchor="middle" fill="#1b1f22">' + code + '</text></svg>';
-      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      if (!tag) return '';
+      if (GS.isNative) return 'https://appassets.androidplatform.net/flags/' + tag.toUpperCase() + '.png';
+      return '../data/flags/png-by-tag/' + tag.toUpperCase() + '.png';
     },
     era: function () { return '2026'; }
   };
