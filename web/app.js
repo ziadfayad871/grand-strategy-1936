@@ -501,6 +501,29 @@
     });
     var buildList = $('panel-build');
     buildList.innerHTML = '';
+    // the multi-selection lives in the simulation, so the count here is the engine's, not a client-side tally
+    var selected = panel.selectionCount || 0;
+    var selRow = document.createElement('div');
+    selRow.className = 'sel-row';
+    var selText = document.createElement('span');
+    selText.className = 'sel-text';
+    selText.textContent = selected > 0
+      ? 'التحديد: ' + digits(selected) + ' ولاية' + (panel.inSelection ? ' · دي واحدة منهم' : '')
+      : 'مفيش تحديد — ضيف ولايات وابني فيها كلها بأمر واحد';
+    selRow.appendChild(selText);
+    var selToggle = document.createElement('button');
+    selToggle.className = 'btn small';
+    selToggle.textContent = panel.inSelection ? 'شيل من التحديد' : 'ضيف للتحديد';
+    selToggle.onclick = function () { selectionCall('selecttoggle', { province: selectedProvince }); };
+    selRow.appendChild(selToggle);
+    if (selected > 0) {
+      var selClear = document.createElement('button');
+      selClear.className = 'btn small';
+      selClear.textContent = 'امسح التحديد';
+      selClear.onclick = function () { selectionCall('clearselection', {}); };
+      selRow.appendChild(selClear);
+    }
+    buildList.appendChild(selRow);
     // grouped by category, and inside a group the affordable ones come first: what he can act on now is on top
     var groups = {};
     var order = [];
@@ -534,7 +557,8 @@
       effect.className = 'build-effect';
       effect.textContent = item.built && item.progress > 0
         ? 'قيد البناء ' + digits(item.progress) + '٪ · ' + item.hint
-        : item.effect + (item.enabled ? '' : ' · ' + item.hint);
+        : item.effect + (selected > 1 && item.kind !== -1 ? ' · هيتبني في ' + digits(selected) + ' ولاية' : '') +
+          (item.enabled ? '' : ' · ' + item.hint);
       row.appendChild(effect);
       if (item.built && item.progress > 0) {
         var bar = document.createElement('span');
@@ -545,8 +569,11 @@
         row.appendChild(bar);
       }
       row.onclick = function () {
-        var method = item.kind === -1 ? 'fort' : 'build';
-        var args = item.kind === -1 ? { province: selectedProvince } : { province: selectedProvince, kind: item.kind };
+        // with more than one province picked, the same order goes to all of them in one command
+        var batch = selected > 1 && item.kind !== -1;
+        var method = item.kind === -1 ? 'fort' : (batch ? 'batchbuild' : 'build');
+        var args = item.kind === -1 ? { province: selectedProvince }
+          : (batch ? { kind: item.kind } : { province: selectedProvince, kind: item.kind });
         GS.call(method, args).then(function (payload) {
           if (payload.state) { state = payload.state; refresh(); }
           if (payload.message) $('panel-message').textContent = payload.message;
@@ -817,6 +844,13 @@
         }).then(showDiplomacy);
       };
     });
+  }
+
+  function selectionCall(method, args) {
+    GS.call(method, args).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      return GS.call('selectprovince', { id: selectedProvince });
+    }).then(function (next) { if (next && next.panel) showPanel(next); });
   }
 
   function openSheet(title, html) {

@@ -10,6 +10,8 @@ namespace GrandStrategy.Sim.Commands
 
         // map and view
         SelectProvince = 1,
+        ToggleSelectProvince = 2,
+        ClearSelection = 3,
 
         // clock
         PauseClock = 10,
@@ -31,6 +33,7 @@ namespace GrandStrategy.Sim.Commands
         ToggleAutomation = 33,
         SetGovernment = 34,
         AppointMinister = 35,
+        BatchBuild = 36,
 
         // diplomacy
         DeclareWar = 40,

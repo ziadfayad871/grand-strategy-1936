@@ -247,6 +247,19 @@ body.has-error #start { padding-top: 64px; }
   cursor: pointer;
 }
 .build-row.off { opacity: 0.55; cursor: default; }
+/* the multi-selection strip: how many provinces the next order reaches, and the two ways to change it */
+.sel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 5px 8px;
+  background: #EFE7D2;
+  border: 1.5px dashed var(--ink);
+  border-radius: 8px;
+}
+.sel-text { flex: 1 1 140px; min-width: 0; font-size: 11.5px; text-align: right; }
+.sel-row .btn.small { flex: 0 0 auto; white-space: nowrap; padding: 2px 8px; font-size: 11.5px; }
 .build-row.done { background: #EFE7D2; }
 .build-head { font-weight: 700; font-size: 13px; }
 .build-cost { font-size: 11.5px; opacity: 0.8; }

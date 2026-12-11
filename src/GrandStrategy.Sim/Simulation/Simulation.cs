@@ -108,6 +108,13 @@ namespace GrandStrategy.Sim.Engine
                     return BuildFort(command, actor);
                 case CommandType.BuildBuilding:
                     return BuildStructure(command, actor);
+                case CommandType.ToggleSelectProvince:
+                    return ToggleSelection(command, actor);
+                case CommandType.ClearSelection:
+                    World.SelectedProvinces.Clear();
+                    return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.BatchBuild:
+                    return BatchBuild(command, actor);
                 case CommandType.ToggleAutomation:
                     if (command.Amount == 1) actor.AutoBuild = !actor.AutoBuild;
                     else if (command.Amount == 2) actor.AutoArmy = !actor.AutoArmy;
@@ -308,6 +315,54 @@ namespace GrandStrategy.Sim.Engine
             province.BuildProgress = 0;
             World.Events.Append(new SimEvent(World.Tick, EventType.BuildingStarted, actor.Id, 0, provinceId, -1, (int)kind, -1, Visibility.Public));
             return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>Add or drop one province from the multi-selection. Only provinces the actor controls can be
+        /// picked, so a batch order can never reach ground it does not hold.</summary>
+        private CommandResult ToggleSelection(SimCommand command, NationState actor)
+        {
+            int provinceId = command.ProvinceId;
+            if (provinceId < 0 || provinceId >= World.Provinces.Length)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (World.Provinces[provinceId].Controller != actor.Id)
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (!World.SelectedProvinces.Remove(provinceId)) World.SelectedProvinces.Add(provinceId);
+            World.SelectedProvinces.Sort();
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>One building order spread over the whole selection. Every province that can take it gets it
+        /// and pays for it; the ones that cannot are skipped rather than failing the order, and when not one
+        /// province can take it the reason for the first refusal is the answer.</summary>
+        private CommandResult BatchBuild(SimCommand command, NationState actor)
+        {
+            BuildingSpec spec = Buildings.Of((BuildingKind)command.Amount);
+            if (spec == null) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (World.SelectedProvinces.Count == 0) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            CommandResult? firstRefusal = null;
+            bool any = false;
+            for (int i = 0; i < World.SelectedProvinces.Count; i++)
+            {
+                int provinceId = World.SelectedProvinces[i];
+                if (provinceId < 0 || provinceId >= World.Provinces.Length) continue;
+                ProvinceState province = World.Provinces[provinceId];
+                if (province.Controller != actor.Id) continue;
+                if (province.Building != 0 && province.BuildProgress < 100) continue;
+                if (spec.NeedsCoast && !Map.Provinces[provinceId].IsCoastal) continue;
+                if (actor.Treasury < spec.Cost)
+                {
+                    if (firstRefusal == null) firstRefusal = new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+                    continue;
+                }
+                actor.Treasury -= spec.Cost;
+                province.Building = (byte)spec.Kind;
+                province.BuildProgress = 0;
+                World.Events.Append(new SimEvent(World.Tick, EventType.BuildingStarted, actor.Id, 0, provinceId, -1,
+                    (int)spec.Kind, -1, Visibility.Public));
+                any = true;
+            }
+            if (any) return new CommandResult(CommandOutcome.Accepted, command);
+            return firstRefusal ?? new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
         }
 
         private CommandResult BuildFort(SimCommand command, NationState actor)

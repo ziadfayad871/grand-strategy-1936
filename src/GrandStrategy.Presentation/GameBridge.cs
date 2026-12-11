@@ -93,6 +93,9 @@ namespace GrandStrategy.Presentation
                 case "government": return Json(Command(CommandType.SetGovernment, 0, -1, -1, Int(args, "kind", 0)));
                 case "minister": return Json(Command(CommandType.AppointMinister, 0, -1, -1, Int(args, "portfolio", 0)));
                 case "build": return Json(Command(CommandType.BuildBuilding, 0, Int(args, "province", -1), -1, Int(args, "kind", 0)));
+                case "selecttoggle": return Json(Command(CommandType.ToggleSelectProvince, 0, Int(args, "province", -1)));
+                case "clearselection": return Json(Command(CommandType.ClearSelection, 0, -1));
+                case "batchbuild": return Json(Command(CommandType.BatchBuild, 0, -1, -1, Int(args, "kind", 0)));
                 case "fort": return Json(Command(CommandType.BuildFortification, 0, Int(args, "province", -1)));
                 case "automation": return Json(Command(CommandType.ToggleAutomation, 0, -1, -1, Int(args, "which", 1)));
                 case "reserve": return Json(SetReserve(Int(args, "amount", 60)));
@@ -281,6 +284,7 @@ namespace GrandStrategy.Presentation
                 { "atWar", atWar },
                 { "allies", allies },
                 { "relations", relations },
+                { "selection", SelectionPayload(world) },
                 { "player", player == null ? null : new Dictionary<string, object>
                     {
                         { "tag", player.Tag },
@@ -444,6 +448,14 @@ namespace GrandStrategy.Presentation
 
         // ------------------------------------------------------------------ panels
 
+        /// <summary>The provinces held in a multi-selection, so the client can draw them as picked.</summary>
+        private static List<object> SelectionPayload(WorldState world)
+        {
+            List<object> selection = new List<object>();
+            for (int i = 0; i < world.SelectedProvinces.Count; i++) selection.Add(world.SelectedProvinces[i]);
+            return selection;
+        }
+
         private Dictionary<string, object> ProvincePanel(int provinceId)
         {
             if (_sim == null) return Error("no game running");
@@ -565,6 +577,8 @@ namespace GrandStrategy.Presentation
                         { "grievance", owner != null && player != null ? owner.Grievances[player.Id] : (byte)0 },
                         { "lines", lines },
                         { "build", build },
+                        { "selectionCount", world.SelectedProvinces.Count },
+                        { "inSelection", world.SelectedProvinces.Contains(provinceId) },
                         { "actions", actions },
                         { "memory", MemoryLines(provinceId) }
                     }

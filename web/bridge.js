@@ -55,6 +55,14 @@
       case 'pause': return withState({});
       case 'speed': return loadJson('state');
       case 'selectprovince': {
+        // ?panel=batch replays the panel the engine dumped while two provinces were picked, so the batch order
+        // can be rendered from real numbers. It is only served for the province that panel was taken on.
+        if (params.get('panel') === 'batch') {
+          return loadJson('province-batch').then(function (payload) {
+            if (!payload || !payload.panel || payload.panel.province !== args.id) throw new Error('not the batch panel');
+            return payload;
+          }).catch(function () { return loadJson('province-own'); });
+        }
         var wanted = 'province-own';
         if (args.id === 1) wanted = 'province-other';
         return loadJson(wanted).catch(function () { return loadJson('province-other'); });

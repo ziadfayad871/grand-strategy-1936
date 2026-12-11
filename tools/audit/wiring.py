@@ -39,6 +39,9 @@ WIRED = {
     "BreakTreaty": ("breaktreaty", "diplomacy sheet"),
     "OfferTribute": ("tribute", "diplomacy sheet"),
     "DemandSubmission": ("submit", "diplomacy sheet submit button"),
+    "ToggleSelectProvince": ("selecttoggle", "province drawer selection strip"),
+    "ClearSelection": ("clearselection", "province drawer selection strip"),
+    "BatchBuild": ("batchbuild", "province drawer build row with a selection"),
     "FundRebels": ("rebels", "diplomacy sheet"),
     "RunSpyMission": ("spy", "province drawer actions"),
 }

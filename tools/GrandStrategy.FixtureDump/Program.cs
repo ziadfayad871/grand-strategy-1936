@@ -105,6 +105,19 @@ internal static class Program
         if (other >= 0) Save(outDir, "province-other", bridge.Call("selectprovince", "{\"id\":" + other + "}"));
         if (third >= 0) Save(outDir, "province-third", bridge.Call("selectprovince", "{\"id\":" + third + "}"));
 
+        // A province panel with a live multi-selection, dumped from the engine so the batch order is drawn from
+        // its own numbers rather than from anything the harness made up.
+        int second = -1;
+        for (int i = 0; i < world.Provinces.Length && second < 0; i++)
+            if (i != own && world.Provinces[i].Controller == playerNation) second = i;
+        if (own >= 0 && second >= 0)
+        {
+            bridge.Call("selecttoggle", "{\"province\":" + own + "}");
+            bridge.Call("selecttoggle", "{\"province\":" + second + "}");
+            Save(outDir, "province-batch", bridge.Call("selectprovince", "{\"id\":" + own + "}"));
+            bridge.Call("clearselection", "{}");
+        }
+
         // Put the player's strongest army on a real border and send it in, so the catch-up report and the book
         // contain a battle that actually happened instead of an empty page.
         string warTag = args.Length >= 4 ? args[3] : "";

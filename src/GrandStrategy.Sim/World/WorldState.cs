@@ -32,6 +32,9 @@ namespace GrandStrategy.Sim.World
 
         public byte PlayerNation;
         public int SelectedProvince = -1;
+        /// <summary>The provinces held in a multi-selection, so one order can be given to several at once.
+        /// The single selected province is the one the drawer is showing; this is what a batch order acts on.</summary>
+        public readonly List<int> SelectedProvinces = new List<int>();
 
         /// <summary>Tick of the newest checkpoint the host has persisted. Catch-up starts from here.</summary>
         public long LastCheckpointTick;

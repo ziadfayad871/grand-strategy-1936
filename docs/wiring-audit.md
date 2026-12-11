@@ -7,6 +7,8 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | --- | --- | --- | --- |
 | None | - | - | internal: sentinel |
 | SelectProvince | selectprovince | map tap | reachable |
+| ToggleSelectProvince | selecttoggle | province drawer selection strip | reachable |
+| ClearSelection | clearselection | province drawer selection strip | reachable |
 | PauseClock | pause | bottom bar play/pause | reachable |
 | ResumeClock | resume | bottom bar play/pause | reachable |
 | SetSpeed | speed | bottom bar speed | reachable |
@@ -22,6 +24,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | ToggleAutomation | automation | menu toggles | reachable |
 | SetGovernment | government | nation drawer government row | reachable |
 | AppointMinister | minister | nation drawer ministry row | reachable |
+| BatchBuild | batchbuild | province drawer build row with a selection | reachable |
 | DeclareWar | war | province drawer actions | reachable |
 | OfferPeace | peace | province drawer actions | reachable |
 | AcceptPeace | acceptpeace | diplomacy sheet | reachable |
@@ -37,7 +40,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | ClaimNation | - | - | internal: single player: the nation is chosen at the start screen |
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 
-Commands reachable from a screen: 24 of 31.
+Commands reachable from a screen: 27 of 34.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one
