@@ -41,6 +41,9 @@ namespace GrandStrategy.Sim.Engine
                 nation.Manpower += (int)Math.Max(1, population / 4000);
                 if (nation.WarExhaustion > 0 && nation.AtWarWith.Count == 0) nation.WarExhaustion--;
             }
+
+            GrandStrategy.Sim.Diplomacy.Coalitions.Monthly(simulation);
+            GoalSystem.Monthly(simulation);
         }
     }
 }

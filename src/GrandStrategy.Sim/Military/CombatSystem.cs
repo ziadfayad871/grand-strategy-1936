@@ -19,10 +19,24 @@ namespace GrandStrategy.Sim.Military
             for (int provinceId = 0; provinceId < world.Provinces.Length; provinceId++)
             {
                 List<Army> armies = world.ArmiesIn(provinceId);
-                if (armies.Count < 2) continue;
+                if (armies.Count == 0) continue;
+                if (armies.Count == 1) { TryUnopposedOccupation(simulation, provinceId, armies[0]); continue; }
                 ResolveProvince(simulation, provinceId, armies);
             }
             RemoveDestroyedArmies(world);
+        }
+
+        /// <summary>An undefended province falls to a hostile army that is strong enough to hold it.</summary>
+        private static void TryUnopposedOccupation(Simulation simulation, int provinceId, Army army)
+        {
+            WorldState world = simulation.World;
+            ProvinceState province = world.Provinces[provinceId];
+            if (province.Controller == army.Nation) return;
+            NationState attackerNation = world.Nation(army.Nation);
+            if (attackerNation == null || !attackerNation.IsAtWarWith(province.Controller)) return;
+            double garrison = province.Population / 200.0 + province.Fortification * 2.0;
+            if (army.Strength * 10 < garrison) return;
+            Occupy(simulation, province, army.Nation, province.Controller);
         }
 
         private static void ResolveProvince(Simulation simulation, int provinceId, List<Army> armies)
@@ -46,8 +60,8 @@ namespace GrandStrategy.Sim.Military
             }
             if (attacker == null) return;
 
-            double attackerPower = Power(simulation, attacker, province, false);
-            double defenderPower = Power(simulation, defender, province, true);
+            double attackerPower = EstimatePower(simulation, attacker, province, false);
+            double defenderPower = EstimatePower(simulation, defender, province, true);
             double attackerRoll = attackerPower * (0.85 + simulation.Rng.NextDouble() * 0.30);
             double defenderRoll = defenderPower * (0.85 + simulation.Rng.NextDouble() * 0.30);
             bool attackerWins = attackerRoll > defenderRoll;
@@ -68,7 +82,7 @@ namespace GrandStrategy.Sim.Military
                 Occupy(simulation, province, attacker.Nation, defender.Nation);
         }
 
-        private static double Power(Simulation simulation, Army army, ProvinceState province, bool defending)
+        public static double EstimatePower(Simulation simulation, Army army, ProvinceState province, bool defending)
         {
             double morale = army.Morale / 100.0;
             double supply = 0.45 + 0.55 * (army.Supply / 100.0);

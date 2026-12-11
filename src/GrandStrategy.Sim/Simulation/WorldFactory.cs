@@ -96,6 +96,9 @@ namespace GrandStrategy.Sim.Engine
                 nation.ArmyIds.Add(army.Id);
             }
 
+            for (int i = 1; i < world.Nations.Length; i++)
+                GeneralFactory.CreateFor(world, world.Nations[i], rng, 2);
+
             world.PlayerNation = playerNation < world.Nations.Length ? playerNation : (byte)0;
             world.RngState = rng.State;
             world.Events.Append(new SimEvent(0, EventType.SimulationStarted, world.PlayerNation, 0, -1, -1,
