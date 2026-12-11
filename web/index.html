@@ -89,6 +89,21 @@
       <button id="hud-help" class="hud-btn" aria-label="What do these numbers mean?" title="What do these numbers mean?">?</button>
     </div>
 
+    <!-- the dashboard: the panels docked around the map, exactly the reference layout -->
+    <div id="dash" class="dash-layer hidden">
+      <div class="dock dock-left">
+        <div id="dock-economy" class="dock-slot"></div>
+        <div id="dock-provinces" class="dock-slot"></div>
+      </div>
+      <div class="dock dock-right">
+        <div id="dock-military" class="dock-slot"></div>
+        <div id="dock-diplomacy" class="dock-slot"></div>
+      </div>
+      <div class="dock dock-foot">
+        <div id="dock-research" class="dock-slot"></div>
+      </div>
+    </div>
+
     <div id="hud-war" class="hud-war"></div>
     <div id="ticker" class="ticker"></div>
 
@@ -106,6 +121,7 @@
       <button class="rail-item" data-rail="settings" aria-label="Settings" title="Settings"><svg class="ic"><use href="#ic-rail-settings"/></svg></button>
     </aside>
     <nav id="bottom" class="bottom-bar">
+      <button class="tab" id="tab-empire"><svg class="ic"><use href="#ic-rail-economy"/></svg><span class="tab-label">Empire</span></button>
       <button class="tab" id="tab-army"><svg class="ic"><use href="#ic-soldiers"/></svg><span class="tab-label">Army</span></button>
       <button class="tab" id="tab-navy"><svg class="ic"><use href="#ic-rail-navy"/></svg><span class="tab-label">Navy</span></button>
       <button class="tab" id="tab-air"><svg class="ic"><use href="#ic-rail-air"/></svg><span class="tab-label">Air Force</span></button>
@@ -114,6 +130,7 @@
       <button class="tab" id="tab-diplomacy"><svg class="ic"><use href="#ic-rail-diplomacy"/></svg><span class="tab-label">Diplomacy</span></button>
       <button class="tab" id="tab-intel"><svg class="ic"><use href="#ic-rail-intel"/></svg><span class="tab-label">Intelligence</span></button>
       <button class="tab" id="tab-menu"><svg class="ic"><use href="#ic-more"/></svg><span class="tab-label">More</span></button>
+      <button class="tab tab-turn" id="tab-next-turn"><svg class="ic"><use href="#ic-play"/></svg><span class="tab-label">Next turn</span></button>
     </nav>
     <div id="actionbar" class="actionbar hidden">
       <div class="actionbar-head">

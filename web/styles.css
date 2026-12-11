@@ -795,3 +795,33 @@ body.has-error #start { padding-top: 64px; }
 .bars { display: flex; flex-direction: column; gap: 5px; }
 .bar-row { font-size: 10px; }
 .bar-row .bl { display: flex; justify-content: space-between; opacity: 0.9; }
+
+/* ---- the dashboard: panels docked around the map, the map stays the heart of the screen ---- */
+.dash-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  display: grid; grid-template-columns: 300px 1fr 286px; grid-template-rows: 1fr auto; gap: 6px;
+  padding: 34px 44px 4px 6px; }
+.dock { display: flex; flex-direction: column; gap: 6px; min-height: 0; pointer-events: none; }
+.dock-left { grid-column: 1; grid-row: 1 / span 2; }
+.dock-right { grid-column: 3; grid-row: 1 / span 2; }
+.dock-foot { grid-column: 2; grid-row: 2; align-items: center; }
+.dock-slot { pointer-events: auto; }
+.dock-left .dock-slot, .dock-right .dock-slot { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.dock-foot .dock-slot { width: 100%; max-width: 460px; }
+.dash-layer .block { height: 100%; display: flex; flex-direction: column; margin: 0;
+  background: #0A1220; border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); }
+.dash-layer .block-head { padding: 4px 6px; }
+.dash-layer .block-title { font-size: 10px; letter-spacing: 0.6px; }
+.dash-layer .block-body { flex: 1 1 auto; overflow: auto; padding: 5px 6px; }
+.dash-layer .btab { font-size: 8px; padding: 2px 5px; }
+.dash-layer .tile { padding: 3px 4px; }
+.dash-layer .tile-lab { font-size: 8px; }
+.dash-layer .tile-val { font-size: 12px; }
+.dash-layer .tile-rate { font-size: 8px; }
+.dash-layer .tiles { gap: 3px; }
+.dash-layer .prow { font-size: 9px; padding: 1px 0; }
+.dash-layer .bar-row { font-size: 9px; }
+.dash-layer .pbar { height: 4px; }
+.dash-layer .spark { height: 34px; }
+.dash-layer .muted { font-size: 9px; }
+.tab-turn { border-color: var(--gold); color: var(--gold-bright); }

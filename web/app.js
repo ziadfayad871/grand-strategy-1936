@@ -226,6 +226,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (button) {
       button.onclick = function () { railSection(button.getAttribute('data-rail'), button); };
     });
+    $('tab-empire').onclick = function () { toggleDashboard(); };
     $('tab-army').onclick = function () { railSection('military', null); };
     $('tab-navy').onclick = function () { showFleets(); };
     $('tab-air').onclick = function () { showAir(); };
@@ -738,7 +739,7 @@
   }
 
 
-  var TABS = ['tab-army', 'tab-navy', 'tab-air', 'tab-research', 'tab-constitution', 'tab-diplomacy', 'tab-intel', 'tab-menu'];
+  var TABS = ['tab-empire', 'tab-army', 'tab-navy', 'tab-air', 'tab-research', 'tab-constitution', 'tab-diplomacy', 'tab-intel', 'tab-menu'];
 
   function setTab(id) {
     for (var i = 0; i < TABS.length; i++) {
@@ -1902,6 +1903,13 @@
     return tag || '';
   }
 
+  function amount(value) {
+    if (value === null || value === undefined) return '-';
+    if (Array.isArray(value)) return String(value.length);
+    if (typeof value === 'object') return '-';
+    return String(value);
+  }
+
   function dash(value, suffix) {
     if (value === null || value === undefined || value === '') return '-';
     return String(value) + (suffix || '');
@@ -1979,6 +1987,82 @@
       '</div>' + (provRows || '<p class="muted">Nothing held.</p>'));
 
     return '<div class="dash">' + economy + forces + nukes + diplomacy + provinces + '</div>';
+  }
+
+  // the dashboard: the same blocks, docked around the map instead of stacked in a sheet
+  function dashPanel(title, tabs, body) { return block(title, tabs, body); }
+
+  function renderDashboard(player, armies, provs, allies, orgs, research) {
+    remember('treasury', player.treasury);
+    remember('income', (player.rates || {}).treasury || 0);
+    var rates = player.rates || {};
+
+    setHtml('dock-economy', dashPanel('Economy', ['Treasury', 'Budget', 'Debt'],
+      '<div class="tiles">' +
+      tile('Treasury', player.treasury, changeText(rates.treasury)) +
+      tile('Manpower', player.manpower, changeText(rates.manpower)) +
+      tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
+      tile('Stability', player.stability, '') +
+      '</div>' + sparkline(history.treasury, '#E8C572') +
+      '<div class="bars" style="margin-top:3px">' +
+      barRow('Stability', player.stability, player.stability) +
+      barRow('Reputation', player.reputation, player.reputation) +
+      '</div>'));
+
+    var prow = '';
+    var list = (provs.provinces || []).slice(0, 8);
+    for (var i = 0; i < list.length; i++) {
+      prow += '<div class="prow"><span class="pname">' + escapeHtml(list[i].name) + '</span>' +
+        '<span class="pval">' + list[i].population + 'k</span></div>';
+    }
+    setHtml('dock-provinces', dashPanel('Provinces', ['All', 'Coastal', 'Core'],
+      '<div class="tiles">' + tile('Held', dash(provs.held), '') + tile('Population', dash(provs.population), '') +
+      tile('Unrest', dash(provs.unrest), '') + tile('Supply', dash(provs.supply), '') + '</div>' +
+      '<div class="plist">' + (prow || '<p class="muted">Nothing held.</p>') + '</div>'));
+
+    setHtml('dock-military', dashPanel('Military', ['Army', 'Navy', 'Air'],
+      '<div class="tiles">' + tile('Armies', dash(armies.count), '') + tile('Men', dash(armies.strength), '') +
+      tile('Tanks', dash(armies.tanks), '') + tile('Aircraft', dash(armies.aircraft), '') +
+      tile('Ships', dash(armies.ships), '') + tile('Manpower', dash(armies.manpower), '') + '</div>' +
+      '<div class="bars" style="margin-top:3px">' +
+      barRow('Morale', dash(armies.morale), armies.morale || 0) +
+      barRow('Supply', dash(armies.supply), armies.supply || 0) +
+      '</div>'));
+
+    var orow = '';
+    var orgRows = (orgs.rows || []).slice(0, 5);
+    for (var j = 0; j < orgRows.length; j++) {
+      orow += '<div class="prow"><span class="pname">' + escapeHtml(orgRows[j].name) + '</span>' +
+        '<span class="pval">' + (orgRows[j].member ? 'Member' : '-') + '</span></div>';
+    }
+    setHtml('dock-diplomacy', dashPanel('Diplomacy', ['Relations', 'Alliances'],
+      '<div class="tiles">' + tile('Alliance', amount(allies.name), '') + tile('Members', amount(allies.members), '') +
+      tile('Power', amount(allies.power), '') + tile('Invite', amount(allies.inviteCost), '') + '</div>' +
+      '<div class="plist">' + (orow || '<p class="muted">No organisations.</p>') + '</div>'));
+
+    var tech = research && research.currentName ? research.currentName : '';
+    setHtml('dock-research', dashPanel('Research', ['Science', 'Technology'],
+      '<div class="tiles">' + tile('Points', dash(research && research.points), '') +
+      tile('Active', tech || '-', '') + tile('Progress', dash(research && research.progress, '%'), '') +
+      '</div>' + barRow(tech || 'No project', dash(research && research.progress, '%'), (research && research.progress) || 0)));
+  }
+
+  function showDashboard() {
+    if (!state || !state.player) { return; }
+    var player = state.player;
+    var calls = [GS.call('armies', {}), GS.call('provinces', {}), GS.call('alliancescreen', {}),
+      GS.call('organizations', {}), GS.call('research', {})];
+    return Promise.all(calls).then(function (r) {
+      renderDashboard(player, r[0] || {}, r[1] || {}, r[2] || {}, r[3] || {}, r[4] || {});
+      $('dash').classList.remove('hidden');
+    }).catch(function (error) { showError(error); });
+  }
+
+  function toggleDashboard() {
+    var layer = $('dash');
+    if (!layer) return;
+    if (layer.classList.contains('hidden')) showDashboard();
+    else layer.classList.add('hidden');
   }
 
   function showCommand() {
@@ -2264,6 +2348,12 @@
     if ($('menu-button')) $('menu-button').onclick = menu;   // the menu tab is the only entry point now
     $('hud-help').onclick = showLegend;
     $('tab-menu').onclick = function () { setTab('tab-menu'); menu(); };
+    $('tab-next-turn').onclick = function () {
+      GS.call('tick', { ticks: 30 }).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        showDashboard();
+      }).catch(function (error) { showError(error); });
+    };
     Array.prototype.forEach.call(document.querySelectorAll('.drawer-close'), function (button) {
       button.onclick = closeDrawers;
     });
@@ -2294,6 +2384,7 @@
     showEconomy: showEconomy,
     showMilitary: showMilitary,
     showCommand: showCommand,
+    showDashboard: showDashboard,
     showProvinces: showProvinces,
     state: function () { return state; },
     map: function () { return map; },
