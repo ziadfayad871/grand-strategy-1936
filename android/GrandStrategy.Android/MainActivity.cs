@@ -32,6 +32,7 @@ namespace GrandStrategy.Android
         private TextView _status;
         private Button _clockButton;
         private Button _whyButton;
+        private Button _warButton;
         private MapView _mapView;
         private Simulation _simulation;
         private bool _running;
@@ -105,6 +106,13 @@ namespace GrandStrategy.Android
             _whyButton.SetTextColor(Color.ParseColor("#38342A"));
             _whyButton.Click += delegate { ShowWhy(); };
             bar.AddView(_whyButton);
+
+            _warButton = new Button(this);
+            _warButton.Text = "أعلن حرب";
+            _warButton.Enabled = false;
+            _warButton.SetTextColor(Color.ParseColor("#A8442F"));
+            _warButton.Click += delegate { DeclareWarOnSelection(); };
+            bar.AddView(_warButton);
 
             _status = new TextView(this);
             _status.SetTextColor(Color.ParseColor("#38342A"));
@@ -284,6 +292,33 @@ namespace GrandStrategy.Android
                 show = owner != 0 && owner != _simulation.World.PlayerNation;
             }
             if (_whyButton != null) _whyButton.Enabled = show;
+            if (_warButton != null)
+            {
+                bool canDeclare = false;
+                if (_simulation != null && provinceId >= 0 && provinceId < _simulation.Map.ProvinceCount)
+                {
+                    byte owner = _simulation.Map.Provinces[provinceId].NationId;
+                    canDeclare = owner != 0 && owner != _simulation.World.PlayerNation &&
+                                 !_simulation.World.Nation(_simulation.World.PlayerNation).AtWarWith.Contains(owner);
+                }
+                _warButton.Enabled = canDeclare;
+            }
+        }
+
+        private void DeclareWarOnSelection()
+        {
+            if (_simulation == null) return;
+            int provinceId = _simulation.World.SelectedProvince;
+            if (provinceId < 0) return;
+            byte owner = _simulation.Map.Provinces[provinceId].NationId;
+            byte player = _simulation.World.PlayerNation;
+            CommandResult result = _simulation.Apply(new SimCommand(CommandType.DeclareWar, player, _simulation.World.Tick, owner));
+            NationState nation = _simulation.World.Nation(owner);
+            _status.Text = result.Accepted
+                ? "إعلان الحرب على " + (nation != null ? nation.NameArabic : "")
+                : "إعلان الحرب مرفوض";
+            UpdateWhyButton(provinceId);
+            _mapView.Invalidate();
         }
 
         private void ShowWhy()
