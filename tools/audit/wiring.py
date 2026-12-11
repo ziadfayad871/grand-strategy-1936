@@ -39,8 +39,6 @@ WIRED = {
     "BreakTreaty": ("breaktreaty", "diplomacy sheet"),
     "OfferTribute": ("tribute", "diplomacy sheet"),
     "DemandSubmission": ("submit", "diplomacy sheet submit button"),
-    "ToggleSelectProvince": ("selecttoggle", "province drawer selection strip"),
-    "ClearSelection": ("clearselection", "province drawer selection strip"),
     "BatchBuild": ("batchbuild", "province drawer build row with a selection"),
     "FundNuclearProgramme": ("fundnuclear", "nation drawer nuclear block"),
     "NuclearStrike": ("nukestrike", "province drawer actions"),
@@ -52,6 +50,10 @@ WIRED = {
     "ApplyCheat": ("cheat", "console sheet (menu)"),
     "FundRebels": ("rebels", "diplomacy sheet"),
     "RunSpyMission": ("spy", "province drawer actions"),
+    "InviteAlliance": ("invite", "alliance sheet: invite a neighbour"),
+    "AidAlly": ("aid", "alliance sheet: aid a member"),
+    "ToggleSelectProvince": ("selecttoggle", "map tap while the brush is on"),
+    "ClearSelection": ("clearselection", "bottom bar: clear the selection"),
 }
 
 # capabilities with no player-facing path, and why

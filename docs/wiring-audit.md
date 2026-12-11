@@ -7,8 +7,8 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | --- | --- | --- | --- |
 | None | - | - | internal: sentinel |
 | SelectProvince | selectprovince | map tap | reachable |
-| ToggleSelectProvince | selecttoggle | province drawer selection strip | reachable |
-| ClearSelection | clearselection | province drawer selection strip | reachable |
+| ToggleSelectProvince | selecttoggle | map tap while the brush is on | reachable |
+| ClearSelection | clearselection | bottom bar: clear the selection | reachable |
 | PauseClock | pause | bottom bar play/pause | reachable |
 | ResumeClock | resume | bottom bar play/pause | reachable |
 | SetSpeed | speed | bottom bar speed | reachable |
@@ -40,6 +40,8 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | BreakTreaty | breaktreaty | diplomacy sheet | reachable |
 | OfferTribute | tribute | diplomacy sheet | reachable |
 | DemandSubmission | submit | diplomacy sheet submit button | reachable |
+| InviteAlliance | invite | alliance sheet: invite a neighbour | reachable |
+| AidAlly | aid | alliance sheet: aid a member | reachable |
 | FundRebels | rebels | diplomacy sheet | reachable |
 | RunSpyMission | spy | province drawer actions | reachable |
 | SetStandingOrders | - | - | internal: AI policy configuration, not a player action |
@@ -48,7 +50,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 | ApplyCheat | cheat | console sheet (menu) | reachable |
 
-Commands reachable from a screen: 35 of 42.
+Commands reachable from a screen: 37 of 44.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

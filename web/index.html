@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="warm">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -7,6 +7,25 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-recruit" viewBox="0 0 24 24"><path d="M12 3.2 14 8h3.2l-2.6 2.1 1 3.3L12 11.6 8.4 13.4l1-3.3L6.8 8H10z" fill="currentColor"/><path d="M9.6 14.6h4.8L15 21H9z" fill="currentColor"/></symbol>
+    <symbol id="ic-move" viewBox="0 0 24 24"><path d="M3 12h5l-1.6-2.2 1.5-1.2L11.4 12l-3.5 3.4-1.5-1.2L8 12H3z" fill="currentColor"/><path d="M13 5.5h7v2.2h-7zM13 10.9h7v2.2h-7zM13 16.3h7v2.2h-7z" fill="currentColor"/></symbol>
+    <symbol id="ic-build" viewBox="0 0 24 24"><path d="M14.5 3.6l5.9 5.9-2.1 2.1-1.7-1.7-8.1 8.1H4.1v-4.4l8.1-8.1-1.7-1.7z" fill="currentColor"/><path d="M4 20h16v1.8H4z" fill="currentColor"/></symbol>
+    <symbol id="ic-details" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10.6h2v6h-2zM11 7.4h2v2h-2z" fill="currentColor"/></symbol>
+    <symbol id="ic-farm" viewBox="0 0 24 24"><path d="M12 21V9" stroke="currentColor" stroke-width="2"/><path d="M12 9c0-3 2-4.6 4.6-4.6C16.6 7.4 15 9 12 9zM12 9C12 6 10 4.4 7.4 4.4 7.4 7.4 9 9 12 9zM12 14c0-2.4 1.6-3.7 3.7-3.7 0 2.4-1.3 3.7-3.7 3.7zM12 14c0-2.4-1.6-3.7-3.7-3.7 0 2.4 1.3 3.7 3.7 3.7z" fill="currentColor"/></symbol>
+    <symbol id="ic-water" viewBox="0 0 24 24"><path d="M12 3.2c3.4 4 6 7.1 6 10a6 6 0 0 1-12 0c0-2.9 2.6-6 6-10z" fill="currentColor"/></symbol>
+    <symbol id="ic-factory" viewBox="0 0 24 24"><path d="M3 20V9.6l5 3V9.6l5 3V6h3v14z" fill="currentColor"/><path d="M18 8h3v12h-3z" fill="currentColor"/></symbol>
+    <symbol id="ic-market" viewBox="0 0 24 24"><path d="M4 9h16l-1.6 10.4H5.6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.6 9a3.4 3.4 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="ic-road" viewBox="0 0 24 24"><path d="M8 3h2.4l-1 18H7zM13.6 3H16l1 18h-2.4z" fill="currentColor"/><path d="M11.2 6h1.6v3h-1.6zM11.2 11h1.6v3h-1.6zM11.2 16h1.6v3h-1.6z" fill="currentColor"/></symbol>
+    <symbol id="ic-barracks" viewBox="0 0 24 24"><path d="M3 20V11l9-5 9 5v9z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 20v-6h4.8v6z" fill="currentColor"/></symbol>
+    <symbol id="ic-walls" viewBox="0 0 24 24"><path d="M3 20V8h4v3h3V8h4v3h3V8h4v12z" fill="currentColor"/></symbol>
+    <symbol id="ic-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/></symbol>
+    <symbol id="ic-back" viewBox="0 0 24 24"><path d="M9 4 3 12l6 8V4z" fill="currentColor"/></symbol>
+    <symbol id="ic-alliance" viewBox="0 0 24 24"><path d="M12 2.6 20 6v6.2c0 4.6-3.4 7.9-8 9.2-4.6-1.3-8-4.6-8-9.2V6z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs>
+</svg>
 <div id="app">
   <div id="error-banner" class="error-banner hidden" role="alert"></div>
   <!-- start screen -->
@@ -35,36 +54,12 @@
       </div>
       <button id="clock-button" class="hud-btn" aria-label="تشغيل أو إيقاف">▶</button>
       <button id="speed-button" class="hud-speed" aria-label="سرعة اللعبة">السرعة <b>٢</b></button>
-      <button id="select-mode-button" class="hud-btn" aria-label="تحديد ولايات بالسحب">تحديد</button>
+      <button id="hud-alliance" class="hud-btn hud-icon" aria-label="الحلف"><svg class="ic"><use href="#ic-alliance"/></svg></button>
+      <button id="hud-build" class="hud-btn" aria-label="بناء">بناء</button>
       <button id="hud-help" class="hud-btn" aria-label="إيه الأرقام دي؟">؟</button>
     </div>
 
     <div id="hud-war" class="hud-war"></div>
-
-    <aside id="drawer-nation" class="drawer right hidden">
-      <div class="drawer-head">
-        <img id="drawer-nation-flag" class="flag small" alt="">
-        <div class="drawer-titles">
-          <div id="drawer-nation-title" class="drawer-title">—</div>
-          <div id="drawer-nation-sub" class="drawer-sub">—</div>
-        </div>
-        <button class="btn icon drawer-close" data-close="drawer-nation">✕</button>
-      </div>
-      <div id="drawer-nation-body" class="drawer-body"></div>
-    </aside>
-
-    <aside id="drawer-log" class="drawer left hidden">
-      <div class="drawer-head">
-        <div class="drawer-titles">
-          <div id="drawer-log-title" class="drawer-title">السجل</div>
-          <div id="drawer-log-sub" class="drawer-sub">آخر ٣٠ يوم في الحملة</div>
-        </div>
-        <button class="btn icon drawer-close" data-close="drawer-log">✕</button>
-      </div>
-      <div id="drawer-log-body" class="drawer-body"></div>
-    </aside>
-
-    <div id="scrim" class="scrim hidden"></div>
 
     <nav id="bottom" class="bottom-bar">
       <button class="tab" id="tab-nation"><span class="tab-icon">⚑</span><span class="tab-label">الدولة</span></button>
@@ -72,17 +67,29 @@
       <button class="tab" id="tab-log"><span class="tab-icon">✎</span><span class="tab-label">السجل</span></button>
       <button class="tab" id="tab-menu"><span class="tab-icon">☰</span><span class="tab-label">القائمة</span></button>
     </nav>
-
-    <div id="panel" class="panel hidden">
-      <div class="panel-head">
-        <img id="panel-flag" class="flag small" alt="">
-        <div class="panel-title" id="panel-title">اختار ولاية من الخريطة</div>
-        <button id="panel-close" class="btn icon drawer-close" aria-label="اقفل">✕</button>
+    <div id="actionbar" class="actionbar hidden">
+      <div class="actionbar-head">
+        <img id="action-flag" class="flag small" alt="">
+        <div id="action-title" class="action-title">—</div>
+        <button id="action-close" class="btn icon drawer-close" aria-label="اقفل">✕</button>
       </div>
-      <div id="panel-lines" class="panel-lines"></div>
-      <div id="panel-build" class="panel-build"></div>
-      <div id="panel-actions" class="panel-actions"></div>
-      <div id="panel-message" class="panel-message"></div>
+      <div id="action-main" class="action-row">
+        <button class="btn act" id="act-recruit"><svg class="ic"><use href="#ic-recruit"/></svg><span>تعبئة</span></button>
+        <button class="btn act" id="act-move"><svg class="ic"><use href="#ic-move"/></svg><span>تحريك</span></button>
+        <button class="btn act" id="act-build"><svg class="ic"><use href="#ic-build"/></svg><span>بناء</span></button>
+        <button class="btn act" id="act-details"><svg class="ic"><use href="#ic-details"/></svg><span>تفاصيل</span></button>
+      </div>
+      <div id="action-build" class="action-row action-build hidden"></div>
+      <div id="action-extra" class="action-row action-extra hidden"></div>
+      <button id="act-select" class="btn wide select-button">تحديد المحافظات</button>
+      <button id="act-clear" class="btn wide select-button hidden">امسح التحديد</button>
+      <div id="action-message" class="panel-message"></div>
+    </div>
+
+    <div id="brushbar" class="brushbar hidden">
+      <div id="brush-count" class="brush-count">٠ ولاية</div>
+      <button id="brush-cancel" class="btn">إلغاء</button>
+      <button id="brush-ok" class="btn primary">أوكي</button>
     </div>
   </section>
 

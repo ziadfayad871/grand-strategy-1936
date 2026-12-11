@@ -244,6 +244,80 @@ namespace GrandStrategy.Sim.Diplomacy
             return ProposeAlliance(simulation, command, actor);
         }
 
+        /// <summary>Asking a nation to join your bloc. The answer is decided from the record, not from a roll:
+        /// a nation that resents you, or that is at war with a member, or that would be dwarfed by the bloc, says
+        /// no. A yes costs an envoy from the treasury and puts the member in the bloc for good.</summary>
+        public static CommandResult InviteToAlliance(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            byte targetId = command.TargetNation;
+            NationState target = world.Nation(targetId);
+            if (target == null || targetId == 0 || targetId == actor.Id || target.IsDefeated)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            Alliance bloc = world.AllianceOf(actor.Id);
+            if (bloc == null) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (bloc.Contains(targetId)) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (world.AllianceOf(targetId) != null) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < AllianceInviteCost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= AllianceInviteCost;
+
+            bool atWarWithMember = false;
+            for (int i = 0; i < bloc.Members.Count; i++)
+                if (target.IsAtWarWith(bloc.Members[i])) { atWarWithMember = true; break; }
+            bool accepts = !atWarWithMember
+                && target.Grievances[actor.Id] <= 60
+                && actor.IsAtWarWith(targetId) == false
+                && Alliances.Power(world, bloc) >= world.CountControlledBy(targetId) * 2;
+
+            if (!accepts)
+            {
+                target.Grievances[actor.Id] = (byte)Math.Min(255, target.Grievances[actor.Id] + 6);
+                world.Events.Append(new SimEvent(world.Tick, EventType.TreatyBroken, actor.Id, targetId, -1, -1, 0, -1, Visibility.Public));
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            }
+
+            bloc.Members.Add(targetId);
+            if (!actor.Allies.Contains(targetId)) actor.Allies.Add(targetId);
+            if (!target.Allies.Contains(actor.Id)) target.Allies.Add(actor.Id);
+            world.Events.Append(new SimEvent(world.Tick, EventType.AllianceFormed, actor.Id, targetId, -1, -1, 0, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        public const int AllianceInviteCost = 12;
+
+        /// <summary>Money or weapons to a member of your bloc. It buys goodwill and nothing else: the grievance
+        /// the receiver holds against you drops, which is what keeps a bloc together over a long war.</summary>
+        public static CommandResult AidAlly(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            byte targetId = command.TargetNation;
+            NationState target = world.Nation(targetId);
+            if (target == null || targetId == 0 || targetId == actor.Id || target.IsDefeated)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            Alliance bloc = world.AllianceOf(actor.Id);
+            if (bloc == null || !bloc.Contains(targetId))
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            int amount = command.Amount;
+            if (amount <= 0) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            bool weapons = command.TextId == 1;
+            if (weapons)
+            {
+                if (actor.Weapons < amount) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+                actor.Weapons -= amount;
+                target.Weapons += amount;
+            }
+            else
+            {
+                if (actor.Treasury < amount) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+                actor.Treasury -= amount;
+                target.Treasury += amount;
+            }
+            target.Grievances[actor.Id] = (byte)Math.Max(0, target.Grievances[actor.Id] - amount / 4);
+            if (target.Stability < 100) target.Stability = (byte)Math.Min(100, target.Stability + 1);
+            world.Events.Append(new SimEvent(world.Tick, EventType.TributePaid, actor.Id, targetId, -1, -1, amount, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
         public static CommandResult BreakTreaty(Simulation simulation, SimCommand command, NationState actor)
         {
             WorldState world = simulation.World;

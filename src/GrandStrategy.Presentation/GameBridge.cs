@@ -9,6 +9,7 @@ using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Core;
 using GrandStrategy.Sim.Economy;
 using GrandStrategy.Sim.Engine;
+using GrandStrategy.Sim.Diplomacy;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.Narrative;
 using GrandStrategy.Sim.World;
@@ -95,6 +96,11 @@ namespace GrandStrategy.Presentation
                 case "build": return Json(Command(CommandType.BuildBuilding, 0, Int(args, "province", -1), -1, Int(args, "kind", 0)));
                 case "selecttoggle": return Json(Command(CommandType.ToggleSelectProvince, 0, Int(args, "province", -1)));
                 case "clearselection": return Json(Command(CommandType.ClearSelection, 0, -1));
+                case "selectbrush": return Json(SelectBrush(Str(args, "ids")));
+                case "alliancescreen": return Json(AlliancePanel());
+                case "invite": return Json(Command(CommandType.InviteAlliance, NationByTag(Str(args, "tag")), -1));
+                case "aid": return Json(Command(CommandType.AidAlly, NationByTag(Str(args, "tag")), -1, -1,
+                    Int(args, "amount", 40), Int(args, "kind", 0)));
                 case "batchbuild": return Json(Command(CommandType.BatchBuild, 0, -1, -1, Int(args, "kind", 0)));
                 case "fort": return Json(Command(CommandType.BuildFortification, 0, Int(args, "province", -1)));
                 case "automation": return Json(Command(CommandType.ToggleAutomation, 0, -1, -1, Int(args, "which", 1)));
@@ -831,6 +837,8 @@ namespace GrandStrategy.Presentation
             return new Dictionary<string, object>
             {
                 { "name", bloc.NameArabic },
+                { "emblem", bloc.Emblem },
+                { "emblemTag", string.IsNullOrEmpty(bloc.LeadTag) ? StrongestMemberTag(world, bloc) : bloc.LeadTag },
                 { "members", others.Count },
                 { "names", others },
                 { "note", "لو حد هجم على عضو، باقي الحلف بيدخل الحرب — ومينفعش تعلن حرب على عضو معاك" }
@@ -1247,6 +1255,112 @@ namespace GrandStrategy.Presentation
             return 0;
         }
 
+
+
+
+        /// <summary>The member whose flag stands for the bloc: the one holding the most ground.</summary>
+        private static string StrongestMemberTag(WorldState world, Alliance bloc)
+        {
+            byte best = 0;
+            int bestProvinces = -1;
+            for (int i = 0; i < bloc.Members.Count; i++)
+            {
+                int provinces = world.CountControlledBy(bloc.Members[i]);
+                if (provinces <= bestProvinces) continue;
+                bestProvinces = provinces;
+                best = bloc.Members[i];
+            }
+            NationState nation = world.Nation(best);
+            return nation == null ? "" : nation.Tag;
+        }
+
+        /// <summary>The alliance screen: your bloc's mark, its level and power, every member with what it brings,
+        /// and the neighbours close enough to be asked in.</summary>
+        private Dictionary<string, object> AlliancePanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            Alliance bloc = world.AllianceOf(world.PlayerNation);
+            result["ok"] = true;
+            if (player == null || bloc == null)
+            {
+                result["has"] = false;
+                return result;
+            }
+            int power = Alliances.Power(world, bloc);
+            result["has"] = true;
+            result["name"] = bloc.NameArabic;
+            result["emblem"] = bloc.Emblem;
+            result["emblemTag"] = string.IsNullOrEmpty(bloc.LeadTag) ? StrongestMemberTag(world, bloc) : bloc.LeadTag;
+            result["power"] = power;
+            result["level"] = Alliances.Level(power);
+            result["inviteCost"] = GrandStrategy.Sim.Diplomacy.DiplomacySystem.AllianceInviteCost;
+
+            List<object> members = new List<object>();
+            for (int i = 0; i < bloc.Members.Count; i++)
+            {
+                NationState member = world.Nation(bloc.Members[i]);
+                if (member == null) continue;
+                int strength = 0;
+                List<Army> armies = world.ArmiesOf(member.Id);
+                for (int a = 0; a < armies.Count; a++) strength += armies[a].Strength;
+                members.Add(new Dictionary<string, object>
+                {
+                    { "tag", member.Tag },
+                    { "name", member.NameArabic },
+                    { "provinces", world.CountControlledBy(member.Id) },
+                    { "strength", strength },
+                    { "mine", member.Id == player.Id },
+                    { "atWar", member.AtWarWith.Count > 0 }
+                });
+            }
+            result["members"] = members;
+
+            List<object> candidates = new List<object>();
+            for (int i = 1; i < world.Nations.Length; i++)
+            {
+                NationState other = world.Nations[i];
+                if (other == null || other.IsDefeated || other.Id == player.Id) continue;
+                if (bloc.Contains(other.Id) || world.AllianceOf(other.Id) != null) continue;
+                if (player.IsAtWarWith(other.Id)) continue;
+                int provinces = world.CountControlledBy(other.Id);
+                if (provinces <= 0) continue;
+                if (other.Grievances[player.Id] > 60) continue;
+                candidates.Add(new Dictionary<string, object>
+                {
+                    { "tag", other.Tag },
+                    { "name", other.NameArabic },
+                    { "provinces", provinces },
+                    { "grievance", other.Grievances[player.Id] },
+                    { "affordable", player.Treasury >= DiplomacySystem.AllianceInviteCost }
+                });
+            }
+            candidates.Sort((a, b) => ((int)((Dictionary<string, object>)b)["provinces"])
+                .CompareTo((int)((Dictionary<string, object>)a)["provinces"]));
+            if (candidates.Count > 12) candidates = candidates.GetRange(0, 12);
+            result["candidates"] = candidates;
+            return result;
+        }
+
+        /// <summary>The brush gesture: every province painted in one drag goes into the selection through the same
+        /// command the single tap uses, so the batch order that follows is an engine order, not a screen tally.</summary>
+        private Dictionary<string, object> SelectBrush(string ids)
+        {
+            if (!string.IsNullOrEmpty(ids))
+            {
+                string[] parts = ids.Split(',');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    int id;
+                    if (!int.TryParse(parts[i].Trim(), out id)) continue;
+                    Command(CommandType.ToggleSelectProvince, 0, id);
+                }
+            }
+            return StateResponse();
+        }
+
         private static Dictionary<string, object> ParseArgs(string json)
         {
             Dictionary<string, object> result = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
@@ -1262,6 +1376,17 @@ namespace GrandStrategy.Presentation
                         {
                             case JsonValueKind.Number: result[property.Name] = property.Value.GetInt32(); break;
                             case JsonValueKind.String: result[property.Name] = property.Value.GetString(); break;
+                            case JsonValueKind.Array:
+                                {
+                                    System.Text.StringBuilder joined = new System.Text.StringBuilder();
+                                    foreach (JsonElement item in property.Value.EnumerateArray())
+                                    {
+                                        if (joined.Length > 0) joined.Append(',');
+                                        joined.Append(item.ToString());
+                                    }
+                                    result[property.Name] = joined.ToString();
+                                    break;
+                                }
                             case JsonValueKind.True: result[property.Name] = true; break;
                             case JsonValueKind.False: result[property.Name] = false; break;
                         }

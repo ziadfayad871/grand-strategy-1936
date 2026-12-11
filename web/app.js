@@ -174,19 +174,27 @@
     dpr = Math.min(global.devicePixelRatio || 1, 2);
     resize();
     global.addEventListener('resize', resize);
-    var selectButton = $('select-mode-button');
-    if (selectButton) {
-      selectButton.onclick = function () {
-        selectMode = !selectMode;
-        boxDrag = null;
-        selectButton.classList.toggle('on', selectMode);
-        selectButton.textContent = selectMode ? 'تحديد شغال' : 'تحديد';
-        $('panel-message').textContent = selectMode
-          ? 'اسحب على الخريطة تحدد ولاياتك اللي في المستطيل'
-          : '';
-        draw();
-      };
-    }
+    $('act-recruit').onclick = function () { runAction({ id: 'recruit', label: 'تعبئة' }); };
+    $('act-move').onclick = function () { runAction({ id: 'move', label: 'تحريك' }); };
+    $('act-build').onclick = function () { setActionRow('build'); };
+    $('act-details').onclick = function () { showDetails(); };
+    $('action-close').onclick = function () { $('actionbar').classList.add('hidden'); };
+    $('act-select').onclick = function () { startBrush(); };
+    $('act-clear').onclick = function () {
+      GS.call('clearselection', {}).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        $('act-clear').classList.add('hidden');
+      });
+    };
+    $('hud-alliance').onclick = function () { showAlliance(); };
+    $('hud-build').onclick = function () {
+      if (!currentPanel) { openSheet('بناء', '<p class="muted">اختار ولاية من الخريطة الأول، أو استخدم «تحديد المحافظات».</p>'); return; }
+      $('actionbar').classList.remove('hidden');
+      setActionRow('build');
+      renderBuildStrip();
+    };
+    $('brush-ok').onclick = function () { confirmBrush(); };
+    $('brush-cancel').onclick = function () { stopBrush(); };
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
@@ -224,11 +232,18 @@
     if (!ctx || !state) return;
     var rect = canvas.getBoundingClientRect();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#C6D6D5';
+    var night = document.documentElement.getAttribute('data-theme') === 'night';
+    ctx.fillStyle = night ? '#101820' : '#C6D6D5';
     ctx.fillRect(0, 0, rect.width, rect.height);
     if (!renderer.base) return;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(renderer.base, view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
+    if (night) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 16, 22, 0.46)';
+      ctx.fillRect(view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
+      ctx.restore();
+    }
 
     // above the zoom threshold the provinces are redrawn as vectors, so the edges stay crisp instead of blurring
     if (view.scale > GSMap.MapRenderer.VectorThreshold) {
@@ -279,6 +294,23 @@
         ctx.restore();
       }
     }
+    if (brushMode) {
+      for (var brushed in brushSet) {
+        if (!brushSet.hasOwnProperty(brushed)) continue;
+        var brushedProvince = map.provinces[parseInt(brushed, 10)];
+        if (!brushedProvince || brushedProvince.cx == null) continue;
+        var brushedPoint = renderer.project(brushedProvince.cx, brushedProvince.cy, renderer.width, renderer.height);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(view.x + brushedPoint[0] * view.scale, view.y + brushedPoint[1] * view.scale, 7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(217,163,60,0.55)';
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#38342A';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
     if (boxDrag && boxDrag.moved) {
       ctx.save();
       ctx.fillStyle = 'rgba(217,163,60,0.18)';
@@ -321,6 +353,9 @@
     $('hud-nation').textContent = state.player.nameArabic;
     $('hud-date').textContent = state.date;
     $('hud-stats').innerHTML = statRows(state.player);
+    Array.prototype.forEach.call($('hud-stats').querySelectorAll('button[data-stat]'), function (button) {
+      button.onclick = function () { showStat(button.getAttribute('data-stat')); };
+    });
     if (state.atWar && state.atWar.length) $('hud-war').textContent = 'حرب: ' + state.atWar.join('، ');
     else $('hud-war').textContent = '';
     $('hud-flag').src = GS.flagUrl(state.player.tag);
@@ -330,7 +365,7 @@
       digits(Math.floor(hour / 10)) + digits(hour % 10) + ':٠٠';
     $('clock-button').textContent = running ? '❚❚' : '▶';
     $('speed-button').innerHTML = 'السرعة <b>' + digits(speed) + '</b>';
-    if (state.message) $('panel-message').textContent = state.message;
+    if (state.message) $('action-message').textContent = state.message;
     draw();
   }
 
@@ -348,14 +383,14 @@
     var html = '';
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
-      html += '<div class="stat"><span class="stat-label">' + row.label + '</span><span class="stat-value">' +
-              digits(row.value) + '</span>';
+      html += '<button class="hud-stat" data-stat="' + row.label + '"><span class="stat-label">' + row.label +
+              '</span><span class="stat-value">' + digits(row.value) + '</span>';
       if (row.rate != null && row.rate !== 0) {
         var sign = row.rate > 0 ? '+' : '−';
         html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '">' + sign + digits(Math.abs(row.rate)) +
                 (rates.periodShort || (' ' + rates.period)) + '</span>';
       }
-      html += '</div>';
+      html += '</button>';
     }
     return html;
   }
@@ -368,6 +403,78 @@
     ['إنهاك', 'تعب الحرب. بيزيد وانت بتتحارب، وبيقوّي الخصم عليك، وبينزل لما تسيب الحرب.'],
     ['الرقم الصغير', 'التغيير كل شهر في اللعبة: + يعني بيزيد، − يعني بينقص.']
   ];
+
+  // tapping a number explains it and shows what moves it right now, so nothing on the bar is just a label
+  // the alliance screen: the bloc's mark, its level and power, the members, and who can be asked in
+  function showAlliance() {
+    GS.call('alliancescreen', {}).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('الحلف', '<p class="muted">مش قادر أقرأ الحلف.</p>'); return; }
+      if (!payload.has) {
+        openSheet('الحلف', '<p class="muted">انت مش في حلف. الحلف بيتعمل بالتحالف مع دولة تانية من شاشة الدبلوماسية.</p>');
+        return;
+      }
+      var html = '<div class="alliance-head"><span class="alliance-emblem">' +
+        '<img src="' + GS.flagUrl(payload.emblemTag || '') + '" alt=""></span>' +
+        '<div><div class="alliance-name">' + escapeHtml(payload.name) + '</div>' +
+        '<div class="muted">المستوى ' + digits(payload.level) + ' من ٥ · القوة ' + digits(payload.power) + '</div></div></div>';
+      html += '<h4>الأعضاء (' + digits((payload.members || []).length) + ')</h4>';
+      (payload.members || []).forEach(function (member) {
+        html += '<div class="row"><span>' + escapeHtml(member.name) + (member.mine ? ' (انت)' : '') +
+          (member.atWar ? ' · في حرب' : '') + '</span><span>' + digits(member.provinces) + ' ولاية · ' +
+          digits(member.strength) + ' ألف</span></div>';
+        if (!member.mine) {
+          html += '<div class="alliance-actions">' +
+            '<button class="btn small" data-aid="' + member.tag + '" data-kind="0">سلّفه ٤٠</button>' +
+            '<button class="btn small" data-aid="' + member.tag + '" data-kind="1">ابعت ١٠ سلاح</button></div>';
+        }
+      });
+      html += '<h4>ممكن ينضم</h4>';
+      var candidates = payload.candidates || [];
+      if (!candidates.length) html += '<p class="muted">مفيش دولة قريبة كفاية تنضم دلوقتي.</p>';
+      candidates.forEach(function (candidate) {
+        html += '<div class="row"><span>' + escapeHtml(candidate.name) + '</span><span>' + digits(candidate.provinces) +
+          ' ولاية</span></div><div class="alliance-actions">' +
+          '<button class="btn small" data-invite="' + candidate.tag + '"' +
+          (candidate.affordable ? '' : ' disabled') + '>ادعوه (' + digits(payload.inviteCost) + ')</button></div>';
+      });
+      openSheet('الحلف', html);
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-invite]'), function (button) {
+        button.onclick = function () {
+          GS.call('invite', { tag: button.getAttribute('data-invite') }).then(function (response) {
+            if (response && response.state) { state = response.state; refresh(); }
+            if (response && response.message) openSheet('الحلف', '<p class="muted">' + escapeHtml(response.message) + '</p>');
+            else showAlliance();
+          });
+        };
+      });
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-aid]'), function (button) {
+        button.onclick = function () {
+          var weapons = button.getAttribute('data-kind') === '1';
+          GS.call('aid', { tag: button.getAttribute('data-aid'), amount: weapons ? 10 : 40, kind: weapons ? 1 : 0 })
+            .then(function (response) {
+              if (response && response.state) { state = response.state; refresh(); }
+              showAlliance();
+            });
+        };
+      });
+    });
+  }
+
+  function showStat(label) {
+    var player = state && state.player;
+    if (!player) return;
+    var rates = player.rates || { period: 'شهرياً', treasury: 0, manpower: 0 };
+    var entry = null;
+    for (var i = 0; i < LEGEND.length; i++) if (LEGEND[i][0] === label) entry = LEGEND[i];
+    var value = '';
+    if (label === 'خزينة') value = digits(player.treasury) + ' · ' + change(rates.treasury, rates.periodShort || rates.period);
+    if (label === 'جنود') value = digits(player.manpower) + ' · ' + change(rates.manpower, rates.periodShort || rates.period);
+    if (label === 'ولايات') value = digits(player.provinces);
+    if (label === 'استقرار') value = digits(player.stability);
+    if (label === 'إنهاك') value = digits(player.exhaustion);
+    var html = '<p class="muted">' + (entry ? entry[1] : '') + '</p><div class="row"><span>دلوقتي</span><span>' + value + '</span></div>';
+    openSheet(label, html);
+  }
 
   function showLegend() {
     var html = '';
@@ -414,11 +521,10 @@
     }
     html += '</div>';
     if (state.atWar && state.atWar.length) html += '<p class="muted">في حرب مع: ' + state.atWar.join('، ') + '</p>';
-    $('drawer-nation-title').textContent = player.nameArabic;
-    $('drawer-nation-sub').textContent = state.date + ' · ' + digits(player.provinces) + ' ولاية';
-    $('drawer-nation-flag').src = GS.flagUrl(player.tag);
-    $('drawer-nation-body').innerHTML = html;
-    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-peace]'), function (button) {
+    $('sheet-title').textContent = player.nameArabic + ' · ' + state.date;
+    $('sheet-body').innerHTML = html;
+    $('sheet').classList.remove('hidden');
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-peace]'), function (button) {
       button.onclick = function () {
         var method = button.getAttribute('data-peace') === 'accept' ? 'acceptpeace' : 'refusepeace';
         GS.call(method, {}).then(function (response) {
@@ -427,26 +533,26 @@
         });
       };
     });
-    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-demand]'), function (button) {
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-demand]'), function (button) {
       button.onclick = function () {
         var method = button.getAttribute('data-demand') === 'accept' ? 'acceptsubmission' : 'refusesubmission';
         GS.call(method, {}).then(function (response) {
           if (response && response.state) { state = response.state; refresh(); }
-          if (response && response.message) $('panel-message').textContent = response.message;
+          if (response && response.message) $('action-message').textContent = response.message;
           showNation();
         });
       };
     });
-    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-nuclear]'), function (button) {
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-nuclear]'), function (button) {
       button.onclick = function () {
         GS.call('fundnuclear', {}).then(function (response) {
           if (response && response.state) { state = response.state; refresh(); }
-          if (response && response.message) $('panel-message').textContent = response.message;
+          if (response && response.message) $('action-message').textContent = response.message;
           showNation();
         });
       };
     });
-    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-minister]'), function (button) {
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-minister]'), function (button) {
       button.onclick = function () {
         GS.call('minister', { portfolio: parseInt(button.getAttribute('data-minister'), 10) }).then(function (response) {
           if (response && response.state) { state = response.state; refresh(); }
@@ -454,7 +560,7 @@
         });
       };
     });
-    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-gov]'), function (button) {
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-gov]'), function (button) {
       button.onclick = function () {
         GS.call('government', { kind: parseInt(button.getAttribute('data-gov'), 10) }).then(function (response) {
           if (response && response.state) { state = response.state; refresh(); }
@@ -462,7 +568,6 @@
         });
       };
     });
-    openDrawer('drawer-nation', 'right');
   }
 
   // the form of government: what it is now, and what switching to each other form would do
@@ -576,159 +681,252 @@
   // the log drawer: readable lines from the simulation's own event log, newest first
   function showLog() {
     GS.call('log', { limit: 40 }).then(function (payload) {
-      var body = $('drawer-log-body');
-      if (!payload || !payload.ok) { body.innerHTML = '<p class="muted">مش قادر أقرأ السجل.</p>'; openDrawer('drawer-log', 'left'); return; }
+      if (!payload || !payload.ok) { openSheet('السجل', '<p class="muted">مش قادر أقرأ السجل.</p>'); return; }
       var items = payload.items || [];
-      if (!items.length) { body.innerHTML = '<p class="muted">لسه مفيش حاجة حصلت في الحملة.</p>'; openDrawer('drawer-log', 'left'); return; }
+      if (!items.length) { openSheet('السجل', '<p class="muted">لسه مفيش حاجة حصلت في الحملة.</p>'); return; }
       var html = '';
       for (var i = 0; i < items.length; i++) {
         html += '<div class="feed-row"><span class="feed-text">' + items[i].text + '</span><span class="feed-date">' +
                 items[i].when + '</span></div>';
       }
-      body.innerHTML = html;
-      openDrawer('drawer-log', 'left');
+      openSheet('السجل', html);
     });
   }
 
-  // drawers never swipe away: the ✕ or the scrim closes them, and the map slides clear while one is open
-  function openDrawer(id, side) {
-    closeDrawers();
-    $(id).classList.remove('hidden');
-    $('scrim').classList.remove('hidden');
-    var shift = side === 'left' ? -DRAWER_SHIFT : DRAWER_SHIFT;
-    if (side === 'left') shift = DRAWER_SHIFT;
-    view.x -= shift;
-    draw();
-  }
+  // the side drawers are gone: everything that used to open in one now opens in the sheet or the bottom bar
+  function openDrawer(id, side) { closeSheet(); }
 
-  function closeDrawers() {
-    var ids = ['drawer-nation', 'drawer-log', 'panel'];
-    var any = false;
-    for (var i = 0; i < ids.length; i++) {
-      var el = $(ids[i]);
-      if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); any = true; }
-    }
-    if (any) { $('scrim').classList.add('hidden'); }
-  }
+  function closeDrawers() { closeSheet(); }
+
+  // The bottom bar is the whole interaction: pick a province, and the four orders you can give it sit under the
+  // map. "بناء" opens the six things worth building there; "تفاصيل" opens the sheet with the numbers. Nothing
+  // hides behind a side drawer any more.
+  var BUILD_SIX = [0, 1, 2, 3, 7, 6, 9];   // مزرعة، شبكة مياه، مصنع مدني، سوق، طرق، ثكنات، أسوار
+  var BUILD_ICON = { 0: 'ic-farm', 1: 'ic-water', 2: 'ic-factory', 3: 'ic-market', 4: 'ic-market',
+    5: 'ic-factory', 6: 'ic-barracks', 7: 'ic-road', 8: 'ic-road', 9: 'ic-walls', 10: 'ic-barracks' };
+  var currentPanel = null;
+  var buildOpen = false;
+  var brushMode = false;
+  var brushBuild = false;
+  var brushDown = false;
+  var brushSet = {};
 
   function showPanel(payload) {
     if (!payload || !payload.ok || !payload.panel) return;
-    closeDrawers();
-    $('panel').classList.remove('hidden');
     var panel = payload.panel;
+    currentPanel = panel;
     currentArmy = panel.army == null ? -1 : panel.army;
     mergeInto = -1;
     (panel.actions || []).forEach(function (action) { if (action.into != null) mergeInto = action.into; });
-    $('panel-title').textContent = panel.title;
+    if (brushMode) return;
+    $('actionbar').classList.remove('hidden');
+    $('action-title').textContent = panel.title;
     if (panel.ownerTag) {
-      $('panel-flag').src = GS.flagUrl(panel.ownerTag);
-      $('panel-flag').style.visibility = 'visible';
+      $('action-flag').src = GS.flagUrl(panel.ownerTag);
+      $('action-flag').style.visibility = 'visible';
     } else {
-      $('panel-flag').style.visibility = 'hidden';
+      $('action-flag').style.visibility = 'hidden';
     }
-    var lines = $('panel-lines');
-    lines.innerHTML = '';
-    (panel.lines || []).forEach(function (line) {
-      var div = document.createElement('div');
-      div.textContent = line;
-      lines.appendChild(div);
-    });
-    var buildList = $('panel-build');
-    buildList.innerHTML = '';
-    // the multi-selection lives in the simulation, so the count here is the engine's, not a client-side tally
-    var selected = panel.selectionCount || 0;
-    var isProvincePanel = panel.province != null;
-    var selRow = document.createElement('div');
-    selRow.className = 'sel-row';
-    var selText = document.createElement('span');
-    selText.className = 'sel-text';
-    selText.textContent = selected > 0
-      ? 'التحديد: ' + digits(selected) + ' ولاية' + (panel.inSelection ? ' · دي واحدة منهم' : '')
-      : 'مفيش تحديد — ضيف ولايات وابني فيها كلها بأمر واحد';
-    selRow.appendChild(selText);
-    var selToggle = document.createElement('button');
-    selToggle.className = 'btn small';
-    selToggle.textContent = panel.inSelection ? 'شيل من التحديد' : 'ضيف للتحديد';
-    selToggle.onclick = function () { selectionCall('selecttoggle', { province: selectedProvince }); };
-    selRow.appendChild(selToggle);
-    if (selected > 0) {
-      var selClear = document.createElement('button');
-      selClear.className = 'btn small';
-      selClear.textContent = 'امسح التحديد';
-      selClear.onclick = function () { selectionCall('clearselection', {}); };
-      selRow.appendChild(selClear);
-    }
-    if (isProvincePanel) buildList.appendChild(selRow);
-    // grouped by category, and inside a group the affordable ones come first: what he can act on now is on top
+    $('action-message').textContent = '';
+    $('act-clear').classList.toggle('hidden', !(panel.selectionCount > 0));
+    setActionRow(buildOpen ? 'build' : 'main');
+    renderBuildStrip();
+  }
+
+  function setActionRow(which) {
+    buildOpen = which === 'build';
+    $('action-main').classList.toggle('hidden', buildOpen);
+    $('action-build').classList.toggle('hidden', !buildOpen);
+    $('act-select').classList.toggle('hidden', buildOpen);
+  }
+
+  function buildItems() {
+    return (currentPanel && currentPanel.build) || [];
+  }
+
+  // one order, applied to the single province on screen or to every province in the selection
+  function orderBuild(item) {
+    if (!item) return;
+    var selected = (currentPanel && currentPanel.selectionCount) || 0;
+    var batch = selected > 1 && item.kind !== -1;
+    var method = item.kind === -1 ? 'fort' : (batch ? 'batchbuild' : 'build');
+    var args = item.kind === -1 ? { province: selectedProvince }
+      : (batch ? { kind: item.kind } : { province: selectedProvince, kind: item.kind });
+    GS.call(method, args).then(function (payload) {
+      if (payload.state) { state = payload.state; refresh(); }
+      if (payload.message) $('action-message').textContent = payload.message;
+      return GS.call('selectprovince', { id: selectedProvince });
+    }).then(function (next) { if (next && next.panel) showPanel(next); });
+  }
+
+  function renderBuildStrip() {
+    var strip = $('action-build');
+    strip.innerHTML = '';
+    var items = buildItems();
+    var shown = [];
+    for (var i = 0; i < items.length; i++) if (BUILD_SIX.indexOf(items[i].kind) >= 0) shown.push(items[i]);
+    if (!shown.length) shown = items.slice(0, 6);
+    for (var j = 0; j < shown.length; j++) strip.appendChild(buildTile(shown[j]));
+    var more = document.createElement('button');
+    more.className = 'btn act tile';
+    more.innerHTML = '<svg class="ic"><use href="#ic-more"/></svg><b>المزيد</b><span>كل المباني</span>';
+    more.onclick = function () { showAllBuildings(); };
+    strip.appendChild(more);
+    var back = document.createElement('button');
+    back.className = 'btn act tile back';
+    back.innerHTML = '<svg class="ic"><use href="#ic-back"/></svg><b>' + (brushBuild ? 'تمام' : 'رجوع') + '</b><span>' +
+      (brushBuild ? 'خلاص' : 'للأوامر') + '</span>';
+    back.onclick = function () {
+      if (brushBuild) { brushBuild = false; stopBrush(); return; }
+      setActionRow('main');
+    };
+    strip.appendChild(back);
+  }
+
+  function buildTile(item) {
+    var tile = document.createElement('button');
+    tile.className = 'btn act tile' + (item.enabled ? '' : ' off') + (item.built ? ' done' : '');
+    tile.disabled = !item.enabled;
+    var selected = (currentPanel && currentPanel.selectionCount) || 0;
+    tile.innerHTML = '<svg class="ic"><use href="#' + (BUILD_ICON[item.kind] || 'ic-build') + '"/></svg><b>' +
+      item.label + '</b><span>' + digits(item.cost) + ' · ' +
+      (selected > 1 && item.kind !== -1 ? digits(selected) + ' ولاية' : digits(item.months) + ' شهر') + '</span>';
+    tile.title = item.effect + (item.enabled ? '' : ' · ' + item.hint);
+    tile.onclick = function () { orderBuild(item); };
+    return tile;
+  }
+
+  function showAllBuildings() {
+    var html = '';
     var groups = {};
     var order = [];
-    (panel.build || []).forEach(function (item) {
+    buildItems().forEach(function (item) {
       var key = item.categoryName || 'غيرها';
       if (!groups[key]) { groups[key] = []; order.push(key); }
       groups[key].push(item);
     });
     order.forEach(function (key) {
-      var heading = document.createElement('div');
-      heading.className = 'build-group';
-      heading.textContent = key;
-      buildList.appendChild(heading);
-      groups[key].sort(function (a, b) {
-        if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
-        return a.cost - b.cost;
-      });
+      html += '<h4>' + key + '</h4>';
       groups[key].forEach(function (item) {
-      var row = document.createElement('button');
-      row.className = 'build-row' + (item.enabled ? '' : ' off') + (item.built ? ' done' : '');
-      row.disabled = !item.enabled;
-      var head = document.createElement('span');
-      head.className = 'build-head';
-      head.textContent = item.label;
-      var cost = document.createElement('span');
-      cost.className = 'build-cost';
-      cost.textContent = digits(item.cost) + ' · ' + digits(item.months) + ' شهر';
-      row.appendChild(head);
-      row.appendChild(cost);
-      var effect = document.createElement('span');
-      effect.className = 'build-effect';
-      effect.textContent = item.built && item.progress > 0
-        ? 'قيد البناء ' + digits(item.progress) + '٪ · ' + item.hint
-        : item.effect + (selected > 1 && item.kind !== -1 ? ' · هيتبني في ' + digits(selected) + ' ولاية' : '') +
-          (item.enabled ? '' : ' · ' + item.hint);
-      row.appendChild(effect);
-      if (item.built && item.progress > 0) {
-        var bar = document.createElement('span');
-        bar.className = 'build-bar';
-        var fill = document.createElement('span');
-        fill.style.width = Math.max(2, Math.min(100, item.progress)) + '%';
-        bar.appendChild(fill);
-        row.appendChild(bar);
-      }
-      row.onclick = function () {
-        // with more than one province picked, the same order goes to all of them in one command
-        var batch = selected > 1 && item.kind !== -1;
-        var method = item.kind === -1 ? 'fort' : (batch ? 'batchbuild' : 'build');
-        var args = item.kind === -1 ? { province: selectedProvince }
-          : (batch ? { kind: item.kind } : { province: selectedProvince, kind: item.kind });
-        GS.call(method, args).then(function (payload) {
-          if (payload.state) { state = payload.state; refresh(); }
-          if (payload.message) $('panel-message').textContent = payload.message;
-          return GS.call('selectprovince', { id: selectedProvince });
-        }).then(function (next) { if (next && next.panel) showPanel(next); });
-      };
-      buildList.appendChild(row);
+        html += '<div class="item"><div class="row"><span>' + item.label + '</span><span>' + digits(item.cost) +
+          ' · ' + digits(item.months) + ' شهر</span></div><div class="muted">' + item.effect +
+          (item.enabled ? '' : ' · ' + item.hint) + '</div>' +
+          '<button class="btn small" data-build="' + item.kind + '"' + (item.enabled ? '' : ' disabled') + '>ابنِ</button></div>';
       });
     });
-
-    var actions = $('panel-actions');
-    actions.innerHTML = '';
-    (panel.actions || []).forEach(function (action) {
-      var button = document.createElement('button');
-      button.className = 'btn' + (action.id === 'war' ? ' warning' : '');
-      button.textContent = action.label;
-      button.disabled = !action.enabled;
-      button.onclick = function () { runAction(action); };
-      actions.appendChild(button);
+    openSheet('إيه اللي ممكن تتبني هنا؟', html);
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-build]'), function (button) {
+      button.onclick = function () {
+        var kind = parseInt(button.getAttribute('data-build'), 10);
+        var item = null;
+        buildItems().forEach(function (candidate) { if (candidate.kind === kind) item = candidate; });
+        closeSheet();
+        orderBuild(item);
+      };
     });
+  }
+
+  function showDetails() {
+    var panel = currentPanel;
+    if (!panel) return;
+    var html = '';
+    (panel.lines || []).forEach(function (line) { html += '<div class="row"><span>' + line + '</span></div>'; });
+    var selected = panel.selectionCount || 0;
+    if (selected > 0) html += '<p class="muted">التحديد: ' + digits(selected) + ' ولاية — الأمر بيتنفذ على كلهم.</p>';
+    openSheet(panel.title, html);
+  }
+
+  // the brush: everything on screen goes away, the finger paints provinces, and the order lands on all of them
+  function startBrush() {
+    brushMode = true;
+    brushBuild = false;
+    brushSet = {};
+    brushDown = false;
+    $('actionbar').classList.add('hidden');
+    $('hud').classList.add('hidden');
+    $('bottom').classList.add('hidden');
+    $('hud-war').classList.add('hidden');
+    $('brushbar').classList.remove('hidden');
+    updateBrushCount();
+    draw();
+  }
+
+  var brushWrong = false;
+
+  function updateBrushCount() {
+    var count = 0;
+    for (var key in brushSet) if (brushSet.hasOwnProperty(key)) count++;
+    $('brush-count').textContent = digits(count) + ' ولاية من ولاياتك';
+  }
+
+  // the brush only ever paints your own provinces: the owner byte comes from the engine's own owner map, not
+  // from the era map, so a province you took this morning counts as yours and one you lost does not
+  function myNationId() {
+    if (!map || !state || !state.player) return -1;
+    for (var i = 0; i < map.nations.length; i++) if (map.nations[i].tag === state.player.tag) return map.nations[i].id;
+    return -1;
+  }
+
+  function paintAt(clientX, clientY) {
+    if (!renderer || !state || !state.owners) return;
+    var rect = canvas.getBoundingClientRect();
+    var worldX = (clientX - rect.left - view.x) / view.scale;
+    var worldY = (clientY - rect.top - view.y) / view.scale;
+    var id = renderer.pick(worldX, worldY);
+    if (id < 0) return;
+    var owners = ownersFromBase64(state.owners);
+    var mine = myNationId();
+    window.__paintDebug = { id: id, mine: mine, owner: owners[id], len: owners.length, cx: clientX, cy: clientY, scale: view.scale, vx: view.x, vy: view.y };
+    if (mine < 0 || owners[id] !== mine) {
+      $('brush-count').textContent = 'ولياتك بس';
+      brushWrong = true;
+      return;
+    }
+    if (brushSet[id]) return;
+    brushSet[id] = true;
+    brushWrong = false;
+    updateBrushCount();
+    draw();
+  }
+
+  function confirmBrush() {
+    var ids = [];
+    for (var key in brushSet) if (brushSet.hasOwnProperty(key)) ids.push(parseInt(key, 10));
+    if (!ids.length) { stopBrush(); return; }
+    GS.call('selectbrush', { ids: ids }).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      return GS.call('selectprovince', { id: ids[ids.length - 1] });
+    }).then(function (payload) {
+      brushBuild = true;
+      $('brushbar').classList.add('hidden');
+      $('hud').classList.remove('hidden');
+      $('bottom').classList.remove('hidden');
+      $('hud-war').classList.remove('hidden');
+      $('actionbar').classList.remove('hidden');
+      if (payload && payload.panel) {
+        currentPanel = payload.panel;
+        currentArmy = -1;
+        $('action-title').textContent = 'بناء في ' + digits(ids.length) + ' ولاية';
+        $('action-flag').style.visibility = 'hidden';
+        setActionRow('build');
+        renderBuildStrip();
+      }
+      draw();
+    });
+  }
+
+  function stopBrush() {
+    brushMode = false;
+    brushBuild = false;
+    brushDown = false;
+    brushSet = {};
+    $('brushbar').classList.add('hidden');
+    $('hud').classList.remove('hidden');
+    $('bottom').classList.remove('hidden');
+    $('hud-war').classList.remove('hidden');
+    $('actionbar').classList.remove('hidden');
+    setActionRow('main');
+    draw();
   }
 
   function runAction(action) {
@@ -745,7 +943,7 @@
     if (action.id === 'move') { openSheet('حرّك جيش', '<p class="muted">اختار جيش من الخريطة الأول.</p>'); return; }
     GS.call(action.id, args).then(function (payload) {
       if (payload.state) { state = payload.state; refresh(); }
-      if (payload.message) $('panel-message').textContent = payload.message;
+      if (payload.message) $('action-message').textContent = payload.message;
       if (selectedProvince >= 0) return GS.call('selectprovince', { id: selectedProvince });
     }).then(function (panel) { if (panel) showPanel(panel); });
   }
@@ -811,6 +1009,7 @@
 
   function onPointerDown(event) {
     markInteraction();
+    if (brushMode) { brushDown = true; paintAt(event.clientX, event.clientY); return; }
     pointers[event.pointerId] = { x: event.clientX, y: event.clientY };
     try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* synthetic pointers have no capture */ }
     if (pointerCount() >= 2) {
@@ -832,6 +1031,7 @@
 
   function onPointerMove(event) {
     markInteraction();
+    if (brushMode) { if (brushDown) paintAt(event.clientX, event.clientY); return; }
     if (pointers[event.pointerId]) { pointers[event.pointerId].x = event.clientX; pointers[event.pointerId].y = event.clientY; }
 
     if (pinch && pointerCount() >= 2) {
@@ -867,6 +1067,7 @@
   }
 
   function onPointerUp(event) {
+    if (brushMode) { brushDown = false; return; }
     delete pointers[event.pointerId];
     if (pointerCount() >= 2) {
       // three fingers down to two: re-measure, so the remaining pair does not jump
@@ -960,7 +1161,7 @@
   function simpleCall(method, args) {
     GS.call(method, args).then(function (payload) {
       if (payload && payload.state) { state = payload.state; refresh(); }
-      if (payload && payload.message) $('panel-message').textContent = payload.message;
+      if (payload && payload.message) $('action-message').textContent = payload.message;
       closeSheet();
     });
   }
@@ -1046,7 +1247,7 @@
       if (picked.length >= 80) break;
     }
     if (!picked.length) {
-      $('panel-message').textContent = 'مفيش ولايات في المستطيل ده';
+      $('action-message').textContent = 'مفيش ولايات في المستطيل ده';
       draw();
       return;
     }
@@ -1057,7 +1258,7 @@
     chain.then(function (last) {
       if (last && last.state) { state = last.state; refresh(); }
       // say how many provinces the rectangle covered: that number comes from the geometry, not from the bridge
-      $('panel-message').textContent = 'المستطيل غطّى ' + digits(picked.length) + ' ولاية';
+      $('action-message').textContent = 'المستطيل غطّى ' + digits(picked.length) + ' ولاية';
     });
   }
 
@@ -1084,13 +1285,13 @@
         var field = document.getElementById('cheat-' + which);
         var value = field ? parseInt(field.value, 10) : NaN;
         if (!field || field.value === '' || isNaN(value)) {
-          $('panel-message').textContent = 'اكتب الرقم الأول';
+          $('action-message').textContent = 'اكتب الرقم الأول';
           if (field) field.focus();
           return;
         }
         GS.call('cheat', { which: which, value: value }).then(function (payload) {
           if (payload && payload.state) { state = payload.state; refresh(); }
-          if (payload && payload.message) $('panel-message').textContent = payload.message;
+          if (payload && payload.message) $('action-message').textContent = payload.message;
           showConsole();
         });
       };
@@ -1243,11 +1444,9 @@
     $('tab-diplomacy').onclick = function () { setTab('tab-diplomacy'); GS.call('diplomacy', {}).then(showDiplomacy); };
     $('tab-log').onclick = function () { setTab('tab-log'); showLog(); };
     $('tab-menu').onclick = function () { setTab('tab-menu'); menu(); };
-    $('scrim').onclick = closeDrawers;
     Array.prototype.forEach.call(document.querySelectorAll('.drawer-close'), function (button) {
       button.onclick = closeDrawers;
     });
-    if ($('panel-close')) $('panel-close').onclick = function () { closeDrawers(); draw(); };
     $('sheet-close').onclick = closeSheet;
     $('sheet').onclick = function (event) { if (event.target === $('sheet')) closeSheet(); };
     $('shared-button').onclick = function () {

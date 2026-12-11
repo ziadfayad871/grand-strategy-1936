@@ -63,6 +63,10 @@
       case 'resume': return withState({});
       case 'pause': return withState({});
       case 'speed': return loadJson('state');
+      case 'selectbrush': return withState({});
+      case 'alliancescreen': return loadJson('alliancescreen');
+      case 'invite': return withState({ message: 'الطلب اتبعت.' });
+      case 'aid': return withState({ message: 'المساعدة وصلت.' });
       case 'selectprovince': {
         // ?panel=batch replays the panel the engine dumped while two provinces were picked, so the batch order
         // can be rendered from real numbers. It is only served for the province that panel was taken on.

@@ -157,6 +157,10 @@ namespace GrandStrategy.Sim.Engine
                     return DiplomacySystem.OfferTribute(this, command, actor);
                 case CommandType.DemandSubmission:
                     return DiplomacySystem.DemandSubmission(this, command, actor);
+                case CommandType.InviteAlliance:
+                    return DiplomacySystem.InviteToAlliance(this, command, actor);
+                case CommandType.AidAlly:
+                    return DiplomacySystem.AidAlly(this, command, actor);
                 case CommandType.FundRebels:
                     return EspionageSystem.FundRebels(this, command, actor);
                 case CommandType.RunSpyMission:
