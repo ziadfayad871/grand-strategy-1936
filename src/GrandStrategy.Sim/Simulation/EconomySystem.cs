@@ -91,6 +91,7 @@ namespace GrandStrategy.Sim.Engine
 
             OrganizationSystem.Monthly(simulation);
             GrandStrategy.Sim.Economy.DebtSystem.Monthly(simulation);
+            GrandStrategy.Sim.Economy.Demography.Monthly(simulation);
             for (int i = 1; i < world.Nations.Length; i++)
             {
                 NationState nation = world.Nations[i];

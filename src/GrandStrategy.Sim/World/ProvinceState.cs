@@ -21,6 +21,9 @@ namespace GrandStrategy.Sim.World
         public int Water;
         public int Goods;
         public int Weapons;
+        /// <summary>This month's population change per mille, and the reason that dominated it. Recomputed, shown.</summary>
+        public sbyte GrowthPermille;
+        public byte GrowthReason;
         public long OccupiedSince;   // tick the current controller took it, -1 when the owner holds it
         public byte OccupiedFrom;    // the owner it was taken from
         public List<ProvinceMemoryEntry> Memory = new List<ProvinceMemoryEntry>();

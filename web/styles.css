@@ -625,3 +625,98 @@ body.has-error #start { padding-top: 64px; }
 
 
 .hud-nation { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 132px; }
+
+
+/* ---------------- the mock-up skin: navy, charcoal, gold ---------------- */
+
+[data-theme="navy"] {
+  --paper: #070C14;
+  --bar: #0C1524;
+  --card: #101B2C;
+  --ink: #EFE7D6;
+  --ink-soft: #A9B2C0;
+  --gold: #C9A24B;
+  --gold-bright: #E8C877;
+  --teal: #4FB3A5;
+  --warning: #C4583F;
+  --sea: #081019;
+  --sand: #2A2A22;
+  --line: rgba(201, 162, 75, 0.28);
+  --shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  --glow: 0 0 12px rgba(201, 162, 75, 0.28);
+}
+
+[data-theme="navy"] .hud,
+[data-theme="navy"] .bottom-bar,
+[data-theme="navy"] .rail { background: var(--bar); border-color: var(--line); box-shadow: var(--glow); }
+[data-theme="navy"] .btn { background: var(--card); border-color: var(--line); color: var(--ink); }
+[data-theme="navy"] .sheet-card,
+[data-theme="navy"] .actionbar { border-color: var(--line); }
+[data-theme="navy"] .hud-nation,
+[data-theme="navy"] .sheet-title,
+[data-theme="navy"] .action-title,
+[data-theme="navy"] .alliance-name { color: var(--gold-bright); }
+[data-theme="navy"] .hud-stat { background: rgba(201, 162, 75, 0.07); }
+[data-theme="navy"] .hud-stat .stat-value { color: var(--ink); }
+
+/* the section rail on the right, under the top bar */
+.rail {
+  position: absolute;
+  top: 52px;
+  right: 6px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.rail-item {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--ink);
+  font-family: inherit;
+}
+.rail-item .ic { width: 19px; height: 19px; }
+.rail-item:active { border-color: var(--gold); background: rgba(201, 162, 75, 0.12); }
+.rail-item.on { border-color: var(--gold); background: rgba(201, 162, 75, 0.16); color: var(--gold-bright); }
+
+/* the bottom strip carries icons with a small word under each, as in the mock-up */
+.bottom-bar .tab { flex-direction: column; gap: 1px; padding: 2px 4px; }
+.bottom-bar .tab .ic { width: 17px; height: 17px; }
+.bottom-bar .tab-label { font-size: 9.5px; line-height: 1.1; opacity: 0.85; }
+
+
+/* ---------------- the start screen in the mock-up's skin ---------------- */
+
+#start { background: radial-gradient(120% 90% at 50% 0%, #12213A 0%, #070C14 62%); }
+.start-head { padding: 10px 16px 4px; }
+.brand { text-align: center; margin-bottom: 6px; }
+.brand-mark { color: var(--gold-bright); filter: drop-shadow(0 0 10px rgba(201,162,75,.45)); }
+.brand-bird { width: 66px; height: 33px; }
+.brand-name {
+  font-family: Cairo, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: 6px;
+  background: linear-gradient(180deg, #F2DEA6 0%, #C9A24B 55%, #8A6A25 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  line-height: 1.1;
+}
+.brand-line { font-size: 11px; color: var(--ink-soft); letter-spacing: 2px; }
+.era-row { display: flex; gap: 8px; justify-content: center; }
+.era-row .btn {
+  min-width: 118px; min-height: 58px; font-size: 17px; font-weight: 700; color: var(--ink);
+  border-color: var(--line); background: linear-gradient(180deg, #16233A 0%, #0E1726 100%);
+}
+.era-row .btn.active { border-color: var(--gold); color: var(--gold-bright); box-shadow: var(--glow); }
+.era-row .btn.wide { min-width: 150px; }
+#start-year { display: none; }
+.subtitle { display: none; }
+.nation-row { border-color: var(--line); }
+.nation-list { padding: 0 10px 10px; }

@@ -520,6 +520,10 @@ namespace GrandStrategy.Presentation
                 "تحصين " + ArabicText.Digits(province.Fortification) + "/١٠" + "   ·   " + "إمداد " + ArabicText.Digits(province.SupplyLevel),
                 "قلاقل " + ArabicText.Digits(province.Unrest) + "/١٠٠"
             };
+            // population growth, and the one thing driving it this month
+            lines.Add("نمو السكان " + (province.GrowthPermille >= 0 ? "+" : "−") +
+                      ArabicText.Digits(Math.Abs(province.GrowthPermille) / 10) + "." + ArabicText.Digits(Math.Abs(province.GrowthPermille) % 10) +
+                      "% شهريًا · " + GrandStrategy.Sim.Economy.GrowthReason.LabelEn(province.GrowthReason));
             if (province.Building != 0 || province.BuildProgress > 0)
                 lines.Add("بناء " + Buildings.NameOf((BuildingKind)province.Building) +
                           (province.BuildProgress > 0 ? " · " + ArabicText.Digits(province.BuildProgress) + "%" : ""));
@@ -584,7 +588,7 @@ namespace GrandStrategy.Presentation
                 build.Add(new Dictionary<string, object>
                 {
                     { "kind", (int)spec.Kind },
-                    { "label", spec.NameArabic },
+                    { "label", spec.NameEn ?? spec.NameArabic },
                     { "cost", spec.Cost },
                     { "months", spec.Months },
                     { "effect", EffectText(spec) },
@@ -599,12 +603,12 @@ namespace GrandStrategy.Presentation
             build.Add(new Dictionary<string, object>
             {
                 { "kind", -1 },
-                { "label", "تحصين" },
+                { "label", "Fortification" },
                 { "cost", 30 },
                 { "months", 0 },
                 { "effect", "تحصين +١" },
                 { "category", (int)BuildingCategory.Civic },
-                { "categoryName", "مدني" },
+                { "categoryName", "Civic" },
                 { "built", false },
                 { "progress", 0 },
                 { "enabled", canBuildHere && province.Fortification < 10 && player != null && player.Treasury >= 30 },

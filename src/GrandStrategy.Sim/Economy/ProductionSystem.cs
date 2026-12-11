@@ -86,7 +86,8 @@ namespace GrandStrategy.Sim.Economy
                 }
                 else
                 {
-                    province.Population = Math.Min(config.MaxProvincePopulation, province.Population + Math.Max(0, province.Population / 400));
+                    // the month's growth is decided in Demography, which reads food, water, health, stability,
+                    // jobs, war and emigration together; here the shortage case is the only local override
                     province.Unrest = (byte)Math.Max(0, province.Unrest - 1);
                 }
 
