@@ -35,6 +35,7 @@ namespace GrandStrategy.Android
         private MapView _mapView;
         private Simulation _simulation;
         private bool _running;
+        private int _selectedArmyId = -1;
         private Handler _handler;
         private Java.Lang.Runnable _ticker;
 
@@ -239,8 +240,22 @@ namespace GrandStrategy.Android
         private void OnProvinceTapped(int provinceId)
         {
             if (provinceId < 0 || _simulation == null) return;
+
+            // a selected army turns the next tap into a march order, through the same command the tests cover
+            if (_selectedArmyId >= 0)
+            {
+                Army marching = _simulation.World.ArmyById(_selectedArmyId);
+                if (marching != null && marching.Nation == _simulation.World.PlayerNation && marching.ProvinceId != provinceId)
+                {
+                    CommandResult order = _simulation.Apply(new SimCommand(CommandType.MoveArmy, _simulation.World.PlayerNation,
+                        _simulation.World.Tick, 0, provinceId, _selectedArmyId));
+                    _status.Text = order.Accepted ? "أمر التحرك اتقبل" : "التحرك مرفوض";
+                    _mapView.Invalidate();
+                    return;
+                }
+            }
+
             _simulation.Apply(SimCommand.Select(_simulation.World.PlayerNation, provinceId, _simulation.World.Tick));
-            _mapView.SelectedArmyId = -1;
             UpdateWhyButton(provinceId);
             if (_mapView != null) _mapView.Invalidate();
         }
@@ -253,6 +268,7 @@ namespace GrandStrategy.Android
             for (int i = 0; i < armies.Count; i++) if (armies[i].Id == armyId) { army = armies[i]; break; }
             if (army == null) return;
             _mapView.SelectedArmyId = armyId;
+            _selectedArmyId = armyId;
             NationState nation = _simulation.World.Nation(army.Nation);
             _status.Text = "جيش " + (nation != null ? nation.NameArabic : "") + " · " +
                            ArabicText.Digits(army.Strength) + " ألف · معنويات " + ArabicText.Digits(army.Morale);
