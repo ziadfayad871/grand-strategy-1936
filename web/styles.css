@@ -80,26 +80,43 @@ html, body {
 
 .hud {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  left: 12px;
+  top: max(8px, env(safe-area-inset-top));
+  right: 8px;
+  left: 8px;
+  height: 44px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 0 10px;
   background: var(--paper);
   border: 2px solid var(--ink);
   border-radius: 12px;
 }
+.hud-btn {
+  flex: 0 0 auto; width: 30px; height: 28px; min-height: 0; padding: 0;
+  border: 1.5px solid var(--ink); border-radius: 8px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 12px; line-height: 1; cursor: pointer;
+}
+.hud-speed {
+  flex: 0 0 auto; height: 28px; min-height: 0; padding: 0 7px; border-radius: 8px;
+  border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+  font: inherit; font-size: 10.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.hud-speed b { font-size: 13px; font-weight: 700; }
+.hud-dateblock { flex: 0 0 auto; text-align: right; padding-right: 8px; border-right: 1px solid rgba(56,52,42,0.28); }
+.hud-turn { font-size: 9px; opacity: 0.7; }
+.hud-war { position: absolute; top: 56px; right: 10px; font-size: 10.5px; color: #b3261e; }
 .hud .flag { width: 34px; height: 23px; border-radius: 2px; }
 .hud-main { flex: 1; min-width: 0; }
 .hud-nation { font-size: 15px; font-weight: 700; }
 .hud-date { font-size: 13px; opacity: 0.85; }
-.hud-stats { display: grid; grid-template-columns: repeat(5, minmax(0, max-content)); gap: 2px 12px; font-size: 12px;
-  text-align: left; line-height: 1.15; max-width: 60%; }
-.hud-stats .stat { display: flex; flex-direction: column; align-items: flex-start; }
-.hud-stats .stat-label { font-size: 10px; opacity: 0.72; white-space: nowrap; }
-.hud-stats .stat-value { font-size: 13px; font-weight: 700; }
+.hud-stats { flex: 1 1 auto; display: flex; align-items: stretch; gap: 0; min-width: 0; font-size: 12px;
+  text-align: right; line-height: 1.1; }
+.hud-stats .stat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 0 4px; border-right: 1px solid rgba(56,52,42,0.28); }
+.hud-stats .stat:last-child { border-right: 0; }
+.hud-stats .stat-label { font-size: 9px; opacity: 0.7; white-space: nowrap; }
+.hud-stats .stat-value { font-size: 14px; font-weight: 700; white-space: nowrap; }
 .hud-stats .rate { font-size: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hud-stats .rate.up { color: #1f7a34; }
 .hud-stats .rate.down { color: #b3261e; }
@@ -175,19 +192,20 @@ body.has-error #start { padding-top: 64px; }
    drawer on the right edge: the map keeps the middle of a wide screen instead of being squeezed between bars. */
 @media (orientation: landscape) {
   .hud {
-    top: 8px;
+    top: max(8px, env(safe-area-inset-top));
     right: 8px;
     left: 8px;
-    padding: 5px 10px;
+    height: 44px;
+    padding: 0 10px;
     gap: 8px;
   }
   .hud .flag { width: 28px; height: 19px; }
   .hud-nation { font-size: 14px; }
   .hud-date { font-size: 11.5px; }
-  .hud-stats { font-size: 11px; max-width: 58%; gap: 1px 10px; }
-  .hud-stats .stat-label { font-size: 9.5px; }
-  .hud-stats .stat-value { font-size: 12.5px; }
-  .hud-stats .rate { font-size: 9.5px; }
+  .hud-stats { font-size: 11px; max-width: none; }
+  .hud-stats .stat-label { font-size: 9px; }
+  .hud-stats .stat-value { font-size: 14px; }
+  .hud-stats .rate { font-size: 8px; }
 
   /* the spec's drawer: 300 dp wide, 60 from the top bar and 60 from the bottom strip */
   .panel {
@@ -304,3 +322,45 @@ body.has-error #start { padding-top: 64px; }
 @media (orientation: landscape) {
   .panel { bottom: 60px; }
 }
+
+
+/* drawers: right for nation and province (the start side in RTL), left for the log */
+.drawer {
+  position: absolute;
+  top: 60px;
+  bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 12px 10px;
+  z-index: 5;
+}
+.drawer.right { right: 8px; width: 300px; max-width: 46%; }
+.drawer.left { left: 8px; width: 334px; max-width: 50%; }
+.drawer-head { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(56,52,42,0.2); }
+.drawer-titles { flex: 1 1 auto; min-width: 0; }
+.drawer-title { font-size: 16.5px; font-weight: 700; }
+.drawer-sub { font-size: 10px; opacity: 0.7; }
+.drawer-close { flex: 0 0 auto; width: 26px; height: 26px; min-height: 0; padding: 0; font-size: 12px; }
+.drawer-body { flex: 1 1 auto; overflow-y: auto; padding-top: 6px; }
+.scrim { position: absolute; inset: 0; background: rgba(56,52,42,0.18); z-index: 4; }
+
+/* diplomacy: a full-width table with a real header row */
+.dip-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.dip-table th { font-size: 9.5px; font-weight: 600; opacity: 0.7; text-align: right; padding: 4px 6px;
+  border-bottom: 1.5px solid rgba(56,52,42,0.35); white-space: nowrap; }
+.dip-table td { font-size: 12.5px; padding: 5px 6px; border-bottom: 1px solid rgba(56,52,42,0.14); vertical-align: middle; }
+.dip-table td.name { font-weight: 600; }
+.dip-table td.sub { font-size: 10px; opacity: 0.7; }
+.dip-grievance { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.dip-grievance .num { font-size: 12.5px; font-weight: 700; min-width: 22px; text-align: left; }
+.dip-track { width: 96px; height: 6px; border-radius: 3px; background: rgba(56,52,42,0.14); overflow: hidden; direction: ltr; }
+.dip-track span { display: block; height: 100%; border-radius: 3px; }
+.dip-chip { font-size: 9.5px; font-weight: 700; border-radius: 5px; padding: 2px 7px; border: 1px solid; white-space: nowrap; }
+.dip-chip.war { color: #A8442F; border-color: #A8442F; }
+.dip-chip.ally { color: #8a6413; border-color: #D9A33C; background: rgba(217,163,60,0.16); }
+.dip-chip.neutral { color: #4a4638; border-color: rgba(56,52,42,0.4); }
+.dip-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 8px; }
+.dip-actions .btn { font-size: 11px; padding: 5px 7px; min-height: 29px; }

@@ -25,15 +25,43 @@
     <canvas id="map"></canvas>
     <div id="hud" class="hud">
       <img id="hud-flag" class="flag" alt="">
-      <div class="hud-main">
-        <div id="hud-nation" class="hud-nation">—</div>
-        <div id="hud-date" class="hud-date">—</div>
-        <div id="hud-war" class="hud-war"></div>
-      </div>
+      <div id="hud-nation" class="hud-nation">—</div>
       <div id="hud-stats" class="hud-stats">—</div>
-      <button id="hud-help" class="btn icon" aria-label="إيه الأرقام دي؟">؟</button>
-      <button id="menu-button" class="btn icon" aria-label="القائمة">☰</button>
+      <div class="hud-dateblock">
+        <div id="hud-date" class="hud-date">—</div>
+        <div id="hud-turn" class="hud-turn">—</div>
+      </div>
+      <button id="clock-button" class="hud-btn" aria-label="تشغيل أو إيقاف">▶</button>
+      <button id="speed-button" class="hud-speed" aria-label="سرعة اللعبة">السرعة <b>٢</b></button>
+      <button id="hud-help" class="hud-btn" aria-label="إيه الأرقام دي؟">؟</button>
     </div>
+
+    <div id="hud-war" class="hud-war"></div>
+
+    <aside id="drawer-nation" class="drawer right hidden">
+      <div class="drawer-head">
+        <img id="drawer-nation-flag" class="flag small" alt="">
+        <div class="drawer-titles">
+          <div id="drawer-nation-title" class="drawer-title">—</div>
+          <div id="drawer-nation-sub" class="drawer-sub">—</div>
+        </div>
+        <button class="btn icon drawer-close" data-close="drawer-nation">✕</button>
+      </div>
+      <div id="drawer-nation-body" class="drawer-body"></div>
+    </aside>
+
+    <aside id="drawer-log" class="drawer left hidden">
+      <div class="drawer-head">
+        <div class="drawer-titles">
+          <div id="drawer-log-title" class="drawer-title">السجل</div>
+          <div id="drawer-log-sub" class="drawer-sub">آخر ٣٠ يوم في الحملة</div>
+        </div>
+        <button class="btn icon drawer-close" data-close="drawer-log">✕</button>
+      </div>
+      <div id="drawer-log-body" class="drawer-body"></div>
+    </aside>
+
+    <div id="scrim" class="scrim hidden"></div>
 
     <nav id="bottom" class="bottom-bar">
       <button class="tab" id="tab-nation"><span class="tab-icon">⚑</span><span class="tab-label">الدولة</span></button>
@@ -42,19 +70,16 @@
       <button class="tab" id="tab-menu"><span class="tab-icon">☰</span><span class="tab-label">القائمة</span></button>
     </nav>
 
-    <div id="panel" class="panel">
+    <div id="panel" class="panel hidden">
       <div class="panel-head">
         <img id="panel-flag" class="flag small" alt="">
         <div class="panel-title" id="panel-title">اختار ولاية من الخريطة</div>
+        <button id="panel-close" class="btn icon drawer-close" aria-label="اقفل">✕</button>
       </div>
       <div id="panel-lines" class="panel-lines"></div>
       <div id="panel-build" class="panel-build"></div>
       <div id="panel-actions" class="panel-actions"></div>
       <div id="panel-message" class="panel-message"></div>
-      <div class="panel-clock">
-        <button id="clock-button" class="btn">تشغيل</button>
-        <button id="speed-button" class="btn">سرعة ٢</button>
-      </div>
     </div>
   </section>
 
