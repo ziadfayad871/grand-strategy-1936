@@ -114,7 +114,11 @@ namespace GrandStrategy.MapPipeline
                     string name = GetString(props, "name_en");
                     if (string.IsNullOrEmpty(name)) name = GetString(props, "name");
                     string adm1 = GetString(props, "adm1_code");
-                    int provinceId = builder.AddProvince(nationIdByTag[tag], adm1, name, centreLon, centreLat, kept);
+                    string nameArabic = GetString(props, "name_ar");
+                    if (string.IsNullOrEmpty(nameArabic)) nameArabic = name;
+                    if (string.IsNullOrEmpty(nameArabic)) nameArabic = adm1;
+                    if (string.IsNullOrEmpty(nameArabic)) nameArabic = "إقليم";
+                    int provinceId = builder.AddProvince(nationIdByTag[tag], adm1, name, nameArabic, centreLon, centreLat, kept);
                     provinceIds.Add(provinceId);
                     provinceTags.Add(tag);
                 }

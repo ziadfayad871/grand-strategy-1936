@@ -17,24 +17,17 @@ using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Android
 {
-    /// <summary>
-    /// v0.1.1: every failure on the way to the first frame is caught and shown on screen as text, because the
-    /// previous build closed silently on the phone. The map is loaded and the world built off the UI thread,
-    /// with a visible loading state, so a slow first frame cannot look like a crash.
-    /// </summary>
-    [Activity(Label = "1936", MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar")]
+    [Activity(Label = "1936", MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen")]
     public class MainActivity : Activity
     {
         private const string Tag = "GS1936";
         private const string MapAsset = "world-1936.gsmap";
 
-        private LinearLayout _root;
-        private TextView _status;
-        private Button _clockButton;
-        private Button _whyButton;
-        private Button _warButton;
-        private MapView _mapView;
+        private ProvinceMap _map;
         private Simulation _simulation;
+        private MapView _mapView;
+        private FrameLayout _root;
+        private TextView _dateText, _statsText, _provinceTitle, _provinceSub, _clockButton, _whyButton, _warButton;
         private bool _running;
         private int _selectedArmyId = -1;
         private Handler _handler;
@@ -43,7 +36,6 @@ namespace GrandStrategy.Android
         protected override void OnCreate(Bundle savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
-
             AppDomain.CurrentDomain.UnhandledException += delegate (object sender, UnhandledExceptionEventArgs args)
             {
                 ShowError("AppDomain", args.ExceptionObject as Exception);
@@ -56,165 +48,123 @@ namespace GrandStrategy.Android
 
             try
             {
-                BuildShell("جارٍ تحميل الخريطة…");
+                byte[] bytes;
+                using (Stream stream = Assets.Open(MapAsset))
+                using (MemoryStream memory = new MemoryStream())
+                {
+                    stream.CopyTo(memory);
+                    bytes = memory.ToArray();
+                }
+                _map = ProvinceMap.FromBytes(bytes);
+                _handler = new Handler(Looper.MainLooper);
+                _ticker = new Java.Lang.Runnable(Tick);
+                ShowStartScreen();
             }
             catch (Exception ex)
             {
                 ShowError("OnCreate", ex);
-                return;
             }
+        }
 
+        private void ShowStartScreen()
+        {
+            _root = new FrameLayout(this);
+            StartView start = new StartView(this, _map);
+            start.NationChosen += delegate (byte nation) { StartGame(nation); };
+            _root.AddView(start, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+            SetContentView(_root);
+        }
+
+        private void StartGame(byte nation)
+        {
             System.Threading.Tasks.Task.Run(delegate
             {
                 try
                 {
-                    LoadWorld();
+                    Simulation simulation = Simulation.CreateNew(_map, 1936UL, new SimulationConfig(), nation);
+                    RunOnUiThread(delegate { BuildGameView(simulation); });
                 }
                 catch (Exception ex)
                 {
-                    RunOnUiThread(delegate { ShowError("LoadWorld", ex); });
+                    RunOnUiThread(delegate { ShowError("StartGame", ex); });
                 }
             });
         }
 
-        private void BuildShell(string message)
+        private void BuildGameView(Simulation simulation)
         {
-            _root = new LinearLayout(this) { Orientation = Orientation.Vertical };
-
-            TextView loading = new TextView(this);
-            loading.Text = message;
-            loading.TextSize = 20f;
-            loading.SetTextColor(Color.ParseColor("#38342A"));
-            loading.Gravity = GravityFlags.Center;
-            loading.SetBackgroundColor(Color.ParseColor("#F6EEDC"));
-            _root.AddView(loading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
-
-            LinearLayout bar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            bar.SetBackgroundColor(Color.ParseColor("#F6EEDC"));
-            bar.SetPadding(16, 10, 16, 10);
-
-            _clockButton = new Button(this);
-            _clockButton.Text = "تشغيل";
-            _clockButton.Enabled = false;
-            _clockButton.SetTextColor(Color.ParseColor("#38342A"));
-            _clockButton.Click += delegate { ToggleClock(); };
-            bar.AddView(_clockButton);
-
-            _whyButton = new Button(this);
-            _whyButton.Text = "ليه هجم عليّ؟";
-            _whyButton.Enabled = false;
-            _whyButton.SetTextColor(Color.ParseColor("#38342A"));
-            _whyButton.Click += delegate { ShowWhy(); };
-            bar.AddView(_whyButton);
-
-            _warButton = new Button(this);
-            _warButton.Text = "أعلن حرب";
-            _warButton.Enabled = false;
-            _warButton.SetTextColor(Color.ParseColor("#A8442F"));
-            _warButton.Click += delegate { DeclareWarOnSelection(); };
-            bar.AddView(_warButton);
-
-            _status = new TextView(this);
-            _status.SetTextColor(Color.ParseColor("#38342A"));
-            _status.TextSize = 15f;
-            _status.Gravity = GravityFlags.CenterVertical;
-            _status.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f);
-            _status.Text = "1936";
-            bar.AddView(_status);
-
-            _root.AddView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-            SetContentView(_root);
-
-            _handler = new Handler(Looper.MainLooper);
-            _ticker = new Java.Lang.Runnable(Tick);
-        }
-
-        private void LoadWorld()
-        {
-            byte[] bytes;
-            using (Stream stream = Assets.Open(MapAsset))
-            using (MemoryStream memory = new MemoryStream())
-            {
-                stream.CopyTo(memory);
-                bytes = memory.ToArray();
-            }
-            Log.Info(Tag, "map bytes: " + bytes.Length);
-
-            ProvinceMap map = ProvinceMap.FromBytes(bytes);
-            Log.Info(Tag, "provinces: " + map.ProvinceCount);
-
-            Simulation simulation = Simulation.CreateNew(map, 1936UL, new SimulationConfig(), 1);
-            Log.Info(Tag, "world built at tick " + simulation.World.Tick);
-
-            RunOnUiThread(delegate
-            {
-                try
-                {
-                    _simulation = simulation;
-                    _mapView = new MapView(this, simulation, map);
-                    _mapView.ProvinceTapped += OnProvinceTapped;
-                    _mapView.ArmyTapped += OnArmyTapped;
-                    _root.RemoveViewAt(0);
-                    _root.AddView(_mapView, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1f));
-                    _clockButton.Enabled = true;
-                    _status.Text = ArabicText.DateAt(0) + "  |  " + ArabicText.Digits(map.ProvinceCount) + " ولاية";
-                }
-                catch (Exception ex)
-                {
-                    ShowError("BuildMapView", ex);
-                }
-            });
-        }
-
-        private void ShowError(string stage, Exception exception)
-        {
-            string text = stage + "\n" + Describe(exception);
-            Log.Error(Tag, text);
             try
             {
-                string path = System.IO.Path.Combine(FilesDir.AbsolutePath, "last-error.txt");
-                File.WriteAllText(path, text);
-            }
-            catch
-            {
-                // reporting must never itself throw
-            }
+                _simulation = simulation;
+                _root.RemoveAllViews();
+                _mapView = new MapView(this, simulation, _map);
+                _mapView.ProvinceTapped += OnProvinceTapped;
+                _mapView.ArmyTapped += OnArmyTapped;
+                _root.AddView(_mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
 
-            RunOnUiThread(delegate
+                // top HUD
+                LinearLayout hud = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                hud.Background = UiTheme.Panel(UiTheme.Paper, UiTheme.Ink, 12f, 2f);
+                hud.SetPadding(22, 14, 22, 14);
+                _dateText = UiTheme.Label(this, "", 17f, UiTheme.Ink);
+                hud.AddView(_dateText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                _statsText = UiTheme.Label(this, "", 15f, UiTheme.Ink);
+                _statsText.Gravity = GravityFlags.Right;
+                hud.AddView(_statsText);
+                FrameLayout.LayoutParams hudParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+                hudParams.SetMargins(24, 30, 24, 0);
+                _root.AddView(hud, hudParams);
+
+                // bottom panel
+                LinearLayout panel = new LinearLayout(this) { Orientation = Orientation.Vertical };
+                panel.Background = UiTheme.Panel(UiTheme.Paper, UiTheme.Ink, 12f, 2f);
+                panel.SetPadding(24, 18, 24, 18);
+                _provinceTitle = UiTheme.Label(this, "اختار ولاية من الخريطة", 20f, UiTheme.Ink);
+                panel.AddView(_provinceTitle);
+                _provinceSub = UiTheme.Label(this, "", 15f, UiTheme.Ink);
+                panel.AddView(_provinceSub);
+
+                LinearLayout row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                row.SetPadding(0, 14, 0, 0);
+                _clockButton = UiTheme.Button(this, "تشغيل", UiTheme.Ink);
+                _clockButton.Click += delegate { ToggleClock(); };
+                row.AddView(_clockButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                _whyButton = UiTheme.Button(this, "ليه هجم عليّ؟", UiTheme.Ink);
+                _whyButton.Click += delegate { ShowWhy(); };
+                row.AddView(_whyButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                _warButton = UiTheme.Button(this, "أعلن حرب", UiTheme.Warning);
+                _warButton.Click += delegate { DeclareWarOnSelection(); };
+                row.AddView(_warButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                panel.AddView(row);
+
+                FrameLayout.LayoutParams panelParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent);
+                panelParams.Gravity = GravityFlags.Bottom;
+                panelParams.SetMargins(24, 0, 24, 34);
+                _root.AddView(panel, panelParams);
+
+                UiTheme.Enable(_whyButton, false);
+                UiTheme.Enable(_warButton, false);
+                Refresh();
+            }
+            catch (Exception ex)
             {
-                try
-                {
-                    ScrollView scroll = new ScrollView(this);
-                    scroll.SetBackgroundColor(Color.ParseColor("#F6EEDC"));
-                    TextView view = new TextView(this);
-                    view.Text = text;
-                    view.TextSize = 13f;
-                    view.SetTextColor(Color.ParseColor("#A8442F"));
-                    view.SetPadding(24, 24, 24, 24);
-                    scroll.AddView(view);
-                    SetContentView(scroll);
-                }
-                catch
-                {
-                    // nothing left to do
-                }
-            });
+                ShowError("BuildGameView", ex);
+            }
         }
 
-        private static string Describe(Exception exception)
+        private void Refresh()
         {
-            if (exception == null) return "unknown error";
-            StringBuilder builder = new StringBuilder();
-            Exception current = exception;
-            int depth = 0;
-            while (current != null && depth < 4)
+            if (_simulation == null) return;
+            WorldState world = _simulation.World;
+            NationState nation = world.Nation(world.PlayerNation);
+            _dateText.Text = ArabicText.DateAt(world.Tick);
+            if (nation != null)
             {
-                builder.Append(current.GetType().FullName).Append(": ").Append(current.Message).Append('\n');
-                builder.Append(current.StackTrace).Append('\n');
-                current = current.InnerException;
-                depth++;
+                _statsText.Text = (nation.NameArabic ?? "") + "  ·  " +
+                                  "خزينة " + ArabicText.Digits(nation.Treasury) + "  ·  " +
+                                  "جنود " + ArabicText.Digits(nation.Manpower) + "  ·  " +
+                                  "ولايات " + ArabicText.Digits(world.CountControlledBy(nation.Id));
             }
-            return builder.ToString();
         }
 
         private void ToggleClock()
@@ -232,9 +182,7 @@ namespace GrandStrategy.Android
             try
             {
                 _simulation.AdvanceOneTick();
-                var world = _simulation.World;
-                var nation = world.Nation(world.PlayerNation);
-                _status.Text = ArabicText.DateAt(world.Tick) + "  |  " + (nation != null ? nation.NameArabic : "");
+                Refresh();
                 if (_mapView != null) _mapView.Invalidate();
             }
             catch (Exception ex)
@@ -249,7 +197,6 @@ namespace GrandStrategy.Android
         {
             if (provinceId < 0 || _simulation == null) return;
 
-            // a selected army turns the next tap into a march order, through the same command the tests cover
             if (_selectedArmyId >= 0)
             {
                 Army marching = _simulation.World.ArmyById(_selectedArmyId);
@@ -257,52 +204,43 @@ namespace GrandStrategy.Android
                 {
                     CommandResult order = _simulation.Apply(new SimCommand(CommandType.MoveArmy, _simulation.World.PlayerNation,
                         _simulation.World.Tick, 0, provinceId, _selectedArmyId));
-                    _status.Text = order.Accepted ? "أمر التحرك اتقبل" : "التحرك مرفوض";
+                    _provinceSub.Text = order.Accepted ? "أمر التحرك اتقبل" : "التحرك مرفوض";
                     _mapView.Invalidate();
                     return;
                 }
             }
 
             _simulation.Apply(SimCommand.Select(_simulation.World.PlayerNation, provinceId, _simulation.World.Tick));
-            UpdateWhyButton(provinceId);
-            if (_mapView != null) _mapView.Invalidate();
+            ProvinceDefinition province = _map.Provinces[provinceId];
+            NationDefinition owner = _map.Nation(province.NationId);
+            _provinceTitle.Text = province.NameArabic ?? province.Name ?? "";
+            _provinceSub.Text = (owner != null ? (owner.NameArabic ?? owner.Name ?? "") : "بدون دولة") +
+                                "  ·  ولاية " + ArabicText.Digits(province.Id);
+            UpdateActions(province);
+            _mapView.Invalidate();
         }
 
         private void OnArmyTapped(int armyId)
         {
             if (_simulation == null || _mapView == null) return;
-            Army army = null;
-            var armies = _simulation.World.Armies;
-            for (int i = 0; i < armies.Count; i++) if (armies[i].Id == armyId) { army = armies[i]; break; }
+            Army army = _simulation.World.ArmyById(armyId);
             if (army == null) return;
             _mapView.SelectedArmyId = armyId;
             _selectedArmyId = armyId;
             NationState nation = _simulation.World.Nation(army.Nation);
-            _status.Text = "جيش " + (nation != null ? nation.NameArabic : "") + " · " +
-                           ArabicText.Digits(army.Strength) + " ألف · معنويات " + ArabicText.Digits(army.Morale);
+            _provinceTitle.Text = "جيش " + (nation != null ? nation.NameArabic : "");
+            _provinceSub.Text = ArabicText.Digits(army.Strength) + " ألف · معنويات " + ArabicText.Digits(army.Morale);
             _mapView.Invalidate();
         }
 
-        private void UpdateWhyButton(int provinceId)
+        private void UpdateActions(ProvinceDefinition province)
         {
-            bool show = false;
-            if (_simulation != null && provinceId >= 0 && provinceId < _simulation.Map.ProvinceCount)
-            {
-                byte owner = _simulation.Map.Provinces[provinceId].NationId;
-                show = owner != 0 && owner != _simulation.World.PlayerNation;
-            }
-            if (_whyButton != null) _whyButton.Enabled = show;
-            if (_warButton != null)
-            {
-                bool canDeclare = false;
-                if (_simulation != null && provinceId >= 0 && provinceId < _simulation.Map.ProvinceCount)
-                {
-                    byte owner = _simulation.Map.Provinces[provinceId].NationId;
-                    canDeclare = owner != 0 && owner != _simulation.World.PlayerNation &&
-                                 !_simulation.World.Nation(_simulation.World.PlayerNation).AtWarWith.Contains(owner);
-                }
-                _warButton.Enabled = canDeclare;
-            }
+            byte owner = province.NationId;
+            byte player = _simulation.World.PlayerNation;
+            bool foreign = owner != 0 && owner != player;
+            bool atWar = foreign && _simulation.World.Nation(player).AtWarWith.Contains(owner);
+            UiTheme.Enable(_whyButton, foreign);
+            UiTheme.Enable(_warButton, foreign && !atWar);
         }
 
         private void DeclareWarOnSelection()
@@ -310,14 +248,13 @@ namespace GrandStrategy.Android
             if (_simulation == null) return;
             int provinceId = _simulation.World.SelectedProvince;
             if (provinceId < 0) return;
-            byte owner = _simulation.Map.Provinces[provinceId].NationId;
-            byte player = _simulation.World.PlayerNation;
-            CommandResult result = _simulation.Apply(new SimCommand(CommandType.DeclareWar, player, _simulation.World.Tick, owner));
+            byte owner = _map.Provinces[provinceId].NationId;
+            CommandResult result = _simulation.Apply(new SimCommand(CommandType.DeclareWar, _simulation.World.PlayerNation, _simulation.World.Tick, owner));
             NationState nation = _simulation.World.Nation(owner);
-            _status.Text = result.Accepted
+            _provinceSub.Text = result.Accepted
                 ? "إعلان الحرب على " + (nation != null ? nation.NameArabic : "")
                 : "إعلان الحرب مرفوض";
-            UpdateWhyButton(provinceId);
+            UpdateActions(_map.Provinces[provinceId]);
             _mapView.Invalidate();
         }
 
@@ -326,7 +263,7 @@ namespace GrandStrategy.Android
             if (_simulation == null) return;
             int provinceId = _simulation.World.SelectedProvince;
             if (provinceId < 0) return;
-            byte owner = _simulation.Map.Provinces[provinceId].NationId;
+            byte owner = _map.Provinces[provinceId].NationId;
             byte player = _simulation.World.PlayerNation;
 
             DecisionRecord record = null;
@@ -335,12 +272,12 @@ namespace GrandStrategy.Android
             {
                 if (decisions[i].Nation == owner && decisions[i].TargetNation == player) { record = decisions[i]; break; }
             }
-
             string text = record == null
                 ? "لا يوجد قرار مسجّل من هذه الدولة ضدك بعد."
                 : FormatExplanation(ExplanationPanel.Explain(_simulation.World, record.Nation, record.TargetNation, record.Action));
 
-            new AlertDialog.Builder(this).SetTitle("ليه هجم عليّ؟").SetMessage(text).SetPositiveButton("تمام", delegate { }).Show();
+            AlertDialog dialog = new AlertDialog.Builder(this).SetTitle("ليه هجم عليّ؟").SetMessage(text).SetPositiveButton("تمام", delegate { }).Create();
+            dialog.Show();
         }
 
         private static string FormatExplanation(Explanation explanation)
@@ -348,21 +285,55 @@ namespace GrandStrategy.Android
             if (explanation == null) return "لا يوجد قرار مسجّل.";
             StringBuilder builder = new StringBuilder();
             builder.AppendLine(explanation.Summary);
-            builder.AppendLine(explanation.NationName + " → " + explanation.TargetName + " · " + explanation.ActionLabel + " · " + explanation.DateText);
+            builder.AppendLine(explanation.NationName + " ← " + explanation.TargetName + " · " + explanation.ActionLabel + " · " + explanation.DateText);
             builder.AppendLine("النتيجة: " + explanation.ScoreText);
-            for (int i = 0; i < explanation.Factors.Count; i++)
-            {
-                builder.AppendLine("• " + explanation.Factors[i].Label + ": " + explanation.Factors[i].PointsText);
-            }
+            for (int i = 0; i < explanation.Factors.Count; i++) builder.AppendLine("• " + explanation.Factors[i].Label + ": " + explanation.Factors[i].PointsText);
             if (explanation.Alternatives != null && explanation.Alternatives.Count > 0)
             {
                 builder.AppendLine("البدائل:");
                 for (int i = 0; i < explanation.Alternatives.Count; i++)
-                {
                     builder.AppendLine((explanation.Alternatives[i].Chosen ? "✔ " : "  ") + explanation.Alternatives[i].Label + ": " + explanation.Alternatives[i].ScoreText);
-                }
             }
             for (int i = 0; i < explanation.Counterfactuals.Count; i++) builder.AppendLine("• " + explanation.Counterfactuals[i]);
+            return builder.ToString();
+        }
+
+        private void ShowError(string stage, Exception exception)
+        {
+            string text = stage + "\n" + Describe(exception);
+            Log.Error(Tag, text);
+            try { File.WriteAllText(System.IO.Path.Combine(FilesDir.AbsolutePath, "last-error.txt"), text); } catch { }
+            RunOnUiThread(delegate
+            {
+                try
+                {
+                    ScrollView scroll = new ScrollView(this);
+                    scroll.SetBackgroundColor(UiTheme.Paper);
+                    TextView view = new TextView(this);
+                    view.Text = text;
+                    view.TextSize = 13f;
+                    view.SetTextColor(UiTheme.Warning);
+                    view.SetPadding(24, 24, 24, 24);
+                    scroll.AddView(view);
+                    SetContentView(scroll);
+                }
+                catch { }
+            });
+        }
+
+        private static string Describe(Exception exception)
+        {
+            if (exception == null) return "unknown error";
+            StringBuilder builder = new StringBuilder();
+            Exception current = exception;
+            int depth = 0;
+            while (current != null && depth < 4)
+            {
+                builder.Append(current.GetType().FullName).Append(": ").Append(current.Message).Append('\n');
+                builder.Append(current.StackTrace).Append('\n');
+                current = current.InnerException;
+                depth++;
+            }
             return builder.ToString();
         }
     }

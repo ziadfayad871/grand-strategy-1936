@@ -206,6 +206,41 @@ namespace GrandStrategy.Android
             }
         }
 
+        /// <summary>Cover the view with the map and centre on a province, so the map is the whole screen.</summary>
+        public void FitToScreen(int provinceId)
+        {
+            if (Width <= 0 || Height <= 0) return;
+            _scale = Math.Max(Width / (float)BitmapWidth, Height / (float)_bitmapHeight);
+            _scale = Math.Max(1f, Math.Min(12f, _scale));
+            CenterOn(provinceId);
+        }
+
+        public void CenterOn(int provinceId)
+        {
+            if (Width <= 0 || Height <= 0) return;
+            ProvinceDefinition province = (provinceId >= 0 && provinceId < _map.Provinces.Length)
+                ? _map.Provinces[provinceId]
+                : _map.Provinces[0];
+            float bx = (province.CenterLon - _map.MinLon) / _lonRange * BitmapWidth;
+            float by = (_map.MaxLat - province.CenterLat) / _latRange * _bitmapHeight;
+            _offsetX = Width / 2f - bx * _scale;
+            _offsetY = Height / 2f - by * _scale;
+            Clamp();
+            Invalidate();
+        }
+
+        protected override void OnSizeChanged(int w, int h, int oldw, int oldh)
+        {
+            base.OnSizeChanged(w, h, oldw, oldh);
+            if (_simulation != null)
+            {
+                int capital = _map.Nations.Length > _simulation.World.PlayerNation
+                    ? _map.Nations[_simulation.World.PlayerNation].CapitalProvince
+                    : 0;
+                FitToScreen(capital);
+            }
+        }
+
         protected override void OnDraw(Canvas canvas)
         {
             base.OnDraw(canvas);
@@ -230,7 +265,6 @@ namespace GrandStrategy.Android
                     canvas.Restore();
                     path.Dispose();
                 }
-                DrawPanel(canvas, province);
             }
         }
 
@@ -263,30 +297,6 @@ namespace GrandStrategy.Android
                     canvas.DrawCircle(x, y, 30f, _accentPaint);
                 }
             }
-        }
-
-        private void DrawPanel(Canvas canvas, ProvinceDefinition province)
-        {
-            NationDefinition definition = _map.Nation(province.NationId);
-            string nation = definition != null ? (definition.NameArabic ?? definition.Name ?? "") : "";
-            string line1 = province.Name ?? "";
-            string line2 = nation + "  ·  " + ArabicText.Digits(province.Id);
-
-            _textPaint.TextSize = 40f;
-            float width = Math.Max(_textPaint.MeasureText(line1), _textPaint.MeasureText(line2) * 0.8f) + 48f;
-            RectF box = new RectF(24f, Height - 200f, 24f + Math.Max(width, 320f), Height - 30f);
-            _panelPaint.Color = new Color(_paper);
-            canvas.DrawRoundRect(box, 14f, 14f, _panelPaint);
-            _panelPaint.SetStyle(Paint.Style.Stroke);
-            _panelPaint.StrokeWidth = 3f;
-            _panelPaint.Color = new Color(_ink);
-            canvas.DrawRoundRect(box, 14f, 14f, _panelPaint);
-            _panelPaint.SetStyle(Paint.Style.Fill);
-
-            canvas.DrawText(line1, box.Left + 24f, box.Top + 58f, _textPaint);
-            _textPaint.TextSize = 30f;
-            canvas.DrawText(line2, box.Left + 24f, box.Top + 112f, _textPaint);
-            _textPaint.TextSize = 34f;
         }
 
         private sealed class ScaleListener : ScaleGestureDetector.SimpleOnScaleGestureListener

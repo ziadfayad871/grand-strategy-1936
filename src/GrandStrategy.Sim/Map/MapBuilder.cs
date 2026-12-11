@@ -9,6 +9,7 @@ namespace GrandStrategy.Sim.Map
         public byte NationId;
         public string Adm1Code;
         public string Name;
+        public string NameArabic;
         public double CenterLon;
         public double CenterLat;
         public List<double[]> Rings = new List<double[]>(); // each ring: [lon0, lat0, lon1, lat1, ...]
@@ -34,13 +35,14 @@ namespace GrandStrategy.Sim.Map
             return nation.Id;
         }
 
-        public int AddProvince(byte nationId, string adm1Code, string name, double centerLon, double centerLat, List<double[]> rings)
+        public int AddProvince(byte nationId, string adm1Code, string name, string nameArabic, double centerLon, double centerLat, List<double[]> rings)
         {
             ProvinceDraft draft = new ProvinceDraft
             {
                 NationId = nationId,
                 Adm1Code = adm1Code,
                 Name = name,
+                NameArabic = nameArabic,
                 CenterLon = centerLon,
                 CenterLat = centerLat,
                 Rings = rings

@@ -72,6 +72,7 @@ namespace GrandStrategy.Sim.Map
                 w.WriteByte(p.NationId);
                 w.WriteString(p.Adm1Code ?? "");
                 w.WriteString(p.Name ?? "");
+                w.WriteString(p.NameArabic ?? p.Name ?? "");
                 w.WriteByte(p.Flags);
                 double pMinLon = double.MaxValue, pMinLat = double.MaxValue, pMaxLon = double.MinValue, pMaxLat = double.MinValue;
                 for (int r = 0; r < p.Rings.Count; r++)
@@ -187,6 +188,8 @@ namespace GrandStrategy.Sim.Map
                 p.NationId = r.ReadByte();
                 p.Adm1Code = r.ReadString();
                 p.Name = r.ReadString();
+                p.NameArabic = r.ReadString();
+                if (string.IsNullOrEmpty(p.NameArabic)) p.NameArabic = p.Name;
                 p.Flags = r.ReadByte();
                 p.CenterLon = Dequantize(r.ReadInt32());
                 p.CenterLat = Dequantize(r.ReadInt32());

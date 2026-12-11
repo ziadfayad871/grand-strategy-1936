@@ -11,7 +11,8 @@ namespace GrandStrategy.Sim.Map
         public int Id;
         public byte NationId;
         public string Adm1Code;
-        public string Name;
+        public string Name;         // English name from the source data
+        public string NameArabic;   // the Arabic name from the source data (name_ar), falls back to Name
         public float CenterLon;
         public float CenterLat;
         public float MinLon;

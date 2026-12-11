@@ -33,6 +33,22 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
+        public void EveryProvinceCarriesTheArabicNameFromTheSource()
+        {
+            int withArabic = 0, differs = 0;
+            for (int i = 0; i < Map.Provinces.Length; i++)
+            {
+                string arabic = Map.Provinces[i].NameArabic;
+                if (string.IsNullOrEmpty(arabic)) continue;
+                withArabic++;
+                if (arabic != Map.Provinces[i].Name) differs++;
+                if (differs == 1) Assert.Contains(arabic, c => c >= '\u0600' && c <= '\u06FF');
+            }
+            Assert.Equal(Map.Provinces.Length, withArabic);
+            Assert.True(differs > 1000, "expected real Arabic names from Natural Earth name_ar, got " + differs);
+        }
+
+        [Fact]
         public void Map_Loads_RoughlyFiveThousandRealProvinces()
         {
             Assert.InRange(Map.ProvinceCount, 4000, 6000);
