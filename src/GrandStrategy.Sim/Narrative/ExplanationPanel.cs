@@ -213,16 +213,17 @@ namespace GrandStrategy.Sim.Narrative
         private static string BuildSummaryArabic(Explanation explanation, DecisionRecord record)
         {
             if (explanation.Factors.Count == 0) return "";
-            ExplainedFactor first = explanation.Factors[0];
-            string text = explanation.NationNameArabic + " قرر " + explanation.ActionLabelArabic;
+            // no verb agrees with a factor name here: the factor is named, then its points, so the sentence
+            // reads the same whether the factor is masculine, feminine or plural
+            string text = explanation.NationNameArabic + ": " + explanation.ActionLabelArabic;
             if (!string.IsNullOrEmpty(explanation.TargetNameArabic)) text += " " + explanation.TargetNameArabic;
-            text += " لأن " + first.LabelArabic + " أعطت " + first.PointsText;
+            text += ". العوامل اللي رجّحت القرار: " + explanation.Factors[0].LabelArabic + " " + explanation.Factors[0].PointsText;
             int positive = 0;
             for (int i = 0; i < explanation.Factors.Count; i++)
             {
                 if (explanation.Factors[i].Points <= 0) continue;
                 if (positive == 0) { positive++; continue; }
-                text += "، و" + explanation.Factors[i].LabelArabic + " " + explanation.Factors[i].PointsText;
+                text += "، " + explanation.Factors[i].LabelArabic + " " + explanation.Factors[i].PointsText;
                 positive++;
                 if (positive >= 3) break;
             }
@@ -239,9 +240,9 @@ namespace GrandStrategy.Sim.Narrative
                 double swing = factor.Points * 0.5;
                 double changed = record.Score - swing;
                 result.Add(factor.Points > 0
-                    ? "لو " + factor.LabelArabic + " بقت النص، كانت النقاط بقت " + SignedEnglish(changed) +
+                    ? "لو نقاط «" + factor.LabelArabic + "» اتقلّت للنص: " + SignedEnglish(changed) +
                       " بدل " + SignedEnglish(record.Score) + "."
-                    : "لو " + factor.LabelArabic + " زادت، كانت النقاط بقت " + SignedEnglish(changed) +
+                    : "لو نقاط «" + factor.LabelArabic + "» زادت: " + SignedEnglish(changed) +
                       " بدل " + SignedEnglish(record.Score) + ".");
             }
             if (result.Count == 0)

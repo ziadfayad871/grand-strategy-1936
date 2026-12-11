@@ -108,6 +108,7 @@
     'Coalition risk': 'خطر التحالفات', 'recruit an army': 'جنّد جيش', 'wait': 'استنى',
     'raise taxes': 'ارفع الضرايب',
     'build fortifications in': 'بني تحصينات في',
+    '/mo': 'شهريًا', '/month': 'شهريًا',
     'OK': 'تمام', 'Recruit': 'تجنيد', 'Move': 'تحريك', 'Select provinces': 'تحديد ولايات',
     'Clear selection': 'إلغاء التحديد', 'Hide this rail': 'اقفل الشريط',
     'Show the rail': 'افتح الشريط', 'Tap a destination on the map': 'اضغط على الوجهة على الخريطة',

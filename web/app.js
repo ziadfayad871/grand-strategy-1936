@@ -1234,8 +1234,10 @@
               '<span class="stat-value">' + ltr(digits(row.value)) + '</span>';
       if (row.rate != null && row.rate !== 0) {
         var sign = row.rate > 0 ? '+' : '−';
+        // the sign stays with its number and the period is its own word, so neither is re-ordered by the Arabic line
         html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '" data-rate="' + row.label + '">' +
-                ltr(sign + digits(Math.abs(row.rate)) + escapeHtml(rates.periodShort || (' ' + rates.period))) + '</span>';
+                ltr(sign + digits(Math.abs(row.rate))) + ' ' +
+                escapeHtml(rates.periodShort || rates.period) + '</span>';
       }
       if (row.label === 'Treasury') {
         if (!history.treasury.length && row.value != null) history.treasury.push(row.value);
@@ -3118,7 +3120,7 @@
     var mark = icon ? '<svg class="ic tile-ic" style="color:' + colour + '"><use href="#' + icon + '"/></svg>' : '';
     return '<div class="tile">' + mark + '<span class="tile-lab">' + escapeHtml(L(label)) + '</span>' +
       '<span class="tile-val">' + ltr(escapeHtml(tileText(value))) + '</span>' +
-      (rate ? '<span class="tile-rate' + cls + '">' + escapeHtml(rate) + '</span>' : '') + '</div>';
+      (rate ? '<span class="tile-rate' + cls + '">' + ltr(escapeHtml(rate)) + '</span>' : '') + '</div>';
   }
 
   // A block in a sheet: title strip, a tab row that really switches the body, and the body itself.
@@ -4295,7 +4297,7 @@
       var action = (arabic && why.actionArabic) ? why.actionArabic : L(why.action);
       html += '<p>' + signedLtr(escapeHtml(summary)) + '</p>';
       html += '<div class="row"><span>' + escapeHtml(L('Decision')) + '</span><span>' + escapeHtml(action) + ' · ' + escapeHtml(why.date) + '</span></div>';
-      html += '<div class="row"><span>' + escapeHtml(L('Score')) + '</span><span>' + escapeHtml(why.score) + '</span></div>';
+      html += '<div class="row"><span>' + escapeHtml(L('Score')) + '</span><span>' + ltr(escapeHtml(why.score)) + '</span></div>';
       if (why.weights) {
         html += '<h4>' + escapeHtml(L('Weights')) + '</h4>';
         html += '<div class="row"><span>' + escapeHtml(L('Aggression')) + '</span><span>' + number(why.weights.aggression, 2) + '</span></div>';
