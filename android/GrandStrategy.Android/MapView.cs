@@ -20,7 +20,7 @@ namespace GrandStrategy.Android
         private readonly Simulation _simulation;
         private readonly ProvinceMap _map;
         private Bitmap _cache;
-        private const int BitmapWidth = 2400;
+        private const int BitmapWidth = 1600;
         private readonly int _bitmapHeight;
         private readonly float _lonRange, _latRange;
         private float _scale = 1f;

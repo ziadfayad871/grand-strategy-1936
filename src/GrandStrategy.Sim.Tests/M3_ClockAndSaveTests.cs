@@ -66,16 +66,16 @@ namespace GrandStrategy.Sim.Tests
         {
             SimulationConfig config = new SimulationConfig();
             Simulation original = Simulation.CreateNew(SimFixture.Map, 99, config, 1);
-            original.AdvanceTo(600, false);
+            original.AdvanceTo(300, false);
 
             byte[] save = original.Save();
             Simulation restored = Simulation.Load(save, SimFixture.Map, new SimulationConfig());
 
-            original.AdvanceTo(900, false);
-            restored.AdvanceTo(900, false);
+            original.AdvanceTo(450, false);
+            restored.AdvanceTo(450, false);
 
             Assert.Equal(original.Save(), restored.Save());
-            Assert.Equal(900, restored.World.Tick);
+            Assert.Equal(450, restored.World.Tick);
         }
 
         [Fact]

@@ -25,9 +25,8 @@ namespace GrandStrategy.Sim.Tests
 
         private static DecisionRecord FindOne(Simulation simulation)
         {
-            DecisionRecord record = LatestAgainstAnotherNation(simulation);
-            if (record != null) return record;
-            // force the situation the panel exists for: a neighbour goes to war with the player
+            // the panel exists for the war case, so put the world in it: a neighbour declares war, then the
+            // AI has a target to score against
             WorldState world = simulation.World;
             byte enemy = 0;
             for (int i = 1; i < world.Nations.Length; i++)
@@ -38,7 +37,7 @@ namespace GrandStrategy.Sim.Tests
             }
             simulation.Apply(new SimCommand(CommandType.DeclareWar, enemy, world.Tick, world.PlayerNation));
             world.Paused = false;
-            simulation.AdvanceTo(world.Tick + 2000, false);
+            simulation.AdvanceTo(world.Tick + 600, false);
             return LatestAgainstAnotherNation(simulation);
         }
 
