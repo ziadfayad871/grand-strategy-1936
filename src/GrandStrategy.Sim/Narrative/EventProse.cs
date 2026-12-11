@@ -21,6 +21,10 @@ namespace GrandStrategy.Sim.Narrative
         public int Rounds;
         public bool Open;          // a battle that has not yet been decided
         public bool Occupied;      // the attacker took the province after the battle
+        public int Occupations;    // how many times the province changed hands in this engagement
+        public byte LastActor;
+        public byte LastTarget;
+        public byte Holder;        // who holds the province at the end of the engagement
         public string Text;
     }
 
@@ -54,12 +58,17 @@ namespace GrandStrategy.Sim.Narrative
             return stats;
         }
 
-        /// <summary>The events of a window as prose lines, with consecutive fighting over one province folded
-        /// together. Every line carries the tick it started at.</summary>
+        /// <summary>
+        /// The window as prose, one line per thing that changed: all the fighting over a single province folds into
+        /// one entry that gives the arc and how it ended, and a province that was fought over but never changed
+        /// hands does not fill the page with identical lines.
+        /// </summary>
         public static List<DigestLine> Digest(WorldState world, long fromTick, long toTick, byte nation, int maxLines)
         {
             List<DigestLine> lines = new List<DigestLine>();
+            Dictionary<int, DigestLine> battlesByProvince = new Dictionary<int, DigestLine>();
             List<SimEvent> events = world.Events.Between(fromTick, toTick);
+
             for (int i = 0; i < events.Count; i++)
             {
                 SimEvent evt = events[i];
@@ -67,44 +76,55 @@ namespace GrandStrategy.Sim.Narrative
 
                 if (evt.Type == EventType.BattleFought)
                 {
-                    DigestLine open = OpenBattle(lines, evt);
-                    if (open != null)
+                    DigestLine line;
+                    if (!battlesByProvince.TryGetValue(evt.ProvinceId, out line))
                     {
-                        open.Casualties += evt.Value;
-                        open.Rounds++;
-                        open.Text = BattleText(world, open);
-                        continue;
+                        line = new DigestLine
+                        {
+                            Tick = evt.Tick, Kind = EventType.BattleFought, ProvinceId = evt.ProvinceId,
+                            Actor = evt.Actor, Target = evt.Target
+                        };
+                        battlesByProvince[evt.ProvinceId] = line;
+                        lines.Add(line);
                     }
-                    if (lines.Count >= maxLines) continue;
-                    DigestLine line = new DigestLine
-                    {
-                        Tick = evt.Tick, Kind = evt.Type, ProvinceId = evt.ProvinceId,
-                        Actor = evt.Actor, Target = evt.Target, Casualties = evt.Value, Rounds = 1, Open = true
-                    };
-                    line.Text = BattleText(world, line);
-                    lines.Add(line);
+                    line.Rounds++;
+                    line.Casualties += evt.Value;
+                    line.LastActor = evt.Actor;
+                    line.LastTarget = evt.Target;
                     continue;
                 }
 
                 if (evt.Type == EventType.ProvinceOccupied)
                 {
-                    DigestLine battle = RecentBattle(lines, evt.ProvinceId);
-                    if (battle != null && battle.Actor == evt.Actor)
+                    DigestLine battle;
+                    if (battlesByProvince.TryGetValue(evt.ProvinceId, out battle) && battle.Actor == evt.Actor)
                     {
                         battle.Occupied = true;
-                        battle.Open = false;
-                        battle.Text = BattleText(world, battle);
+                        battle.Occupations++;
+                        battle.Holder = evt.Actor;
+                        continue;   // the outcome is already inside the engagement's line
                     }
                 }
 
-                CloseOpenBattles(world, lines);
                 if (lines.Count >= maxLines) continue;
                 string text = Line(world, evt);
                 if (text == null) continue;
                 lines.Add(new DigestLine { Tick = evt.Tick, Kind = evt.Type, ProvinceId = evt.ProvinceId, Actor = evt.Actor, Target = evt.Target, Text = text });
             }
-            CloseOpenBattles(world, lines);
-            return lines;
+
+            // keep only the engagements that changed something; the rest were noise
+            List<DigestLine> kept = new List<DigestLine>(lines.Count);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                DigestLine line = lines[i];
+                if (line.Kind == EventType.BattleFought)
+                {
+                    if (!line.Occupied) continue;
+                    line.Text = BattleText(world, line);
+                }
+                kept.Add(line);
+            }
+            return kept;
         }
 
         /// <summary>One event as a sentence, or null for the bookkeeping events the player never needs to read.</summary>
@@ -151,40 +171,20 @@ namespace GrandStrategy.Sim.Narrative
             string text = "معركة " + ProvinceName(world, line.ProvinceId) + ": هجوم " + attackerName + " على " + defenderName;
             if (line.Rounds > 1) text += " في " + ArabicText.Digits(line.Rounds) + " اشتباكات";
             text += "، خسائر " + ArabicText.Digits(line.Casualties);
-            if (line.Occupied) text += "، واحتلتها " + attackerName;
-            else if (!line.Open) text += "، وصمدت " + defenderName;
+            if (line.Occupations > 1)
+            {
+                NationState holder = world.Nation(line.Holder);
+                text += "، وتناوبت عليها الأيدي " + ArabicText.Digits(line.Occupations) + " مرات وانتهت في يد " +
+                        (holder != null ? holder.NameArabic : "");
+            }
+            else if (line.Occupied)
+            {
+                NationState holder = world.Nation(line.Holder);
+                text += "، واحتلتها " + (holder != null ? holder.NameArabic : attackerName);
+            }
+            else text += "، وصمدت " + defenderName;
             return text;
         }
 
-        private static DigestLine OpenBattle(List<DigestLine> lines, SimEvent evt)
-        {
-            if (lines.Count == 0) return null;
-            DigestLine last = lines[lines.Count - 1];
-            if (last.Kind != EventType.BattleFought || !last.Open) return null;
-            if (last.ProvinceId != evt.ProvinceId || last.Actor != evt.Actor || last.Target != evt.Target) return null;
-            if (last.Tick / 1440 != evt.Tick / 1440) return null;   // a new day is a new entry
-            return last;
-        }
-
-        private static DigestLine RecentBattle(List<DigestLine> lines, int provinceId)
-        {
-            for (int i = lines.Count - 1; i >= 0 && i >= lines.Count - 3; i--)
-            {
-                DigestLine line = lines[i];
-                if (line.Kind == EventType.BattleFought && line.ProvinceId == provinceId) return line;
-            }
-            return null;
-        }
-
-        private static void CloseOpenBattles(WorldState world, List<DigestLine> lines)
-        {
-            for (int i = 0; i < lines.Count; i++)
-            {
-                DigestLine line = lines[i];
-                if (line.Kind != EventType.BattleFought || !line.Open) continue;
-                line.Open = false;
-                line.Text = BattleText(world, line);
-            }
-        }
     }
 }
