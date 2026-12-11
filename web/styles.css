@@ -1029,3 +1029,29 @@ body:has(#sheet:not(.hidden))::after { opacity: 0; }
 
 .tile { position: relative; }
 .tile .tile-ic { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; opacity: .8; }
+
+/* the province card on the map: gauges on top, then a mark per resource */
+.region-gauges { display: flex; justify-content: space-around; gap: 4px; margin-bottom: 4px; }
+.region-panel .ring { width: 46px; }
+.region-panel .ring svg { width: 46px; height: 46px; }
+.region-panel .ring-val { top: 14px; font-size: 10px; }
+.region-panel .ring-lab { font-size: 7.5px; }
+.region-icons { display: flex; flex-direction: column; gap: 1px; margin: 3px 0; }
+.region-icon-row { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+.region-icon-row .ic { width: 10px; height: 10px; flex: 0 0 auto; }
+.region-icon-row .ri-lab { flex: 1 1 auto; color: #A9B6C6; }
+.region-icon-row .ri-val { color: #E8EEF6; }
+
+/* the province card holds a fixed footprint: its body scrolls instead of spilling over the map */
+.region-panel { max-height: calc(100vh - 116px); display: flex; flex-direction: column; }
+.region-body { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
+.region-panel .region-gauges { gap: 2px; }
+.region-panel .ring { width: 52px; }
+.region-panel .ring svg { width: 44px; height: 44px; }
+.region-panel .ring-val { top: 13px; font-size: 10px; }
+.region-icons { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; margin: 4px 0 2px; }
+.region-icon-row { font-size: 9px; }
+.region-body .bar-row { font-size: 9px; }
+.region-panel { z-index: 12; max-height: calc(100vh - 176px); }
+.region-panel .ring-lab { font-size: 7px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.region-panel .ring { width: 58px; }

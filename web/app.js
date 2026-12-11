@@ -1046,6 +1046,17 @@
       escapeHtml(String(value == null ? '-' : value)) + '</b></span>';
   }
 
+  var REGION_ICON = { food: 'ic-farm', water: 'ic-water', goods: 'ic-market', weapons: 'ic-weapons',
+    building: 'ic-build', population: 'ic-provinces', unrest: 'ic-stability', supply: 'ic-production' };
+
+  function regionIconRow(resource, label, value) {
+    var icon = REGION_ICON[resource] || 'ic-provinces';
+    var colour = RESOURCE_COLOUR[resource] || '#C8A25C';
+    return '<div class="region-icon-row"><svg class="ic" style="color:' + colour + '"><use href="#' + icon + '"/></svg>' +
+      '<span class="ri-lab">' + escapeHtml(label) + '</span>' +
+      '<span class="ri-val">' + escapeHtml(String(value == null ? '-' : value)) + '</span></div>';
+  }
+
   function paintRegion(panel) {
     var host = $('region');
     if (!host || !panel) return;
@@ -1055,15 +1066,21 @@
       if (panel.ownerTag) { flag.src = GS.flagUrl(panel.ownerTag); flag.style.visibility = 'visible'; }
       else flag.style.visibility = 'hidden';
     }
+    // the province card reads by shape and colour: a mark per resource, bars for the ones that carry a level
+    var supplyPct = panel.supply == null ? 0 : Math.min(100, Number(panel.supply) || 0);
     setHtml('region-body',
-      regionRow('Population', (panel.population == null ? '-' : panel.population + 'k')) +
-      regionRow('Unrest', (panel.unrest == null ? '-' : panel.unrest + '%')) +
-      regionRow('Supply', panel.supply) +
-      regionRow('Fort', panel.fortification) +
-      regionRow('Building', panel.building === 'Nothing' ? '-' : panel.building) +
-      regionRow('Owner', panel.ownerName || '-', true) +
-      regionRow('Food', panel.food) + regionRow('Water', panel.water) +
-      regionRow('Goods', panel.goods) + regionRow('Weapons', panel.weapons));
+      '<div class="region-gauges">' +
+      ring(panel.population == null ? '-' : panel.population, Math.max(1, panel.population || 1), 'Pop (k)', '#9DB07A') +
+      ring(panel.unrest == null ? '-' : panel.unrest, 100, 'Unrest', '#E0A06F') +
+      ring(panel.supply == null ? '-' : panel.supply, 100, 'Supply', '#6FA8E0') +
+      '</div>' +
+      '<div class="region-icons">' +
+      regionIconRow('food', 'Food', panel.food) + regionIconRow('water', 'Water', panel.water) +
+      regionIconRow('goods', 'Goods', panel.goods) + regionIconRow('weapons', 'Weapons', panel.weapons) +
+      regionIconRow('building', 'Building', panel.building === 'Nothing' ? '-' : panel.building) +
+      regionIconRow('population', 'Owner', panel.ownerName || '-') +
+      '</div>' +
+      iconBar('supply', 'Supply level', dash(panel.supply), supplyPct));
     host.classList.remove('hidden');
     host.classList.add('in');
   }
