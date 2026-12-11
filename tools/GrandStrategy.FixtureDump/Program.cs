@@ -15,6 +15,7 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args.Length >= 2 && args[0] == "diag") return Diag.Run(args[1]);
         if (args.Length < 3)
         {
             Console.Error.WriteLine("usage: FixtureDump <map.gsmap> <outDir> <playerTag>");

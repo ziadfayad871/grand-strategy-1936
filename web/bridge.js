@@ -74,9 +74,23 @@
   var GS = {
     isNative: !!global.GSAndroid,
     call: function (method, args) {
+      // harness mode: a bridge that answers null and throws, to prove the page still says something readable
+      if (params.get('stub') === 'broken') {
+        if (method === 'map' || method === 'boot' || method === 'newgame') {
+          return Promise.reject(new Error('stub: bridge returned null'));
+        }
+        return Promise.resolve(null);
+      }
       if (GS.isNative) {
-        var raw = global.GSAndroid.call(method, JSON.stringify(args || {}));
-        return Promise.resolve(JSON.parse(raw));
+        // A null back from the interface, or an interface that is not there at all, is a rejection here so the
+        // page can show it instead of dying on a bare throw.
+        try {
+          var raw = global.GSAndroid.call(method, JSON.stringify(args || {}));
+          if (raw === null || raw === undefined) throw new Error('bridge returned null');
+          return Promise.resolve(JSON.parse(raw));
+        } catch (error) {
+          return Promise.reject(error);
+        }
       }
       return stubCall(method, args);
     },

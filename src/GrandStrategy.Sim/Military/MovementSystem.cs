@@ -70,7 +70,11 @@ namespace GrandStrategy.Sim.Military
                     int next = neighbours[i];
                     if (previous[next] != -2) continue;
                     ProvinceState province = world.Provinces[next];
-                    bool passable = province.Controller == nation || !world.Nations[nation].IsAtWarWith(province.Controller);
+                    // The province being attacked is impassable by the rule below (we are at war with its
+                    // controller), which made the search unable to reach any enemy province: every AI war
+                    // stalled at its own border. The target is always allowed.
+                    bool passable = next == target || province.Controller == nation ||
+                                    !world.Nations[nation].IsAtWarWith(province.Controller);
                     if (!passable) continue;
                     previous[next] = current;
                     queue[tail++] = next;

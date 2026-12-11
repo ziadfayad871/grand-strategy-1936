@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Android.App;
 using Android.Content;
@@ -22,7 +23,7 @@ namespace GrandStrategy.Android
     public class MainActivity : Activity
     {
         private const string Tag = "GS";
-        private const string MapAsset = "world-2026.gsmap";
+        private static readonly string[] MapAssets = { "world-2026.gsmap", "world-1936.gsmap" };
         private const string PageUrl = "file:///android_asset/web/index.html";
         private const string SaveFile = "campaign.save";
 
@@ -39,14 +40,17 @@ namespace GrandStrategy.Android
 
             try
             {
-                byte[] mapBytes;
-                using (Stream stream = Assets.Open(MapAsset))
-                using (MemoryStream memory = new MemoryStream())
+                Dictionary<string, byte[]> maps = new Dictionary<string, byte[]>();
+                foreach (string asset in MapAssets)
                 {
-                    stream.CopyTo(memory);
-                    mapBytes = memory.ToArray();
+                    using (Stream stream = Assets.Open(asset))
+                    using (MemoryStream memory = new MemoryStream())
+                    {
+                        stream.CopyTo(memory);
+                        maps[asset.Contains("1936") ? "1936" : "2026"] = memory.ToArray();
+                    }
                 }
-                _bridge = new GameBridge(mapBytes);
+                _bridge = new GameBridge(maps["2026"]);
 
                 _web = new WebView(this);
                 WebSettings settings = _web.Settings;
@@ -58,7 +62,7 @@ namespace GrandStrategy.Android
                 settings.MediaPlaybackRequiresUserGesture = false;
                 _web.SetBackgroundColor(Color.ParseColor("#F6EEDC"));
                 _web.SetWebChromeClient(new ChromeLogger());
-                _web.AddJavascriptInterface(new Bridge(this, _bridge), "GSAndroid");
+                _web.AddJavascriptInterface(new Bridge(this, _bridge, maps), "GSAndroid");
                 _web.LoadUrl(PageUrl);
                 SetContentView(_web);
             }
@@ -105,23 +109,36 @@ namespace GrandStrategy.Android
         /// The javascript bridge. It is deliberately thin: parse nothing, decide nothing, hand the call to the
         /// simulation and give the answer back. The only thing it owns is where a save lives on the device.
         /// </summary>
-        private class Bridge : Java.Lang.Object
+        public class Bridge : Java.Lang.Object
         {
             private readonly MainActivity _activity;
             private readonly GameBridge _bridge;
+            private readonly Dictionary<string, byte[]> _maps;
 
-            public Bridge(MainActivity activity, GameBridge bridge)
+            public Bridge(MainActivity activity, GameBridge bridge, Dictionary<string, byte[]> maps)
             {
                 _activity = activity;
                 _bridge = bridge;
+                _maps = maps;
             }
 
+            /// <summary>
+            /// The page's only door into the simulation. It is exported as well as marked JavascriptInterface:
+            /// without the export the method is invisible to the WebView, the page's first call throws and the
+            /// start screen renders empty, which is exactly what shipped in v1.1.0.
+            /// </summary>
             [JavascriptInterface]
+            [Java.Interop.Export("call")]
             public string call(string method, string args)
             {
                 try
                 {
                     string name = (method ?? "").Trim().ToLowerInvariant();
+                    if (name == "newgame" && !string.IsNullOrEmpty(args))
+                    {
+                        if (args.Contains("1936") && _maps.ContainsKey("1936")) _bridge.UseMap(_maps["1936"]);
+                        else if (_maps.ContainsKey("2026")) _bridge.UseMap(_maps["2026"]);
+                    }
                     if (name == "load")
                     {
                         string path = System.IO.Path.Combine(_activity.FilesDir.AbsolutePath, SaveFile);

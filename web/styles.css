@@ -148,3 +148,14 @@ html, body {
 .sheet-body .row span:last-child { white-space: nowrap; }
 .sheet-body .item { border-bottom: 1px dashed var(--line); padding: 6px 0; }
 .sheet-body .muted { opacity: 0.7; }
+
+.error-banner {
+  position: fixed; inset-inline: 0; top: 0; z-index: 60;
+  padding: 10px 14px; background: #A8442F; color: #F6EEDC;
+  font: 13px/1.5 Cairo, sans-serif; direction: rtl;
+  box-shadow: 0 2px 8px rgba(56,52,42,0.35);
+}
+.error-banner.hidden { display: none; }
+
+/* the error banner is fixed, so the start screen moves down instead of hiding its year under the banner */
+body.has-error #start { padding-top: 64px; }

@@ -69,12 +69,23 @@ namespace GrandStrategy.Sim.Ai
 
             List<int> border = null;
             if (!borders.TryGetValue(nation.Id, out border)) border = new List<int>();
+            // The ground worth attacking is across the border, not the nation's own border provinces. Scoring only
+            // its own provinces meant a nation at war scored no attack at all unless an enemy had already walked
+            // into it, so wars were declared and never fought.
             int sample = Math.Min(simulation.Config.BorderProvinceSample, border.Count);
+            HashSet<int> considered = new HashSet<int>();
             for (int s = 0; s < sample; s++)
             {
                 int index = sample == 0 ? 0 : (int)((long)s * border.Count / sample);
-                Candidate attack = ScoreAttack(simulation, nation, border[index]);
-                if (attack != null) candidates.Add(attack);
+                int[] neighbours = simulation.Map.Neighbors(border[index]);
+                for (int k = 0; k < neighbours.Length; k++)
+                {
+                    int target = neighbours[k];
+                    if (world.Provinces[target].Controller == nation.Id) continue;
+                    if (!considered.Add(target)) continue;
+                    Candidate attack = ScoreAttack(simulation, nation, target);
+                    if (attack != null) candidates.Add(attack);
+                }
             }
 
             candidates.Add(ScoreRecruit(simulation, nation));
@@ -173,6 +184,10 @@ namespace GrandStrategy.Sim.Ai
             Candidate candidate = new Candidate { Action = ActionType.RecruitArmy };
             double points = 0;
             double need = nation.AtWarWith.Count > 0 ? 1.0 : 0.45;
+            // A nation that already fields as many armies as its ground needs does not keep recruiting forever:
+            // without this the army bonus outbids every attack and the war never moves.
+            int wanted = Math.Max(2, world.CountControlledBy(nation.Id) / 6);
+            if (CountArmies(world, nation.Id) >= wanted) need *= 0.2;
             double affordability = Math.Min(2.0, nation.Treasury / 60.0);
             double manpower = Math.Min(1.0, nation.Manpower / 40.0);
             Add(candidate, ScoreFactor.Manpower, manpower, nation.Weights.Aggression * 4, ref points);
@@ -181,6 +196,13 @@ namespace GrandStrategy.Sim.Ai
             Add(candidate, ScoreFactor.Caution, 1.0 - manpower, -nation.Weights.Caution * 2, ref points);
             candidate.Score = points - 1.0;
             return candidate;
+        }
+
+        private static int CountArmies(WorldState world, byte nation)
+        {
+            int count = 0;
+            for (int i = 0; i < world.Armies.Count; i++) if (world.Armies[i].Nation == nation) count++;
+            return count;
         }
 
         private static Candidate ScoreFortify(Simulation simulation, NationState nation, List<int> border)
@@ -325,6 +347,19 @@ namespace GrandStrategy.Sim.Ai
                     int hop = army.ProvinceId == choice.TargetProvince
                         ? choice.TargetProvince
                         : MovementSystem.NextHopToward(simulation, nation.Id, army.ProvinceId, choice.TargetProvince, 600);
+                    if (hop < 0)
+                    {
+                        // No route to the target itself: march to the friendly province that borders it and go in
+                        // from there. Without this an army that does not already stand on the border never moves,
+                        // which is how a war could be declared and then never fought.
+                        int staging = BorderProvinceToward(simulation, nation.Id, choice.TargetProvince);
+                        if (staging >= 0)
+                        {
+                            hop = army.ProvinceId == staging
+                                ? choice.TargetProvince
+                                : MovementSystem.NextHopToward(simulation, nation.Id, army.ProvinceId, staging, 600);
+                        }
+                    }
                     if (hop >= 0) simulation.Apply(new SimCommand(CommandType.MoveArmy, nation.Id, tick, 0, hop, army.Id));
                     return;
                 }
@@ -372,6 +407,27 @@ namespace GrandStrategy.Sim.Ai
                 default:
                     return;
             }
+        }
+
+        /// <summary>
+        /// The nation's own province that touches the target, so an army can stage there and attack from it.
+        /// Prefers a province that already holds one of the nation's armies.
+        /// </summary>
+        private static int BorderProvinceToward(Simulation simulation, byte nation, int targetProvince)
+        {
+            WorldState world = simulation.World;
+            if (targetProvince < 0 || targetProvince >= world.Provinces.Length) return -1;
+            int best = -1;
+            int[] neighbours = simulation.Map.Neighbors(targetProvince);
+            for (int i = 0; i < neighbours.Length; i++)
+            {
+                int candidate = neighbours[i];
+                ProvinceState province = world.Provinces[candidate];
+                if (province.Controller != nation) continue;
+                if (world.ArmiesIn(candidate).Count > 0) return candidate;
+                if (best < 0) best = candidate;
+            }
+            return best;
         }
 
         private static Army StrongestArmy(Simulation simulation, byte nation)

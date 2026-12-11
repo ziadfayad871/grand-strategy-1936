@@ -125,6 +125,7 @@ namespace GrandStrategy.MapPipeline
             }
 
             Console.WriteLine("provinces: " + builder.Provinces.Count + " kept, " + skipped + " skipped; points " + simplifiedPointsIn + " -> " + simplifiedPointsOut);
+            DisambiguateProvinceNames(builder);
 
             int removedNations = builder.RemoveEmptyNations();
             Console.WriteLine("nations: " + (builder.Nations.Count - 1) + " with territory, " + removedNations + " dropped (no province)");
@@ -194,6 +195,36 @@ namespace GrandStrategy.MapPipeline
             Console.WriteLine("validation problems: " + problems.Count + ", provinces with no neighbour: " + noNeighbours + ", nations without capital: " + noCapital);
             Console.WriteLine("elapsed " + watch.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + "s");
             return problems.Count == 0 ? 0 : 2;
+        }
+
+        /// <summary>
+        /// Natural Earth sometimes gives a province a name that is also a country's name (Soria in Spain comes out
+        /// as "سوريا", Georgia in the United States as "جورجيا"). A panel that names a province Syria while it sits
+        /// in Spain reads as a data bug, so those names carry their own country after a comma.
+        /// </summary>
+        private static void DisambiguateProvinceNames(MapBuilder builder)
+        {
+            Dictionary<string, string> tagByArabicName = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 1; i < builder.Nations.Count; i++)
+            {
+                NationDefinition nation = builder.Nations[i];
+                if (!string.IsNullOrEmpty(nation.NameArabic) && !tagByArabicName.ContainsKey(nation.NameArabic))
+                    tagByArabicName[nation.NameArabic] = nation.Tag;
+            }
+
+            int renamed = 0;
+            for (int i = 0; i < builder.Provinces.Count; i++)
+            {
+                ProvinceDraft province = builder.Provinces[i];
+                if (string.IsNullOrEmpty(province.NameArabic)) continue;
+                string tagOfName;
+                if (!tagByArabicName.TryGetValue(province.NameArabic, out tagOfName)) continue;
+                NationDefinition owner = builder.Nations[province.NationId];
+                if (string.Equals(owner.Tag, tagOfName, StringComparison.OrdinalIgnoreCase)) continue;
+                province.NameArabic = province.NameArabic + "، " + owner.NameArabic;
+                renamed++;
+            }
+            if (renamed > 0) Console.WriteLine("province names disambiguated: " + renamed);
         }
 
         private static void AssignCapitals(MapBuilder builder, MappingFile mapping, Dictionary<string, CapitalPoint> capitals,

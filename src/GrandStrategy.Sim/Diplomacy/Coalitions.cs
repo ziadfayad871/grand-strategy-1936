@@ -12,7 +12,14 @@ namespace GrandStrategy.Sim.Diplomacy
     /// </summary>
     public static class Coalitions
     {
-        public const int CoalitionThresholdProvinces = 35;
+        /// <summary>A nation must hold this much ground before anyone calls it a threat.</summary>
+        public const int CoalitionThresholdProvinces = 60;
+
+        /// <summary>One coalition against the same nation this often, at most.</summary>
+        private const long TargetCooldownTicks = 24L * 30 * 24;
+
+        /// <summary>And one coalition in the whole world this often, so the campaign book does not fill with them.</summary>
+        private const long WorldCooldownTicks = 24L * 30 * 6;
 
         public static void Monthly(Simulation simulation)
         {
@@ -28,8 +35,10 @@ namespace GrandStrategy.Sim.Diplomacy
                 if (giant.IsDefeated) continue;
                 int controlled = world.CountControlledBy(giant.Id);
                 if (controlled < CoalitionThresholdProvinces) continue;
-                if (controlled < average * 2) continue;
+                if (controlled < average * 3) continue;
                 if (HasRecentCoalition(world, giant.Id)) continue;
+                if (HasAnyRecentCoalition(world)) continue;
+                if (!IsThreatening(giant)) continue;
 
                 int members = 0;
                 for (int j = 1; j < world.Nations.Length; j++)
@@ -47,7 +56,7 @@ namespace GrandStrategy.Sim.Diplomacy
                     }
                     members++;
                 }
-                if (members < 2) continue;
+                if (members < 3) continue;
                 world.Events.Append(new SimEvent(world.Tick, EventType.CoalitionFormed, 0, giant.Id, -1, -1, members, -1, Visibility.Public));
             }
         }
@@ -59,10 +68,26 @@ namespace GrandStrategy.Sim.Diplomacy
                 SimEvent evt = world.Events[i];
                 if (evt.Type != EventType.CoalitionFormed) continue;
                 if (evt.Target != target) continue;
-                if (world.Tick - evt.Tick < 24 * 30 * 5) return true;
-                return false;
+                return world.Tick - evt.Tick < TargetCooldownTicks;
             }
             return false;
+        }
+
+        private static bool HasAnyRecentCoalition(WorldState world)
+        {
+            for (int i = world.Events.Count - 1; i >= 0; i--)
+            {
+                SimEvent evt = world.Events[i];
+                if (evt.Type != EventType.CoalitionFormed) continue;
+                return world.Tick - evt.Tick < WorldCooldownTicks;
+            }
+            return false;
+        }
+
+        /// <summary>Size alone is not a threat: the nation has to have taken ground or be at war right now.</summary>
+        private static bool IsThreatening(NationState nation)
+        {
+            return nation.ProvincesTaken > 0 || nation.AtWarWith.Count > 0 || nation.WarsDeclared >= 3;
         }
 
         private static bool Borders(Simulation simulation, byte a, byte b)

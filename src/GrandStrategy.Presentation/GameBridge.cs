@@ -27,8 +27,8 @@ namespace GrandStrategy.Presentation
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
-        private readonly byte[] _mapBytes;
-        private readonly ProvinceMap _map;
+        private byte[] _mapBytes;
+        private ProvinceMap _map;
         private readonly SimulationConfig _config = new SimulationConfig();
         private Simulation _sim;
         private byte[] _lastSave;
@@ -42,6 +42,25 @@ namespace GrandStrategy.Presentation
         }
 
         public string Era { get { return _map.Era; } }
+
+        /// <summary>Switches the scenario the bridge plays. The simulation is rebuilt on the next newgame, so a
+        /// half-played campaign can never be carried into a different map.</summary>
+        public void UseMap(byte[] mapBytes)
+        {
+            if (mapBytes == null || mapBytes.Length == 0) return;
+            if (_map != null && _mapBytes != null && mapBytes.Length == _mapBytes.Length && SameBytes(mapBytes, _mapBytes)) return;
+            _mapBytes = mapBytes;
+            _map = ProvinceMap.FromBytes(mapBytes);
+            _sim = null;
+            _lastSave = null;
+        }
+
+        private static bool SameBytes(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+            return true;
+        }
 
         public ProvinceMap Map { get { return _map; } }
 

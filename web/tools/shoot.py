@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--fixtures", default="fixtures-2026")
     parser.add_argument("--out", default="docs/design/screenshots")
     parser.add_argument("--nation", default="EGY")
+    parser.add_argument("--stub", default="")
     args = parser.parse_args()
 
     out = ROOT / args.out
@@ -59,13 +60,28 @@ def main():
             page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=DPR)
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.goto("http://127.0.0.1:%d/web/index.html?fixtures=%s" % (port, args.fixtures))
+            url = "http://127.0.0.1:%d/web/index.html?fixtures=%s" % (port, args.fixtures)
+            if args.stub:
+                url += "&stub=" + args.stub
+            page.goto(url)
             page.wait_for_function("window.__ready === true", timeout=60000)
 
             page.wait_for_timeout(400)
             path = out / "01-start.png"
             page.screenshot(path=str(path))
             shots.append(path)
+
+            if args.stub:
+                broken_path = out / "01-start-broken-bridge.png"
+                page.screenshot(path=str(broken_path))
+                print("BROKEN-STUB shot %s" % broken_path)
+                banner = page.inner_text("#error-banner")
+                rows = page.eval_on_selector_all(".nation-row", "els => els.length")
+                print("BROKEN-STUB banner=%r nations=%d bridge=%r" % (banner[:120], rows, page.evaluate("window.__bridge")))
+                assert rows > 0, "nation list missing under a broken bridge"
+                assert banner.strip(), "no readable error under a broken bridge"
+                browser.close()
+                return 0
 
             page.evaluate("tag => GSApp.chooseNation(tag)", args.nation)
             page.wait_for_function("window.GSApp.state() !== null", timeout=30000)

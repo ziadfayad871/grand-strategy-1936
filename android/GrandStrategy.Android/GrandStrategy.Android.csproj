@@ -6,8 +6,8 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.ziad.grandstrategy1936</ApplicationId>
-    <ApplicationVersion>12</ApplicationVersion>
-    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>13</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AndroidLinkMode>None</AndroidLinkMode>
@@ -32,6 +32,8 @@
     <AndroidAsset Include="..\..\web\app.js" Link="web\app.js" />
     <AndroidAsset Include="..\..\web\bridge.js" Link="web\bridge.js" />
     <AndroidAsset Include="..\..\web\fonts\Cairo-Regular.ttf" Link="web\fonts\Cairo-Regular.ttf" />
+    <AndroidAsset Include="..\..\web\nations-2026.json" Link="web\nations-2026.json" />
+    <AndroidAsset Include="..\..\web\nations-1936.json" Link="web\nations-1936.json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\GrandStrategy.Sim\GrandStrategy.Sim.csproj" />

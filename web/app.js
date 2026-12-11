@@ -38,37 +38,71 @@
     return '<bdi dir="ltr">' + (negative ? '\u2212' : '') + digits(text) + '</bdi>';
   }
 
-  function boot() {
-    return GS.call('map').then(function (payload) {
-      map = GSMap.parseBase64(payload.base64);
-      renderer = new GSMap.MapRenderer(map);
-      return GS.call('boot');
-    }).then(function (boot) {
-      buildStart(boot);
-      $('start').classList.remove('hidden');
-      window.__ready = true;
-    }).catch(function (error) {
-      document.body.innerHTML = '<pre style="padding:20px;font:14px monospace">' + error.message + '</pre>';
+  var era = '2026';
+  var mapEra = null;
+
+  function showError(message) {
+    var banner = $('error-banner');
+    if (!banner) return;
+    banner.textContent = message;
+    banner.classList.remove('hidden');
+    document.body.classList.add('has-error');
+  }
+
+  function clearError() {
+    var banner = $('error-banner');
+    if (banner) banner.classList.add('hidden');
+    document.body.classList.remove('has-error');
+  }
+
+  function loadNations(which) {
+    return fetch('nations-' + which + '.json').then(function (response) {
+      if (!response.ok) throw new Error('nations-' + which + '.json: ' + response.status);
+      return response.json();
     });
   }
 
-  function buildStart(boot) {
+  /* The start screen never waits on the engine. The nation list is a bundled asset, so it appears even when the
+     bridge is missing, throws, or answers nothing; the engine only upgrades what is already on screen. */
+  function boot() {
+    loadNations(era).then(function (data) {
+      buildStart(data.nations);
+      $('start').classList.remove('hidden');
+      window.__ready = true;
+    }).catch(function (error) {
+      window.__ready = true;
+      showError('قائمة الدول مش موجودة: ' + error.message);
+    });
+
+    GS.call('boot').then(function () {
+      window.__bridge = 'ok';
+      clearError();
+    }).catch(function (error) {
+      var text = (error && error.message) ? error.message : String(error);
+      window.__bridge = 'failed: ' + text;
+      showError('المحرّك مش راد (' + text + '). القائمة تحت من ملفات اللعبة، لكن بدء المباراة محتاج المحرّك.');
+    });
+  }
+
+  function buildStart(nations) {
     var eraRow = $('era-row');
     eraRow.innerHTML = '';
-    ['٢٠٢٦', '١٩٣٦'].forEach(function (label, index) {
+    [['2026', '٢٠٢٦'], ['1936', '١٩٣٦']].forEach(function (pair) {
       var button = document.createElement('button');
-      button.className = 'btn' + (index === 0 ? ' active' : '');
-      button.textContent = label;
+      button.className = 'btn' + (pair[0] === era ? ' active' : '');
+      button.dataset.era = pair[0];
+      button.textContent = pair[1];
       button.onclick = function () {
-        if (index === 1) { openSheet('١٩٣٦', '<p class="muted">الخريطة دي موجودة في اللعبة على الموبايل. الشاشة اللي بتشوفها هنا بتشتغل على سيناريو ٢٠٢٦.</p>'); return; }
+        if (pair[0] === era) return;
+        switchEra(pair[0]);
       };
       eraRow.appendChild(button);
     });
-    $('start-year').textContent = '٢٠٢٦';
+    $('start-year').textContent = era === '1936' ? '١٩٣٦' : '٢٠٢٦';
 
     var list = $('nation-list');
     list.innerHTML = '';
-    boot.nations.forEach(function (nation) {
+    (nations || []).forEach(function (nation) {
       var row = document.createElement('div');
       row.className = 'nation-row';
       row.dataset.tag = nation.tag;
@@ -88,17 +122,39 @@
       row.onclick = function () { startGame(nation.tag); };
       list.appendChild(row);
     });
+    if (!nations || !nations.length) showError('مفيش دول في السيناريو ده.');
+  }
+
+  function switchEra(next) {
+    loadNations(next).then(function (data) {
+      era = next;
+      buildStart(data.nations);
+    }).catch(function (error) {
+      showError('مش قادر أحمّل سيناريو ' + next + ': ' + error.message);
+    });
   }
 
   function startGame(tag) {
-    return GS.call('newgame', { tag: tag }).then(function (payload) {
-      if (!payload.ok) throw new Error(payload.error || 'newgame failed');
+    var ready = (map && mapEra === era) ? Promise.resolve() : GS.call('map', { era: era }).then(function (payload) {
+      if (!payload || !payload.base64) throw new Error('map payload empty');
+      map = GSMap.parseBase64(payload.base64);
+      mapEra = era;
+      renderer = new GSMap.MapRenderer(map);
+    });
+    return ready.then(function () {
+      return GS.call('newgame', { tag: tag, era: era });
+    }).then(function (payload) {
+      if (!payload || !payload.ok) throw new Error((payload && payload.error) || 'newgame failed');
       state = payload.state;
       $('start').classList.add('hidden');
       $('game').classList.remove('hidden');
       setupCanvas();
       centreOnPlayer();
       refresh();
+    }).catch(function (error) {
+      var text = (error && error.message) ? error.message : String(error);
+      showError('مش قادر أبدأ المباراة: ' + text);
+      openSheet('مش قادر أبدأ', '<p class="muted">المحرّك مردّش على طلب بدء المباراة. جرّب تقفل اللعبة وتفتحها تاني.</p><p class="muted">' + digits(text) + '</p>');
     });
   }
 
