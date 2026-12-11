@@ -38,6 +38,7 @@ WIRED = {
     "AcceptAlliance": ("acceptalliance", "diplomacy sheet"),
     "BreakTreaty": ("breaktreaty", "diplomacy sheet"),
     "OfferTribute": ("tribute", "diplomacy sheet"),
+    "DemandSubmission": ("submit", "diplomacy sheet submit button"),
     "FundRebels": ("rebels", "diplomacy sheet"),
     "RunSpyMission": ("spy", "province drawer actions"),
 }

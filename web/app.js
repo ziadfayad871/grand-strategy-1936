@@ -795,8 +795,8 @@
         '<td>' + digits(row.provinces) + '</td>' +
         '<td><div class="dip-grievance"><span class="dip-track"><span style="width:' + pct + '%;background:' + tone +
           '"></span></span><span class="num">' + digits(row.grievance) + '</span></div></td>' +
-        '<td><span class="dip-chip ' + (row.atWar ? 'war' : (row.ally ? 'ally' : 'neutral')) + '">' +
-          (row.atWar ? 'حرب' : (row.ally ? 'تحالف' : 'محايد')) + '</span></td>' +
+        '<td><span class="dip-chip ' + (row.subject === 1 ? 'ally' : (row.subject === 2 ? 'ally' : (row.atWar ? 'war' : (row.ally ? 'ally' : 'neutral')))) + '">' +
+          (row.subject === 1 ? 'تابعة لك' : (row.subject === 2 ? 'محمية لك' : (row.atWar ? 'حرب' : (row.ally ? 'تحالف' : 'محايد')))) + '</span></td>' +
         '</tr>';
       html += '<tr><td colspan="4"><div class="dip-actions">';
       for (var a = 0; a < (row.actions || []).length; a++) {

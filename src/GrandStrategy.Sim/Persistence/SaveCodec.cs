@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 6;
+        public const int Version = 7;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -52,6 +52,8 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(nation.WarExhaustion);
                 writer.WriteByte(nation.TaxRate);
                 writer.WriteByte((byte)nation.Government);
+                writer.WriteByte((byte)nation.Subject);
+                writer.WriteByte(nation.Overlord);
                 for (int m = 0; m < GrandStrategy.Sim.World.Ministries.Count; m++)
                 {
                     Minister minister = nation.Ministers[m];
@@ -237,6 +239,11 @@ namespace GrandStrategy.Sim.Persistence
                 nation.WarExhaustion = reader.ReadByte();
                 nation.TaxRate = reader.ReadByte();
                 nation.Government = version >= 5 ? (Government)reader.ReadByte() : Government.Monarchy;
+                if (version >= 7)
+                {
+                    nation.Subject = (SubjectKind)reader.ReadByte();
+                    nation.Overlord = reader.ReadByte();
+                }
                 for (int m = 0; m < GrandStrategy.Sim.World.Ministries.Count; m++)
                 {
                     byte competence = version >= 6 ? reader.ReadByte() : (byte)50;

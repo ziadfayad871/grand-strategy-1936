@@ -131,6 +131,8 @@ namespace GrandStrategy.Sim.Engine
                     return DiplomacySystem.BreakTreaty(this, command, actor);
                 case CommandType.OfferTribute:
                     return DiplomacySystem.OfferTribute(this, command, actor);
+                case CommandType.DemandSubmission:
+                    return DiplomacySystem.DemandSubmission(this, command, actor);
                 case CommandType.FundRebels:
                     return EspionageSystem.FundRebels(this, command, actor);
                 case CommandType.RunSpyMission:

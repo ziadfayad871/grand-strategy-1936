@@ -29,6 +29,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | AcceptAlliance | acceptalliance | diplomacy sheet | reachable |
 | BreakTreaty | breaktreaty | diplomacy sheet | reachable |
 | OfferTribute | tribute | diplomacy sheet | reachable |
+| DemandSubmission | submit | diplomacy sheet submit button | reachable |
 | FundRebels | rebels | diplomacy sheet | reachable |
 | RunSpyMission | spy | province drawer actions | reachable |
 | SetStandingOrders | - | - | internal: AI policy configuration, not a player action |
@@ -36,7 +37,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | ClaimNation | - | - | internal: single player: the nation is chosen at the start screen |
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 
-Commands reachable from a screen: 23 of 30.
+Commands reachable from a screen: 24 of 31.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one

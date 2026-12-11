@@ -59,7 +59,19 @@ namespace GrandStrategy.Sim.Engine
                 for (int a = 0; a < world.Armies.Count; a++)
                     if (world.Armies[a].Nation == nation.Id) upkeep += world.Armies[a].Strength * config.ArmyUpkeepPerThousand;
 
-                nation.Treasury += (int)Math.Round(income - upkeep);
+                // a subject sends a share of what it collects to its overlord
+                double tribute = 0;
+                if (nation.Overlord != GrandStrategy.Sim.World.Subjects.NoOverlord)
+                {
+                    NationState overlord = world.Nation(nation.Overlord);
+                    if (overlord != null && !overlord.IsDefeated && income > 0)
+                    {
+                        tribute = income * GrandStrategy.Sim.World.Subjects.TributeShare(nation.Subject);
+                        overlord.Treasury += (int)Math.Round(tribute);
+                        if (overlord.Treasury > config.MaxTreasury) overlord.Treasury = config.MaxTreasury;
+                    }
+                }
+                nation.Treasury += (int)Math.Round(income - upkeep - tribute);
                 if (nation.Treasury < 0)
                 {
                     nation.Treasury = 0;

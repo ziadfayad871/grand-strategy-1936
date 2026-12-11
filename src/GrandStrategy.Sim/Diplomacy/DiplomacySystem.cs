@@ -20,6 +20,9 @@ namespace GrandStrategy.Sim.Diplomacy
             if (target == null || targetId == 0 || targetId == actor.Id)
                 return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             if (actor.IsAtWarWith(targetId)) return new CommandResult(CommandOutcome.RejectedAtWar, command);
+            // a subject does not get to start wars of its own; its overlord decides
+            if (actor.Overlord != Subjects.NoOverlord)
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
 
             Treaty nonAggression = world.FindTreaty(TreatyKind.NonAggression, actor.Id, targetId);
             if (nonAggression != null) Break(simulation, nonAggression, actor.Id, targetId);
@@ -30,6 +33,56 @@ namespace GrandStrategy.Sim.Diplomacy
             target.Grievances[actor.Id] = (byte)Math.Min(255, target.Grievances[actor.Id] + 60);
 
             world.Events.Append(new SimEvent(world.Tick, EventType.WarDeclared, actor.Id, targetId, -1, -1, 0, -1, Visibility.Public));
+            DragVassalsIntoWar(world, actor, target);
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>A vassal fights its overlord's war. A protectorate keeps its own peace.</summary>
+        private static void DragVassalsIntoWar(WorldState world, NationState actor, NationState target)
+        {
+            for (int i = 1; i < world.Nations.Length; i++)
+            {
+                NationState subject = world.Nations[i];
+                if (subject == null || subject.IsDefeated) continue;
+                if (subject.Overlord != actor.Id) continue;
+                if (!Subjects.FightsForOverlord(subject.Subject)) continue;
+                if (!subject.AtWarWith.Contains(target.Id)) subject.AtWarWith.Add(target.Id);
+                if (!target.AtWarWith.Contains(subject.Id)) target.AtWarWith.Add(subject.Id);
+            }
+        }
+
+        /// <summary>Demand that a nation submits as a vassal or a protectorate. Only a nation you have beaten in
+        /// war, or one you outnumber two to one, can be made to accept. Costs an envoy from the treasury, ends the
+        /// war it was won in, and leaves the grievance behind.</summary>
+        public static CommandResult DemandSubmission(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            byte targetId = command.TargetNation;
+            NationState target = world.Nation(targetId);
+            if (target == null || targetId == 0 || targetId == actor.Id || target.IsDefeated)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (!Subjects.IsValid(command.Amount) || command.Amount == (int)SubjectKind.Independent)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (target.Subject != SubjectKind.Independent || target.Overlord != Subjects.NoOverlord)
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Overlord != Subjects.NoOverlord)
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+
+            bool atWar = actor.IsAtWarWith(targetId);
+            int mine = world.CountControlledBy(actor.Id);
+            int theirs = world.CountControlledBy(targetId);
+            if (!atWar && mine < theirs * 2)
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < Subjects.DemandCost)
+                return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+
+            actor.Treasury -= Subjects.DemandCost;
+            target.Subject = (SubjectKind)command.Amount;
+            target.Overlord = actor.Id;
+            target.Grievances[actor.Id] = (byte)Math.Min(255, target.Grievances[actor.Id] + 40);
+            if (atWar) SignPeace(simulation, actor.Id, targetId);
+            world.Events.Append(new SimEvent(world.Tick, EventType.SubjectDeclared, actor.Id, targetId, -1, -1,
+                command.Amount, -1, Visibility.Public));
             return new CommandResult(CommandOutcome.Accepted, command);
         }
 

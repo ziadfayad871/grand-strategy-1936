@@ -103,6 +103,7 @@ namespace GrandStrategy.Presentation
                 case "breaktreaty": return Json(Command(CommandType.BreakTreaty, NationByTag(Str(args, "tag")), -1));
                 case "tribute": return Json(Command(CommandType.OfferTribute, NationByTag(Str(args, "tag")), -1, -1, Int(args, "amount", 100)));
                 case "rebels": return Json(Command(CommandType.FundRebels, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
+                case "submit": return Json(Command(CommandType.DemandSubmission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "kind", 1)));
                 case "why": return Json(WhyPanel());
                 case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
@@ -661,9 +662,23 @@ namespace GrandStrategy.Presentation
                     player.Treasury >= 100 ? "١٠٠ من الخزينة" : "الخزينة مش كفاية"));
                 actions.Add(Action("rebels", "موّل المتمردين", !atWar && player.Treasury >= 50,
                     player.Treasury >= 50 ? "٥٠ من الخزينة" : "الخزينة مش كفاية"));
+                int mine = CountProvinces(world, player.Id);
+                int theirs = CountProvinces(world, otherByte);
+                bool canSubmit = !other.IsDefeated && other.Subject == SubjectKind.Independent &&
+                                 player.Overlord == Subjects.NoOverlord &&
+                                 (atWar || mine >= theirs * 2) && player.Treasury >= Subjects.DemandCost;
+                string submitHint;
+                if (other.Subject != SubjectKind.Independent) submitHint = "تحت حماية " + world.Nation(other.Overlord).NameArabic;
+                else if (player.Overlord != Subjects.NoOverlord) submitHint = "انت نفسك تابع";
+                else if (!atWar && mine < theirs * 2) submitHint = "لازم تكسبها حرب أو تبقى ضعفها";
+                else if (player.Treasury < Subjects.DemandCost) submitHint = "الخزينة مش كفاية";
+                else submitHint = Subjects.DemandCost + " من الخزينة، وبتحارب معاك";
+                actions.Add(Action("submit", "اخضعه تابع", canSubmit, submitHint));
                 rows.Add(new Dictionary<string, object>
                 {
                     { "tag", other.Tag },
+                    { "subject", (int)other.Subject },
+                    { "subjectName", Subjects.NameArabicOf(other.Subject) },
                     { "nameArabic", other.NameArabic },
                     { "provinces", other.Id == player.Id ? 0 : CountProvinces(world, otherByte) },
                     { "grievance", other.Grievances[player.Id] },

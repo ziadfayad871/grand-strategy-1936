@@ -40,6 +40,7 @@ namespace GrandStrategy.Sim.Commands
         AcceptAlliance = 44,
         BreakTreaty = 45,
         OfferTribute = 46,
+        DemandSubmission = 47,
 
         // covert
         FundRebels = 50,
