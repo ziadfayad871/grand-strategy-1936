@@ -15,6 +15,7 @@ using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Ai;
 using GrandStrategy.Sim.World;
 using GrandStrategy.Sim.CatchUp;
+using GrandStrategy.Sim.Events;
 
 namespace GrandStrategy.Android
 {
@@ -29,8 +30,11 @@ namespace GrandStrategy.Android
         private MapView _mapView;
         private FrameLayout _root;
         private TextView _dateText, _statsText, _provinceTitle, _provinceSub, _clockButton, _whyButton, _warButton;
-        private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton, _menuButton;
+        private TextView _recruitButton, _peaceButton, _allianceButton, _spyButton, _menuButton, _speedButton, _eventLine;
         private bool _running;
+        private int _speed = 2;
+        private int _lastSeenEvent;
+        private bool _defeatShown;
         private int _selectedArmyId = -1;
         private Handler _handler;
         private Java.Lang.Runnable _ticker;
@@ -129,12 +133,17 @@ namespace GrandStrategy.Android
                 panel.AddView(_provinceTitle);
                 _provinceSub = UiTheme.Label(this, "", 15f, UiTheme.Ink);
                 panel.AddView(_provinceSub);
+                _eventLine = UiTheme.Label(this, "", 13f, UiTheme.Warning);
+                panel.AddView(_eventLine);
 
                 LinearLayout row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
                 row.SetPadding(0, 14, 0, 0);
                 _clockButton = UiTheme.Button(this, "تشغيل", UiTheme.Ink);
                 _clockButton.Click += delegate { ToggleClock(); };
                 row.AddView(_clockButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
+                _speedButton = UiTheme.Button(this, "سرعة ٢", UiTheme.Ink);
+                _speedButton.Click += delegate { CycleSpeed(); };
+                row.AddView(_speedButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
                 _whyButton = UiTheme.Button(this, "ليه هجم عليّ؟", UiTheme.Ink);
                 _whyButton.Click += delegate { ShowWhy(); };
                 row.AddView(_whyButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1f));
@@ -209,14 +218,101 @@ namespace GrandStrategy.Android
             {
                 _simulation.AdvanceOneTick();
                 Refresh();
+                ShowImportantEvents();
                 if (_mapView != null) _mapView.Invalidate();
+
+                if (_simulation.World.Paused)
+                {
+                    _running = false;
+                    _clockButton.Text = "تشغيل";
+                    _handler.RemoveCallbacks(_ticker);
+                    return;
+                }
+                if (_simulation.World.Nation(_simulation.World.PlayerNation).IsDefeated)
+                {
+                    _running = false;
+                    _clockButton.Text = "تشغيل";
+                    _handler.RemoveCallbacks(_ticker);
+                    ShowDefeat();
+                    return;
+                }
             }
             catch (Exception ex)
             {
                 ShowError("Tick", ex);
                 return;
             }
-            if (_running) _handler.PostDelayed(_ticker, 400);
+            _handler.PostDelayed(_ticker, DelayForSpeed());
+        }
+
+        private int DelayForSpeed()
+        {
+            switch (_speed)
+            {
+                case 1: return 900;
+                case 2: return 450;
+                case 3: return 260;
+                case 4: return 150;
+                default: return 80;
+            }
+        }
+
+        private void CycleSpeed()
+        {
+            _speed = _speed >= 5 ? 1 : _speed + 1;
+            _speedButton.Text = "سرعة " + ArabicText.Digits(_speed);
+        }
+
+        private void ShowImportantEvents()
+        {
+            var events = _simulation.World.Events;
+            byte player = _simulation.World.PlayerNation;
+            string latest = null;
+            for (int i = _lastSeenEvent; i < events.Count; i++)
+            {
+                SimEvent evt = events[i];
+                if (!evt.Visibility.IsVisibleTo(player)) continue;
+                switch (evt.Type)
+                {
+                    case EventType.WarDeclared:
+                        latest = "حرب: " + NationName(evt.Actor) + " على " + NationName(evt.Target);
+                        break;
+                    case EventType.ProvinceOccupied:
+                        latest = "ولاية اتاخدت: " + NationName(evt.Actor) + " ← " + NationName(evt.Target);
+                        break;
+                    case EventType.PeaceSigned:
+                        latest = "سلام بين " + NationName(evt.Actor) + " و" + NationName(evt.Target);
+                        break;
+                    case EventType.NationDefeated:
+                        latest = "دولة انتهت: " + NationName(evt.Target);
+                        break;
+                    case EventType.SituationRaised:
+                        latest = "موقف جديد محتاج قرار";
+                        break;
+                    case EventType.BattleFought:
+                        latest = "معركة في ولاية " + ArabicText.Digits(evt.ProvinceId);
+                        break;
+                }
+            }
+            _lastSeenEvent = events.Count;
+            if (latest != null) _eventLine.Text = latest;
+        }
+
+        private string NationName(byte id)
+        {
+            NationState nation = _simulation.World.Nation(id);
+            return nation != null ? nation.NameArabic : "";
+        }
+
+        private void ShowDefeat()
+        {
+            if (_defeatShown || _simulation == null) return;
+            _defeatShown = true;
+            DefeatFinding finding = DefeatAnalysis.Analyse(_simulation.World, _simulation.World.PlayerNation);
+            string text = finding != null && finding.Found
+                ? finding.Cause + "\n" + finding.Explanation + "\n" + finding.DateText
+                : "دولتك انتهت.";
+            new AlertDialog.Builder(this).SetTitle("انتهت الحملة").SetMessage(text).SetPositiveButton("تمام", delegate { }).Show();
         }
 
         private void OnProvinceTapped(int provinceId)
@@ -240,8 +336,12 @@ namespace GrandStrategy.Android
             ProvinceDefinition province = _map.Provinces[provinceId];
             NationDefinition owner = _map.Nation(province.NationId);
             _provinceTitle.Text = province.NameArabic ?? province.Name ?? "";
+            int history = ProvinceMemoryService.History(_simulation.World, provinceId).Count;
+            double reputation = owner != null ? ProvinceMemoryService.Reputation(_simulation.World, owner.Id) : 0;
             _provinceSub.Text = (owner != null ? (owner.NameArabic ?? owner.Name ?? "") : "بدون دولة") +
-                                "  ·  ولاية " + ArabicText.Digits(province.Id);
+                                "  ·  ولاية " + ArabicText.Digits(province.Id) +
+                                "  ·  سمعة " + ArabicText.Digits((int)Math.Round(reputation * 100)) + "%" +
+                                "  ·  أحداث " + ArabicText.Digits(history);
             UpdateActions(province);
             _mapView.Invalidate();
         }
