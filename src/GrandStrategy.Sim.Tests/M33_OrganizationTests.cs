@@ -34,8 +34,11 @@ namespace GrandStrategy.Sim.Tests
             Assert.Equal(22, Body(simulation, "AL").Members.Count);
             Assert.Equal(55, Body(simulation, "AU").Members.Count);
             Assert.Equal(6, Body(simulation, "AU").Suspended.Count);
-            Assert.True(Body(simulation, "UN").Members.Count > 150, "UN members: " + Body(simulation, "UN").Members.Count);
-            Assert.True(Body(simulation, "UN").Members.Count < Body(simulation, "UN").Members.Count + 1);
+            // the published figure, not an approximation: 193 member states, Somaliland and the territories out
+            Assert.Equal(193, Body(simulation, "UN").Members.Count);
+            Assert.Equal(191, Body(simulation, "IMF").Members.Count);
+            Assert.Equal(189, Body(simulation, "WB").Members.Count);
+
         }
 
         [Fact]

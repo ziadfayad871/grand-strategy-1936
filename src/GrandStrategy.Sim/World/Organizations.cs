@@ -59,17 +59,19 @@ namespace GrandStrategy.Sim.World
         {
             "ABW", "AIA", "ALD", "ASM", "ATF", "BLM", "BMU", "COK", "CUW", "CYM", "CYN", "FLK", "FRO", "GGY",
             "GIB", "GRL", "GUM", "HKG", "IMN", "JEY", "MAC", "MAF", "MNP", "MSR", "NCL", "NFK", "NIU", "PCN",
-            "PRI", "PYF", "SHN", "SPM", "SXM", "TCA", "VGB", "VIR", "WLF", "KOS", "TWN", "PSX", "SAH"
+            "PRI", "PYF", "SHN", "SPM", "SXM", "TCA", "VGB", "VIR", "WLF", "KOS", "TWN", "PSX", "SAH",
+            // Somaliland: the scenario carries it as its own entity, and it holds no seat at the United Nations
+            "SOL"
         };
 
         /// <summary>Sovereign states that are not IMF members (both left: Cuba in 1964, North Korea never joined).</summary>
         private static readonly string[] NotImf = { "CUB", "PRK" };
 
-        /// <summary>Sovereign states outside the WTO. The rest of the scenario's sovereigns are members.</summary>
-        private static readonly string[] NotWto =
-        {
-            "IRN", "PRK", "BLR", "ERI", "ETH", "LBY", "SYR", "SOM", "SDN", "TKM", "DZA"
-        };
+        /// <summary>The states outside the World Bank: the two outside the IMF, plus Monaco, Liechtenstein and
+        /// Andorra, which never joined the Bank. Kosovo is a Bank member without a UN seat, which is why the Bank
+        /// counts 189 against the Fund's 191.</summary>
+        private static readonly string[] NotWorldBank = { "CUB", "PRK", "MCO", "LIE", "AND" };
+        private static readonly string[] WorldBankExtra = { "KOS" };
 
         private static readonly string[] Eu27 =
         {
@@ -155,9 +157,10 @@ namespace GrandStrategy.Sim.World
             Add(result, map, "IMF", "صندوق النقد الدولي", OrganizationKind.Financial, "تأسس ١٩٤٤", 0.0, 1, false,
                 Without(sovereigns, NotImf), null);
             Add(result, map, "WB", "البنك الدولي", OrganizationKind.Financial, "تأسس ١٩٤٤", 0.0, 1, false,
-                Without(sovereigns, NotImf), null);
-            Add(result, map, "WTO", "منظمة التجارة العالمية", OrganizationKind.Trade, "تأسست ١٩٩٥", 0.08, 0, false,
-                Without(sovereigns, NotWto), null);
+                Without(sovereigns, NotWorldBank), null, WorldBankExtra);
+            // منظمة التجارة العالمية مش في النسخة دي: العدد المنشور ١٦٦ = ١٦٢ دولة عضو في الأمم المتحدة + الاتحاد
+            // الأوروبي وهونج كونج وماكاو وتايوان. قائمة غير الأعضاء الـ٣١ لازم تتأكد من سجل المنظمة نفسه قبل ما
+            // تتحط، وعرض رقم أقل أو أكبر من الحقيقي أسوأ من عدم العرض.
             Add(result, map, "EU", "الاتحاد الأوروبي", OrganizationKind.Regional, "تأسس ١٩٩٣", 0.12, 1, false,
                 Eu27, null);
             Add(result, map, "OPEC", "أوبك", OrganizationKind.Commodity, "تأسست ١٩٦٠", 0.10, 0, false,
@@ -205,7 +208,8 @@ namespace GrandStrategy.Sim.World
         }
 
         private static void Add(List<Organization> into, ProvinceMap map, string id, string name, byte kind,
-            string founded, double tradeBonus, int stabilityBonus, bool canSanction, string[] tags, string[] suspendedTags)
+            string founded, double tradeBonus, int stabilityBonus, bool canSanction, string[] tags, string[] suspendedTags,
+            string[] extraTags = null)
         {
             Organization organization = new Organization
             {
@@ -222,6 +226,15 @@ namespace GrandStrategy.Sim.World
                 int nation = map.FindNationByTag(tags[i]);
                 if (nation <= 0) continue;
                 if (!organization.Members.Contains((byte)nation)) organization.Members.Add((byte)nation);
+            }
+            if (extraTags != null)
+            {
+                for (int i = 0; i < extraTags.Length; i++)
+                {
+                    int nation = map.FindNationByTag(extraTags[i]);
+                    if (nation <= 0) continue;
+                    if (!organization.Members.Contains((byte)nation)) organization.Members.Add((byte)nation);
+                }
             }
             if (suspendedTags != null)
             {
