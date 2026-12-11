@@ -2739,11 +2739,14 @@
       return;
     }
     var html = '<p class="muted">' + escapeHtml(L('Type the number you want and press Confirm. The change is written to the log.')) + '</p>';
+    var arabicConsole = settings.lang === 'ar';
     (state.cheats || []).forEach(function (cheat) {
+      var rowLabel = (arabicConsole && cheat.labelArabic) ? cheat.labelArabic : cheat.label;
+      var rowHint = (arabicConsole && cheat.hintArabic) ? cheat.hintArabic : cheat.hint;
       html += '<div class="cheat-row">' +
-        '<label class="cheat-label" for="cheat-' + cheat.which + '">' + escapeHtml(cheat.label) + '</label>' +
+        '<label class="cheat-label" for="cheat-' + cheat.which + '">' + escapeHtml(rowLabel) + '</label>' +
         '<input id="cheat-' + cheat.which + '" class="cheat-input" type="number" inputmode="numeric" min="0" max="' +
-          cheat.max + '" placeholder="' + escapeHtml(cheat.hint) + '" value="">' +
+          cheat.max + '" placeholder="' + escapeHtml(rowHint) + '" value="">' +
         '<button class="btn small" data-cheat="' + cheat.which + '">' + escapeHtml(L('Confirm')) + '</button>' +
         '</div>';
     });
@@ -2754,7 +2757,7 @@
         var field = document.getElementById('cheat-' + which);
         var value = field ? parseInt(field.value, 10) : NaN;
         if (!field || field.value === '' || isNaN(value)) {
-          setText('action-message', 'Enter the number first');
+          setText('action-message', L('Enter the number first'));
           if (field) field.focus();
           return;
         }
@@ -2838,7 +2841,7 @@
       for (var b = 0; b < blockaders.length; b++)
         html += '<div class="muted">' + escapeHtml(blockaders[b].nation) + ' is blockading ' + escapeHtml(blockaders[b].place) + '</div>';
       if (province >= 0 && payload.coastal && payload.mine) {
-        html += '<h4>Lay down a fleet here · ' + payload.buildCost + '</h4>' +
+        html += '<h4>' + escapeHtml(L('Lay down a fleet here')) + ' · ' + escapeHtml(String(payload.buildCost)) + '</h4>' +
           '<div class="alliance-actions"><button class="btn small" data-fleetbuild="' + province + '">' +
           payload.shipsPerBuild + ' ships</button></div>';
       } else if (province >= 0 && !payload.coastal) {
@@ -2902,8 +2905,8 @@
       for (var i = 0; i < wings.length; i++)
         cards.push({ id: 'w' + wings[i].id, icon: 'ic-rail-air', name: wings[i].place, meta: wings[i].planes + ' · ' + wings[i].mission });
       if (province >= 0)
-        cards.push({ id: 'add', icon: 'ic-recruit', name: 'Form a wing',
-          meta: payload.runway ? payload.buildCost : 'no runway',
+        cards.push({ id: 'add', icon: 'ic-recruit', name: L('Form a wing'),
+          meta: payload.runway ? payload.buildCost : L('no runway'),
           add: true, off: !payload.runway, state: payload.runway ? '' : 'locked' });
       if (!cards.length) {
         openSheet('Air Force', '<p class="muted">Pick a province with an air base of yours, then form a wing.</p>');
@@ -2925,12 +2928,14 @@
           '<button class="btn small warning" data-airdisband="' + chosen.id + '">Stand down</button></div>';
       } else {
         html += payload.runway
-          ? '<p class="muted">' + escapeHtml(payload.place || '') + ' · ' + payload.buildCost + ' for ' + payload.planesPerBuild + ' planes</p>' +
-            '<div class="alliance-actions"><button class="btn small" data-airbuild="1">Form the wing</button></div>'
-          : '<p class="muted">' + escapeHtml(payload.place || 'This province') + ' has no air base of yours. Build an air base there first.</p>';
+          ? '<p class="muted">' + escapeHtml(payload.place || '') + ' · ' + escapeHtml(String(payload.buildCost)) + ' ' + escapeHtml(L('for')) + ' ' + escapeHtml(String(payload.planesPerBuild)) + ' ' + escapeHtml(L('planes')) + '</p>' +
+            '<div class="alliance-actions"><button class="btn small" data-airbuild="1">' + escapeHtml(L('Form the wing')) + '</button></div>'
+          : '<p class="muted">' + escapeHtml(payload.place || L('This province')) + ' ' +
+            escapeHtml(L('has no air base of yours. Build an air base there first.')) + '</p>';
       }
-      html += '<p class="muted">Superiority adds ' + payload.combatPercent + '% to your armies within ' + payload.reach +
-        ' provinces; interdiction takes ' + payload.supplyCut + ' supply off enemy ground in the same reach.</p>';
+      html += '<p class="muted">' + escapeHtml(L('Superiority adds') ) + ' ' + escapeHtml(String(payload.combatPercent)) + '% ' +
+        escapeHtml(L('to your armies within')) + ' ' + escapeHtml(String(payload.reach)) + ' ' + escapeHtml(L('provinces; interdiction takes')) +
+        ' ' + escapeHtml(String(payload.supplyCut)) + ' ' + escapeHtml(L('supply off enemy ground in the same reach.')) + '</p>';
       openSheet('Air Force', html);
       var body = $('sheet-body');
       Array.prototype.forEach.call(body.querySelectorAll('button[data-card]'), function (button) {

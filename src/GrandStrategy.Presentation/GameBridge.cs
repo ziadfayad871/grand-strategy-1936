@@ -1000,8 +1000,10 @@ namespace GrandStrategy.Presentation
                 rows.Add(new Dictionary<string, object>
                 {
                     { "which", cheat },
-                    { "label", Cheats.NameArabicOf(cheat) },
+                    { "label", Cheats.NameOf(cheat) },
+                    { "labelArabic", Cheats.NameArabicOf(cheat) },
                     { "hint", Cheats.HintOf(cheat) },
+                    { "hintArabic", Cheats.HintArabicOf(cheat) },
                     { "max", cheat == Cheats.Money ? Cheats.MaxMoney : (cheat == Cheats.Manpower ? Cheats.MaxManpower : 100) }
                 });
             return rows;

@@ -114,7 +114,15 @@
       'الغش مقفول، فالكونسول مقفول. شغّل الغش من هنا أو من القائمة.',
     'Cheats on. The console is open.': 'الغش شغال. الكونسول مفتوح.',
     'Cheats off. The console is locked.': 'الغش مقفول. الكونسول مقفول.',
-    'OK': 'تمام', 'Recruit': 'تجنيد', 'Move': 'تحريك', 'Select provinces': 'تحديد ولايات',
+    'Enter the number first': 'اكتب الرقم الأول',
+    'Lay down a fleet here': 'ابني أسطول هنا', 'Form a wing': 'كوّن سرب',
+    'This province': 'الولاية دي', 'Form the wing': 'كوّن السرب', 'for': 'مقابل',
+    'has no air base of yours. Build an air base there first.': 'مفيش فيها قاعدة جوية ليك. ابني قاعدة جوية هناك الأول.',
+    'no runway': 'مفيش ممر طيران', 'Superiority adds': 'التفوق بيضيف',
+    'to your armies within': 'لجيوشك في نطاق', 'provinces; interdiction takes': 'ولاية؛ الاعتراض بيخصم',
+    'supply off enemy ground in the same reach.': 'إمداد من أرض العدو في نفس النطاق.',
+    'planes': 'طائرة', 'ships': 'سفينة',
+ 'Move': 'تحريك', 'Select provinces': 'تحديد ولايات',
     'Clear selection': 'إلغاء التحديد', 'Hide this rail': 'اقفل الشريط',
     'Show the rail': 'افتح الشريط', 'Tap a destination on the map': 'اضغط على الوجهة على الخريطة',
     'Can join': 'ممكن ينضم', 'Members': 'الأعضاء', 'Current': 'الحالي', 'Change': 'تغيير',
@@ -285,6 +293,9 @@
     [/^(.+) \($/, function (whole, name) { var hit = translate(name); return (hit || name) + ' ('; }],
     [/^(\d+) nations$/, '$1 دولة'],
     [/^(\d+)\s*k$/i, '$1 ألف'],
+    [/^(\d+(?:\.\d+)?)\s*[Kk]$/, '$1 ألف'],
+    [/^(\d+) ships$/, '$1 سفينة'],
+    [/^(\d+) planes$/, '$1 طائرة'],
     [/^(\d+)% army power$/, '$1% قوة الجيش']
   ];
 

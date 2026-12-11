@@ -16,21 +16,35 @@ namespace GrandStrategy.Sim.World
         public const int MaxMoney = 100000;
         public const int MaxManpower = 10000;
 
-        public static readonly string[] NamesArabic =
+        public static readonly string[] Names =
         {
             "Add to the treasury", "Add manpower", "Set stability", "Finish construction in some provinces"
         };
 
-        public static readonly string[] HintArabic =
+        public static readonly string[] NamesArabic =
+        {
+            "أضف للخزانة", "أضف قوى بشرية", "اضبط الاستقرار", "أكمل البناء في ولايات"
+        };
+
+        public static readonly string[] Hints =
         {
             "Enter the amount you want", "Enter the manpower count (in thousands)", "from 0 to 100", "Enter the province count"
         };
 
+        public static readonly string[] HintArabic =
+        {
+            "اكتب المبلغ اللي عايزه", "اكتب عدد الجنود (بالألف)", "من 0 لـ 100", "اكتب عدد الولايات"
+        };
+
         public static bool IsValid(int cheat) { return cheat >= 1 && cheat <= Count; }
+
+        public static string NameOf(int cheat) { return IsValid(cheat) ? Names[cheat - 1] : "?"; }
 
         public static string NameArabicOf(int cheat) { return IsValid(cheat) ? NamesArabic[cheat - 1] : "?"; }
 
-        public static string HintOf(int cheat) { return IsValid(cheat) ? HintArabic[cheat - 1] : ""; }
+        public static string HintOf(int cheat) { return IsValid(cheat) ? Hints[cheat - 1] : ""; }
+
+        public static string HintArabicOf(int cheat) { return IsValid(cheat) ? HintArabic[cheat - 1] : ""; }
 
         /// <summary>Refuses a value that would do nothing or go past the ceiling, so a typo cannot quietly
         /// change the world in a way the player did not ask for.</summary>

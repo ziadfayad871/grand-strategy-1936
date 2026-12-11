@@ -1,61 +1,152 @@
-'''Every Latin string the Arabic interface still shows, across the map labels, the province card,
-every panel tab, and the More menu with every screen behind it. Run from the repo root: python3 tools/ui-inventory.py'''
+"""Every Latin string the Arabic interface still shows.
+
+Covers what the screens actually render, not just what the DOM happens to hold:
+  * the province card, every panel tab, the More menu and every screen behind it;
+  * the console, in a world with cheats on and in one with them off;
+  * text painted into the map canvas (province labels);
+  * placeholder and value attributes, which are never text nodes.
+
+Run from the repo root:  python3 tools/ui-inventory.py
+"""
+import json
 import os
+import re
+import sys
+
 from playwright.sync_api import sync_playwright
-import re, json
-LAT = re.compile(r'[A-Za-z]')
 
-def scan(pg, where, out):
-    items = pg.evaluate("""() => {
-      const res=[];
-      const walk=(n)=>{ if(n.nodeType===3){ const t=(n.textContent||'').trim(); if(t) res.push(t); }
-        else if(n.nodeType===1){ const cs=getComputedStyle(n); if(cs.display==='none'||cs.visibility==='hidden') return;
-          for(const c of n.childNodes) walk(c); } };
-      walk(document.body);
-      // anything drawn into a canvas is text the DOM never holds
-      return res; }""")
-    for t in items:
-        if LAT.search(t): out.append((where, t[:90]))
+LATIN = re.compile(r'[A-Za-z]')
+ROOT = os.getcwd()
 
-with sync_playwright() as p:
-    b=p.chromium.launch(args=['--allow-file-access-from-files'])
-    c=b.new_context(viewport={'width':800,'height':360},device_scale_factor=3,has_touch=True,is_mobile=True)
-    pg=c.new_page()
-    pg.add_init_script("""window.__labels=[];
-      (function(){ const orig = CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText = function(t,x,y){ window.__labels.push(String(t)); return orig.apply(this, arguments); }; })();""")
-    pg.goto('file://' + os.getcwd() + '/web/index.html?fixtures=fixtures-nato&armed=1')
+# the settings a phone would have: Arabic, 2026
+SETTINGS = ("localStorage.setItem('gs.settings', JSON.stringify("
+            "{difficulty:1,era:'2026',cheats:%s,lang:'ar',speed:2,size:'m'}))")
+
+SCAN = """() => {
+  const res = [];
+  const push = (t) => { const v = (t || '').trim(); if (v) res.push(v); };
+  const walk = (n) => {
+    if (n.nodeType === 3) { push(n.textContent); return; }
+    if (n.nodeType !== 1) return;
+    const cs = getComputedStyle(n);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') {
+      push(n.getAttribute('placeholder'));
+      push(n.value);
+      push(n.getAttribute('aria-label'));
+      push(n.getAttribute('title'));
+      return;
+    }
+    if (n.tagName === 'IMG') push(n.getAttribute('alt'));
+    for (const c of n.childNodes) walk(c);
+  };
+  walk(document.body);
+  return res;
+}"""
+
+
+BRAND = {'IMPERIUM'}
+
+
+def scan(pg, where, found):
+    for text in pg.evaluate(SCAN):
+        if not LATIN.search(text):
+            continue
+        if text.strip().upper() in BRAND:
+            continue          # the game's own name stays in Latin, on purpose
+        found.append((where, text[:100]))
+
+
+def run_world(pg, cheats, found):
+    pg.goto('file://' + ROOT + '/web/index.html?fixtures=fixtures-nato&armed=1' +
+            ('&cheats=1' if cheats else ''))
     pg.wait_for_function('window.__ready === true', timeout=60000)
-    pg.evaluate("localStorage.setItem('gs.settings', JSON.stringify({difficulty:1,era:'2026',cheats:false,lang:'ar',speed:2,size:'m'}))")
-    pg.reload(); pg.wait_for_function('window.__ready === true', timeout=60000)
-    pg.evaluate("GSApp.chooseNation('EGY')"); pg.wait_for_timeout(2500)
-    out=[]
-    # map labels drawn on the canvas
-    labels = pg.evaluate("() => window.__labels.slice()")
-    for t in labels:
-        if LAT.search(t): out.append(('map-label', t[:90]))
-    # the province card
-    pg.evaluate("GSApp.selectProvince(1)"); pg.wait_for_timeout(900)
-    scan(pg,'province-card',out)
+    pg.evaluate(SETTINGS % ('true' if cheats else 'false'))
+    pg.reload()
+    pg.wait_for_function('window.__ready === true', timeout=60000)
+    pg.evaluate("GSApp.chooseNation('EGY')")
+    pg.wait_for_timeout(2200)
+    tag = 'cheats-on' if cheats else 'cheats-off'
+
+    # province card
+    pg.evaluate("GSApp.selectProvince(1)")
+    pg.wait_for_timeout(800)
+    scan(pg, tag + '/province-card', found)
+    pg.evaluate("document.getElementById('region').classList.add('hidden')")
+
     # every panel tab
-    for sel in ['#tab-empire','#tab-army','#tab-research','#tab-diplomacy','#tab-constitution','#tab-intel']:
+    for sel in ['#tab-empire', '#tab-army', '#tab-navy', '#tab-air', '#tab-research',
+                '#tab-constitution', '#tab-diplomacy', '#tab-intel']:
         pg.evaluate("(s)=>{const e=document.querySelector(s); if(e&&e.onclick) e.onclick({target:e});}", sel)
-        pg.wait_for_timeout(700); scan(pg, 'panel '+sel, out)
+        pg.wait_for_timeout(600)
+        scan(pg, tag + '/panel ' + sel, found)
         pg.evaluate("document.querySelectorAll('.panel-host').forEach(e=>e.classList.add('hidden'))")
-    # the More menu and everything behind it
+
+    # the More menu and every screen behind it
+    # the console first: the entries below it toggle the world's switches, and the console's own rows
+    # are only there while cheats are on
+    menu_ids = ['console', 'diplomacy', 'orgs', 'debts', 'catchup', 'why', 'book', 'score',
+                'tax', 'autobuild', 'cheats', 'autoarmy', 'reserveup', 'reservedown']
     pg.evaluate("(s)=>{const e=document.querySelector(s); if(e&&e.onclick) e.onclick({target:e});}", '#tab-menu')
-    pg.wait_for_timeout(800); scan(pg,'menu',out)
-    for mid in ['diplomacy','orgs','debts','catchup','why','book','score','tax','console']:
+    pg.wait_for_timeout(700)
+    scan(pg, tag + '/menu', found)
+    for mid in menu_ids:
         pg.evaluate("document.getElementById('sheet').classList.add('hidden')")
         pg.evaluate("(s)=>{const e=document.querySelector(s); if(e&&e.onclick) e.onclick({target:e});}", '#tab-menu')
-        pg.wait_for_timeout(400)
-        pg.evaluate("(m)=>{const e=document.querySelector('[data-menu=\"'+m+'\"]'); if(e&&e.onclick) e.onclick({target:e});}", mid)
-        pg.wait_for_timeout(900); scan(pg,'menu/'+mid,out)
-    seen=set(); rows=[]
-    for w,t in out:
-        k=(w,t)
-        if k in seen: continue
-        seen.add(k); rows.append([w,t])
+        pg.wait_for_timeout(350)
+        opened = pg.evaluate("""(m) => { const e=document.querySelector('[data-menu="'+m+'"]');
+            if (!e) return false; e.onclick({target:e}); return true; }""", mid)
+        if not opened:
+            continue
+        pg.wait_for_timeout(800)
+        scan(pg, tag + '/menu/' + mid, found)
+        # a cheat field is only useful if its row and placeholder are readable
+        if mid == 'console':
+            title = pg.evaluate("() => document.getElementById('sheet-title').innerText")
+            fields = pg.evaluate("() => document.querySelectorAll('.cheat-input').length")
+            print('console sheet:', title, '| fields:', fields, file=sys.stderr)
+    # the console in a world where cheats are off, unlocked from the sheet
+    if not cheats:
+        pg.evaluate("document.getElementById('sheet').classList.add('hidden')")
+        pg.evaluate("(s)=>{const e=document.querySelector(s); if(e&&e.onclick) e.onclick({target:e});}", '#tab-menu')
+        pg.wait_for_timeout(350)
+        pg.evaluate("()=>{const e=document.querySelector('[data-menu=\"console\"]'); e.onclick({target:e});}")
+        pg.wait_for_timeout(700)
+        scan(pg, tag + '/console-locked', found)
+
+
+def main():
+    found = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=['--allow-file-access-from-files'])
+        for cheats in (False, True):
+            context = browser.new_context(viewport={'width': 800, 'height': 360},
+                                          device_scale_factor=3, has_touch=True, is_mobile=True)
+            page = context.new_page()
+            page.add_init_script("""window.__labels=[];
+              (function(){ const orig = CanvasRenderingContext2D.prototype.fillText;
+              CanvasRenderingContext2D.prototype.fillText = function(t,x,y){
+                window.__labels.push(String(t)); return orig.apply(this, arguments); }; })();""")
+            run_world(page, cheats, found)
+            tag = 'cheats-on' if cheats else 'cheats-off'
+            for label in page.evaluate("() => (window.__labels || [])"):
+                if LATIN.search(label):
+                    found.append((tag + '/map-label', label[:100]))
+            context.close()
+        browser.close()
+
+    seen = set()
+    rows = []
+    for where, text in found:
+        key = (where, text)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append([where, text])
     print(json.dumps(rows, ensure_ascii=False, indent=0))
     print('TOTAL', len(rows))
-    b.close()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
