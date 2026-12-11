@@ -125,6 +125,9 @@
   /* The start screen never waits on the engine. The nation list is a bundled asset, so it appears even when the
      bridge is missing, throws, or answers nothing; the engine only upgrades what is already on screen. */
   function boot() {
+    loadSettings();
+    wireOptions();
+    loadDifficultyNumbers();
     loadNations(era).then(function (data) {
       buildStart(data.nations);
       $('start').classList.remove('hidden');
@@ -190,6 +193,137 @@
     $('pick-card').classList.remove('hidden');
   }
 
+  // ---- settings: what the player chooses before the world starts, remembered between runs -----------------
+  var SETTINGS_KEY = 'gs.settings';
+  var settings = { difficulty: 1, era: '2026', cheats: false, lang: 'en', speed: 2, size: 'm' };
+
+  // the same numbers the engine applies, so the note under the buttons reads the truth before the engine answers
+  var DIFFICULTY_FALLBACK = [
+    { level: 0, name: 'Easy', playerIncome: 1.25, aiIncome: 0.85, aiAggression: 1.25, playerManpower: 1.20 },
+    { level: 1, name: 'Normal', playerIncome: 1.00, aiIncome: 1.00, aiAggression: 1.00, playerManpower: 1.00 },
+    { level: 2, name: 'Hard', playerIncome: 0.80, aiIncome: 1.20, aiAggression: 0.75, playerManpower: 0.85 }
+  ];
+  var difficultyRows = DIFFICULTY_FALLBACK;
+
+  var WORDS = {
+    en: { start: 'START', options: 'Options', arabic: 'العربية', difficulty: 'Difficulty', era: 'Era',
+          cheats: 'Start with the console enabled (cheats)', language: 'Language', speed: 'Speed',
+          size: 'Text size', shared: 'Shared world on a server', pick: 'Play', back: 'Back',
+          optionsTitle: 'OPTIONS', done: 'Done',
+          diffEasy: 'Easy', diffNormal: 'Normal', diffHard: 'Hard',
+          sizeS: 'Small', sizeM: 'Normal', sizeL: 'Large' },
+    ar: { start: 'ابدأ', options: 'الخيارات', arabic: 'English', difficulty: 'الصعوبة', era: 'العصر',
+          cheats: 'ابدأ والكونسول مفتوح (الغش)', language: 'اللغة', speed: 'السرعة',
+          size: 'حجم الخط', shared: 'عالم مشترك على سيرفر', pick: 'العب', back: 'رجوع',
+          optionsTitle: 'الخيارات', done: 'تم',
+          diffEasy: 'سهل', diffNormal: 'عادي', diffHard: 'صعب',
+          sizeS: 'صغير', sizeM: 'عادي', sizeL: 'كبير' }
+  };
+
+  function markSeg(selector, attribute, value) {
+    var box = document.querySelector(selector);
+    if (!box) return;
+    var buttons = box.querySelectorAll('[' + attribute + ']');
+    for (var i = 0; i < buttons.length; i++) {
+      var mine = buttons[i].getAttribute(attribute);
+      buttons[i].classList.toggle('active', String(mine) === String(value));
+    }
+  }
+
+  function paintDifficultyNote() {
+    var note = $('opt-difficulty-note');
+    if (!note) return;
+    var row = null;
+    for (var i = 0; i < difficultyRows.length; i++) if (Number(difficultyRows[i].level) === Number(settings.difficulty)) row = difficultyRows[i];
+    if (!row) row = DIFFICULTY_FALLBACK[1];
+    // isolated so the × and the number keep their order inside an Arabic sentence
+    var times = function (value) { return '\u2066×' + (Math.round(Number(value) * 100) / 100).toFixed(2) + '\u2069'; };
+    var arabic = settings.lang === 'ar';
+    note.textContent = arabic
+      ? 'دخلك ' + times(row.playerIncome) + ' · دخل الذكاء الاصطناعي ' + times(row.aiIncome) +
+        ' · عتبة إعلان الحرب ' + times(row.aiAggression)
+      : 'Your income ' + times(row.playerIncome) + ' · AI income ' + times(row.aiIncome) +
+        ' · AI war bar ' + times(row.aiAggression);
+  }
+
+  function paintLanguage() {
+    var words = WORDS[settings.lang] || WORDS.en;
+    setText('start-button', words.start);
+    setText('options-button', words.options);
+    setText('lang-button', words.arabic);
+    setText('pick-play', words.pick);
+    setText('pick-back', words.back);
+    setText('options-done', words.done);
+    var spans = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < spans.length; i++) {
+      var key = spans[i].getAttribute('data-i18n');
+      if (words[key]) spans[i].textContent = words[key];
+    }
+    var foot = document.querySelectorAll('.start-foot span');
+    if (foot.length === 3) {
+      foot[0].textContent = '1936 · 2026';
+      foot[1].textContent = settings.lang === 'ar' ? 'العالم كله على خريطة واحدة' : 'THE WHOLE WORLD ON ONE MAP';
+      foot[2].textContent = settings.lang === 'ar' ? 'لاعب فردي · بدون إنترنت' : 'SINGLE PLAYER · OFFLINE';
+    }
+  }
+
+  function applySettings() {
+    if (settings.era === '1936' || settings.era === '2026') era = settings.era;
+    speed = Math.min(5, Math.max(1, Number(settings.speed) || 2));
+    settings.size = (settings.size === 's' || settings.size === 'l') ? settings.size : 'm';
+    var arabic = settings.lang === 'ar';
+    document.documentElement.setAttribute('lang', arabic ? 'ar' : 'en');
+    document.documentElement.setAttribute('dir', arabic ? 'rtl' : 'ltr');
+    document.body.classList.remove('ui-s', 'ui-m', 'ui-l');
+    document.body.classList.add('ui-' + settings.size);
+    var cheatsBox = $('cheats-check');
+    if (cheatsBox) cheatsBox.checked = !!settings.cheats;
+    markSeg('#opt-difficulty', 'data-level', settings.difficulty);
+    markSeg('#opt-language', 'data-lang', settings.lang);
+    markSeg('#opt-speed', 'data-speed', speed);
+    markSeg('#opt-size', 'data-size', settings.size);
+    paintDifficultyNote();
+    paintLanguage();
+  }
+
+  function loadSettings() {
+    try {
+      var raw = global.localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        for (var key in settings) if (Object.prototype.hasOwnProperty.call(settings, key) && parsed[key] !== undefined) settings[key] = parsed[key];
+      }
+    } catch (error) { /* a broken store must never stop the game from opening */ }
+    applySettings();
+  }
+
+  function saveSettings() {
+    try { global.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (error) {}
+  }
+
+  function wireOptions() {
+    var box = $('start-options');
+    if (!box) return;
+    box.addEventListener('click', function (event) {
+      var button = event.target && event.target.closest ? event.target.closest('[data-level],[data-lang],[data-speed],[data-size]') : null;
+      if (!button) return;
+      if (button.hasAttribute('data-level')) settings.difficulty = Number(button.getAttribute('data-level'));
+      if (button.hasAttribute('data-lang')) settings.lang = button.getAttribute('data-lang');
+      if (button.hasAttribute('data-speed')) settings.speed = Number(button.getAttribute('data-speed'));
+      if (button.hasAttribute('data-size')) settings.size = button.getAttribute('data-size');
+      saveSettings();
+      applySettings();
+    });
+    var cheatsBox = $('cheats-check');
+    if (cheatsBox) cheatsBox.addEventListener('change', function () { settings.cheats = !!cheatsBox.checked; saveSettings(); });
+  }
+
+  function loadDifficultyNumbers() {
+    GS.call('difficulty').then(function (payload) {
+      if (payload && payload.levels && payload.levels.length) { difficultyRows = payload.levels; paintDifficultyNote(); }
+    }).catch(function () { /* the fallback already matches the engine */ });
+  }
+
   function buildStart(nations) {
     nationList = nations || [];
     var eraRow = $('era-row');
@@ -238,6 +372,8 @@
   function switchEra(next) {
     loadNations(next).then(function (data) {
       era = next;
+      settings.era = next;
+      saveSettings();
       buildStart(data.nations);
     }).catch(function (error) {
       showError('Could not load scenario ' + next + ': ' + error.message);
@@ -253,7 +389,8 @@
     });
     return ready.then(function () {
       var cheatsBox = $('cheats-check');
-      return GS.call('newgame', { tag: tag, era: era, cheats: !!(cheatsBox && cheatsBox.checked) });
+      return GS.call('newgame', { tag: tag, era: era, cheats: !!(cheatsBox && cheatsBox.checked),
+        difficulty: Number(settings.difficulty) });
     }).then(function (payload) {
       if (!payload || !payload.ok) throw new Error((payload && payload.error) || 'newgame failed');
       state = payload.state;
@@ -3839,7 +3976,18 @@
     $('sheet-close').onclick = closeSheet;
     wire('sheet', function (event) { if (event.target === $('sheet')) closeSheet(); });
     wire('start-button', function () { enterNationPick(); });
-    wire('options-button', function () { var box = $('start-options'); if (box) box.classList.toggle('hidden'); });
+    function setOptionsOpen(open) {
+      var box = $('start-options');
+      if (!box) return;
+      box.classList.toggle('hidden', !open);
+      var screen = $('start');
+      if (screen) screen.classList.toggle('options-open', open);
+    }
+    wire('options-button', function () {
+      var box = $('start-options');
+      setOptionsOpen(!!(box && box.classList.contains('hidden')));
+    });
+    wire('options-done', function () { setOptionsOpen(false); });
     wire('pick-play', function () {
       if (!pickedTag) return;
       pickingNation = false;

@@ -405,7 +405,9 @@ namespace GrandStrategy.Sim.Ai
                 {
                     byte target = world.Provinces[choice.TargetProvince].Controller;
                     if (target == 0 || target == nation.Id) return;
-                    if (!nation.IsAtWarWith(target) && choice.Score >= simulation.Config.AggressionWarThreshold)
+                    double warBar = simulation.Config.AggressionWarThreshold *
+                                    (nation.Id == world.PlayerNation ? 1.0 : Difficulty.AiAggression(world.DifficultyLevel));
+                    if (!nation.IsAtWarWith(target) && choice.Score >= warBar)
                         simulation.Apply(new SimCommand(CommandType.DeclareWar, nation.Id, tick, target));
                     if (!nation.IsAtWarWith(target)) return;
                     // never send the last army out: a nation that empties its own line loses the ground it holds

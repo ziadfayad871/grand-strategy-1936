@@ -70,9 +70,50 @@
       </div>
       <!-- the era and the console are decided before the world exists: a world started without it refuses every cheat -->
       <div id="start-options" class="start-options hidden">
-        <div class="era-row" id="era-row"></div>
-        <label id="cheats-toggle" class="cheats-toggle"><input type="checkbox" id="cheats-check"> Start with the console enabled (cheats)</label>
-        <button id="shared-button" class="btn wide">Shared world on a server</button>
+        <div class="opt-head">
+          <span data-i18n="optionsTitle">OPTIONS</span>
+          <button id="options-done" class="btn small">Done</button>
+        </div>
+        <div class="opt-row wide">
+          <div class="opt-label" data-i18n="difficulty">Difficulty</div>
+          <div class="seg" id="opt-difficulty">
+            <button class="btn seg-btn" data-level="0" data-i18n="diffEasy" data-tip="Easy|More money, calmer neighbours">Easy</button>
+            <button class="btn seg-btn active" data-level="1" data-i18n="diffNormal" data-tip="Normal|The numbers the game was balanced for">Normal</button>
+            <button class="btn seg-btn" data-level="2" data-i18n="diffHard" data-tip="Hard|Less money, quicker wars">Hard</button>
+          </div>
+        </div>
+        <div class="opt-note wide" id="opt-difficulty-note">Your income ×1.00 · AI income ×1.00 · AI aggression ×1.00</div>
+        <div class="opt-row">
+          <div class="opt-label" data-i18n="era">Era</div>
+          <div class="era-row" id="era-row"></div>
+        </div>
+        <label id="cheats-toggle" class="cheats-toggle wide"><input type="checkbox" id="cheats-check"> <span data-i18n="cheats">Start with the console enabled (cheats)</span></label>
+        <div class="opt-row">
+          <div class="opt-label" data-i18n="language">Language</div>
+          <div class="seg" id="opt-language">
+            <button class="btn seg-btn active" data-lang="en">English</button>
+            <button class="btn seg-btn" data-lang="ar">العربية</button>
+          </div>
+        </div>
+        <div class="opt-row">
+          <div class="opt-label" data-i18n="speed">Speed</div>
+          <div class="seg" id="opt-speed">
+            <button class="btn seg-btn" data-speed="1">1</button>
+            <button class="btn seg-btn active" data-speed="2">2</button>
+            <button class="btn seg-btn" data-speed="3">3</button>
+            <button class="btn seg-btn" data-speed="4">4</button>
+            <button class="btn seg-btn" data-speed="5">5</button>
+          </div>
+        </div>
+        <div class="opt-row">
+          <div class="opt-label" data-i18n="size">Text size</div>
+          <div class="seg" id="opt-size">
+            <button class="btn seg-btn" data-size="s" data-i18n="sizeS">Small</button>
+            <button class="btn seg-btn active" data-size="m" data-i18n="sizeM">Normal</button>
+            <button class="btn seg-btn" data-size="l" data-i18n="sizeL">Large</button>
+          </div>
+        </div>
+        <button id="shared-button" class="btn wide" data-i18n="shared">Shared world on a server</button>
       </div>
     </header>
     <div id="nation-list" class="nation-list hidden"></div>

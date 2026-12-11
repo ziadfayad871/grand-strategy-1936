@@ -17,6 +17,8 @@ namespace GrandStrategy.Sim.World
         /// straight can never be edited by one by accident.</summary>
         public bool CheatsEnabled;
         public byte Speed = 2;          // 1..5, the client turns this into real seconds per tick
+        /// <summary>Easy / Normal / Hard, chosen before the world starts and stored with it.</summary>
+        public byte DifficultyLevel = Difficulty.Normal;
         public ulong RngState;
         public ulong Seed;
 

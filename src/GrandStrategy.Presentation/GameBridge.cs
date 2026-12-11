@@ -78,7 +78,8 @@ namespace GrandStrategy.Presentation
             switch ((method ?? "").Trim().ToLowerInvariant())
             {
                 case "boot": return Json(Boot());
-                case "newgame": return Json(NewGame(Str(args, "tag"), Bool(args, "cheats")));
+                case "newgame": return Json(NewGame(Str(args, "tag"), Bool(args, "cheats"), Int(args, "difficulty", Difficulty.Normal)));
+                case "difficulty": return Json(DifficultyRows());
                 case "state": return Json(StateResponse());
                 case "tick": return Json(Tick(Int(args, "ticks", 1)));
                 case "speed": return Json(SetSpeed(Int(args, "speed", 2)));
@@ -205,7 +206,26 @@ namespace GrandStrategy.Presentation
             };
         }
 
-        private Dictionary<string, object> NewGame(string tag, bool cheats)
+        /// <summary>The three levels with the numbers the simulation actually applies, so the screen can print them.</summary>
+        private static Dictionary<string, object> DifficultyRows()
+        {
+            List<object> rows = new List<object>();
+            for (byte level = 0; level < Difficulty.Count; level++)
+            {
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "level", level },
+                    { "name", Difficulty.Name(level) },
+                    { "playerIncome", Difficulty.PlayerIncome(level) },
+                    { "aiIncome", Difficulty.AiIncome(level) },
+                    { "aiAggression", Difficulty.AiAggression(level) },
+                    { "playerManpower", Difficulty.PlayerManpower(level) }
+                });
+            }
+            return new Dictionary<string, object> { { "ok", true }, { "kind", "difficulty" }, { "levels", rows }, { "count", Difficulty.Count } };
+        }
+
+        private Dictionary<string, object> NewGame(string tag, bool cheats, int difficulty)
         {
             byte nation = NationByTag(tag);
             if (nation == 0) return Error("no such nation: " + tag);
@@ -214,6 +234,7 @@ namespace GrandStrategy.Presentation
             _sim = Simulation.CreateNew(_map, seed, _config, nation);
             _sim.World.Paused = true;
             _sim.World.CheatsEnabled = cheats;
+            _sim.World.DifficultyLevel = (byte)(difficulty >= 0 && difficulty < Difficulty.Count ? difficulty : Difficulty.Normal);
             return StateResponse();
         }
 
@@ -341,6 +362,8 @@ namespace GrandStrategy.Presentation
                 { "relations", relations },
                 { "selection", SelectionPayload(world) },
                 { "cheatsEnabled", world.CheatsEnabled },
+                { "difficulty", world.DifficultyLevel },
+                { "difficultyName", Difficulty.Name(world.DifficultyLevel) },
                 { "cheats", CheatRows() },
                 { "player", player == null ? null : new Dictionary<string, object>
                     {

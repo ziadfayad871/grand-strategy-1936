@@ -1337,10 +1337,59 @@ body.picking .movebar { display: none !important; }
     #070C14;
 }
 #start .start-head { padding: 8px 16px; }
+#start { padding-bottom: 30px; }
+#start.options-open { justify-content: flex-start; padding-top: 8px; }
 .start-foot {
   position: absolute; left: 0; right: 0; bottom: 0; height: 26px;
   display: flex; align-items: center; justify-content: center; gap: 14px;
   font-size: 8.5px; letter-spacing: 1.6px; color: rgba(244,238,226,.48);
   border-top: 1px solid rgba(244,238,226,.10);
   background: linear-gradient(180deg, rgba(6,10,17,0), rgba(6,10,17,.6));
+  pointer-events: none;
 }
+
+/* ---- Options: one row per choice, each one a real setting the game reads ---- */
+.start-options { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.opt-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.opt-label {
+  flex: 0 0 74px; font-size: 10.5px; letter-spacing: 0.6px; text-transform: uppercase;
+  color: rgba(244, 238, 226, 0.62);
+}
+.opt-note {
+  font-size: 9.5px; color: var(--gold-bright, #E4C77A); letter-spacing: 0.3px;
+  margin: -2px 0 2px 0;
+}
+[dir="rtl"] .opt-note { margin: -2px 0 2px 0; }
+.seg { display: flex; gap: 4px; flex: 1 1 auto; }
+.seg .seg-btn {
+  flex: 1 1 0; min-height: 26px; padding: 2px 6px; font-size: 11px; font-weight: 600;
+  border-radius: 7px; border-color: rgba(244, 238, 226, 0.16); background: rgba(10, 16, 24, 0.72);
+  color: rgba(244, 238, 226, 0.78);
+}
+.seg .seg-btn.active {
+  border-color: var(--gold); color: #1A1208; background: var(--gold);
+}
+#start-options .era-row { flex: 1 1 auto; gap: 4px; }
+#start-options .era-row .btn { min-width: 0; min-height: 26px; font-size: 11px; flex: 1 1 0; }
+#start-options .cheats-toggle { font-size: 10.5px; }
+#start-options #shared-button { min-height: 26px; font-size: 11px; }
+
+/* interface size: the whole screen scales, not just the text, so nothing overlaps at the larger setting */
+body.ui-s #app { zoom: 0.92; }
+body.ui-l #app { zoom: 1.08; }
+
+/* the options take the whole screen while they are open: the logo, START and the foot line step aside */
+#start.options-open { justify-content: flex-start; padding: 6px 10px 8px; }
+#start.options-open .brand,
+#start.options-open .start-actions,
+#start.options-open .start-foot { display: none; }
+#start-options {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-content: start;
+  margin-top: 0; overflow-y: auto;
+}
+#start-options .wide { grid-column: 1 / -1; }
+.opt-head {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; letter-spacing: 2px; color: var(--gold-bright, #E4C77A); margin-bottom: 2px;
+}
+.opt-head .btn { min-height: 24px; padding: 2px 12px; font-size: 11px; }

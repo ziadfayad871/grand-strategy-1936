@@ -28,9 +28,11 @@ namespace GrandStrategy.Sim.Engine
                           GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[0].Competence);
                 population += province.Population;
             }
+            // the difficulty level is money the player actually sees, so the projection has to include it
+            income *= Difficulty.IncomeMultiplier(world, nationId);
             for (int a = 0; a < world.Armies.Count; a++)
                 if (world.Armies[a].Nation == nation.Id) upkeep += world.Armies[a].Strength * config.ArmyUpkeepPerThousand;
-            manpower = (int)Math.Max(1, population / 4000);
+            manpower = (int)Math.Max(1, population / 4000 * Difficulty.ManpowerMultiplier(world, nationId));
         }
 
         public static void Monthly(Simulation simulation)
@@ -64,6 +66,8 @@ namespace GrandStrategy.Sim.Engine
                 income *= GrandStrategy.Sim.Science.ResearchSystem.IncomeMultiplier(world, nation.Id);
                 // a sanction is a hole in the income, and a trade pact is a lift on it
                 income *= GrandStrategy.Sim.Economy.TradeSystem.IncomeMultiplier(world, nation.Id);
+                // and the level the campaign was started at
+                income *= Difficulty.IncomeMultiplier(world, nation.Id);
 
                 double upkeep = 0;
                 for (int a = 0; a < world.Armies.Count; a++)
@@ -90,7 +94,8 @@ namespace GrandStrategy.Sim.Engine
                 if (nation.Treasury > config.MaxTreasury) nation.Treasury = config.MaxTreasury;
 
                 nation.Manpower += (int)Math.Max(1, population / 4000 *
-                    GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[1].Competence));
+                    GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[1].Competence) *
+                    Difficulty.ManpowerMultiplier(world, nation.Id));
                 if (nation.WarExhaustion > 0 && nation.AtWarWith.Count == 0) nation.WarExhaustion--;
             }
 
