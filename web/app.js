@@ -528,7 +528,7 @@
     diplomacy: { name: 'Diplomacy', open: function () { openDiplomacy(); } },
     command: { name: 'Command', open: function () { showCommand(); } },
     economy: { name: 'Economy', open: function () { showEconomy(); } },
-    military: { name: 'Military', open: function () { showMilitary(); } },
+    military: { name: 'Military', open: function () { showArmy(); } },
     navy: { name: 'Navy', soon: 'fleets, submarines and naval bases' },
     air: { name: 'Air Force', soon: 'air defence and missiles' },
     build: { name: 'Construction', open: function () { showBuild(); } },
@@ -2196,6 +2196,146 @@
 
   // research: a strip of technologies, the chosen one opened underneath with its cost and its effect
   var researchSelected = null;
+  // the armed forces screen: the totals, the units themselves with a status colour, the selected unit,
+  // and the reserves, procurement and development the simulation actually tracks
+  var armyTab = 'Ground Forces';
+  var armyPage = 0;
+  var armySelected = null;
+  var ARMY_TABS = ['Ground Forces', 'Air Forces', 'Naval Forces', 'Air Defense', 'Military Bases'];
+  var PAGE = 6;
+
+  function unitStatus(morale) {
+    if (morale >= 70) return { text: 'Ready', cls: 'ok' };
+    if (morale >= 40) return { text: 'Training', cls: 'warn' };
+    return { text: 'At risk', cls: 'bad' };
+  }
+
+  function showArmy() {
+    var calls = [GS.call('armies', {}), GS.call('fleets', {}), GS.call('air', {}), GS.call('research', {})];
+    Promise.all(calls).then(function (r) {
+      var p = r[0] || {}, fleets = r[1] || {}, air = r[2] || {}, research = r[3] || {};
+      var player = (state && state.player) || {};
+      var list = p.armies || [];
+      if (armySelected == null && list.length) armySelected = list[0].id;
+
+      var head = block('Armed Forces', ARMY_TABS, '<div class="tiles">' +
+        tile('Divisions', dash(p.count), '') + tile('Men', dash(p.strength), 'k') +
+        tile('Tanks', dash(p.tanks), '') + tile('Aircraft', dash(p.aircraft), '') +
+        tile('Ships', dash(p.ships), '') + tile('Manpower', dash(p.manpower), 'k') +
+        '</div><div class="bars" style="margin-top:3px">' +
+        barRow('Average morale', dash(p.morale), p.morale || 0) +
+        barRow('Average supply', dash(p.supply), p.supply || 0) +
+        '</div>');
+
+      // the units, page by page, with the status colour the client asked for
+      var pageCount = Math.max(1, Math.ceil(list.length / PAGE));
+      if (armyPage >= pageCount) armyPage = pageCount - 1;
+      var rows = '';
+      var from = armyPage * PAGE;
+      for (var i = from; i < list.length && i < from + PAGE; i++) {
+        var a = list[i], st = unitStatus(a.morale);
+        rows += '<button class="prow prow-btn' + (a.id === armySelected ? ' sel' : '') + '" data-army="' + a.id + '">' +
+          '<span class="pname">Army ' + a.id + ' · ' + escapeHtml(a.place) + (a.moving ? ' → ' + escapeHtml(a.target) : '') + '</span>' +
+          '<span class="pval">' + a.strength + 'k · <span class="st-' + st.cls + '">' + st.text + '</span></span></button>';
+      }
+      if (!list.length) rows = '<p class="muted">No unit in the field.</p>';
+      var pager = '<div class="pager"><button class="btn tiny" id="army-prev"' + (armyPage === 0 ? ' disabled' : '') + '>‹</button>' +
+        '<span class="muted">' + (armyPage + 1) + ' / ' + pageCount + '</span>' +
+        '<button class="btn tiny" id="army-next"' + (armyPage >= pageCount - 1 ? ' disabled' : '') + '>›</button></div>';
+      var table = block('Units', ['All units'], '<div class="plist scroll">' + rows + '</div>' + pager);
+
+      var chosen = null;
+      for (var c = 0; c < list.length; c++) if (list[c].id === armySelected) chosen = list[c];
+      var detail = '<p class="muted">Pick a unit.</p>';
+      if (chosen) {
+        var st2 = unitStatus(chosen.morale);
+        detail = '<div class="tiles">' + tile('Men', dash(chosen.strength, 'k'), '') +
+          tile('Morale', dash(chosen.morale), '') + tile('Supply', dash(chosen.supply), '') +
+          tile('Tanks', dash(chosen.tanks), '') + '</div>' +
+          '<div class="plist">' +
+          '<div class="prow"><span class="pname">Location</span><span class="pval">' + escapeHtml(chosen.place) + '</span></div>' +
+          '<div class="prow"><span class="pname">Status</span><span class="pval"><span class="st-' + st2.cls + '">' + st2.text + '</span></span></div>' +
+          '<div class="prow"><span class="pname">Range / speed / armour</span><span class="pval">-</span></div>' +
+          '<div class="prow"><span class="pname">Formations</span><span class="pval">-</span></div>' +
+          '</div>' +
+          '<div class="row-actions"><button class="btn tiny" id="army-details">More details</button>' +
+          '<button class="btn tiny" id="army-disband">Disband</button></div>';
+      }
+
+      var reserves = block('Reserves & Training', ['Now'], '<div class="bars">' +
+        barRow('Manpower', dash(p.manpower), Math.min(100, (p.manpower || 0) / 10)) +
+        barRow('Morale', dash(p.morale), p.morale || 0) +
+        barRow('Supply', dash(p.supply), p.supply || 0) +
+        barRow('Equipment', dash(player.weapons), Math.min(100, (player.weapons || 0))) +
+        '</div>');
+
+      var procurement = block('Procurement', ['Deals'], '<div class="plist">' +
+        '<div class="prow"><span class="pname">Treasury</span><span class="pval">' + dash(player.treasury) + '</span></div>' +
+        '<div class="prow"><span class="pname">Weapons in store</span><span class="pval">' + dash(player.weapons) + '</span></div>' +
+        '<div class="prow"><span class="pname">Open deals</span><span class="pval">-</span></div>' +
+        '</div>');
+
+      var techsDone = 0;
+      var techs = research.techs || [];
+      for (var d = 0; d < techs.length; d++) if (techs[d].done) techsDone++;
+      var development = block('Development & Modernization', ['Army'], '<div class="bars">' +
+        barRow('Research points', dash(research.points), Math.min(100, (research.points || 0) * 2)) +
+        barRow('Technologies done', dash(techsDone), Math.min(100, techsDone * 12)) +
+        '</div><div class="row-actions"><button class="btn tiny" id="army-tech">View tech tree</button></div>');
+
+      var nuclear = (player.nuclear || {});
+      var nuke = block('Nuclear capabilities', ['Programme'], '<div class="plist">' +
+        '<div class="prow"><span class="pname">Programme</span><span class="pval">' + dash(nuclear.progress, '%') + '</span></div>' +
+        '<div class="prow"><span class="pname">Factories</span><span class="pval">' +
+        (nuclear.factories == null ? '-' : nuclear.factories + '/' + nuclear.requiredFactories) + '</span></div>' +
+        '</div><div class="row-actions"><button class="btn tiny" id="army-nuclear">Manage</button></div>');
+
+      var news = '';
+      for (var n = 0; n < list.length; n++) {
+        if (!list[n].moving) continue;
+        news += '<div class="prow"><span class="pname">Army ' + list[n].id + ' moving to ' + escapeHtml(list[n].target) + '</span>' +
+          '<span class="pval">' + list[n].strength + 'k</span></div>';
+      }
+      var ops = block('Operations', ['News'], news || '<p class="muted">No operation under way.</p>', true);
+
+      openSheet('Armed Forces', '<div class="dash">' + head + table + block('Selected unit', ['Details'], detail) +
+        reserves + procurement + development + nuke + ops + '</div>');
+
+      var body = $('sheet-body');
+      Array.prototype.forEach.call(body.querySelectorAll('button[data-army]'), function (button) {
+        button.onclick = function () { armySelected = parseInt(button.getAttribute('data-army'), 10); showArmy(); };
+      });
+      var prev = $('army-prev'), next = $('army-next');
+      if (prev) prev.onclick = function () { armyPage = Math.max(0, armyPage - 1); showArmy(); };
+      if (next) next.onclick = function () { armyPage = armyPage + 1; showArmy(); };
+      var det = $('army-details');
+      if (det) det.onclick = function () { GSApp.selectArmy(armySelected); };
+      var dis = $('army-disband');
+      if (dis) dis.onclick = function () {
+        GS.call('disband', { army: armySelected }).then(function (res) {
+          if (res && res.state) { state = res.state; refresh(); }
+          armySelected = null; showArmy();
+        }).catch(function (error) { showError(error); });
+      };
+      var tech = $('army-tech');
+      if (tech) tech.onclick = function () { showResearch(); };
+      var nuc = $('army-nuclear');
+      if (nuc) nuc.onclick = function () { showNationSheet(); };
+      Array.prototype.forEach.call(body.querySelectorAll('.btab'), function (tab) {
+        tab.onclick = function () {
+          var label = tab.textContent;
+          if (ARMY_TABS.indexOf(label) >= 0) {
+            armyTab = label;
+            if (label === 'Military Bases') { showBases(); return; }
+            if (label === 'Naval Forces') { showFleets(); return; }
+            if (label === 'Air Forces' || label === 'Air Defense') { showAir(); return; }
+          }
+          showArmy();
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
   // Provinces and Build: the province strip on the left, the province you picked and its build options on the right,
   // and the construction queue along the bottom. Every number comes from the simulation.
   var buildProvince = -1;
@@ -2579,6 +2719,7 @@
     showCommand: showCommand,
     showDashboard: showDashboard,
     showBuild: showBuild,
+    showArmy: showArmy,
     showProvinces: showProvinces,
     state: function () { return state; },
     map: function () { return map; },

@@ -834,3 +834,10 @@ body.has-error #start { padding-top: 64px; }
   display: flex; justify-content: space-between; padding: 1px 2px; border-radius: 3px; }
 .prow-btn.sel { background: rgba(201, 162, 75, 0.16); color: var(--gold-bright); }
 .btn.tiny { font-size: 8px; padding: 1px 5px; }
+
+/* status colours the client asked for: green ready, amber training, red at risk */
+.st-ok { color: #56c46a; }
+.st-warn { color: #e0b23c; }
+.st-bad { color: #d9534f; }
+.pager { display: flex; align-items: center; gap: 6px; justify-content: center; padding-top: 3px; }
+.row-actions { display: flex; gap: 4px; padding-top: 4px; }
