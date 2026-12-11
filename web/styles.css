@@ -1055,3 +1055,63 @@ body:has(#sheet:not(.hidden))::after { opacity: 0; }
 .region-panel { z-index: 12; max-height: calc(100vh - 176px); }
 .region-panel .ring-lab { font-size: 7px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .region-panel .ring { width: 58px; }
+
+/* the action bar is a labelled band: an icon alone told nobody what it does */
+.action-row .btn.act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 40px; }
+.action-row .btn.act .ic { width: 15px; height: 15px; }
+.act-lab { font-size: 8.5px; letter-spacing: .3px; text-transform: uppercase; color: #C9D4E2; line-height: 1; }
+.select-button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 26px; }
+.select-button .act-lab { text-transform: none; font-size: 9.5px; letter-spacing: 0; }
+.actionbar { padding: 4px 6px 5px; }
+.actionbar-head { min-height: 16px; }
+.action-title { font-size: 11.5px; }
+#action-message:empty { display: none; }
+
+/* the province card is wide enough for its own captions, and stops above the action bar */
+.region-panel { width: 262px; }
+.region-gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.region-panel .ring { width: 100%; }
+.region-panel .ring svg { width: 46px; height: 46px; margin: 0 auto; }
+.region-panel .ring-val { top: 14px; font-size: 10.5px; }
+.region-panel .ring-lab { font-size: 7.5px; letter-spacing: .2px; text-transform: none; white-space: nowrap; }
+.region-icons { grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.region-icon-row { font-size: 9.5px; }
+.region-icon-row .ri-lab { white-space: nowrap; }
+
+/* one compact row of orders: the bar stops eating the map */
+.actionbar-head #act-select { flex: 0 0 auto; min-height: 22px; padding: 1px 7px; margin-left: auto; }
+.actionbar-head .drawer-close { flex: 0 0 auto; }
+.action-row .btn.act { min-height: 36px; }
+.action-row .btn.act .ic { width: 13px; height: 13px; }
+.act-lab { font-size: 8px; }
+.region-actions { display: flex; gap: 4px; margin-top: 3px; }
+.region-actions .btn { min-height: 22px; font-size: 9px; padding: 1px 6px; flex: 1 1 0; }
+
+/* while the province card is on screen the order bar starts after it, so the two never cover each other */
+body.has-region .actionbar { left: 276px; }
+body.has-region .actionbar { bottom: calc(max(5px, env(safe-area-inset-bottom)) + 40px); }
+
+.region-panel .ring { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.region-panel .ring svg { margin: 0; }
+.region-panel .ring-val { top: 15px; left: 0; right: 0; text-align: center; }
+.region-panel .ring-lab { margin-top: 1px; text-align: center; color: #93A1B2; }
+.region-body .bar-row { margin-top: 1px; }
+.action-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.gauge { display: flex; flex-direction: column; align-items: center; }
+.gauge .ring { width: auto; }
+.gauge .ring svg { width: 44px; height: 44px; }
+.gauge .ring-val { top: 13px; font-size: 10.5px; }
+.gauge-lab { font-size: 8px; color: #93A1B2; margin-top: 1px; white-space: nowrap; }
+.region-panel .ring-lab:empty { display: none; }
+.actionbar-head #act-select { margin-left: 0; }
+.action-title { flex: 1 1 auto; min-width: 0; }
+.action-title { color: var(--gold-bright); font-size: 11px; line-height: 1.1; }
+.actionbar-head { min-height: 0; }
+.actionbar-head .flag { width: 18px; height: 12px; }
+.actionbar-head .drawer-close { min-width: 20px; min-height: 18px; font-size: 11px; padding: 0 4px; }
+.actionbar-head #act-select { min-height: 18px; padding: 0 6px; }
+.actionbar-head #act-select .ic { width: 11px; height: 11px; }
+.actionbar-head .act-lab { font-size: 8px; }
+.actionbar-head #act-select { width: auto; max-width: 96px; margin-top: 0; font-size: 9px; }
+.actionbar-head .action-title { flex: 1 1 auto; min-width: 40px; }

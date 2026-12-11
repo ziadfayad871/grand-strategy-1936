@@ -304,8 +304,19 @@
     ring.classList.remove('hidden');
   }
 
+  var drawFrame = 0;
+  var drawCount = 0;
+
+  // Gestures arrive faster than the screen: every move used to redraw the whole map on the spot, so a pinch on a
+  // phone queued up dozens of full passes and looked frozen. Everything now asks for one frame.
+  function scheduleDraw() {
+    if (drawFrame) return;
+    drawFrame = global.requestAnimationFrame(function () { drawFrame = 0; draw(); });
+  }
+
   function draw() {
     if (!ctx || !state) return;
+    drawCount++;
     var rect = canvas.getBoundingClientRect();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var theme = document.documentElement.getAttribute('data-theme');
@@ -430,10 +441,16 @@
     ctx.restore();
   }
 
+  var ownersCacheKey = null, ownersCacheBytes = null;
+
   function ownersFromBase64(base64) {
+    if (!base64) return null;
+    if (ownersCacheKey === base64 && ownersCacheBytes) return ownersCacheBytes;
     var binary = atob(base64);
     var bytes = new Uint8Array(binary.length);
     for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    ownersCacheKey = base64;
+    ownersCacheBytes = bytes;
     return bytes;
   }
 
@@ -450,6 +467,7 @@
   }
 
   var lastRates = {};
+  var tickInFlight = false;
 
   function bumpRates() {
     Array.prototype.forEach.call(document.querySelectorAll('.hud-stat .rate[data-rate]'), function (node) {
@@ -514,6 +532,7 @@
     if (from === to || !isFinite(from) || !isFinite(to)) return;
     var valueEl = button.querySelector('.stat-value');
     if (!valueEl) return;
+    if (valueEl.__animFrame) { global.cancelAnimationFrame(valueEl.__animFrame); valueEl.__animFrame = 0; }
     valueEl.classList.add('counting');
     valueEl.classList.add(to > from ? 'up' : 'down');
     var start = 0;
@@ -522,8 +541,9 @@
       var t = Math.min(1, (now - start) / 420);
       var eased = 1 - Math.pow(1 - t, 2);
       valueEl.textContent = digits(Math.round(from + (to - from) * eased));
-      if (t < 1) global.requestAnimationFrame(step);
-      else {
+      if (t < 1) { valueEl.__animFrame = global.requestAnimationFrame(step); return; }
+      valueEl.__animFrame = 0;
+      {
         valueEl.textContent = digits(to);
         valueEl.classList.remove('counting');
         global.setTimeout(function () { valueEl.classList.remove('up', 'down'); }, 700);
@@ -1046,6 +1066,11 @@
       escapeHtml(String(value == null ? '-' : value)) + '</b></span>';
   }
 
+  // one gauge cell: ring, value inside it, caption underneath, so the three never drift apart
+  function gauge(value, max, label, colour) {
+    return '<div class="gauge">' + ring(value, max, '', colour) + '<span class="gauge-lab">' + escapeHtml(label) + '</span></div>';
+  }
+
   var REGION_ICON = { food: 'ic-farm', water: 'ic-water', goods: 'ic-market', weapons: 'ic-weapons',
     building: 'ic-build', population: 'ic-provinces', unrest: 'ic-stability', supply: 'ic-production' };
 
@@ -1067,27 +1092,40 @@
       else flag.style.visibility = 'hidden';
     }
     // the province card reads by shape and colour: a mark per resource, bars for the ones that carry a level
-    var supplyPct = panel.supply == null ? 0 : Math.min(100, Number(panel.supply) || 0);
     setHtml('region-body',
       '<div class="region-gauges">' +
-      ring(panel.population == null ? '-' : panel.population, Math.max(1, panel.population || 1), 'Pop (k)', '#9DB07A') +
-      ring(panel.unrest == null ? '-' : panel.unrest, 100, 'Unrest', '#E0A06F') +
-      ring(panel.supply == null ? '-' : panel.supply, 100, 'Supply', '#6FA8E0') +
+      gauge(panel.population == null ? '-' : panel.population, Math.max(1, panel.population || 1), 'Population', '#9DB07A') +
+      gauge(panel.unrest == null ? '-' : panel.unrest, 100, 'Unrest', '#E0A06F') +
+      gauge(panel.supply == null ? '-' : panel.supply, 100, 'Supply', '#6FA8E0') +
       '</div>' +
       '<div class="region-icons">' +
       regionIconRow('food', 'Food', panel.food) + regionIconRow('water', 'Water', panel.water) +
       regionIconRow('goods', 'Goods', panel.goods) + regionIconRow('weapons', 'Weapons', panel.weapons) +
       regionIconRow('building', 'Building', panel.building === 'Nothing' ? '-' : panel.building) +
       regionIconRow('population', 'Owner', panel.ownerName || '-') +
-      '</div>' +
-      iconBar('supply', 'Supply level', dash(panel.supply), supplyPct));
+      '</div>');
     host.classList.remove('hidden');
     host.classList.add('in');
+    fitRegionCard();
+  }
+
+  // the card stops above the action bar instead of being covered by it, whatever the bar's current height
+  function fitRegionCard() {
+    var host = $('region');
+    if (!host || host.classList.contains('hidden')) return;
+    // the action bar keeps its own column to the right of the card, so the card may use the height under the bar
+    var bottom = $('bottom');
+    var limit = global.innerHeight - 50;
+    if (bottom) limit = bottom.getBoundingClientRect().top - 6;
+    var top = host.getBoundingClientRect().top;
+    host.style.maxHeight = Math.max(120, Math.round(limit - top)) + 'px';
+    document.body.classList.add('has-region');
   }
 
   function hideRegion() {
     var host = $('region');
     if (host) host.classList.add('hidden');
+    document.body.classList.remove('has-region');
   }
 
   function setActionRow(which) {
@@ -1439,7 +1477,7 @@
       view.scale = next;
       view.x = anchorX - (anchorX - pinch.viewX) * ratio + (current.midX - pinch.midX);
       view.y = anchorY - (anchorY - pinch.viewY) * ratio + (current.midY - pinch.midY);
-      draw();
+      scheduleDraw();
       return;
     }
 
@@ -1448,7 +1486,7 @@
       boxDrag.curX = event.clientX - boxRect.left;
       boxDrag.curY = event.clientY - boxRect.top;
       if (Math.abs(boxDrag.curX - boxDrag.x) + Math.abs(boxDrag.curY - boxDrag.y) > 6) boxDrag.moved = true;
-      draw();
+      scheduleDraw();
       return;
     }
 
@@ -1457,7 +1495,7 @@
     if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
     view.x = drag.viewX + dx;
     view.y = drag.viewY + dy;
-    draw();
+    scheduleDraw();
   }
 
   function onPointerUp(event) {
@@ -1537,7 +1575,7 @@
       view.scale = from.scale + (toScale - from.scale) * eased;
       view.x = from.x + (toX - from.x) * eased;
       view.y = from.y + (toY - from.y) * eased;
-      draw();
+      scheduleDraw();
       if (t < 1) viewAnim.frame = global.requestAnimationFrame(step);
       else viewAnim = null;
     };
@@ -1546,12 +1584,13 @@
 
   function zoomAt(x, y, factor) {
     markInteraction();
+    if (viewAnim) { global.cancelAnimationFrame(viewAnim.frame); viewAnim = null; }
     var next = Math.min(Math.max(view.scale * factor, MIN_SCALE), MAX_SCALE);
     var ratio = next / view.scale;
     view.x = x - (x - view.x) * ratio;
     view.y = y - (y - view.y) * ratio;
     view.scale = next;
-    draw();
+    scheduleDraw();
   }
 
   function setRunning(next) {
@@ -1563,11 +1602,14 @@
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
     if (running) {
       clockTimer = setInterval(function () {
-        // never step the simulation inside a gesture: the bridge call runs on the same thread as the touch
-        if (interacting > 0) return;
+        // never step the simulation inside a gesture, and never queue a second tick behind a slow one: the bridge
+        // call blocks the same thread as the touch, so a backlog of ticks is exactly what a freeze looks like
+        if (interacting > 0 || tickInFlight) return;
+        tickInFlight = true;
         GS.call('tick', { ticks: 1 }).then(function (payload) {
-          if (payload.state) { state = payload.state; refresh(); }
-        });
+          tickInFlight = false;
+          if (payload && payload.state) { state = payload.state; refresh(); }
+        }).catch(function (error) { tickInFlight = false; showError(error); });
       }, SPEED_MS[speed] || 900);
     }
     setText('clock-button', running ? 'Pause' : 'Play');
