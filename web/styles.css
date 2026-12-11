@@ -144,6 +144,10 @@ html, body {
   border: 2px solid var(--ink);
   border-radius: 12px;
 }
+.hud-logo {
+  width: 26px; height: 26px; flex: 0 0 auto; border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(201,162,75,.5); background: #030408;
+}
 .hud-btn {
   transform: translateZ(0);
   flex: 0 0 auto; width: 30px; height: 28px; min-height: 0; padding: 0;
@@ -699,14 +703,11 @@ body.has-error #start { padding-top: 64px; }
 
 #start { background: radial-gradient(120% 90% at 50% 0%, #12213A 0%, #070C14 62%); }
 .start-head { padding: 10px 16px 4px; }
-.brand { text-align: center; margin-bottom: 6px; }
-.brand-mark { color: var(--gold-bright); filter: drop-shadow(0 0 10px rgba(201,162,75,.45)); }
-.brand-bird { width: 66px; height: 33px; }
-.brand-name {
-  font-family: Cairo, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: 6px;
-  background: linear-gradient(180deg, #F2DEA6 0%, #C9A24B 55%, #8A6A25 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  line-height: 1.1;
+.brand { text-align: center; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.brand-logo {
+  width: 68px; height: 68px; display: block; border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(201,162,75,.55), 0 6px 16px rgba(0,0,0,.55);
+  background: #030408;
 }
 .brand-line { font-size: 11px; color: var(--ink-soft); letter-spacing: 2px; }
 .era-row { display: flex; gap: 8px; justify-content: center; }

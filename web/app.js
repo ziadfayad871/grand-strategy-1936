@@ -22,6 +22,19 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // Every element write goes through this: a missing node must never break a screen, it must simply do nothing.
+  function setText(id, text) {
+    var node = $(id);
+    if (node) node.textContent = text;
+    return node;
+  }
+
+  function setHtml(id, html) {
+    var node = $(id);
+    if (node) node.innerHTML = html;
+    return node;
+  }
+
   // one ripple per press, on the element itself, drawn with a transform so it stays on the GPU
   document.addEventListener('pointerdown', function (event) {
     var button = event.target && event.target.closest ? event.target.closest('.btn, .hud-btn, .hud-stat') : null;
@@ -110,7 +123,7 @@
   function buildStart(nations) {
     var eraRow = $('era-row');
     eraRow.innerHTML = '';
-    [['2026', '٢٠٢٦'], ['1936', '١٩٣٦']].forEach(function (pair) {
+    [['2026', '2026'], ['1936', '1936']].forEach(function (pair) {
       var button = document.createElement('button');
       button.className = 'btn' + (pair[0] === era ? ' active' : '');
       button.dataset.era = pair[0];
@@ -121,7 +134,7 @@
       };
       eraRow.appendChild(button);
     });
-    $('start-year').textContent = era === '1936' ? '١٩٣٦' : '٢٠٢٦';
+    setText('start-year', era === '1936' ? '1936' : '2026');
 
     var list = $('nation-list');
     list.innerHTML = '';
@@ -412,9 +425,9 @@
     var controllers = ownersFromBase64(state.controllers);
     renderer.buildOwners(owners, controllers, selectedProvince);
 
-    $('hud-nation').textContent = state.player.nameArabic;
-    $('hud-date').innerHTML = '<svg class="ic"><use href="#ic-clock"/></svg>' + escapeHtml(state.date);
-    $('hud-stats').innerHTML = statRows(state.player);
+    setText('hud-nation', state.player.nameArabic);
+    setHtml('hud-date', '<svg class="ic"><use href="#ic-clock"/></svg>' + escapeHtml(state.date));
+    setHtml('hud-stats', statRows(state.player));
     Array.prototype.forEach.call($('hud-stats').querySelectorAll('button[data-stat]'), function (button) {
       var key = button.getAttribute('data-stat');
       button.onclick = function () { showStat(key); };
@@ -424,16 +437,16 @@
       if (previous != null && !isNaN(current) && current !== previous) animateStat(button, key, previous, current);
       if (!isNaN(current)) lastStatValues[key] = current;
     });
-    if (state.atWar && state.atWar.length) $('hud-war').textContent = 'حرب: ' + state.atWar.join('، ');
-    else $('hud-war').textContent = '';
+    if (state.atWar && state.atWar.length) setText('hud-war', 'حرب: ' + state.atWar.join('، '));
+    else setText('hud-war', '');
     $('hud-flag').src = GS.flagUrl(state.player.tag);
     var hour = state.tick % 24;
     var turn = Math.floor(state.tick / 24) + 1;
-    $('hud-turn').textContent = 'الدورة ' + digits(turn) + ' · ' +
-      digits(Math.floor(hour / 10)) + digits(hour % 10) + ':٠٠';
-    $('clock-button').textContent = running ? '❚❚' : '▶';
-    $('speed-button').innerHTML = 'السرعة <b>' + digits(speed) + '</b>';
-    if (state.message) $('action-message').textContent = state.message;
+    setText('hud-turn', 'الدورة ' + digits(turn) + ' · ' +
+      digits(Math.floor(hour / 10)) + digits(hour % 10) + ':٠٠');
+    setText('clock-button', running ? '❚❚' : '▶');
+    setHtml('speed-button', 'السرعة <b>' + digits(speed) + '</b>');
+    if (state.message) setText('action-message', state.message);
     var ticker = $('ticker');
     if (ticker) {
       var line = (state.atWar && state.atWar.length ? 'حرب مع ' + state.atWar.join('، ') + ' · ' : '') +
@@ -551,7 +564,7 @@
   }
 
   function showNationSheet() {
-    $('sheet-title').textContent = state.player.nameArabic + ' · ' + state.date;
+    setText('sheet-title', state.player.nameArabic + ' · ' + state.date);
     showNation();
   }
 
@@ -760,8 +773,8 @@
     }
     html += '</div>';
     if (state.atWar && state.atWar.length) html += '<p class="muted">في حرب مع: ' + state.atWar.join('، ') + '</p>';
-    $('sheet-title').textContent = player.nameArabic + ' · ' + state.date;
-    $('sheet-body').innerHTML = html;
+    setText('sheet-title', player.nameArabic + ' · ' + state.date);
+    setHtml('sheet-body', html);
     $('sheet').classList.remove('hidden');
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-peace]'), function (button) {
       button.onclick = function () {
@@ -777,7 +790,7 @@
         var method = button.getAttribute('data-demand') === 'accept' ? 'acceptsubmission' : 'refusesubmission';
         GS.call(method, {}).then(function (response) {
           if (response && response.state) { state = response.state; refresh(); }
-          if (response && response.message) $('action-message').textContent = response.message;
+          if (response && response.message) setText('action-message', response.message);
           showNation();
         });
       };
@@ -786,7 +799,7 @@
       button.onclick = function () {
         GS.call('fundnuclear', {}).then(function (response) {
           if (response && response.state) { state = response.state; refresh(); }
-          if (response && response.message) $('action-message').textContent = response.message;
+          if (response && response.message) setText('action-message', response.message);
           showNation();
         });
       };
@@ -960,14 +973,14 @@
     (panel.actions || []).forEach(function (action) { if (action.into != null) mergeInto = action.into; });
     if (brushMode) return;
     $('actionbar').classList.remove('hidden');
-    $('action-title').textContent = panel.title;
+    setText('action-title', panel.title);
     if (panel.ownerTag) {
       $('action-flag').src = GS.flagUrl(panel.ownerTag);
       $('action-flag').style.visibility = 'visible';
     } else {
       $('action-flag').style.visibility = 'hidden';
     }
-    $('action-message').textContent = '';
+    setText('action-message', '');
     $('act-clear').classList.toggle('hidden', !(panel.selectionCount > 0));
     setActionRow(buildOpen ? 'build' : 'main');
     renderBuildStrip();
@@ -994,7 +1007,7 @@
       : (batch ? { kind: item.kind } : { province: selectedProvince, kind: item.kind });
     GS.call(method, args).then(function (payload) {
       if (payload.state) { state = payload.state; refresh(); }
-      if (payload.message) $('action-message').textContent = payload.message;
+      if (payload.message) setText('action-message', payload.message);
       return GS.call('selectprovince', { id: selectedProvince });
     }).then(function (next) { if (next && next.panel) showPanel(next); });
   }
@@ -1097,7 +1110,7 @@
   function updateBrushCount() {
     var count = 0;
     for (var key in brushSet) if (brushSet.hasOwnProperty(key)) count++;
-    $('brush-count').textContent = digits(count);
+    setText('brush-count', digits(count));
   }
 
   // the brush only ever paints your own provinces: the owner byte comes from the engine's own owner map, not
@@ -1146,7 +1159,7 @@
     var mine = myNationId();
     window.__paintDebug = { id: id, mine: mine, owner: owners[id], tag: state.player.tag };
     if (mine < 0 || owners[id] !== mine) {
-      $('brush-count').textContent = '٠';
+      setText('brush-count', '٠');
       brushWrong = true;
       return;
     }
@@ -1180,7 +1193,7 @@
       if (payload && payload.panel) {
         currentPanel = payload.panel;
         currentArmy = -1;
-        $('action-title').textContent = 'بناء في ' + digits(ids.length) + ' ولاية';
+        setText('action-title', 'بناء في ' + digits(ids.length) + ' ولاية');
         $('action-flag').style.visibility = 'hidden';
         setActionRow('build');
         renderBuildStrip();
@@ -1218,7 +1231,7 @@
     if (action.id === 'move') { openSheet('Move an army', '<p class="muted">Pick an army on the map first.</p>'); return; }
     GS.call(action.id, args).then(function (payload) {
       if (payload.state) { state = payload.state; refresh(); }
-      if (payload.message) $('action-message').textContent = payload.message;
+      if (payload.message) setText('action-message', payload.message);
       if (selectedProvince >= 0) return GS.call('selectprovince', { id: selectedProvince });
     }).then(function (panel) { if (panel) showPanel(panel); });
   }
@@ -1451,13 +1464,13 @@
         });
       }, SPEED_MS[speed] || 900);
     }
-    $('clock-button').textContent = running ? 'إيقاف' : 'تشغيل';
+    setText('clock-button', running ? 'إيقاف' : 'تشغيل');
   }
 
   function simpleCall(method, args) {
     GS.call(method, args).then(function (payload) {
       if (payload && payload.state) { state = payload.state; refresh(); }
-      if (payload && payload.message) $('action-message').textContent = payload.message;
+      if (payload && payload.message) setText('action-message', payload.message);
       closeSheet();
     });
   }
@@ -1547,7 +1560,7 @@
       if (picked.length >= 80) break;
     }
     if (!picked.length) {
-      $('action-message').textContent = 'مفيش ولايات في المستطيل ده';
+      setText('action-message', 'مفيش ولايات في المستطيل ده');
       draw();
       return;
     }
@@ -1558,7 +1571,7 @@
     chain.then(function (last) {
       if (last && last.state) { state = last.state; refresh(); }
       // say how many provinces the rectangle covered: that number comes from the geometry, not from the bridge
-      $('action-message').textContent = 'المستطيل غطّى ' + digits(picked.length) + ' ولاية';
+      setText('action-message', 'المستطيل غطّى ' + digits(picked.length) + ' ولاية');
     });
   }
 
@@ -1585,13 +1598,13 @@
         var field = document.getElementById('cheat-' + which);
         var value = field ? parseInt(field.value, 10) : NaN;
         if (!field || field.value === '' || isNaN(value)) {
-          $('action-message').textContent = 'اكتب الرقم الأول';
+          setText('action-message', 'اكتب الرقم الأول');
           if (field) field.focus();
           return;
         }
         GS.call('cheat', { which: which, value: value }).then(function (payload) {
           if (payload && payload.state) { state = payload.state; refresh(); }
-          if (payload && payload.message) $('action-message').textContent = payload.message;
+          if (payload && payload.message) setText('action-message', payload.message);
           showConsole();
         });
       };
@@ -1599,8 +1612,8 @@
   }
 
   function openSheet(title, html) {
-    $('sheet-title').textContent = title;
-    $('sheet-body').innerHTML = html;
+    setText('sheet-title', title);
+    setHtml('sheet-body', html);
     $('sheet').classList.remove('hidden');
   }
 
@@ -1739,7 +1752,7 @@
       GS.call('speed', { speed: speed }).then(function (payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
       });
-      $('speed-button').textContent = 'سرعة ' + digits(speed);
+      setText('speed-button', 'سرعة ' + digits(speed));
       if (running) setRunning(true);
     };
     if ($('menu-button')) $('menu-button').onclick = menu;   // the القائمة tab is the only entry point now
@@ -1762,6 +1775,7 @@
     fit: fitToScreen,
     zoom: zoomAt,
     chooseNation: startGame,
+    era: function () { return era; },
     selectProvince: selectProvince,
     brushState: function () { return { on: brushMode, count: Object.keys(brushSet).length }; },
     selectArmy: function (id) { GS.call('selectarmy', { id: id }).then(showPanel); },
