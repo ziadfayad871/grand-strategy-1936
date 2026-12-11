@@ -1451,3 +1451,9 @@ body.ui-l #app { zoom: 1.08; }
 
 #sheet-body .rec-actions .btn { padding: 4px 10px; min-height: 28px; }
 .panel-host .prow { padding: 0; }
+
+/* a sheet is centred and never wider than the screen, in either direction */
+.sheet { justify-content: center; }
+.sheet-card { width: min(94vw, 720px); max-width: calc(100vw - 16px); margin: 0 auto; }
+.res-line { display: inline-block; margin: 3px 0 0; padding: 2px 6px; font-size: 10px; line-height: 1.3;
+  border: 1px solid var(--line); border-radius: 5px; opacity: 0.9; }

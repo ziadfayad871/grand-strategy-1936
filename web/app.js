@@ -3588,10 +3588,8 @@
         tile('Manpower', player.manpower, changeText(rates.manpower)) +
         tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
         tile('Stability', player.stability, '') + '</div>' + budget +
-        '<div class="plist" style="margin-top:2px">' +
-        '<div class="prow"><span class="pname">' + escapeHtml(L('Food')) + '</span><span class="pval">' + ltr(dash(player.food)) + '</span></div>' +
-        '<div class="prow"><span class="pname">' + escapeHtml(L('Goods')) + '</span><span class="pval">' + ltr(dash(player.goods)) + '</span></div>' +
-        '</div>' +
+        '<p class="res-line">' + escapeHtml(L('Food')) + ' ' + ltr(dash(player.food)) + ' · ' +
+        escapeHtml(L('Goods')) + ' ' + ltr(dash(player.goods)) + '</p>' +
         sparkline(history.treasury, '#E8C572') +
         '',
         '<div class="bars">' + (rateRows || '<p class="muted">No rates yet.</p>') + '</div>' +
