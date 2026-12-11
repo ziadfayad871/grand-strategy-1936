@@ -18,7 +18,7 @@ namespace GrandStrategy.Android
     /// number and every order crosses the javascript bridge into the same C# simulation the tests run, so there
     /// is exactly one implementation of the game and one implementation of the UI.
     /// </summary>
-    [Activity(Label = "Grand Strategy", MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen",
+    [Activity(Label = "IMPERIUM", MainLauncher = true, Theme = "@android:style/Theme.NoTitleBar.Fullscreen",
         ConfigurationChanges = global::Android.Content.PM.ConfigChanges.Orientation | global::Android.Content.PM.ConfigChanges.ScreenSize)]
     public class MainActivity : Activity
     {

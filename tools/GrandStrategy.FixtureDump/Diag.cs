@@ -14,7 +14,7 @@ internal static class Diag
         byte egy = Tag(map, "EGY"), lby = Tag(map, "LBY");
         Simulation sim = Simulation.CreateNew(map, 2026UL, new SimulationConfig(), egy);
         sim.World.Paused = false;
-        byte isr = Tag(map, "ISR");
+        byte isr = Tag(map, "LBY");
         var res = sim.Apply(new SimCommand(CommandType.DeclareWar, egy, sim.World.Tick, isr));
         Console.WriteLine("declare ISR: " + res.Outcome + " atWar=" + sim.World.Nations[egy].IsAtWarWith(isr));
         Console.WriteLine("at war? " + sim.World.Nations[egy].IsAtWarWith(lby));

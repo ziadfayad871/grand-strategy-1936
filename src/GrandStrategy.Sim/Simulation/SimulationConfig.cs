@@ -21,6 +21,7 @@ namespace GrandStrategy.Sim.Engine
         public int EconomyTicks = 720;                   // a month of 30 days
         public int AiDecisionTicks = 24;                 // every nation re-scores its options once a day
         public int SituationCheckTicks = 48;
+        public int ResistanceIntervalTicks = 6;         // local resistance fights four times a day, not every tick
 
         // --- economy --------------------------------------------------------
         public double TaxIncomePerWealth = 0.6;

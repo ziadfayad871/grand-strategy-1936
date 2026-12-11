@@ -342,6 +342,8 @@ namespace GrandStrategy.Sim.Ai
                     if (!nation.IsAtWarWith(target) && choice.Score >= simulation.Config.AggressionWarThreshold)
                         simulation.Apply(new SimCommand(CommandType.DeclareWar, nation.Id, tick, target));
                     if (!nation.IsAtWarWith(target)) return;
+                    // never send the last army out: a nation that empties its own line loses the ground it holds
+                    if (CountArmies(world, nation.Id) <= 1) return;
                     Army army = StrongestArmy(simulation, nation.Id);
                     if (army == null) return;
                     int hop = army.ProvinceId == choice.TargetProvince

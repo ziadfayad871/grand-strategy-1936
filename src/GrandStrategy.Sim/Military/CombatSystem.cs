@@ -26,7 +26,12 @@ namespace GrandStrategy.Sim.Military
             RemoveDestroyedArmies(world);
         }
 
-        /// <summary>An undefended province falls to a hostile army that is strong enough to hold it.</summary>
+        /// <summary>
+        /// Ground is never free. A province with no army still defends itself with local resistance scaled to its
+        /// population and its fortifications, and that resistance fights: it costs the attacker casualties, and it
+        /// can hold an under-strength army out entirely. A march into a defended province therefore forces an
+        /// engagement before the flag changes, instead of the province walking over.
+        /// </summary>
         private static void TryUnopposedOccupation(Simulation simulation, int provinceId, Army army)
         {
             WorldState world = simulation.World;
@@ -34,8 +39,29 @@ namespace GrandStrategy.Sim.Military
             if (province.Controller == army.Nation) return;
             NationState attackerNation = world.Nation(army.Nation);
             if (attackerNation == null || !attackerNation.IsAtWarWith(province.Controller)) return;
-            double garrison = province.Population / 200.0 + province.Fortification * 2.0;
-            if (army.Strength * 10 < garrison) return;
+
+            // local resistance fights in watches, not on every tick, so an occupation is an event and not a hum
+            if (world.Tick % simulation.Config.ResistanceIntervalTicks != 0) return;
+
+            double resistance = (province.Population / 200.0 + province.Fortification * 2.0) / 10.0 + 1.0;
+            double power = EstimatePower(simulation, army, province, false);
+            double roll = resistance * (0.85 + simulation.Rng.NextDouble() * 0.30);
+
+            int resistanceLosses = Math.Max(1, (int)Math.Round(resistance / 8.0));
+            world.Events.Append(new SimEvent(world.Tick, EventType.BattleFought, army.Nation, province.Controller,
+                provinceId, army.Id, resistanceLosses, -1, Visibility.Public));
+
+            if (power < roll)
+            {
+                int losses = Math.Max(1, (int)Math.Round(army.Strength * 0.08));
+                army.Strength -= losses;
+                army.Morale = (byte)Math.Max(0, army.Morale - 6);
+                return;
+            }
+
+            int cost = Math.Max(1, (int)Math.Round(army.Strength * 0.03));
+            army.Strength -= cost;
+            army.Morale = (byte)Math.Max(0, army.Morale - 2);
             Occupy(simulation, province, army.Nation, province.Controller);
         }
 
