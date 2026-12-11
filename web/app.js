@@ -328,6 +328,66 @@
     openSheet('إيه الأرقام اللي فوق؟', html);
   }
 
+
+  var TABS = ['tab-nation', 'tab-diplomacy', 'tab-log', 'tab-menu'];
+
+  function setTab(id) {
+    for (var i = 0; i < TABS.length; i++) {
+      var tab = $(TABS[i]);
+      if (tab) tab.classList.toggle('active', TABS[i] === id);
+    }
+  }
+
+  // the nation drawer: what the country is, in the same labelled-cell language as the top bar
+  function showNation() {
+    var player = state && state.player;
+    if (!player) return;
+    var rates = player.rates || { period: 'شهرياً', treasury: 0, manpower: 0 };
+    var cells = [
+      ['خزينة', digits(player.treasury), change(rates.treasury, rates.periodShort || rates.period)],
+      ['جنود', digits(player.manpower), change(rates.manpower, rates.periodShort || rates.period)],
+      ['ولايات', digits(player.provinces), ''],
+      ['استقرار', digits(player.stability), ''],
+      ['إنهاك', digits(player.exhaustion), ''],
+      ['سمعة', digits(player.reputation), ''],
+      ['ضرائب', digits(player.taxRate == null ? 40 : player.taxRate) + '٪', ''],
+      ['غذاء', digits(player.food), ''],
+      ['مياه', digits(player.water), ''],
+      ['سلع', digits(player.goods), ''],
+      ['سلاح', digits(player.weapons), ''],
+      ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
+    ];
+    var html = '<div class="nation-grid">';
+    for (var i = 0; i < cells.length; i++) {
+      html += '<div class="stat"><span class="stat-label">' + cells[i][0] + '</span><span class="stat-value">' +
+              cells[i][1] + '</span>' + cells[i][2] + '</div>';
+    }
+    html += '</div>';
+    if (state.atWar && state.atWar.length) html += '<p class="muted">في حرب مع: ' + state.atWar.join('، ') + '</p>';
+    openSheet(player.nameArabic + ' · ' + state.date, html);
+  }
+
+  function change(rate, period) {
+    if (rate == null || rate === 0) return '';
+    var sign = rate > 0 ? '+' : '−';
+    return '<span class="rate ' + (rate > 0 ? 'up' : 'down') + '">' + sign + digits(Math.abs(rate)) + (period || '') + '</span>';
+  }
+
+  // the log drawer: readable lines from the simulation's own event log, newest first
+  function showLog() {
+    GS.call('log', { limit: 40 }).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('السجل', '<p class="muted">مش قادر أقرأ السجل.</p>'); return; }
+      var items = payload.items || [];
+      if (!items.length) { openSheet('السجل', '<p class="muted">لسه مفيش حاجة حصلت في الحملة.</p>'); return; }
+      var html = '';
+      for (var i = 0; i < items.length; i++) {
+        html += '<div class="feed-row"><span class="feed-text">' + items[i].text + '</span><span class="feed-date">' +
+                items[i].when + '</span></div>';
+      }
+      openSheet('السجل', html);
+    });
+  }
+
   function showPanel(payload) {
     if (!payload || !payload.ok || !payload.panel) return;
     var panel = payload.panel;
@@ -771,6 +831,10 @@
     };
     $('menu-button').onclick = menu;
     $('hud-help').onclick = showLegend;
+    $('tab-nation').onclick = function () { setTab('tab-nation'); showNation(); };
+    $('tab-diplomacy').onclick = function () { setTab('tab-diplomacy'); GS.call('diplomacy', {}).then(showDiplomacy); };
+    $('tab-log').onclick = function () { setTab('tab-log'); showLog(); };
+    $('tab-menu').onclick = function () { setTab('tab-menu'); menu(); };
     $('sheet-close').onclick = closeSheet;
     $('sheet').onclick = function (event) { if (event.target === $('sheet')) closeSheet(); };
     $('shared-button').onclick = function () {

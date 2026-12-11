@@ -105,6 +105,7 @@ namespace GrandStrategy.Presentation
                 case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
                 case "book": return Json(Book());
+                case "log": return Json(Log(Int(args, "limit", 40)));
                 case "score": return Json(Score());
                 case "memory": return Json(Memory(Int(args, "province", -1)));
                 case "save": return Json(SaveGame());
@@ -764,6 +765,32 @@ namespace GrandStrategy.Presentation
                         { "items", items }
                     }
                 }
+            };
+        }
+
+        /// <summary>The campaign log the player reads: readable lines from the real event log, newest first.
+        /// It never advances the simulation, unlike the catch-up report.</summary>
+        private Dictionary<string, object> Log(int limit)
+        {
+            if (_sim == null) return Error("no game running");
+            if (limit < 1) limit = 1;
+            if (limit > 200) limit = 200;
+            WorldState world = _sim.World;
+            long from = Math.Max(0, world.Tick - GameTime.TicksPerDay * 30);
+            List<DigestLine> lines = EventProse.Digest(world, from, world.Tick, world.PlayerNation, limit);
+            List<object> items = new List<object>();
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                items.Add(new Dictionary<string, object>
+                {
+                    { "when", ArabicText.DateAt(lines[i].Tick) },
+                    { "text", lines[i].Text }
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "log" },
+                { "items", items }
             };
         }
 

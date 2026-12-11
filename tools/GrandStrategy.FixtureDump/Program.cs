@@ -119,6 +119,7 @@ internal static class Program
         // The catch-up report is the offline one: run it over the first ten days of the war so the report has
         // the battles and the provinces that actually changed hands, not an empty page.
         Save(outDir, "catchup", bridge.Call("catchup", "{\"hours\":720}"));
+        Save(outDir, "log", bridge.Call("log", "{\"limit\":40}"));
         Save(outDir, "state-after-catchup", bridge.Call("state", "{}"));
         why = bridge.Call("why", "{}");
         {

@@ -246,3 +246,59 @@ body.has-error #start { padding-top: 64px; }
 @media (orientation: landscape) {
   .sheet-card { width: min(94vw, 720px); }
 }
+
+
+/* landscape chrome: a 44dp strip under the map band, icon beside the label on one line */
+.bottom-bar {
+  position: absolute;
+  right: 8px;
+  left: 8px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  height: 44px;
+  display: flex;
+  gap: 4px;
+  padding: 0 8px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+.bottom-bar .tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  position: relative;
+  cursor: pointer;
+}
+.bottom-bar .tab-icon { font-size: 15px; line-height: 1; opacity: 0.8; }
+.bottom-bar .tab.active { font-weight: 700; }
+.bottom-bar .tab.active .tab-icon { opacity: 1; }
+.bottom-bar .tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 2px;
+  background: var(--gold, #D9A33C);
+  border-radius: 1px;
+}
+
+.nation-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-top: 4px; }
+.nation-grid .stat { display: flex; flex-direction: column; border-bottom: 1px solid rgba(56,52,42,0.14); padding-bottom: 4px; }
+.nation-grid .stat-label { font-size: 10px; opacity: 0.72; }
+.nation-grid .stat-value { font-size: 15px; font-weight: 700; }
+.feed-row { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid rgba(56,52,42,0.14); }
+.feed-text { font-size: 12.5px; font-weight: 600; }
+.feed-date { font-size: 9.5px; opacity: 0.7; }
+@media (orientation: landscape) {
+  .panel { bottom: 60px; }
+}
