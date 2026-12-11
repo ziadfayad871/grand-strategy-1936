@@ -479,6 +479,19 @@
     }, 140);
   }
 
+  // the turn ring fills as the day runs, so the bar shows the clock without reading the date
+  function paintTurnRing(hour, turn) {
+    var host = $('hud-turn-ring');
+    if (!host) return;
+    var share = Math.max(0, Math.min(1, hour / 24));
+    var r = 9, c = 2 * Math.PI * r;
+    host.innerHTML = '<svg viewBox="0 0 24 24"><circle class="tr-track" cx="12" cy="12" r="' + r + '"/>' +
+      '<circle class="tr-fill" cx="12" cy="12" r="' + r + '" stroke-dasharray="' + c.toFixed(1) +
+      '" stroke-dashoffset="' + (c * (1 - share)).toFixed(1) + '"/></svg>' +
+      '<span class="tr-lab">' + digits(hour) + '/24</span>';
+    host.setAttribute('title', 'Turn ' + digits(turn));
+  }
+
   var lastRates = {};
   var tickInFlight = false;
   var advancing = false;
@@ -540,6 +553,7 @@
     setText('hud-turn', 'Turn ' + digits(turn) + ' · ' +
       digits(Math.floor(hour / 10)) + digits(hour % 10) + ':00');
     setText('clock-button', running ? '❚❚' : '▶');
+    paintTurnRing(hour, turn);
     setHtml('speed-button', 'Speed <b>' + digits(speed) + '</b>');
     if (state.message) setText('action-message', state.message);
     var ticker = $('ticker');
@@ -605,6 +619,10 @@
       if (row.label === 'Treasury') {
         if (!history.treasury.length && row.value != null) history.treasury.push(row.value);
         if (history.treasury.length) html += '<span class="hud-spark">' + sparkline(history.treasury.slice(-14), '#E8C572') + '</span>';
+      }
+      if (row.label === 'Soldiers') {
+        if (!history.manpower.length && row.value != null) history.manpower.push(row.value);
+        if (history.manpower.length) html += '<span class="hud-spark">' + sparkline(history.manpower.slice(-14), '#9DB07A') + '</span>';
       }
       html += '</button>';
     }

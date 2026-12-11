@@ -1138,3 +1138,16 @@ body.has-region .actionbar { bottom: calc(max(5px, env(safe-area-inset-bottom)) 
 .stat-row .pbar, .rel-row .pbar { height: 4px; background: rgba(255,255,255,.07); border-radius: 2px; }
 .stat-row .pbar-fill { background: linear-gradient(90deg, rgba(201,162,75,.55), #E8C572); }
 .rel-row .pbar-fill { background: linear-gradient(90deg, rgba(111,168,224,.5), #6FA8E0); }
+
+/* day progress ring in the top bar */
+.hud-turn-ring { position: relative; width: 24px; height: 24px; flex: 0 0 auto; margin-left: 2px; }
+.hud-turn-ring svg { width: 24px; height: 24px; display: block; }
+.tr-track { fill: none; stroke: rgba(255,255,255,.10); stroke-width: 3; }
+.tr-fill { fill: none; stroke: #E8C572; stroke-width: 3; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 12px 12px;
+  transition: stroke-dashoffset 240ms ease; }
+.tr-lab { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 6px; color: #C9D4E2; }
+.hud-turn-ring { width: 18px; height: 18px; margin-left: 3px; }
+.hud-turn-ring svg { width: 18px; height: 18px; }
+.hud-turn-ring .tr-lab { display: none; }
+.hud-nation { max-width: 92px; }
+.hud-turn { font-size: 9px; white-space: nowrap; }
