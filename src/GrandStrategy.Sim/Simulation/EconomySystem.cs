@@ -15,6 +15,7 @@ namespace GrandStrategy.Sim.Engine
             {
                 NationState nation = world.Nations[i];
                 if (nation.IsDefeated) continue;
+                nation.TradeIncome = 0;
 
                 double income = 0;
                 long population = 0;
@@ -43,6 +44,7 @@ namespace GrandStrategy.Sim.Engine
             }
 
             GrandStrategy.Sim.Economy.ProductionSystem.Monthly(simulation);
+            GrandStrategy.Sim.Economy.Chokepoints.Monthly(simulation);
             GrandStrategy.Sim.Economy.AutoBuilder.Monthly(simulation);
             GrandStrategy.Sim.Diplomacy.Coalitions.Monthly(simulation);
             GoalSystem.Monthly(simulation);

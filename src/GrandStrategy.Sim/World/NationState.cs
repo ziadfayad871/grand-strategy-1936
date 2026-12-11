@@ -18,6 +18,7 @@ namespace GrandStrategy.Sim.World
         public int Water;
         public int Goods;
         public int Weapons;
+        public int TradeIncome;   // what the chokepoints paid (or cost) this month, for the top bar
         public bool AutoBuild;
         public int AutoBuildReserve = 60;   // the treasury the machine will never spend below
         public bool AutoArmy;
