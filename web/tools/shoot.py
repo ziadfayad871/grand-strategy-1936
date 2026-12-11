@@ -42,6 +42,8 @@ def main():
     parser.add_argument("--out", default="docs/design/screenshots")
     parser.add_argument("--nation", default="EGY")
     parser.add_argument("--stub", default="")
+    parser.add_argument("--file", action="store_true", help="load the page from a file:// URL, like the phone does")
+    parser.add_argument("--no-file-access", action="store_true", help="with --file, keep Chromium's file:// fetch block on")
     args = parser.parse_args()
 
     out = ROOT / args.out
@@ -56,11 +58,18 @@ def main():
     shots = []
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
+            launch_args = []
+            if args.file and not args.no_file_access:
+                # Chromium's equivalent of the asset loader: the page may read the files next to it
+                launch_args.append("--allow-file-access-from-files")
+            browser = playwright.chromium.launch(args=launch_args)
             page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=DPR)
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            url = "http://127.0.0.1:%d/web/index.html?fixtures=%s" % (port, args.fixtures)
+            if args.file:
+                url = "file://%s/web/index.html?fixtures=%s" % (ROOT, args.fixtures)
+            else:
+                url = "http://127.0.0.1:%d/web/index.html?fixtures=%s" % (port, args.fixtures)
             if args.stub:
                 url += "&stub=" + args.stub
             page.goto(url)

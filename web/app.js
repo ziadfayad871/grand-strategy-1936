@@ -56,6 +56,8 @@
   }
 
   function loadNations(which) {
+    var inlined = global.GS_NATIONS && global.GS_NATIONS[which];
+    if (inlined && inlined.nations && inlined.nations.length) return Promise.resolve(inlined);
     return fetch('nations-' + which + '.json').then(function (response) {
       if (!response.ok) throw new Error('nations-' + which + '.json: ' + response.status);
       return response.json();
@@ -421,8 +423,7 @@
     if (report.items && report.items.length) {
       html += '<h4>اللي حصل</h4>';
       report.items.forEach(function (item) {
-        html += '<div class="item">' + escapeHtml(item.when) + ' · ' + escapeHtml(item.actor) +
-                (item.target ? ' ← ' + escapeHtml(item.target) : '') + ' · ' + escapeHtml(item.type) + '</div>';
+        html += '<div class="item">' + escapeHtml(item.when) + ' · ' + escapeHtml(item.text) + '</div>';
       });
     } else {
       html += '<p class="muted">مفيش حاجة كبيرة حصلت وانت بعيد.</p>';

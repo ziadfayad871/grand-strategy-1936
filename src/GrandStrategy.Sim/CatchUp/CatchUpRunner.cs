@@ -19,6 +19,7 @@ namespace GrandStrategy.Sim.CatchUp
         public string When;
         public string ActorName;
         public string TargetName;
+        public string Text;         // the Arabic sentence the player reads
     }
 
     /// <summary>
@@ -53,7 +54,6 @@ namespace GrandStrategy.Sim.CatchUp
             WorldState world = simulation.World;
             CatchUpReport report = new CatchUpReport { FromTick = world.Tick, ToTick = targetTick };
             if (chunkTicks <= 0) chunkTicks = 240;
-            int firstEvent = world.Events.Count;
 
             while (world.Tick < targetTick)
             {
@@ -67,33 +67,32 @@ namespace GrandStrategy.Sim.CatchUp
             report.ToTick = world.Tick;
             report.ElapsedMilliseconds = watch.ElapsedMilliseconds;
 
-            for (int i = firstEvent; i < world.Events.Count; i++)
+            // Counters and lines come from the same window and the same visibility filter, so the summary at the
+            // top of the sheet always adds up to the list underneath it.
+            List<DigestLine> lines = EventProse.Digest(world, report.FromTick, report.ToTick, world.PlayerNation, maxReportEvents);
+            CampaignStats stats = EventProse.Stats(lines);
+            report.WarsDeclared = stats.WarsDeclared;
+            report.ProvincesTaken = stats.ProvincesTaken;
+            report.BattlesFought = stats.BattlesFought;
+            report.TreatiesBroken = stats.TreatiesBroken;
+            report.NationsDefeated = stats.NationsDefeated;
+
+            for (int i = 0; i < lines.Count; i++)
             {
-                SimEvent evt = world.Events[i];
-                switch (evt.Type)
-                {
-                    case EventType.WarDeclared: report.WarsDeclared++; break;
-                    case EventType.ProvinceOccupied: report.ProvincesTaken++; break;
-                    case EventType.BattleFought: report.BattlesFought++; break;
-                    case EventType.TreatyBroken: report.TreatiesBroken++; break;
-                    case EventType.NationDefeated: report.NationsDefeated++; break;
-                    default: continue;
-                }
-                if (!evt.Visibility.IsVisibleTo(world.PlayerNation)) continue;
-                if (report.Items.Count >= maxReportEvents) continue;
-                NationState actor = world.Nation(evt.Actor);
-                NationState target = world.Nation(evt.Target);
+                DigestLine line = lines[i];
+                NationState actor = world.Nation(line.Actor);
+                NationState target = world.Nation(line.Target);
                 report.Items.Add(new CatchUpItem
                 {
-                    Tick = evt.Tick,
-                    Type = evt.Type,
-                    Actor = evt.Actor,
-                    Target = evt.Target,
-                    ProvinceId = evt.ProvinceId,
-                    Value = evt.Value,
-                    When = ArabicText.DateAt(evt.Tick),
+                    Tick = line.Tick,
+                    Type = line.Kind,
+                    Actor = line.Actor,
+                    Target = line.Target,
+                    ProvinceId = line.ProvinceId,
+                    When = ArabicText.DateAt(line.Tick),
                     ActorName = actor != null ? actor.NameArabic : "",
-                    TargetName = target != null ? target.NameArabic : ""
+                    TargetName = target != null ? target.NameArabic : "",
+                    Text = line.Text
                 });
             }
 

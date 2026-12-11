@@ -96,7 +96,7 @@
     },
     flagUrl: function (tag) {
       if (!tag) return '';
-      if (GS.isNative) return 'file:///android_asset/flags/' + tag.toUpperCase() + '.png';
+      if (GS.isNative) return 'https://appassets.androidplatform.net/flags/' + tag.toUpperCase() + '.png';
       return '../data/flags/png-by-tag/' + tag.toUpperCase() + '.png';
     },
     era: function () { return '2026'; }

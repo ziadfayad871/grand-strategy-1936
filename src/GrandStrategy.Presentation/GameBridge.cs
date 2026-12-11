@@ -510,7 +510,7 @@ namespace GrandStrategy.Presentation
                 items.Add(new Dictionary<string, object>
                 {
                     { "when", item.When },
-                    { "type", item.Type.ToString() },
+                    { "type", item.Type.ToString() }, { "text", item.Text },
                     { "actor", item.ActorName },
                     { "target", item.TargetName },
                     { "value", item.Value }
@@ -606,10 +606,23 @@ namespace GrandStrategy.Presentation
             };
         }
 
+        /// <summary>A save written before provinces carried their names still has to read as places, not numbers.</summary>
+        private void FillProvinceNames(WorldState world)
+        {
+            for (int i = 0; i < world.Provinces.Length && i < _map.ProvinceCount; i++)
+            {
+                ProvinceState province = world.Provinces[i];
+                if (!string.IsNullOrEmpty(province.NameArabic)) continue;
+                ProvinceDefinition definition = _map.Provinces[i];
+                province.NameArabic = string.IsNullOrEmpty(definition.NameArabic) ? definition.Name : definition.NameArabic;
+            }
+        }
+
         private Dictionary<string, object> LoadGame()
         {
             if (_sim == null || _lastSave == null) return Error("مفيش حملة محفوظة");
             _sim = Simulation.Load(_lastSave, _map, _config);
+            FillProvinceNames(_sim.World);
             return StateResponse();
         }
 
@@ -620,6 +633,7 @@ namespace GrandStrategy.Presentation
             try
             {
                 _sim = Simulation.Load(bytes, _map, _config);
+                FillProvinceNames(_sim.World);
                 _lastSave = bytes;
                 return true;
             }

@@ -24,7 +24,11 @@ namespace GrandStrategy.Android
     {
         private const string Tag = "GS";
         private static readonly string[] MapAssets = { "world-2026.gsmap", "world-1936.gsmap" };
-        private const string PageUrl = "file:///android_asset/web/index.html";
+        // The page is served from a virtual https origin backed by the APK's assets, exactly like
+        // androidx.webkit's WebViewAssetLoader does. A page loaded from file:///android_asset/ cannot fetch its
+        // own files: fetch, XHR and some font loads are blocked, which emptied the start screen on the phone.
+        private const string AssetHost = "appassets.androidplatform.net";
+        private const string PageUrl = "https://" + AssetHost + "/web/index.html";
         private const string SaveFile = "campaign.save";
 
         private WebView _web;
@@ -62,6 +66,7 @@ namespace GrandStrategy.Android
                 settings.MediaPlaybackRequiresUserGesture = false;
                 _web.SetBackgroundColor(Color.ParseColor("#F6EEDC"));
                 _web.SetWebChromeClient(new ChromeLogger());
+                _web.SetWebViewClient(new AssetLoader(this));
                 _web.AddJavascriptInterface(new Bridge(this, _bridge, maps), "GSAndroid");
                 _web.LoadUrl(PageUrl);
                 SetContentView(_web);
@@ -81,6 +86,51 @@ namespace GrandStrategy.Android
                 _web = null;
             }
             base.OnDestroy();
+        }
+
+        /// <summary>Serves https://appassets.androidplatform.net/&lt;path&gt; out of the APK assets, so every relative
+        /// URL in the page (scripts, styles, fonts, flags, JSON) resolves the way it does in a browser on a real
+        /// origin instead of hitting the file:// restrictions.</summary>
+        private class AssetLoader : WebViewClient
+        {
+            private readonly MainActivity _activity;
+
+            public AssetLoader(MainActivity activity)
+            {
+                _activity = activity;
+            }
+
+            public override WebResourceResponse ShouldInterceptRequest(WebView view, IWebResourceRequest request)
+            {
+                if (request == null || request.Url == null) return null;
+                if (!string.Equals(request.Url.Host, AssetHost, StringComparison.OrdinalIgnoreCase)) return null;
+                string path = request.Url.Path ?? "";
+                if (path.StartsWith("/", StringComparison.Ordinal)) path = path.Substring(1);
+                if (path.Length == 0) return null;
+                try
+                {
+                    Stream stream = _activity.Assets.Open(path);
+                    return new WebResourceResponse(MimeOf(path), null, stream);
+                }
+                catch (Exception error)
+                {
+                    Log.Warn(Tag, "asset missing: " + path + " (" + error.Message + ")");
+                    return new WebResourceResponse("text/plain", "utf-8", new MemoryStream(new byte[0]));
+                }
+            }
+
+            private static string MimeOf(string path)
+            {
+                string lower = path.ToLowerInvariant();
+                if (lower.EndsWith(".html", StringComparison.Ordinal)) return "text/html";
+                if (lower.EndsWith(".css", StringComparison.Ordinal)) return "text/css";
+                if (lower.EndsWith(".js", StringComparison.Ordinal)) return "application/javascript";
+                if (lower.EndsWith(".json", StringComparison.Ordinal)) return "application/json";
+                if (lower.EndsWith(".png", StringComparison.Ordinal)) return "image/png";
+                if (lower.EndsWith(".ttf", StringComparison.Ordinal)) return "font/ttf";
+                if (lower.EndsWith(".gsmap", StringComparison.Ordinal)) return "application/octet-stream";
+                return "application/octet-stream";
+            }
         }
 
         private class ChromeLogger : WebChromeClient

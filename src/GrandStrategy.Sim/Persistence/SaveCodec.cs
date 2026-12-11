@@ -14,7 +14,8 @@ namespace GrandStrategy.Sim.Persistence
     /// </summary>
     public static class SaveCodec
     {
-        public const int Version = 1;
+        // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
+        public const int Version = 2;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -94,6 +95,7 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteInt64(province.OccupiedSince);
                 writer.WriteByte(province.OccupiedFrom);
                 writer.WriteBool(province.IsCapital);
+                writer.WriteString(province.NameArabic ?? "");
                 writer.WriteVarUInt((uint)province.Memory.Count);
                 for (int k = 0; k < province.Memory.Count; k++)
                 {
@@ -182,7 +184,7 @@ namespace GrandStrategy.Sim.Persistence
             ByteReader reader = new ByteReader(bytes);
             reader.ReadRaw(4);
             int version = reader.ReadUInt16();
-            if (version != Version) throw new InvalidOperationException("unsupported save version " + version);
+            if (version < 1 || version > Version) throw new InvalidOperationException("unsupported save version " + version);
             reader.ReadUInt16();
 
             WorldState world = new WorldState();
@@ -258,6 +260,7 @@ namespace GrandStrategy.Sim.Persistence
                 province.OccupiedSince = reader.ReadInt64();
                 province.OccupiedFrom = reader.ReadByte();
                 province.IsCapital = reader.ReadBool();
+                if (version >= 2) province.NameArabic = reader.ReadString();
                 int memory = (int)reader.ReadVarUInt();
                 for (int k = 0; k < memory; k++)
                 {

@@ -18,64 +18,25 @@ namespace GrandStrategy.Sim.Narrative
             StringBuilder text = new StringBuilder();
             text.AppendLine("كتاب الحملة: " + (self != null ? self.NameArabic : ""));
             text.AppendLine("من " + ArabicText.DateAt(fromTick) + " إلى " + ArabicText.DateAt(world.Tick));
+
+            // Counted from the very lines below, so the header and the list can never disagree.
+            List<DigestLine> lines = EventProse.Digest(world, fromTick, world.Tick, nation, 80);
+            CampaignStats stats = EventProse.Stats(lines);
+            text.AppendLine("حروب " + ArabicText.Digits(stats.WarsDeclared) +
+                            " · ولايات اتاخدت " + ArabicText.Digits(stats.ProvincesTaken) +
+                            " · معارك " + ArabicText.Digits(stats.BattlesFought) +
+                            " · عهود اتخرقت " + ArabicText.Digits(stats.TreatiesBroken));
             text.AppendLine();
 
-            List<SimEvent> events = world.Events.Between(fromTick, world.Tick);
-            int written = 0;
-            for (int i = 0; i < events.Count; i++)
+            for (int i = 0; i < lines.Count; i++)
             {
-                SimEvent evt = events[i];
-                if (!evt.Visibility.IsVisibleTo(nation)) continue;
-                string line = Describe(world, evt);
-                if (line == null) continue;
-                text.AppendLine("• " + ArabicText.DateAt(evt.Tick) + ": " + line);
-                written++;
+                DigestLine line = lines[i];
+                text.AppendLine("• " + ArabicText.DateAt(line.Tick) + ": " + line.Text);
             }
-            if (written == 0) text.AppendLine("لم يحدث شيء يستحق التدوين في هذه الفترة.");
+            if (lines.Count == 0) text.AppendLine("لم يحدث شيء يستحق التدوين في هذه الفترة.");
             text.AppendLine();
             text.AppendLine(TurningPoint(world, nation, fromTick));
             return text.ToString();
-        }
-
-        private static string Describe(WorldState world, SimEvent evt)
-        {
-            NationState actor = world.Nation(evt.Actor);
-            NationState target = world.Nation(evt.Target);
-            string actorName = actor != null ? actor.NameArabic : "";
-            string targetName = target != null ? target.NameArabic : "";
-            switch (evt.Type)
-            {
-                case EventType.WarDeclared:
-                    return "أعلنت " + actorName + " الحرب على " + targetName;
-                case EventType.PeaceSigned:
-                    return "صُلح بين " + actorName + " و" + targetName;
-                case EventType.AllianceFormed:
-                    return "تحالف بين " + actorName + " و" + targetName;
-                case EventType.TreatyBroken:
-                    return "نقضت " + actorName + " معاهدة مع " + targetName;
-                case EventType.ProvinceOccupied:
-                    return "احتلت " + actorName + " ولاية " + ProvinceName(world, evt.ProvinceId) + " من " + targetName;
-                case EventType.BattleFought:
-                    return "معركة في " + ProvinceName(world, evt.ProvinceId) + ": " + ArabicText.Digits(evt.Value) + " ألف رجل";
-                case EventType.NationDefeated:
-                    return "سقطت عاصمة " + targetName + " في يد " + actorName;
-                case EventType.CoalitionFormed:
-                    return "تحالف دولي ضد " + targetName;
-                case EventType.Coup:
-                    return "انقلاب في " + actorName;
-                case EventType.Strike:
-                    return "إضرابات في " + actorName;
-                case EventType.SpyExposed:
-                    return "انكشف جاسوس لـ" + actorName + " في " + targetName;
-                default:
-                    return null;
-            }
-        }
-
-        private static string ProvinceName(WorldState world, int provinceId)
-        {
-            if (provinceId < 0 || provinceId >= world.Provinces.Length) return "";
-            return "#" + ArabicText.Digits(provinceId);
         }
 
         private static string TurningPoint(WorldState world, byte nation, long fromTick)
@@ -93,7 +54,9 @@ namespace GrandStrategy.Sim.Narrative
                 biggest = evt;
             }
             if (biggestValue < 0) return "لم تكن هناك نقطة تحول بعد.";
-            return "نقطة التحول: " + ArabicText.DateAt(biggest.Tick) + "، " + Describe(world, biggest) + ".";
+            string line = EventProse.Line(world, biggest);
+            if (line == null) return "لم تكن هناك نقطة تحول بعد.";
+            return "نقطة التحول: " + ArabicText.DateAt(biggest.Tick) + "، " + line + ".";
         }
     }
 }

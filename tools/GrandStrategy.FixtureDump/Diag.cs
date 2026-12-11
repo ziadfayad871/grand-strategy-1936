@@ -14,7 +14,9 @@ internal static class Diag
         byte egy = Tag(map, "EGY"), lby = Tag(map, "LBY");
         Simulation sim = Simulation.CreateNew(map, 2026UL, new SimulationConfig(), egy);
         sim.World.Paused = false;
-        sim.Apply(new SimCommand(CommandType.DeclareWar, egy, sim.World.Tick, lby));
+        byte isr = Tag(map, "ISR");
+        var res = sim.Apply(new SimCommand(CommandType.DeclareWar, egy, sim.World.Tick, isr));
+        Console.WriteLine("declare ISR: " + res.Outcome + " atWar=" + sim.World.Nations[egy].IsAtWarWith(isr));
         Console.WriteLine("at war? " + sim.World.Nations[egy].IsAtWarWith(lby));
         for (int day = 0; day < 60; day++)
         {
@@ -39,6 +41,16 @@ internal static class Diag
                 Console.WriteLine("day " + day + " lbyArmies=" + lbyArmies + " moving=" + moving + " lbyOwns=" + owned + " changed=" + changed + " " + sample);
             }
         }
+        int battles = 0, occ = 0, wars = 0;
+        var evs = sim.World.Events.Between(0, sim.World.Tick);
+        for (int i = 0; i < evs.Count; i++)
+        {
+            if (!evs[i].Visibility.IsVisibleTo(egy)) continue;
+            if (evs[i].Type == GrandStrategy.Sim.Events.EventType.BattleFought) battles++;
+            if (evs[i].Type == GrandStrategy.Sim.Events.EventType.ProvinceOccupied) occ++;
+            if (evs[i].Type == GrandStrategy.Sim.Events.EventType.WarDeclared) wars++;
+        }
+        Console.WriteLine("visible to player: wars=" + wars + " occupations=" + occ + " battles=" + battles);
         int shown = 0;
         for (int i = sim.World.Decisions.Count - 1; i >= 0 && shown < 2; i--)
         {

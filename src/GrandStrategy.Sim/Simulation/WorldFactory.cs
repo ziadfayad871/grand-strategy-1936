@@ -58,6 +58,7 @@ namespace GrandStrategy.Sim.Engine
                 world.Provinces[i] = new ProvinceState
                 {
                     Id = i,
+                    NameArabic = string.IsNullOrEmpty(definition.NameArabic) ? definition.Name : definition.NameArabic,
                     Owner = definition.NationId,
                     Controller = definition.NationId,
                     Fortification = 0,

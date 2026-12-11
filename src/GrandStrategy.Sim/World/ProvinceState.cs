@@ -6,6 +6,7 @@ namespace GrandStrategy.Sim.World
     public sealed class ProvinceState
     {
         public int Id;
+        public string NameArabic;   // the name the player reads, copied from the map at world creation
         public byte Owner;
         public byte Controller;
         public byte Fortification;   // 0..10
