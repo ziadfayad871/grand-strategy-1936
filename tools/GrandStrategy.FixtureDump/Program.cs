@@ -118,6 +118,22 @@ internal static class Program
             bridge.Call("clearselection", "{}");
         }
 
+        // A state where a machine nation is waiting for the player's answer to a demand for submission
+        byte demander = 0;
+        int demanderSize = -1;
+        for (int i = 1; i < world.Nations.Length; i++)
+        {
+            if (i == playerNation || world.Nations[i].IsDefeated) continue;
+            int size = world.CountControlledBy((byte)i);
+            if (size > demanderSize) { demanderSize = size; demander = (byte)i; }
+        }
+        if (demander != 0)
+        {
+            world.Nation((byte)playerNation).PendingDemandFrom = demander;
+            Save(outDir, "state-demanded", bridge.Call("state", "{}"));
+            world.Nation((byte)playerNation).PendingDemandFrom = GrandStrategy.Sim.World.Subjects.NoOverlord;
+        }
+
         // A state with a real multi-selection, so the picked provinces can be drawn on the map
         int selA = -1, selB = -1;
         for (int i = 0; i < world.Provinces.Length; i++)

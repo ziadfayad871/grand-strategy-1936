@@ -406,7 +406,7 @@
       ['حرب', (state.atWar && state.atWar.length) ? String(state.atWar.length) : '٠', '']
     ];
     // the government block leads the drawer: what the country runs now, and what switching would change
-    var html = governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
+    var html = demandBlock(player) + governmentBlock(player) + ministryBlock(player) + nuclearBlock(player) + '<div class="nation-grid">';
     for (var i = 0; i < cells.length; i++) {
       html += '<div class="stat"><span class="stat-label">' + cells[i][0] + '</span><span class="stat-value">' +
               cells[i][1] + '</span>' + cells[i][2] + '</div>';
@@ -417,6 +417,16 @@
     $('drawer-nation-sub').textContent = state.date + ' · ' + digits(player.provinces) + ' ولاية';
     $('drawer-nation-flag').src = GS.flagUrl(player.tag);
     $('drawer-nation-body').innerHTML = html;
+    Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-demand]'), function (button) {
+      button.onclick = function () {
+        var method = button.getAttribute('data-demand') === 'accept' ? 'acceptsubmission' : 'refusesubmission';
+        GS.call(method, {}).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          if (response && response.message) $('panel-message').textContent = response.message;
+          showNation();
+        });
+      };
+    });
     Array.prototype.forEach.call($('drawer-nation-body').querySelectorAll('button[data-nuclear]'), function (button) {
       button.onclick = function () {
         GS.call('fundnuclear', {}).then(function (response) {
@@ -466,6 +476,19 @@
     }
     html += '</div>';
     return html;
+  }
+
+  // a machine nation's demand for submission: the terms, the price of refusing, and the two answers
+  function demandBlock(player) {
+    var d = player.demand;
+    if (!d) return '';
+    return '<div class="gov-block demand"><div class="gov-now">' + escapeHtml(d.nameArabic) +
+      ' بتطلب منك الخضوع<span class="gov-cost">' + digits(d.provinces) + ' ولاية</span></div>' +
+      '<div class="gov-explain">' + escapeHtml(d.terms) + '</div>' +
+      '<div class="gov-explain">' + escapeHtml(d.cost) + '</div>' +
+      '<div class="gov-row"><div class="gov-titles"><span class="gov-name">قرارك</span></div>' +
+      '<button class="btn small" data-demand="accept">اخضع</button>' +
+      '<button class="btn small warning" data-demand="refuse">ارفض</button></div></div>';
   }
 
   // the nuclear programme: how far along it is, what it still needs, and the one line saying why it cannot move

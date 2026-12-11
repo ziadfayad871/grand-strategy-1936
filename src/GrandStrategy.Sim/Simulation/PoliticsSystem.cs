@@ -20,6 +20,8 @@ namespace GrandStrategy.Sim.Engine
                 NationState nation = world.Nations[i];
                 if (nation.IsDefeated) continue;
 
+                // a competent foreign minister cools the grudges this nation carries
+                GrandStrategy.Sim.Diplomacy.Subjugation.DecayGrievances(world);
                 // the form of government and the interior minister both push stability every month
                 int drift = GrandStrategy.Sim.World.Governments.StabilityPerMonth(nation.Government);
                 if (nation.Ministers[2] != null && nation.Ministers[2].Competence >= 65) drift += 1;

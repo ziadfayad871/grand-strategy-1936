@@ -111,6 +111,8 @@ namespace GrandStrategy.Presentation
                 case "tanks": return Json(Command(CommandType.BuyTanks, 0, -1, Int(args, "army", -1)));
                 case "planes": return Json(Command(CommandType.BuyPlanes, 0, -1, Int(args, "army", -1)));
                 case "nukestrike": return Json(Command(CommandType.NuclearStrike, 0, Int(args, "province", -1)));
+                case "acceptsubmission": return Json(Command(CommandType.AcceptSubmission, 0, -1));
+                case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
                 case "why": return Json(WhyPanel());
                 case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
@@ -319,7 +321,8 @@ namespace GrandStrategy.Presentation
                         { "ministers", MinisterRows(player) },
                         { "ministerCost", GrandStrategy.Sim.World.Ministries.AppointCost },
                         { "stateReligion", GrandStrategy.Sim.Map.ReligionSlot.NameArabic[player.StateReligion] },
-                        { "nuclear", NuclearPayload(world, player) }
+                        { "nuclear", NuclearPayload(world, player) },
+                        { "demand", DemandPayload(world, player) }
                     }
                 },
                 { "message", _lastMessage }
@@ -773,6 +776,22 @@ namespace GrandStrategy.Presentation
                 { "ok", true }, { "kind", "diplomacy" },
                 { "title", "الدبلوماسية" },
                 { "rows", rows }
+            };
+        }
+
+        /// <summary>A machine nation's demand for submission, when one is waiting for an answer.</summary>
+        private static Dictionary<string, object> DemandPayload(WorldState world, NationState player)
+        {
+            if (player.PendingDemandFrom == Subjects.NoOverlord) return null;
+            NationState demander = world.Nation(player.PendingDemandFrom);
+            if (demander == null) return null;
+            return new Dictionary<string, object>
+            {
+                { "tag", demander.Tag },
+                { "nameArabic", demander.NameArabic },
+                { "provinces", world.CountControlledBy(demander.Id) },
+                { "terms", "تبقى تابعة ليهم، وبيوقفوا الحرب" },
+                { "cost", "لو رفضت: غضبهم بيزيد ٦٠ واستقرارك بينزل ٥" }
             };
         }
 

@@ -48,7 +48,11 @@
         return { ok: true, kind: 'map', era: '2026', base64: base64 };
       });
       case 'boot': return loadJson('boot');
-      case 'newgame': return params.get('sel') === '1' ? loadJson('state-selected') : loadJson('newgame');
+      case 'newgame':
+        if (params.get('sel') === '1') return loadJson('state-selected');
+        if (params.get('demand') === '1') return loadJson('state-demanded');
+        if (params.get('demand') === '1') return loadJson('state-demanded');
+        return loadJson('newgame');
       case 'state':
         if (params.get('armed') === '1') return loadJson('state-armed');
         if (params.get('sel') === '1') return loadJson('state-selected');

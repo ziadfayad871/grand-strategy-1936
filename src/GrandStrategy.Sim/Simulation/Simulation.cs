@@ -119,6 +119,10 @@ namespace GrandStrategy.Sim.Engine
                     return FundNuclear(command, actor);
                 case CommandType.NuclearStrike:
                     return NuclearStrike(command, actor);
+                case CommandType.AcceptSubmission:
+                    return AnswerDemand(command, actor, true);
+                case CommandType.RefuseSubmission:
+                    return AnswerDemand(command, actor, false);
                 case CommandType.ToggleAutomation:
                     if (command.Amount == 1) actor.AutoBuild = !actor.AutoBuild;
                     else if (command.Amount == 2) actor.AutoArmy = !actor.AutoArmy;
@@ -371,6 +375,33 @@ namespace GrandStrategy.Sim.Engine
             }
             if (any) return new CommandResult(CommandOutcome.Accepted, command);
             return firstRefusal ?? new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+        }
+
+        /// <summary>Answer a machine nation's demand: submit and keep the country, or refuse and keep the war
+        /// with the grievance that comes with it.</summary>
+        private CommandResult AnswerDemand(SimCommand command, NationState actor, bool accept)
+        {
+            if (actor.PendingDemandFrom == Subjects.NoOverlord)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            NationState demander = World.Nation(actor.PendingDemandFrom);
+            actor.PendingDemandFrom = Subjects.NoOverlord;
+            if (demander == null || demander.IsDefeated)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (accept)
+            {
+                actor.Subject = SubjectKind.Vassal;
+                actor.Overlord = demander.Id;
+                actor.Grievances[demander.Id] = (byte)Math.Min(255, actor.Grievances[demander.Id] + 40);
+                if (actor.IsAtWarWith(demander.Id)) GrandStrategy.Sim.Diplomacy.DiplomacySystem.SignPeace(this, actor.Id, demander.Id);
+            }
+            else
+            {
+                demander.Grievances[actor.Id] = (byte)Math.Min(255, demander.Grievances[actor.Id] + 60);
+                actor.Stability = (byte)Math.Max(0, actor.Stability - 5);
+            }
+            World.Events.Append(new SimEvent(World.Tick, EventType.SubmissionAnswered, actor.Id, demander.Id, -1, -1,
+                accept ? (int)SubjectKind.Vassal : 0, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
         }
 
         /// <summary>Armour or aircraft for one of your armies. Both are bought out of the treasury and need a

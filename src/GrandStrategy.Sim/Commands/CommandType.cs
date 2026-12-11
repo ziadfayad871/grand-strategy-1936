@@ -38,6 +38,8 @@ namespace GrandStrategy.Sim.Commands
         BatchBuild = 36,
         FundNuclearProgramme = 37,
         NuclearStrike = 38,
+        AcceptSubmission = 39,
+        RefuseSubmission = 48,
 
         // diplomacy
         DeclareWar = 40,
