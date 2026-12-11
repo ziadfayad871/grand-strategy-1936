@@ -92,6 +92,7 @@
     this.nationColor = [];
     this.width = 2048;
     this.height = 1024;
+    this.playerNation = null;
     this.buildPalette();
   }
 
@@ -109,6 +110,65 @@
     }
     return [Math.round(channel(h + 1 / 3) * 255), Math.round(channel(h) * 255), Math.round(channel(h - 1 / 3) * 255)];
   }
+
+  /* Warm, painterly nation colours: terracotta, ochre, olive, teal, slate, sand, brick, dusty blue. A curated
+     set rather than a sweep of the hue wheel, so the map reads like a painted atlas instead of a candy chart. */
+  MapRenderer.Palette = [
+    [196, 110, 78],   // terracotta
+    [198, 152, 68],   // ochre
+    [140, 142, 78],   // olive
+    [88, 130, 122],   // teal
+    [104, 120, 134],  // slate
+    [210, 182, 136],  // sand
+    [168, 88, 74],    // brick
+    [112, 140, 166],  // dusty blue
+    [124, 134, 90],   // moss
+    [178, 126, 98],   // clay
+    [102, 144, 126],  // sea green
+    [156, 96, 62],    // rust
+    [214, 192, 150],  // wheat
+    [150, 146, 130],  // stone
+    [176, 112, 74],   // copper
+    [96, 124, 102],   // pine
+    [146, 106, 112],  // plum
+    [94, 106, 136],   // indigo
+    [186, 138, 88],   // amber
+    [118, 122, 108]   // ash
+  ];
+
+  /* The player's own nation gets the warmest, most saturated colour on the map so it is the first thing the eye
+     finds. Everything else stays inside the earthy set. */
+  MapRenderer.PlayerColor = [202, 86, 52];
+
+  var INK = [56, 52, 42];
+
+  function colorDistance(a, b) {
+    var dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
+    return Math.sqrt(2 * dr * dr + 4 * dg * dg + 3 * db * db);
+  }
+
+  /* Rough hue of an earthy colour, used to keep the player's neighbours off the warm end of the set so the
+     player's own nation is never mistaken for a neighbour. */
+  function hueOf(color) {
+    var r = color[0] / 255, g = color[1] / 255, b = color[2] / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d < 1e-6) return 0;
+    var h;
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return ((h * 60) + 360) % 360;
+  }
+
+  function mixInk(color, amount) {
+    return [
+      Math.round(color[0] * (1 - amount) + INK[0] * amount),
+      Math.round(color[1] * (1 - amount) + INK[1] * amount),
+      Math.round(color[2] * (1 - amount) + INK[2] * amount)
+    ];
+  }
+
+  function cssColor(color) { return 'rgb(' + color[0] + ',' + color[1] + ',' + color[2] + ')'; }
 
   /* Every nation gets its own colour, derived from its id so it looks the same in every session, and no two
      nations that share a border get colours the eye confuses. Neighbours are found from the province bounding
@@ -140,7 +200,7 @@
     for (i = 0; i < nations.length; i++) neighbours.push(null);
 
     function touches(a, b) {
-      var pad = 0.08;
+      var pad = 0.15;
       return a.minLon - pad <= b.maxLon && b.minLon - pad <= a.maxLon &&
              a.minLat - pad <= b.maxLat && b.minLat - pad <= a.maxLat;
     }
@@ -150,8 +210,10 @@
       if (!province.owner) continue;
       var base = cellOf(province);
       var row = Math.floor(base / COLUMNS), column = base % COLUMNS;
-      for (var dr = -1; dr <= 1; dr++) {
-        for (var dc = -1; dc <= 1; dc++) {
+      // two cells out, not one: a long border between two big provinces puts their centres further apart than
+      // a single cell, and those are exactly the neighbours a player sees touching
+      for (var dr = -2; dr <= 2; dr++) {
+        for (var dc = -2; dc <= 2; dc++) {
           var r = row + dr, c = column + dc;
           if (r < 0 || c < 0 || r >= ROWS || c >= COLUMNS) continue;
           var bucket = cells[r * COLUMNS + c];
@@ -166,33 +228,93 @@
       }
     }
 
-    var hue = new Float64Array(nations.length);
-    var assigned = new Uint8Array(nations.length);
-    // muted enough to sit under the warm parchment palette, distinct enough to tell neighbours apart
-    var saturation = 0.30, lightness = 0.63;
+    // each family is stretched into a lighter and a darker variant, which widens the set without leaving the
+    // earthy range: enough distinct colours that neighbouring nations rarely have to share a family
+    this.neighbourDebug = neighbours;
+    var palette = [];
+    var families = MapRenderer.Palette;
+    for (i = 0; i < families.length; i++) {
+      var family = families[i];
+      palette.push(family);
+      palette.push([Math.min(255, Math.round(family[0] * 1.12)), Math.min(255, Math.round(family[1] * 1.10)), Math.min(255, Math.round(family[2] * 1.06))]);
+      palette.push([Math.round(family[0] * 0.84), Math.round(family[1] * 0.84), Math.round(family[2] * 0.86)]);
+    }
+
+    var chosen = new Array(nations.length);
+    var taken = new Uint8Array(nations.length);
+
+    function gapTo(id, color, extra) {
+      var gap = 1e9;
+      var against = neighbours[id];
+      if (against) {
+        for (var key in against) {
+          if (!against.hasOwnProperty(key)) continue;
+          var otherId = Number(key);
+          if (!taken[otherId]) continue;
+          gap = Math.min(gap, colorDistance(color, chosen[otherId]));
+        }
+      }
+      if (extra) gap = Math.min(gap, colorDistance(color, extra));
+      return gap;
+    }
+
+    /* Pick the colour that stands furthest from the colours already given to this nation's neighbours, with a
+       light preference for the rotation order so neighbouring nations don't drift onto one family. */
     for (i = 0; i < nations.length; i++) {
-      var preferred = (i * 137.508) % 360;
-      var chosen = preferred;
-      for (var attempt = 0; attempt < 40; attempt++) {
-        var candidate = (preferred + attempt * 17) % 360;
-        var clash = false;
-        var against = neighbours[i];
-        if (against) {
-          for (var other in against) {
-            if (!against.hasOwnProperty(other)) continue;
-            var otherId = Number(other);
-            if (!assigned[otherId]) continue;
-            var delta = Math.abs(((candidate - hue[otherId] + 540) % 360) - 180);
-            if (delta > 180 - 26) { clash = true; break; }
+      var start = (i * 11) % palette.length;
+      var best = palette[start], bestScore = -1e9;
+      for (var attempt = 0; attempt < palette.length; attempt++) {
+        var index = (start + attempt) % palette.length;
+        var score = gapTo(i, palette[index], null) - attempt * 0.6;
+        if (score > bestScore) { bestScore = score; best = palette[index]; }
+      }
+      chosen[i] = best;
+      taken[i] = 1;
+    }
+
+    // the player's nation: warmest and most saturated, and any neighbour that now reads too close moves away
+    var player = this.playerNation;
+    if (player != null && player > 0 && player < nations.length) {
+      chosen[player] = MapRenderer.PlayerColor;
+      var around = neighbours[player];
+      if (around) {
+        for (var near in around) {
+          if (!around.hasOwnProperty(near)) continue;
+          var nearId = Number(near);
+          if (!taken[nearId]) continue;
+          if (colorDistance(chosen[nearId], MapRenderer.PlayerColor) < 130) {
+            var replacement = null, replacementScore = -1;
+            for (var q = 0; q < palette.length; q++) {
+              var hueQ = hueOf(palette[q]);
+              // olive through blue only: a neighbour of the player's nation is never another warm orange
+              if (hueQ < 55 || hueQ > 235) continue;
+              var score = gapTo(nearId, palette[q], MapRenderer.PlayerColor);
+              if (score > replacementScore) { replacementScore = score; replacement = palette[q]; }
+            }
+            if (replacement && colorDistance(replacement, MapRenderer.PlayerColor) > colorDistance(chosen[nearId], MapRenderer.PlayerColor)) {
+              chosen[nearId] = replacement;
+            }
           }
         }
-        if (!clash) { chosen = candidate; break; }
       }
-      hue[i] = chosen;
-      assigned[i] = 1;
-      var rgb = hslToRgb(chosen, saturation, lightness);
-      this.nationColor.push('rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')');
     }
+
+    this.nationColor = [];
+    this.nationBorder = [];
+    for (i = 0; i < nations.length; i++) {
+      var fill = chosen[i] || palette[0];
+      this.nationColor.push(cssColor(fill));
+      this.nationBorder.push(cssColor(mixInk(fill, 0.45)));
+    }
+  };
+
+  /* Called when the player picks a nation: the palette is rebuilt around that choice, and the cached base image
+     is dropped so the next paint uses the new colours. */
+  MapRenderer.prototype.setPlayer = function (nationId) {
+    if (this.playerNation === nationId) return;
+    this.playerNation = nationId;
+    this.buildPalette();
+    this.lastOwners = null;
   };
 
   MapRenderer.prototype.project = function (lon, lat, width, height) {
@@ -263,7 +385,7 @@
     ctx.fillStyle = owner === 0 ? '#EDE4CE' : this.nationColor[owner];
     ctx.fill();
     ctx.lineWidth = 0.6;
-    ctx.strokeStyle = 'rgba(56,52,42,0.35)';
+    ctx.strokeStyle = 'rgba(56,52,42,0.18)';
     ctx.stroke();
     if (controller !== owner) {
       ctx.save();
@@ -301,6 +423,85 @@
     return id === 0 ? -1 : id - 1;
   };
 
+
+  /* Above a certain zoom the raster base is a magnified picture, so the provinces are drawn as vectors instead:
+     crisp edges at the zoom a player actually uses. Below it the raster is both faster and good enough. */
+  MapRenderer.VectorThreshold = 1.9;
+
+  MapRenderer.prototype.pathOf = function (index) {
+    var cache = this.pathCache || (this.pathCache = []);
+    var cached = cache[index];
+    if (cached) return cached;
+    var province = this.map.provinces[index];
+    var width = this.width, height = this.height;
+    var path = new Path2D();
+    for (var k = 0; k < province.rings.length; k++) {
+      var ring = province.rings[k];
+      for (var q = 0; q < ring.length; q += 2) {
+        var point = this.project(ring[q], ring[q + 1], width, height);
+        if (q === 0) path.moveTo(point[0], point[1]); else path.lineTo(point[0], point[1]);
+      }
+      path.closePath();
+    }
+    cache[index] = path;
+    return path;
+  };
+
+  /* Builds every province path once, off the frame that first needs it: a lazy build put a visible hitch on the
+     frame where the map crossed the vector threshold. */
+  MapRenderer.prototype.warmPaths = function () {
+    if (this.pathCache && this.pathCache.length === this.map.provinces.length) return;
+    for (var i = 0; i < this.map.provinces.length; i++) this.pathOf(i);
+  };
+
+  MapRenderer.prototype.drawVectors = function (ctx, owners, controllers, selectedId, view, rect, dpr) {
+    var map = this.map;
+    var width = this.width, height = this.height;
+    var scale = view.scale;
+    var left = -view.x / scale, top = -view.y / scale;
+    var right = left + rect.width / scale, bottom = top + rect.height / scale;
+    var spanLon = map.maxLon - map.minLon, spanLat = map.maxLat - map.minLat;
+    var border = Math.max(0.35, 0.9 / scale);
+
+    ctx.save();
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * view.x, dpr * view.y);
+    ctx.lineJoin = 'round';
+
+    for (var i = 0; i < map.provinces.length; i++) {
+      var province = map.provinces[i];
+      var px0 = (province.minLon - map.minLon) / spanLon * width;
+      var px1 = (province.maxLon - map.minLon) / spanLon * width;
+      var py0 = (map.maxLat - province.maxLat) / spanLat * height;
+      var py1 = (map.maxLat - province.minLat) / spanLat * height;
+      if (px1 < left || px0 > right || py1 < top || py0 > bottom) continue;
+      // a province smaller than a few screen pixels shows no detail worth a vector pass: the raster underneath
+      // already carries its colour, and skipping those is what keeps the threshold frame cheap
+      if ((px1 - px0) * scale < 5 || (py1 - py0) * scale < 5) continue;
+      var owner = owners ? owners[i] : province.owner;
+      var controller = controllers ? controllers[i] : owner;
+      var path = this.pathOf(i);
+      ctx.fillStyle = owner === 0 ? '#EDE4CE' : this.nationColor[owner];
+      ctx.fill(path);
+      ctx.lineWidth = border;
+      ctx.strokeStyle = owner === 0 ? 'rgba(56,52,42,.22)' : this.nationBorder[owner];
+      ctx.stroke(path);
+      if (controller !== owner && controller > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = this.nationColor[controller];
+        ctx.fill(path);
+        ctx.restore();
+      }
+    }
+
+    if (selectedId != null && selectedId >= 0 && map.provinces[selectedId]) {
+      var selectedPath = this.pathOf(selectedId);
+      ctx.lineWidth = 3 / scale;
+      ctx.strokeStyle = '#D9A33C';
+      ctx.stroke(selectedPath);
+    }
+    ctx.restore();
+  };
 
   /* Strategic waterways: thin water channels that are not coastlines, drawn as part of the map pass. */
   MapRenderer.Canals = [

@@ -155,6 +155,8 @@
       setupCanvas();
       centreOnPlayer();
       refresh();
+      // the vector paths are only needed once the player zooms in; build them while the first frame settles
+      global.setTimeout(function () { if (renderer) renderer.warmPaths(); }, 600);
     }).catch(function (error) {
       var text = (error && error.message) ? error.message : String(error);
       showError('مش قادر أبدأ المباراة: ' + text);
@@ -189,6 +191,7 @@
     if (!state || !state.player) return;
     var nation = map.nations.find(function (n) { return n.tag === state.player.tag; });
     if (!nation) return;
+    renderer.setPlayer(nation.id);
     var province = map.provinces[nation.capital] || map.provinces[0];
     var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
     var rect = canvas.getBoundingClientRect();
@@ -206,6 +209,13 @@
     if (!renderer.base) return;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(renderer.base, view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
+
+    // above the zoom threshold the provinces are redrawn as vectors, so the edges stay crisp instead of blurring
+    if (view.scale > GSMap.MapRenderer.VectorThreshold) {
+      var ownersNow = state.owners ? ownersFromBase64(state.owners) : null;
+      var controllersNow = state.controllers ? ownersFromBase64(state.controllers) : null;
+      renderer.drawVectors(ctx, ownersNow, controllersNow, selectedProvince, view, rect, dpr);
+    }
 
     // the drawing pass after the cached map: waterways, then army tokens, both in screen space
     ctx.save();
