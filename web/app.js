@@ -6,6 +6,10 @@
   var map = null;
   var renderer = null;
   var view = { scale: 1, x: 0, y: 0 };
+  var fitScale = 1;          // the scale at which the whole world fits the map band
+  var STEP = 1.6;            // one zoom step, the same step a double tap takes
+  var PROVINCE_ZOOM = 2.2;   // the spec's zoom when a province drawer opens
+  var DRAWER_SHIFT = 120;    // dp the map slides so an open drawer does not sit on the selection
   var MIN_SCALE = 0.2;   // replaced by the fit scale as soon as the map knows its size
   var MAX_SCALE = 24;
   var canvas = null, ctx = null, dpr = 1;
@@ -195,7 +199,9 @@
     var province = map.provinces[nation.capital] || map.provinces[0];
     var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
     var rect = canvas.getBoundingClientRect();
-    view.scale = Math.max(rect.width / renderer.width * 5, 1.4);
+    fitScale = Math.min(rect.width / renderer.width, rect.height / renderer.height);
+    // the spec wants the opening view one step closer than the fit, so the capital and its neighbours read
+    view.scale = Math.min(Math.max(fitScale * STEP, MIN_SCALE), MAX_SCALE);
     view.x = rect.width / 2 - point[0] * view.scale;
     view.y = rect.height / 2 - point[1] * view.scale;
   }
@@ -414,8 +420,24 @@
   var currentArmy = -1;
   var mergeInto = -1;
 
+  // a province panel is a zoomed state: the map goes to 2.2x on that province and slides out from under
+  // the drawer, so the border the panel is about is still on screen
+  function focusProvince(id) {
+    var province = map.provinces[id];
+    if (!province) return;
+    var rect = canvas.getBoundingClientRect();
+    var target = Math.min(Math.max(fitScale * PROVINCE_ZOOM, MIN_SCALE), MAX_SCALE);
+    if (view.scale >= target * 0.95) return;
+    var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+    view.scale = target;
+    view.x = rect.width / 2 - point[0] * target - DRAWER_SHIFT;
+    view.y = rect.height / 2 - point[1] * target;
+    draw();
+  }
+
   function selectProvince(id) {
     selectedProvince = id;
+    focusProvince(id);
     GS.call('selectprovince', { id: id }).then(function (payload) {
       if (!payload.ok) return;
       currentPanelOwner = payload.panel.ownerTag;
@@ -537,6 +559,7 @@
     if (!renderer) return;
     var rect = canvas.getBoundingClientRect();
     var scale = Math.min(rect.width / renderer.width, rect.height / renderer.height);
+    fitScale = scale;
     MIN_SCALE = scale * 0.95;   // the whole world is the floor, whatever the screen size
     view.scale = Math.min(Math.max(scale, MIN_SCALE), MAX_SCALE);
     view.x = (rect.width - renderer.width * view.scale) / 2;
