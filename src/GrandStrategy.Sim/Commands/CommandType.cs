@@ -58,6 +58,7 @@ namespace GrandStrategy.Sim.Commands
         BuildBase = 59,
         BuildFleet = 65,
         BuildAirWing = 69,
+        StartResearch = 77,
         SetAirMission = 75,
         DisbandAirWing = 76,
         MoveFleet = 66,

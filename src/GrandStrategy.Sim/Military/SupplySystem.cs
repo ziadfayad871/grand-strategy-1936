@@ -68,7 +68,7 @@ namespace GrandStrategy.Sim.Military
                 {
                     int current = queue[head++];
                     int distance = world.SupplyDistance[current];
-                    if (distance >= config.MaxSupplyHops) continue;
+                    if (distance >= config.MaxSupplyHops + GrandStrategy.Sim.Science.ResearchSystem.ExtraSupplyHops(world, (byte)nationId)) continue;
 
                     int[] neighbours = simulation.Map.Neighbors(current);
                     for (int i = 0; i < neighbours.Length; i++)
@@ -93,11 +93,48 @@ namespace GrandStrategy.Sim.Military
                 }
             }
 
+            // enemy interdiction is worked out once per recalculation, not once per province: a breadth-first
+            // walk from each wing marks the ground it covers, and the level loop below only reads the result
+            int[] interdiction = new int[count];
+            for (int w = 0; w < world.AirWings.Count; w++)
+            {
+                AirWing wing = world.AirWings[w];
+                if (wing.Planes <= 0 || wing.Mission != AirMission.Interdiction) continue;
+                int head = 0, tail = 0;
+                int[] marks = new int[count];
+                for (int m = 0; m < count; m++) marks[m] = -1;
+                queue[tail++] = wing.ProvinceId;
+                marks[wing.ProvinceId] = 0;
+                while (head < tail)
+                {
+                    int current = queue[head++];
+                    int d = marks[current];
+                    if (d >= AirSystem.ReachHops) continue;
+                    int[] around = simulation.Map.Neighbors(current);
+                    for (int n = 0; n < around.Length; n++)
+                    {
+                        int next = around[n];
+                        if (marks[next] >= 0) continue;
+                        marks[next] = d + 1;
+                        queue[tail++] = next;
+                    }
+                }
+                for (int m = 0; m < count; m++)
+                {
+                    if (marks[m] < 0) continue;
+                    byte controller = world.Provinces[m].Controller;
+                    if (controller == 0 || controller == wing.Nation) continue;
+                    NationState owner = world.Nation(controller);
+                    if (owner == null || !owner.IsAtWarWith(wing.Nation)) continue;
+                    interdiction[m] = AirSystem.InterdictionSupplyCut;
+                }
+            }
+
             for (int i = 0; i < count; i++)
             {
                 int distance = world.SupplyDistance[i];
                 if (distance >= 0 && world.Provinces[i].Controller != 0)
-                    distance += AirSystem.InterdictionCut(simulation, world.Provinces[i].Controller, i) / 10;
+                    distance += interdiction[i] / 10;
                 byte level;
                 if (distance < 0) level = 0;
                 else

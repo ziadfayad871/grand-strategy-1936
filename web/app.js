@@ -229,7 +229,7 @@
     $('tab-army').onclick = function () { railSection('military', null); };
     $('tab-navy').onclick = function () { showFleets(); };
     $('tab-air').onclick = function () { showAir(); };
-    $('tab-research').onclick = function () { railSection('research', null); };
+    $('tab-research').onclick = function () { showResearch(); };
     $('tab-constitution').onclick = function () { railSection('politics', null); };
     $('tab-diplomacy').onclick = function () { openDiplomacy(); };
     $('tab-intel').onclick = function () { railSection('intel', null); };
@@ -1783,6 +1783,38 @@
     });
   }
 
+  // research: one project at a time, what it costs, what it needs first, what it gives
+  function showResearch() {
+    GS.call('research', {}).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet('Research', '<p class="muted">Could not read the research.</p>'); return; }
+      var html = '<div class="row"><span>Points a month</span><span>' + payload.points + '</span></div>';
+      if (payload.currentName) {
+        html += '<div class="row"><span>' + escapeHtml(payload.currentName) + '</span><span>' +
+          payload.progress + ' / ' + payload.currentCost + '</span></div>';
+      } else {
+        html += '<p class="muted">Nothing in the laboratory. Pick a project below.</p>';
+      }
+      var techs = payload.techs || [];
+      for (var i = 0; i < techs.length; i++) {
+        var t = techs[i];
+        html += '<div class="row"><span>' + escapeHtml(t.name) + ' · ' + escapeHtml(t.category) + '</span><span>' +
+          (t.done ? 'Done' : (t.running ? 'Running' : t.cost)) + '</span></div>' +
+          '<div class="muted">' + escapeHtml(t.effect) + (t.needs ? ' · needs ' + escapeHtml(t.needs) : '') + '</div>';
+        if (t.available && !t.running) html += '<div class="alliance-actions"><button class="btn small" data-tech="' + t.id + '">Start</button></div>';
+      }
+      openSheet('Research', html);
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-tech]'), function (button) {
+        button.onclick = function () {
+          GS.call('startresearch', { tech: parseInt(button.getAttribute('data-tech'), 10) }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            if (res && res.message) setText('action-message', res.message);
+            showResearch();
+          });
+        };
+      });
+    });
+  }
+
   function openSheet(title, html) {
     setText('sheet-title', title);
     setHtml('sheet-body', html);
@@ -1956,6 +1988,7 @@
     showBases: showBases,
     showFleets: showFleets,
     showAir: showAir,
+    showResearch: showResearch,
     state: function () { return state; },
     map: function () { return map; },
     renderer: function () { return renderer; },

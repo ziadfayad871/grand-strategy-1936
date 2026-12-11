@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 18;
+        public const int Version = 19;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -97,7 +97,6 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteVarInt(wing.Planes);
                 writer.WriteByte(wing.Mission);
             }
-
             writer.WriteVarUInt((uint)world.Nations.Length);
             for (int i = 0; i < world.Nations.Length; i++)
             {
@@ -162,6 +161,10 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteBool(nation.AutoBuild);
                 writer.WriteBool(nation.AutoArmy);
                 writer.WriteVarInt(nation.AutoBuildReserve);
+                writer.WriteByte(nation.ResearchTech);
+                writer.WriteVarInt(nation.ResearchProgress);
+                writer.WriteVarUInt((uint)nation.Techs.Count);
+                for (int k = 0; k < nation.Techs.Count; k++) writer.WriteByte(nation.Techs[k]);
             }
 
             writer.WriteVarUInt((uint)world.Provinces.Length);
@@ -451,6 +454,13 @@ namespace GrandStrategy.Sim.Persistence
                     nation.AutoBuild = reader.ReadBool();
                     nation.AutoArmy = reader.ReadBool();
                     nation.AutoBuildReserve = reader.ReadVarInt();
+                }
+                if (version >= 19)
+                {
+                    nation.ResearchTech = reader.ReadByte();
+                    nation.ResearchProgress = reader.ReadVarInt();
+                    int techCount = (int)reader.ReadVarUInt();
+                    for (int k = 0; k < techCount; k++) nation.Techs.Add(reader.ReadByte());
                 }
                 world.Nations[i] = nation;
             }

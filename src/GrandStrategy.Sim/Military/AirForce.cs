@@ -129,8 +129,10 @@ namespace GrandStrategy.Sim.Military
                     if (defender.ProvinceId != attacker.ProvinceId) continue;
                     NationState a = world.Nation(attacker.Nation), b = world.Nation(defender.Nation);
                     if (a == null || b == null || !a.IsAtWarWith(b.Id)) continue;
-                    double aPower = attacker.Planes * (attacker.Mission == AirMission.Superiority ? 1.0 : 0.5);
-                    double bPower = defender.Planes * (defender.Mission == AirMission.Superiority ? 1.0 : 0.5);
+                    double aPower = attacker.Planes * (attacker.Mission == AirMission.Superiority ? 1.0 : 0.5) *
+                                    GrandStrategy.Sim.Science.ResearchSystem.AirMultiplier(world, attacker.Nation);
+                    double bPower = defender.Planes * (defender.Mission == AirMission.Superiority ? 1.0 : 0.5) *
+                                    GrandStrategy.Sim.Science.ResearchSystem.AirMultiplier(world, defender.Nation);
                     double total = aPower + bPower;
                     if (total <= 0) continue;
                     int aLoss = (int)Math.Max(1, Math.Round(attacker.Planes * (bPower / total) * 0.20));

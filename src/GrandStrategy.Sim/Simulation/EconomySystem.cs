@@ -61,6 +61,7 @@ namespace GrandStrategy.Sim.Engine
                 income *= OrganizationSystem.IncomeMultiplier(world, nation.Id);
                 // a blockade is a cut to the money, not a message on a screen
                 income *= GrandStrategy.Sim.Military.NavySystem.BlockadeMultiplier(world, nation.Id);
+                income *= GrandStrategy.Sim.Science.ResearchSystem.IncomeMultiplier(world, nation.Id);
 
                 double upkeep = 0;
                 for (int a = 0; a < world.Armies.Count; a++)

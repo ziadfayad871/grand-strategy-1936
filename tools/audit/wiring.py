@@ -53,6 +53,7 @@ WIRED = {
     "InviteAlliance": ("invite", "alliance sheet: invite a neighbour"),
     "AidAlly": ("aid", "alliance sheet: aid a member"),
     "LendToNation": ("lend", "debts sheet: lend a nation"),
+    "StartResearch": ("startresearch", "bottom bar research sheet"),
     "BuildAirWing": ("buildair", "bottom bar air sheet"),
     "SetAirMission": ("airmission", "bottom bar air sheet"),
     "DisbandAirWing": ("disbandair", "bottom bar air sheet"),

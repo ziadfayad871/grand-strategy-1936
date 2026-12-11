@@ -13,6 +13,7 @@ using GrandStrategy.Sim.Diplomacy;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.Narrative;
 using GrandStrategy.Sim.Military;
+using GrandStrategy.Sim.Science;
 using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Presentation
@@ -110,6 +111,8 @@ namespace GrandStrategy.Presentation
                 case "bases": return Json(BasesPanel(Int(args, "province", -1)));
                 case "fleets": return Json(FleetsPanel(Int(args, "province", -1)));
                 case "air": return Json(AirPanel(Int(args, "province", -1)));
+                case "research": return Json(ResearchPanel());
+                case "startresearch": return Json(Command(CommandType.StartResearch, 0, -1, -1, Int(args, "tech", 0)));
                 case "buildair": return Json(Command(CommandType.BuildAirWing, 0, Int(args, "province", -1)));
                 case "airmission": return Json(Command(CommandType.SetAirMission, 0, -1, Int(args, "wing", -1), Int(args, "mission", 1)));
                 case "disbandair": return Json(Command(CommandType.DisbandAirWing, 0, -1, Int(args, "wing", -1)));
@@ -1310,6 +1313,47 @@ namespace GrandStrategy.Presentation
 
 
         /// <summary>What you owe, what you are owed, and what the market would charge you today.</summary>
+        /// <summary>
+        /// The research sheet: every technology with its cost, what it needs first, what it gives, and where the
+        /// nation's own project stands. Nothing here is invented on the screen: the state comes from the nation.
+        /// </summary>
+        private Dictionary<string, object> ResearchPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["points"] = ResearchSystem.PointsPerMonth(world, player.Id);
+            result["current"] = player.ResearchTech;
+            result["progress"] = player.ResearchProgress;
+            TechDefinition running = Techs.Get(player.ResearchTech);
+            result["currentName"] = running != null ? running.Name : "";
+            result["currentCost"] = running != null ? running.Cost : 0;
+
+            List<object> rows = new List<object>();
+            for (int i = 0; i < Techs.All.Length; i++)
+            {
+                TechDefinition tech = Techs.All[i];
+                TechDefinition required = Techs.Get(tech.Requires);
+                bool done = ResearchSystem.Has(player, tech.Id);
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "id", tech.Id },
+                    { "name", tech.Name },
+                    { "category", tech.Category },
+                    { "cost", tech.Cost },
+                    { "effect", tech.Effect },
+                    { "done", done },
+                    { "running", player.ResearchTech == tech.Id },
+                    { "available", !done && ResearchSystem.CanStart(player, tech) },
+                    { "needs", required != null ? required.Name : "" }
+                });
+            }
+            result["techs"] = rows;
+            return result;
+        }
+
         /// <summary>
         /// The air sheet: your wings and their runways, the mission each one flies, and where a new wing could
         /// be formed. A wing needs an air base you own, which is why this screen names the base it flies from.

@@ -73,6 +73,7 @@ namespace GrandStrategy.Sim.Events
         FleetBuilt = 73,
         NavalBattle = 74,
         WingFormed = 75,
-        AirBattle = 76
+        AirBattle = 76,
+        TechCompleted = 77
     }
 }

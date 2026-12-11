@@ -175,6 +175,8 @@ namespace GrandStrategy.Sim.Engine
                     return Military.NavySystem.Build(this, command, actor.Id);
                 case CommandType.BuildAirWing:
                     return Military.AirSystem.Build(this, command, actor.Id);
+                case CommandType.StartResearch:
+                    return Science.ResearchSystem.Start(this, command, actor.Id);
                 case CommandType.SetAirMission:
                     return Military.AirSystem.SetMission(this, command, actor.Id);
                 case CommandType.DisbandAirWing:
@@ -658,6 +660,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.SupplyRecalcTicks == 0) SupplySystem.Recalculate(this);
             if (World.Tick % Config.AiDecisionTicks == 0) UtilityBrain.RunAll(this);
             if (World.Tick % Config.EconomyTicks == 0) EconomySystem.Monthly(this);
+            if (World.Tick % Config.EconomyTicks == 0) Science.ResearchSystem.Monthly(this);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
             World.RngState = _rng.State;

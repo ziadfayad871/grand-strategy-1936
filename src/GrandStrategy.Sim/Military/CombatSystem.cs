@@ -117,6 +117,8 @@ namespace GrandStrategy.Sim.Military
             power *= GrandStrategy.Sim.World.BaseSystem.AirSupportMultiplier(simulation, army.Nation, army.ProvinceId);
             // wings on superiority cover the ground they can reach, on top of what the airfield itself gives
             power *= AirSystem.CombatMultiplier(simulation, army.Nation, army.ProvinceId);
+            // what the nation has learned: weapons, doctrine, armour, fighters, radar
+            power *= GrandStrategy.Sim.Science.ResearchSystem.ArmyMultiplier(simulation.World, army.Nation);
             if (defending)
             {
                 power *= simulation.Config.CombatDefenderBonus;

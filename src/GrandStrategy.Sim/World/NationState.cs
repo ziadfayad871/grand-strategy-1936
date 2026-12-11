@@ -65,6 +65,11 @@ namespace GrandStrategy.Sim.World
 
         public StandingOrders Standing = new StandingOrders();
 
+        /// <summary>The technology this nation is working on, and how far along it is. 0 means nothing running.</summary>
+        public byte ResearchTech;
+        public int ResearchProgress;
+        public List<byte> Techs = new List<byte>();
+
         /// <summary>True while this nation is fighting anyone at all.</summary>
         public bool IsAtWarWithAny()
         {

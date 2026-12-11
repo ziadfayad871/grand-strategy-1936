@@ -47,6 +47,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | BuildBase | buildbase | province drawer base sheet | reachable |
 | BuildFleet | buildfleet | bottom bar navy sheet | reachable |
 | BuildAirWing | buildair | bottom bar air sheet | reachable |
+| StartResearch | startresearch | bottom bar research sheet | reachable |
 | SetAirMission | airmission | bottom bar air sheet | reachable |
 | DisbandAirWing | disbandair | bottom bar air sheet | reachable |
 | MoveFleet | movefleet | bottom bar navy sheet | reachable |
@@ -62,7 +63,7 @@ screen that reaches it, or when a bridge endpoint exists that no screen calls.
 | SetScenarioGoal | - | - | internal: scenario goals are read from the map, not chosen in play |
 | ApplyCheat | cheat | console sheet (menu) | reachable |
 
-Commands reachable from a screen: 49 of 56.
+Commands reachable from a screen: 50 of 57.
 
 Capabilities recorded as internal, with the reason:
 - `AssignGeneral`: no generals in the simulation yet: the field exists, nothing produces one
