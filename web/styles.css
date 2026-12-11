@@ -1245,3 +1245,33 @@ body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { v
 .movebar-row { display: flex; align-items: center; gap: 8px; }
 .move-slider { flex: 1 1 auto; min-width: 80px; accent-color: #C8A25C; }
 .move-share-text { font-size: 11px; color: var(--ink); min-width: 34px; text-align: right; }
+
+
+/* the sheet scrolls inside itself, so the last row of the last block needs room under it */
+.sheet-body { padding-bottom: 28px; }
+.sheet-body .block:last-child { margin-bottom: 6px; }
+
+
+/* the side rail folds away: the map keeps the space, and a handle on the edge brings it back */
+.rail { transition: transform 180ms ease, opacity 180ms ease; }
+body.rail-collapsed .rail { transform: translateX(calc(100% + 10px)); opacity: 0; pointer-events: none; }
+.rail-collapse {
+  width: 26px; height: 22px; margin: 0 auto 4px; display: block;
+  background: transparent; border: 0; color: var(--ink); font-size: 12px; line-height: 1; opacity: 0.8;
+}
+.rail-handle {
+  position: absolute; right: 0; top: 96px; z-index: 9;
+  width: 22px; height: 46px; display: none; align-items: center; justify-content: center;
+  background: var(--bar); color: var(--gold); border: 2px solid var(--line); border-right: 0;
+  border-radius: 8px 0 0 8px; font-size: 18px; line-height: 1;
+}
+body.rail-collapsed .rail-handle { display: flex; }
+
+/* one tooltip for the whole interface: short name, one line of what it does */
+.tip {
+  position: absolute; z-index: 40; max-width: 210px; padding: 5px 7px;
+  background: var(--bar); color: var(--ink); border: 2px solid var(--gold); border-radius: 8px;
+  box-shadow: var(--shadow); font-size: 10px; line-height: 13px; pointer-events: none;
+}
+.tip b { display: block; color: var(--gold); font-size: 10.5px; margin-bottom: 1px; }
+.tip.hidden { display: none; }

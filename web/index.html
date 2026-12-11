@@ -83,11 +83,11 @@
         <div id="hud-turn" class="hud-turn">—</div>
       <div id="hud-turn-ring" class="hud-turn-ring" aria-label="Day progress">—</div>
       </div>
-      <button id="clock-button" class="hud-btn" aria-label="Play or pause" title="Play or pause">▶</button>
-      <button id="speed-button" class="hud-speed" aria-label="Game speed" title="Game speed">Speed <b>2</b></button>
-      <button id="hud-alliance" class="hud-btn hud-icon" aria-label="Alliance" title="Alliance"><svg class="ic"><use href="#ic-alliance"/></svg></button>
-      <button id="hud-build" class="hud-btn" aria-label="Construction" title="Construction">Build</button>
-      <button id="hud-help" class="hud-btn" aria-label="What do these numbers mean?" title="What do these numbers mean?">?</button>
+      <button id="clock-button" data-tip="Play or pause|Starts and stops the simulation clock" class="hud-btn" aria-label="Play or pause" title="Play or pause">▶</button>
+      <button id="speed-button" data-tip="Game speed|How fast the clock runs" class="hud-speed" aria-label="Game speed" title="Game speed">Speed <b>2</b></button>
+      <button id="hud-alliance" data-tip="Alliance|Your bloc, its members and its power" class="hud-btn hud-icon" aria-label="Alliance" title="Alliance"><svg class="ic"><use href="#ic-alliance"/></svg></button>
+      <button id="hud-build" data-tip="Build|Construction for the selected province" class="hud-btn" aria-label="Construction" title="Construction">Build</button>
+      <button id="hud-help" data-tip="What do these numbers mean|One line for every figure in the bar" class="hud-btn" aria-label="What do these numbers mean?" title="What do these numbers mean?">?</button>
     </div>
 
     <!-- one panel at a time, docked beside the map: the icon bar on the right opens and closes it -->
@@ -112,28 +112,30 @@
 
 
     <aside id="rail" class="rail">
-      <button class="rail-item" data-rail="command" aria-label="Command" title="Command"><svg class="ic"><use href="#ic-rail-economy"/></svg></button>
-      <button class="rail-item" data-rail="diplomacy" aria-label="Diplomacy" title="Diplomacy"><svg class="ic"><use href="#ic-rail-diplomacy"/></svg></button>
-      <button class="rail-item" data-rail="economy" aria-label="Economy" title="Economy"><svg class="ic"><use href="#ic-rail-economy"/></svg></button>
-      <button class="rail-item" data-rail="military" aria-label="Military" title="Military"><svg class="ic"><use href="#ic-rail-military"/></svg></button>
-      <button class="rail-item" data-rail="build" aria-label="Construction" title="Construction"><svg class="ic"><use href="#ic-build"/></svg></button>
-      <button class="rail-item" data-rail="research" aria-label="Research" title="Research"><svg class="ic"><use href="#ic-rail-research"/></svg></button>
-      <button class="rail-item" data-rail="politics" aria-label="Politics" title="Politics"><svg class="ic"><use href="#ic-rail-politics"/></svg></button>
-      <button class="rail-item" data-rail="society" aria-label="Society" title="Society"><svg class="ic"><use href="#ic-rail-society"/></svg></button>
-      <button class="rail-item" data-rail="world" aria-label="World" title="World"><svg class="ic"><use href="#ic-provinces"/></svg></button>
-      <button class="rail-item" data-rail="settings" aria-label="Settings" title="Settings"><svg class="ic"><use href="#ic-rail-settings"/></svg></button>
+      <button class="rail-collapse" id="rail-collapse" aria-label="Hide the side rail" data-tip="Hide this rail|The map gets the space back">&#10005;</button>
+      <button class="rail-item" data-rail="command" data-tip="Command|The month, the ledger and the next turn" aria-label="Command" title="Command"><svg class="ic"><use href="#ic-rail-economy"/></svg></button>
+      <button class="rail-item" data-rail="diplomacy" data-tip="Diplomacy|Who is angry, who is allied, what can be offered" aria-label="Diplomacy" title="Diplomacy"><svg class="ic"><use href="#ic-rail-diplomacy"/></svg></button>
+      <button class="rail-item" data-rail="economy" data-tip="Economy|Treasury, budget and tax" aria-label="Economy" title="Economy"><svg class="ic"><use href="#ic-rail-economy"/></svg></button>
+      <button class="rail-item" data-rail="military" data-tip="Military|Armies, morale, supply and equipment" aria-label="Military" title="Military"><svg class="ic"><use href="#ic-rail-military"/></svg></button>
+      <button class="rail-item" data-rail="build" data-tip="Construction|Provinces and what can be built in them" aria-label="Construction" title="Construction"><svg class="ic"><use href="#ic-build"/></svg></button>
+      <button class="rail-item" data-rail="research" data-tip="Research|Science points and the technology tree" aria-label="Research" title="Research"><svg class="ic"><use href="#ic-rail-research"/></svg></button>
+      <button class="rail-item" data-rail="politics" data-tip="Politics|Government, parliament and the street" aria-label="Politics" title="Politics"><svg class="ic"><use href="#ic-rail-politics"/></svg></button>
+      <button class="rail-item" data-rail="society" data-tip="Society|Statistics, power and the world ranking" aria-label="Society" title="Society"><svg class="ic"><use href="#ic-rail-society"/></svg></button>
+      <button class="rail-item" data-rail="world" data-tip="World|Organisations, alliances and the map" aria-label="World" title="World"><svg class="ic"><use href="#ic-provinces"/></svg></button>
+      <button class="rail-item" data-rail="settings" data-tip="Settings|Save, load and the campaign options" aria-label="Settings" title="Settings"><svg class="ic"><use href="#ic-rail-settings"/></svg></button>
     </aside>
+    <button class="rail-handle" id="rail-handle" aria-label="Show the side rail" data-tip="Show the rail|Every screen of the state">&#8250;</button>
     <nav id="bottom" class="bottom-bar">
-      <button class="tab" id="tab-empire"><svg class="ic"><use href="#ic-rail-economy"/></svg><span class="tab-label">Empire</span></button>
-      <button class="tab" id="tab-army"><svg class="ic"><use href="#ic-soldiers"/></svg><span class="tab-label">Army</span></button>
-      <button class="tab" id="tab-navy"><svg class="ic"><use href="#ic-rail-navy"/></svg><span class="tab-label">Navy</span></button>
-      <button class="tab" id="tab-air"><svg class="ic"><use href="#ic-rail-air"/></svg><span class="tab-label">Air Force</span></button>
-      <button class="tab" id="tab-research"><svg class="ic"><use href="#ic-rail-research"/></svg><span class="tab-label">Research</span></button>
-      <button class="tab" id="tab-constitution"><svg class="ic"><use href="#ic-rail-politics"/></svg><span class="tab-label">Constitution</span></button>
-      <button class="tab" id="tab-diplomacy"><svg class="ic"><use href="#ic-rail-diplomacy"/></svg><span class="tab-label">Diplomacy</span></button>
-      <button class="tab" id="tab-intel"><svg class="ic"><use href="#ic-rail-intel"/></svg><span class="tab-label">Intelligence</span></button>
-      <button class="tab" id="tab-menu"><svg class="ic"><use href="#ic-more"/></svg><span class="tab-label">More</span></button>
-      <button class="tab tab-turn" id="tab-next-turn"><svg class="ic"><use href="#ic-play"/></svg><span class="tab-label">Next turn</span></button>
+      <button class="tab" id="tab-empire" data-tip="Empire|Treasury and the national ledger"><svg class="ic"><use href="#ic-rail-economy"/></svg><span class="tab-label">Empire</span></button>
+      <button class="tab" id="tab-army" data-tip="Army|Units, generals and procurement"><svg class="ic"><use href="#ic-soldiers"/></svg><span class="tab-label">Army</span></button>
+      <button class="tab" id="tab-navy" data-tip="Navy|Fleets, missions and blockade"><svg class="ic"><use href="#ic-rail-navy"/></svg><span class="tab-label">Navy</span></button>
+      <button class="tab" id="tab-air" data-tip="Air Force|Wings, missions and air defence"><svg class="ic"><use href="#ic-rail-air"/></svg><span class="tab-label">Air Force</span></button>
+      <button class="tab" id="tab-research" data-tip="Research|Pick a project and spend points"><svg class="ic"><use href="#ic-rail-research"/></svg><span class="tab-label">Research</span></button>
+      <button class="tab" id="tab-constitution" data-tip="Constitution|Government and the cabinet"><svg class="ic"><use href="#ic-rail-politics"/></svg><span class="tab-label">Constitution</span></button>
+      <button class="tab" id="tab-diplomacy" data-tip="Diplomacy|Every nation you can reach"><svg class="ic"><use href="#ic-rail-diplomacy"/></svg><span class="tab-label">Diplomacy</span></button>
+      <button class="tab" id="tab-intel" data-tip="Intelligence|Run a spy mission against a nation"><svg class="ic"><use href="#ic-rail-intel"/></svg><span class="tab-label">Intelligence</span></button>
+      <button class="tab" id="tab-menu" data-tip="More|The full menu of screens"><svg class="ic"><use href="#ic-more"/></svg><span class="tab-label">More</span></button>
+      <button class="tab tab-turn" id="tab-next-turn" data-tip="Next turn|Advance the clock one day"><svg class="ic"><use href="#ic-play"/></svg><span class="tab-label">Next turn</span></button>
     </nav>
     <div id="movebar" class="movebar hidden">
       <div class="movebar-line"><span id="movebar-text">Tap a destination on the map</span></div>

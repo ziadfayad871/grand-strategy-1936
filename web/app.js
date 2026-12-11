@@ -238,6 +238,66 @@
     wire('act-recruit', function () { runAction({ id: 'recruit', label: 'Recruit' }); });
     wire('act-move', function () { runAction({ id: 'move', label: 'Move' }); });
     wire('move-confirm', function () { confirmMove(); });
+
+    // the rail folds away and remembers it; the map keeps the whole width when it does
+    var RAIL_KEY = 'gs.railCollapsed';
+    var collapseButton = $('rail-collapse');
+    var handleButton = $('rail-handle');
+    function setRailCollapsed(collapsed, remember) {
+      document.body.classList.toggle('rail-collapsed', !!collapsed);
+      if (remember) { try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch (error) {} }
+    }
+    if (collapseButton) collapseButton.onclick = function () { setRailCollapsed(true, true); };
+    if (handleButton) handleButton.onclick = function () { setRailCollapsed(false, true); };
+    try { if (localStorage.getItem(RAIL_KEY) === '1') setRailCollapsed(true, false); } catch (error) {}
+
+    // one tooltip for every icon: long press on the phone, hover on a desktop, always inside the screen
+    var tipElement = null;
+    var tipTimer = 0;
+    function tipNode() {
+      if (tipElement) return tipElement;
+      tipElement = document.createElement('div');
+      tipElement.className = 'tip hidden';
+      document.body.appendChild(tipElement);
+      return tipElement;
+    }
+    function showTip(target) {
+      var raw = target.getAttribute('data-tip');
+      if (!raw) return;
+      var parts = raw.split('|');
+      var node = tipNode();
+      node.innerHTML = '<b>' + escapeHtml(parts[0]) + '</b>' + escapeHtml(parts[1] || '');
+      node.classList.remove('hidden');
+      var rect = target.getBoundingClientRect();
+      var tipRect = node.getBoundingClientRect();
+      var left = rect.left + rect.width / 2 - tipRect.width / 2;
+      var top = rect.top - tipRect.height - 6;
+      if (top < 4) top = rect.bottom + 6;
+      left = Math.max(6, Math.min(left, window.innerWidth - tipRect.width - 6));
+      if (top + tipRect.height > window.innerHeight - 4) top = Math.max(4, window.innerHeight - tipRect.height - 4);
+      node.style.left = Math.round(left) + 'px';
+      node.style.top = Math.round(top) + 'px';
+    }
+    function hideTip() {
+      if (tipTimer) { clearTimeout(tipTimer); tipTimer = 0; }
+      if (tipElement) tipElement.classList.add('hidden');
+    }
+    document.addEventListener('pointerdown', function (event) {
+      var target = event.target && event.target.closest ? event.target.closest('[data-tip]') : null;
+      if (!target) { hideTip(); return; }
+      if (tipTimer) clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { showTip(target); }, 420);
+    }, true);
+    document.addEventListener('pointerup', function () { setTimeout(hideTip, 1200); }, true);
+    document.addEventListener('pointercancel', hideTip, true);
+    document.addEventListener('mouseover', function (event) {
+      var target = event.target && event.target.closest ? event.target.closest('[data-tip]') : null;
+      if (target) showTip(target);
+    });
+    document.addEventListener('mouseout', function (event) {
+      var target = event.target && event.target.closest ? event.target.closest('[data-tip]') : null;
+      if (target) hideTip();
+    });
     wire('move-cancel', function () { hideMoveBar(); });
     var moveSlider = $('move-share');
     if (moveSlider) moveSlider.oninput = paintShare;

@@ -80,7 +80,13 @@ namespace GrandStrategy.Sim.Economy
                     // a shortage bites now: people leave, the province gets restless
                     int loss = Math.Max(1, province.Population / 200 * ((foodGap > 0 ? 1 : 0) + (waterGap > 0 ? 1 : 0)));
                     province.Population = Math.Max(1, province.Population - loss);
-                    province.Unrest = (byte)Math.Min(100, province.Unrest + config.ShortageUnrest);
+                    // the bite is per province: a crowded province with little wealth behind it feels the shortage
+                    // harder than a rich one, so unrest does not move in lockstep across the whole country
+                    // three things the province knows about itself: how well supplied it is, how crowded it is for
+                    // the wealth behind it, and how restless it already was - so unrest never moves in lockstep
+                    int crowding = province.Wealth > 0 ? Math.Min(4, province.Population / Math.Max(1, province.Wealth) / 25) : 0;
+                    int severity = config.ShortageUnrest + Math.Max(0, (100 - province.SupplyLevel) / 18) + crowding;
+                    province.Unrest = (byte)Math.Min(100, province.Unrest + severity);
                     if (world.Tick % 12 == 0)
                         world.Events.Append(new SimEvent(world.Tick, EventType.ProvinceStarving, province.Controller, 0, province.Id, -1, loss, -1, Visibility.Public));
                 }
