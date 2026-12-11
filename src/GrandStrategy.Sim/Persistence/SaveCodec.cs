@@ -423,7 +423,11 @@ namespace GrandStrategy.Sim.Persistence
             DecisionLog decisions = DecisionLog.Read(reader);
             for (int i = 0; i < decisions.Count; i++) world.Decisions.Add(decisions.All[i]);
             // the blocs are era data, not save data: rebuilt from the same table the world was created with
-            if (map != null) world.Alliances = Alliances.Build(map);
+            if (map != null)
+            {
+                world.Alliances = Alliances.Build(map);
+                world.Organizations = Organizations.Build(map);
+            }
             world.RecalculateStateReligions();
             return world;
         }

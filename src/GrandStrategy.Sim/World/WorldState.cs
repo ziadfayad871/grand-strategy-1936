@@ -25,6 +25,7 @@ namespace GrandStrategy.Sim.World
         public List<Army> Armies = new List<Army>();
         public List<Treaty> Treaties = new List<Treaty>();
         public List<Alliance> Alliances = new List<Alliance>();
+        public List<Organization> Organizations = new List<Organization>();
         public List<General> Generals = new List<General>();
 
         public int NextArmyId = 1;
@@ -47,6 +48,36 @@ namespace GrandStrategy.Sim.World
         public int[] SupplyDistance = Array.Empty<int>();
 
         public NationState Nation(byte id) { return id < Nations.Length ? Nations[id] : null; }
+
+        /// <summary>The body with this id, or null.</summary>
+        public Organization Organization(string id)
+        {
+            for (int i = 0; i < Organizations.Count; i++)
+                if (string.Equals(Organizations[i].Id, id, StringComparison.Ordinal)) return Organizations[i];
+            return null;
+        }
+
+        /// <summary>Every body this nation belongs to, suspended seats included.</summary>
+        public List<Organization> OrganizationsOf(byte nation)
+        {
+            List<Organization> result = new List<Organization>();
+            for (int i = 0; i < Organizations.Count; i++)
+                if (Organizations[i].Contains(nation)) result.Add(Organizations[i]);
+            return result;
+        }
+
+        /// <summary>True while the United Nations has this nation under sanctions.</summary>
+        public bool IsSanctioned(byte nation)
+        {
+            for (int i = 0; i < Organizations.Count; i++)
+            {
+                Organization organization = Organizations[i];
+                if (!organization.CanSanction) continue;
+                for (int s = 0; s < organization.Sanctioned.Count; s++)
+                    if (organization.Sanctioned[s] == nation) return true;
+            }
+            return false;
+        }
 
         /// <summary>The bloc this nation belongs to, or null.</summary>
         public Alliance AllianceOf(byte nation)
