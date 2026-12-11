@@ -6,6 +6,8 @@
   var map = null;
   var renderer = null;
   var view = { scale: 1, x: 0, y: 0 };
+  var MIN_SCALE = 0.2;   // replaced by the fit scale as soon as the map knows its size
+  var MAX_SCALE = 24;
   var canvas = null, ctx = null, dpr = 1;
   var selectedProvince = -1;
   var clockTimer = null;
@@ -300,16 +302,65 @@
     });
   }
 
+  var pointers = {};
+  var pinch = null;
+  var lastTap = { time: 0, x: 0, y: 0 };
+
+  function pointerCount() {
+    var count = 0;
+    for (var id in pointers) if (pointers.hasOwnProperty(id)) count++;
+    return count;
+  }
+
+  function pinchState() {
+    var ids = [];
+    for (var id in pointers) if (pointers.hasOwnProperty(id)) ids.push(id);
+    if (ids.length < 2) return null;
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    var dx = a.x - b.x, dy = a.y - b.y;
+    return {
+      distance: Math.max(1, Math.sqrt(dx * dx + dy * dy)),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+      scale: view.scale,
+      viewX: view.x,
+      viewY: view.y
+    };
+  }
+
   function onPointerDown(event) {
     markInteraction();
+    pointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+    try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* synthetic pointers have no capture */ }
+    if (pointerCount() >= 2) {
+      drag = null;
+      pinch = pinchState();
+      return;
+    }
     drag = { x: event.clientX, y: event.clientY, moved: false, viewX: view.x, viewY: view.y };
-    canvas.setPointerCapture(event.pointerId);
   }
 
   var drag = null;
 
   function onPointerMove(event) {
     markInteraction();
+    if (pointers[event.pointerId]) { pointers[event.pointerId].x = event.clientX; pointers[event.pointerId].y = event.clientY; }
+
+    if (pinch && pointerCount() >= 2) {
+      var current = pinchState();
+      if (!current) return;
+      var rect = canvas.getBoundingClientRect();
+      var next = Math.min(Math.max(pinch.scale * (current.distance / pinch.distance), MIN_SCALE), MAX_SCALE);
+      var ratio = next / pinch.scale;
+      var anchorX = pinch.midX - rect.left;
+      var anchorY = pinch.midY - rect.top;
+      view.scale = next;
+      view.x = anchorX - (anchorX - pinch.viewX) * ratio + (current.midX - pinch.midX);
+      view.y = anchorY - (anchorY - pinch.viewY) * ratio + (current.midY - pinch.midY);
+      draw();
+      return;
+    }
+
     if (!drag) return;
     var dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
@@ -319,20 +370,47 @@
   }
 
   function onPointerUp(event) {
+    delete pointers[event.pointerId];
+    if (pointerCount() < 2) pinch = null;
+
     if (!drag) return;
     var moved = drag.moved;
     drag = null;
     if (moved) return;
+
+    var now = Date.now();
+    var isDoubleTap = (now - lastTap.time) < 320 &&
+      Math.abs(event.clientX - lastTap.x) < 40 && Math.abs(event.clientY - lastTap.y) < 40;
+    lastTap = { time: now, x: event.clientX, y: event.clientY };
+
     var rect = canvas.getBoundingClientRect();
+    if (isDoubleTap) {
+      if (view.scale >= MAX_SCALE * 0.55) fitToScreen();
+      else zoomAt(event.clientX - rect.left, event.clientY - rect.top, 2.0);
+      lastTap.time = 0;
+      return;
+    }
+
     var worldX = (event.clientX - rect.left - view.x) / view.scale;
     var worldY = (event.clientY - rect.top - view.y) / view.scale;
     var id = renderer.pick(worldX, worldY);
     if (id >= 0) selectProvince(id);
   }
 
+  function fitToScreen() {
+    if (!renderer) return;
+    var rect = canvas.getBoundingClientRect();
+    var scale = Math.min(rect.width / renderer.width, rect.height / renderer.height);
+    MIN_SCALE = scale * 0.95;   // the whole world is the floor, whatever the screen size
+    view.scale = Math.min(Math.max(scale, MIN_SCALE), MAX_SCALE);
+    view.x = (rect.width - renderer.width * view.scale) / 2;
+    view.y = (rect.height - renderer.height * view.scale) / 2;
+    draw();
+  }
+
   function zoomAt(x, y, factor) {
     markInteraction();
-    var next = Math.min(Math.max(view.scale * factor, 0.6), 12);
+    var next = Math.min(Math.max(view.scale * factor, MIN_SCALE), MAX_SCALE);
     var ratio = next / view.scale;
     view.x = x - (x - view.x) * ratio;
     view.y = y - (y - view.y) * ratio;
@@ -481,6 +559,9 @@
 
   // hooks the screenshot harness drives
   global.GSApp = {
+    view: function () { return { scale: view.scale, x: view.x, y: view.y }; },
+    fit: fitToScreen,
+    zoom: zoomAt,
     chooseNation: startGame,
     selectProvince: selectProvince,
     openMenu: menu,

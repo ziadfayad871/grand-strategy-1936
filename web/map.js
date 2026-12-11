@@ -90,13 +90,110 @@
   function MapRenderer(map) {
     this.map = map;
     this.nationColor = [];
-    for (var i = 0; i < map.nations.length; i++) {
-      var n = map.nations[i];
-      this.nationColor.push('rgb(' + n.r + ',' + n.g + ',' + n.b + ')');
-    }
     this.width = 2048;
     this.height = 1024;
+    this.buildPalette();
   }
+
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    function channel(t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    return [Math.round(channel(h + 1 / 3) * 255), Math.round(channel(h) * 255), Math.round(channel(h - 1 / 3) * 255)];
+  }
+
+  /* Every nation gets its own colour, derived from its id so it looks the same in every session, and no two
+     nations that share a border get colours the eye confuses. Neighbours are found from the province bounding
+     boxes in a coarse grid, which is cheap enough to do once when the map loads. */
+  MapRenderer.prototype.buildPalette = function () {
+    var map = this.map;
+    var nations = map.nations;
+    var provinces = map.provinces;
+    var COLUMNS = 96, ROWS = 48;
+    var spanLon = Math.max(1e-6, map.maxLon - map.minLon);
+    var spanLat = Math.max(1e-6, map.maxLat - map.minLat);
+    var cells = new Array(COLUMNS * ROWS);
+    var i, j;
+
+    function cellOf(province) {
+      var lon = (province.minLon + province.maxLon) / 2;
+      var lat = (province.minLat + province.maxLat) / 2;
+      var column = Math.min(COLUMNS - 1, Math.max(0, Math.floor((lon - map.minLon) / spanLon * COLUMNS)));
+      var row = Math.min(ROWS - 1, Math.max(0, Math.floor((lat - map.minLat) / spanLat * ROWS)));
+      return row * COLUMNS + column;
+    }
+
+    for (i = 0; i < provinces.length; i++) {
+      var cell = cellOf(provinces[i]);
+      (cells[cell] || (cells[cell] = [])).push(i);
+    }
+
+    var neighbours = [];
+    for (i = 0; i < nations.length; i++) neighbours.push(null);
+
+    function touches(a, b) {
+      var pad = 0.08;
+      return a.minLon - pad <= b.maxLon && b.minLon - pad <= a.maxLon &&
+             a.minLat - pad <= b.maxLat && b.minLat - pad <= a.maxLat;
+    }
+
+    for (i = 0; i < provinces.length; i++) {
+      var province = provinces[i];
+      if (!province.owner) continue;
+      var base = cellOf(province);
+      var row = Math.floor(base / COLUMNS), column = base % COLUMNS;
+      for (var dr = -1; dr <= 1; dr++) {
+        for (var dc = -1; dc <= 1; dc++) {
+          var r = row + dr, c = column + dc;
+          if (r < 0 || c < 0 || r >= ROWS || c >= COLUMNS) continue;
+          var bucket = cells[r * COLUMNS + c];
+          if (!bucket) continue;
+          for (j = 0; j < bucket.length; j++) {
+            var other = provinces[bucket[j]];
+            if (!other.owner || other.owner === province.owner) continue;
+            if (!touches(province, other)) continue;
+            (neighbours[province.owner] || (neighbours[province.owner] = {}))[other.owner] = true;
+          }
+        }
+      }
+    }
+
+    var hue = new Float64Array(nations.length);
+    var assigned = new Uint8Array(nations.length);
+    // muted enough to sit under the warm parchment palette, distinct enough to tell neighbours apart
+    var saturation = 0.30, lightness = 0.63;
+    for (i = 0; i < nations.length; i++) {
+      var preferred = (i * 137.508) % 360;
+      var chosen = preferred;
+      for (var attempt = 0; attempt < 40; attempt++) {
+        var candidate = (preferred + attempt * 17) % 360;
+        var clash = false;
+        var against = neighbours[i];
+        if (against) {
+          for (var other in against) {
+            if (!against.hasOwnProperty(other)) continue;
+            var otherId = Number(other);
+            if (!assigned[otherId]) continue;
+            var delta = Math.abs(((candidate - hue[otherId] + 540) % 360) - 180);
+            if (delta > 180 - 26) { clash = true; break; }
+          }
+        }
+        if (!clash) { chosen = candidate; break; }
+      }
+      hue[i] = chosen;
+      assigned[i] = 1;
+      var rgb = hslToRgb(chosen, saturation, lightness);
+      this.nationColor.push('rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')');
+    }
+  };
 
   MapRenderer.prototype.project = function (lon, lat, width, height) {
     var map = this.map;
