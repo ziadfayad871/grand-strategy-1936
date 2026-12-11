@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using GrandStrategy.Sim.Ai;
+using GrandStrategy.Sim.Events;
+
+namespace GrandStrategy.Sim.World
+{
+    /// <summary>
+    /// Everything that changes. Geography lives in the map file; this is the world on top of it, and the save
+    /// file is exactly this object serialized. Two worlds with the same state and the same commands stay identical.
+    /// </summary>
+    public sealed class WorldState
+    {
+        public long Tick;
+        public bool Paused;
+        public byte Speed = 2;          // 1..5, the client turns this into real seconds per tick
+        public ulong RngState;
+        public ulong Seed;
+
+        public NationState[] Nations = Array.Empty<NationState>();
+        public ProvinceState[] Provinces = Array.Empty<ProvinceState>();
+        public List<Army> Armies = new List<Army>();
+        public List<Treaty> Treaties = new List<Treaty>();
+        public List<General> Generals = new List<General>();
+
+        public int NextArmyId = 1;
+        public int NextTreatyId = 1;
+        public int NextGeneralId = 1;
+
+        public readonly EventLog Events = new EventLog();
+        public readonly DecisionLog Decisions = new DecisionLog();
+
+        public byte PlayerNation;
+        public int SelectedProvince = -1;
+
+        /// <summary>Tick of the newest checkpoint the host has persisted. Catch-up starts from here.</summary>
+        public long LastCheckpointTick;
+
+        /// <summary>Hops from a supply source per province, -1 when cut off. Recomputed, never authored.</summary>
+        public int[] SupplyDistance = Array.Empty<int>();
+
+        public NationState Nation(byte id) { return id < Nations.Length ? Nations[id] : null; }
+
+        public ProvinceState Province(int id) { return id >= 0 && id < Provinces.Length ? Provinces[id] : null; }
+
+        public Army ArmyById(int id)
+        {
+            for (int i = 0; i < Armies.Count; i++) if (Armies[i].Id == id) return Armies[i];
+            return null;
+        }
+
+        public List<Army> ArmiesOf(byte nation)
+        {
+            List<Army> result = new List<Army>();
+            for (int i = 0; i < Armies.Count; i++) if (Armies[i].Nation == nation) result.Add(Armies[i]);
+            return result;
+        }
+
+        public List<Army> ArmiesIn(int provinceId)
+        {
+            List<Army> result = new List<Army>();
+            for (int i = 0; i < Armies.Count; i++) if (Armies[i].ProvinceId == provinceId) result.Add(Armies[i]);
+            return result;
+        }
+
+        public Treaty FindTreaty(TreatyKind kind, byte a, byte b)
+        {
+            for (int i = 0; i < Treaties.Count; i++)
+            {
+                Treaty treaty = Treaties[i];
+                if (treaty.Kind != kind || treaty.IsBroken) continue;
+                if ((treaty.A == a && treaty.B == b) || (treaty.A == b && treaty.B == a)) return treaty;
+            }
+            return null;
+        }
+
+        public int CountProvincesOf(byte nation)
+        {
+            int count = 0;
+            for (int i = 0; i < Provinces.Length; i++) if (Provinces[i].Owner == nation) count++;
+            return count;
+        }
+
+        public int CountControlledBy(byte nation)
+        {
+            int count = 0;
+            for (int i = 0; i < Provinces.Length; i++) if (Provinces[i].Controller == nation) count++;
+            return count;
+        }
+
+        public long TotalPopulationOf(byte nation)
+        {
+            long total = 0;
+            for (int i = 0; i < Provinces.Length; i++) if (Provinces[i].Owner == nation) total += Provinces[i].Population;
+            return total;
+        }
+    }
+}

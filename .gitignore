@@ -1,0 +1,19 @@
+# build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Unity client generated folders (the project files and scripts are committed, these are not)
+unity/Client/Library/
+unity/Client/Temp/
+unity/Client/Logs/
+unity/Client/obj/
+unity/Client/Build/
+unity/Client/Builds/
+unity/Client/UserSettings/
+
+# local scratch
+*.save
+/tmp/

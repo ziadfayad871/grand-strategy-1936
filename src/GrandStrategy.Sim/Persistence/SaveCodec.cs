@@ -1,0 +1,333 @@
+using System;
+using GrandStrategy.Sim.Ai;
+using GrandStrategy.Sim.Core;
+using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Map;
+using GrandStrategy.Sim.Serialization;
+using GrandStrategy.Sim.World;
+
+namespace GrandStrategy.Sim.Persistence
+{
+    /// <summary>
+    /// A save is the whole world as bytes: every nation, province, army, treaty, the full event log and the full
+    /// decision log. Loading it restores the exact state, so saving anywhere and reloading gives the same future.
+    /// </summary>
+    public static class SaveCodec
+    {
+        public const int Version = 1;
+        private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
+
+        public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            ByteWriter writer = new ByteWriter(1024 * 1024);
+            writer.WriteRaw(Magic);
+            writer.WriteUInt16((ushort)Version);
+            writer.WriteUInt16(0);
+            writer.WriteUInt64(world.Seed);
+            writer.WriteUInt64(world.RngState);
+            writer.WriteInt64(world.Tick);
+            writer.WriteInt64(world.LastCheckpointTick);
+            writer.WriteBool(world.Paused);
+            writer.WriteByte(world.Speed);
+            writer.WriteByte(world.PlayerNation);
+            writer.WriteVarInt(world.SelectedProvince);
+            writer.WriteVarInt(world.NextArmyId);
+            writer.WriteVarInt(world.NextTreatyId);
+            writer.WriteVarInt(world.NextGeneralId);
+
+            writer.WriteVarUInt((uint)world.Nations.Length);
+            for (int i = 0; i < world.Nations.Length; i++)
+            {
+                NationState nation = world.Nations[i];
+                writer.WriteByte(nation.Id);
+                writer.WriteString(nation.Tag);
+                writer.WriteString(nation.Name);
+                writer.WriteString(nation.NameArabic);
+                writer.WriteVarInt(nation.CapitalProvince);
+                writer.WriteVarInt(nation.Treasury);
+                writer.WriteVarInt(nation.Manpower);
+                writer.WriteByte(nation.Stability);
+                writer.WriteByte(nation.WarExhaustion);
+                writer.WriteByte(nation.TaxRate);
+                writer.WriteSingle((float)nation.Weights.Aggression);
+                writer.WriteSingle((float)nation.Weights.Caution);
+                writer.WriteSingle((float)nation.Weights.Trade);
+                writer.WriteSingle((float)nation.Weights.Revenge);
+                writer.WriteBool(nation.IsPlayer);
+                writer.WriteBool(nation.IsHumanControlled);
+                writer.WriteBool(nation.IsAway);
+                writer.WriteBool(nation.IsDefeated);
+                writer.WriteInt64(nation.DefeatedTick);
+                writer.WriteVarInt(nation.TreatyBreaks);
+                writer.WriteVarInt(nation.AllyBetrayals);
+                writer.WriteVarInt(nation.ProvincesTaken);
+                writer.WriteVarInt(nation.WarsDeclared);
+                writer.WriteByte((byte)nation.Goal.Kind);
+                writer.WriteVarInt(nation.Goal.Target);
+                writer.WriteInt64(nation.Goal.DeadlineTick);
+                writer.WriteBool(nation.GoalAchieved);
+                writer.WriteRaw(nation.Grievances);
+                writer.WriteVarUInt((uint)nation.Allies.Count);
+                for (int k = 0; k < nation.Allies.Count; k++) writer.WriteByte(nation.Allies[k]);
+                writer.WriteVarUInt((uint)nation.AtWarWith.Count);
+                for (int k = 0; k < nation.AtWarWith.Count; k++) writer.WriteByte(nation.AtWarWith[k]);
+                writer.WriteBool(nation.Standing.Defend);
+                writer.WriteBool(nation.Standing.AttackWhenStronger);
+                writer.WriteBool(nation.Standing.RecruitWhenRich);
+                writer.WriteByte(nation.Standing.AggressionOverride);
+                writer.WriteVarInt(nation.Standing.MinimumGarrison);
+            }
+
+            writer.WriteVarUInt((uint)world.Provinces.Length);
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                ProvinceState province = world.Provinces[i];
+                writer.WriteVarInt(province.Id);
+                writer.WriteByte(province.Owner);
+                writer.WriteByte(province.Controller);
+                writer.WriteByte(province.Fortification);
+                writer.WriteByte(province.Unrest);
+                writer.WriteByte(province.SupplyLevel);
+                writer.WriteVarInt(province.Population);
+                writer.WriteVarInt(province.Wealth);
+                writer.WriteInt64(province.OccupiedSince);
+                writer.WriteByte(province.OccupiedFrom);
+                writer.WriteBool(province.IsCapital);
+                writer.WriteVarUInt((uint)province.Memory.Count);
+                for (int k = 0; k < province.Memory.Count; k++)
+                {
+                    ProvinceMemoryEntry entry = province.Memory[k];
+                    writer.WriteInt64(entry.Tick);
+                    writer.WriteByte((byte)entry.Kind);
+                    writer.WriteByte(entry.Actor);
+                    writer.WriteByte(entry.Victim);
+                    writer.WriteVarInt(entry.Value);
+                }
+            }
+
+            writer.WriteVarUInt((uint)world.Armies.Count);
+            for (int i = 0; i < world.Armies.Count; i++)
+            {
+                Army army = world.Armies[i];
+                writer.WriteVarInt(army.Id);
+                writer.WriteByte(army.Nation);
+                writer.WriteVarInt(army.ProvinceId);
+                writer.WriteVarInt(army.Strength);
+                writer.WriteByte(army.Morale);
+                writer.WriteByte(army.Supply);
+                writer.WriteByte((byte)army.Stance);
+                writer.WriteVarInt(army.MoveTarget);
+                writer.WriteByte(army.MoveProgress);
+                writer.WriteVarInt(army.GeneralId);
+                writer.WriteVarInt(army.Experience);
+                writer.WriteInt64(army.CreatedTick);
+            }
+
+            writer.WriteVarUInt((uint)world.Treaties.Count);
+            for (int i = 0; i < world.Treaties.Count; i++)
+            {
+                Treaty treaty = world.Treaties[i];
+                writer.WriteVarInt(treaty.Id);
+                writer.WriteByte((byte)treaty.Kind);
+                writer.WriteByte(treaty.A);
+                writer.WriteByte(treaty.B);
+                writer.WriteInt64(treaty.SinceTick);
+                writer.WriteInt64(treaty.ExpiryTick);
+                writer.WriteByte(treaty.BrokenBy);
+                writer.WriteInt64(treaty.BrokenTick);
+            }
+
+            writer.WriteVarUInt((uint)world.Generals.Count);
+            for (int i = 0; i < world.Generals.Count; i++)
+            {
+                General general = world.Generals[i];
+                writer.WriteVarInt(general.Id);
+                writer.WriteByte(general.Nation);
+                writer.WriteString(general.NameKey);
+                writer.WriteByte(general.Skill);
+                writer.WriteByte(general.Loyalty);
+                writer.WriteVarInt(general.Battles);
+                writer.WriteBool(general.Refused);
+            }
+
+            writer.WriteVarUInt((uint)world.SupplyDistance.Length);
+            for (int i = 0; i < world.SupplyDistance.Length; i++) writer.WriteVarInt(world.SupplyDistance[i]);
+
+            world.Events.Write(writer);
+            world.Decisions.Write(writer);
+
+            byte[] body = writer.ToArray();
+            ulong checksum = Hashing.Fnv1a64(body);
+            ByteWriter final = new ByteWriter(body.Length + 8);
+            final.WriteRaw(body);
+            final.WriteUInt64(checksum);
+            return final.ToArray();
+        }
+
+        public static WorldState ReadWorld(byte[] bytes, ProvinceMap map)
+        {
+            if (bytes == null || bytes.Length < 24) throw new InvalidOperationException("save file is too small");
+            if (bytes[0] != Magic[0] || bytes[1] != Magic[1] || bytes[2] != Magic[2] || bytes[3] != Magic[3])
+                throw new InvalidOperationException("not a GSSV save file");
+            byte[] body = new byte[bytes.Length - 8];
+            Buffer.BlockCopy(bytes, 0, body, 0, body.Length);
+            ulong expected = BitConverter.ToUInt64(new byte[]
+            {
+                bytes[bytes.Length - 8], bytes[bytes.Length - 7], bytes[bytes.Length - 6], bytes[bytes.Length - 5],
+                bytes[bytes.Length - 4], bytes[bytes.Length - 3], bytes[bytes.Length - 2], bytes[bytes.Length - 1]
+            }, 0);
+            if (Hashing.Fnv1a64(body) != expected) throw new InvalidOperationException("save file checksum mismatch");
+
+            ByteReader reader = new ByteReader(bytes);
+            reader.ReadRaw(4);
+            int version = reader.ReadUInt16();
+            if (version != Version) throw new InvalidOperationException("unsupported save version " + version);
+            reader.ReadUInt16();
+
+            WorldState world = new WorldState();
+            world.Seed = reader.ReadUInt64();
+            world.RngState = reader.ReadUInt64();
+            world.Tick = reader.ReadInt64();
+            world.LastCheckpointTick = reader.ReadInt64();
+            world.Paused = reader.ReadBool();
+            world.Speed = reader.ReadByte();
+            world.PlayerNation = reader.ReadByte();
+            world.SelectedProvince = reader.ReadVarInt();
+            world.NextArmyId = reader.ReadVarInt();
+            world.NextTreatyId = reader.ReadVarInt();
+            world.NextGeneralId = reader.ReadVarInt();
+
+            int nationCount = (int)reader.ReadVarUInt();
+            world.Nations = new NationState[nationCount];
+            for (int i = 0; i < nationCount; i++)
+            {
+                NationState nation = new NationState();
+                nation.Id = reader.ReadByte();
+                nation.Tag = reader.ReadString();
+                nation.Name = reader.ReadString();
+                nation.NameArabic = reader.ReadString();
+                nation.CapitalProvince = reader.ReadVarInt();
+                nation.Treasury = reader.ReadVarInt();
+                nation.Manpower = reader.ReadVarInt();
+                nation.Stability = reader.ReadByte();
+                nation.WarExhaustion = reader.ReadByte();
+                nation.TaxRate = reader.ReadByte();
+                nation.Weights = new NationWeights(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                nation.IsPlayer = reader.ReadBool();
+                nation.IsHumanControlled = reader.ReadBool();
+                nation.IsAway = reader.ReadBool();
+                nation.IsDefeated = reader.ReadBool();
+                nation.DefeatedTick = reader.ReadInt64();
+                nation.TreatyBreaks = reader.ReadVarInt();
+                nation.AllyBetrayals = reader.ReadVarInt();
+                nation.ProvincesTaken = reader.ReadVarInt();
+                nation.WarsDeclared = reader.ReadVarInt();
+                nation.Goal = new ScenarioGoal((GoalKind)reader.ReadByte(), reader.ReadVarInt(), reader.ReadInt64());
+                nation.GoalAchieved = reader.ReadBool();
+                byte[] grievances = reader.ReadRaw(256);
+                Array.Copy(grievances, nation.Grievances, 256);
+                int allies = (int)reader.ReadVarUInt();
+                for (int k = 0; k < allies; k++) nation.Allies.Add(reader.ReadByte());
+                int enemies = (int)reader.ReadVarUInt();
+                for (int k = 0; k < enemies; k++) nation.AtWarWith.Add(reader.ReadByte());
+                nation.Standing = new StandingOrders
+                {
+                    Defend = reader.ReadBool(),
+                    AttackWhenStronger = reader.ReadBool(),
+                    RecruitWhenRich = reader.ReadBool(),
+                    AggressionOverride = reader.ReadByte(),
+                    MinimumGarrison = reader.ReadVarInt()
+                };
+                world.Nations[i] = nation;
+            }
+
+            int provinceCount = (int)reader.ReadVarUInt();
+            world.Provinces = new ProvinceState[provinceCount];
+            for (int i = 0; i < provinceCount; i++)
+            {
+                ProvinceState province = new ProvinceState();
+                province.Id = reader.ReadVarInt();
+                province.Owner = reader.ReadByte();
+                province.Controller = reader.ReadByte();
+                province.Fortification = reader.ReadByte();
+                province.Unrest = reader.ReadByte();
+                province.SupplyLevel = reader.ReadByte();
+                province.Population = reader.ReadVarInt();
+                province.Wealth = reader.ReadVarInt();
+                province.OccupiedSince = reader.ReadInt64();
+                province.OccupiedFrom = reader.ReadByte();
+                province.IsCapital = reader.ReadBool();
+                int memory = (int)reader.ReadVarUInt();
+                for (int k = 0; k < memory; k++)
+                {
+                    long tick = reader.ReadInt64();
+                    ProvinceMemoryKind kind = (ProvinceMemoryKind)reader.ReadByte();
+                    byte actor = reader.ReadByte();
+                    byte victim = reader.ReadByte();
+                    int value = reader.ReadVarInt();
+                    province.Memory.Add(new ProvinceMemoryEntry(tick, kind, actor, victim, value));
+                }
+                world.Provinces[i] = province;
+            }
+
+            int armyCount = (int)reader.ReadVarUInt();
+            for (int i = 0; i < armyCount; i++)
+            {
+                Army army = new Army();
+                army.Id = reader.ReadVarInt();
+                army.Nation = reader.ReadByte();
+                army.ProvinceId = reader.ReadVarInt();
+                army.Strength = reader.ReadVarInt();
+                army.Morale = reader.ReadByte();
+                army.Supply = reader.ReadByte();
+                army.Stance = (ArmyStance)reader.ReadByte();
+                army.MoveTarget = reader.ReadVarInt();
+                army.MoveProgress = reader.ReadByte();
+                army.GeneralId = reader.ReadVarInt();
+                army.Experience = reader.ReadVarInt();
+                army.CreatedTick = reader.ReadInt64();
+                world.Armies.Add(army);
+            }
+
+            int treatyCount = (int)reader.ReadVarUInt();
+            for (int i = 0; i < treatyCount; i++)
+            {
+                Treaty treaty = new Treaty();
+                treaty.Id = reader.ReadVarInt();
+                treaty.Kind = (TreatyKind)reader.ReadByte();
+                treaty.A = reader.ReadByte();
+                treaty.B = reader.ReadByte();
+                treaty.SinceTick = reader.ReadInt64();
+                treaty.ExpiryTick = reader.ReadInt64();
+                treaty.BrokenBy = reader.ReadByte();
+                treaty.BrokenTick = reader.ReadInt64();
+                world.Treaties.Add(treaty);
+            }
+
+            int generalCount = (int)reader.ReadVarUInt();
+            for (int i = 0; i < generalCount; i++)
+            {
+                General general = new General();
+                general.Id = reader.ReadVarInt();
+                general.Nation = reader.ReadByte();
+                general.NameKey = reader.ReadString();
+                general.Skill = reader.ReadByte();
+                general.Loyalty = reader.ReadByte();
+                general.Battles = reader.ReadVarInt();
+                general.Refused = reader.ReadBool();
+                world.Generals.Add(general);
+            }
+
+            int supplyCount = (int)reader.ReadVarUInt();
+            world.SupplyDistance = new int[supplyCount];
+            for (int i = 0; i < supplyCount; i++) world.SupplyDistance[i] = reader.ReadVarInt();
+
+            EventLog events = EventLog.Read(reader);
+            for (int i = 0; i < events.Count; i++) world.Events.Append(events[i]);
+            DecisionLog decisions = DecisionLog.Read(reader);
+            for (int i = 0; i < decisions.Count; i++) world.Decisions.Add(decisions.All[i]);
+            return world;
+        }
+    }
+}

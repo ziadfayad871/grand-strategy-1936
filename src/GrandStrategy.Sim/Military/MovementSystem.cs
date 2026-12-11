@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Engine;
+using GrandStrategy.Sim.World;
+
+namespace GrandStrategy.Sim.Military
+{
+    /// <summary>
+    /// Armies walk from province to province on a fixed progress counter, so a march takes the same number of
+    /// ticks whether the player is watching or the world is catching up after an absence.
+    /// </summary>
+    public static class MovementSystem
+    {
+        public static bool CanReach(Simulation simulation, int from, int to)
+        {
+            if (from == to) return false;
+            if (simulation.Map.AreAdjacent(from, to)) return true;
+            SeaRoutes sea = simulation.Sea;
+            int links = sea.Count(from);
+            for (int i = 0; i < links; i++) if (sea.At(from, i) == to) return true;
+            return false;
+        }
+
+        public static void Tick(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            int step = Math.Max(1, 100 / Math.Max(1, simulation.Config.BaseMoveTicksPerProvince));
+            for (int i = 0; i < world.Armies.Count; i++)
+            {
+                Army army = world.Armies[i];
+                if (!army.IsMoving) continue;
+                army.MoveProgress = (byte)Math.Min(100, army.MoveProgress + step);
+                if (army.MoveProgress < 100) continue;
+
+                int target = army.MoveTarget;
+                army.MoveTarget = -1;
+                army.MoveProgress = 0;
+                if (target < 0 || target >= world.Provinces.Length) continue;
+                army.ProvinceId = target;
+                ProvinceState province = world.Provinces[target];
+                army.Supply = province.SupplyLevel;
+                world.Events.Append(new SimEvent(world.Tick, EventType.ArmyMoved, army.Nation, 0, target, army.Id,
+                    army.Strength, -1, Visibility.Public));
+            }
+        }
+
+        /// <summary>First hop of a shortest path through provinces this army may enter. -1 when no path exists.</summary>
+        public static int NextHopToward(Simulation simulation, byte nation, int from, int target, int maxNodes)
+        {
+            if (from == target) return -1;
+            WorldState world = simulation.World;
+            int count = world.Provinces.Length;
+            int[] previous = new int[count];
+            for (int i = 0; i < count; i++) previous[i] = -2;
+            int[] queue = new int[count];
+            int head = 0, tail = 0;
+            queue[tail++] = from;
+            previous[from] = -1;
+            int visited = 0;
+            bool found = false;
+            while (head < tail && visited < maxNodes)
+            {
+                int current = queue[head++];
+                visited++;
+                if (current == target) { found = true; break; }
+                int[] neighbours = simulation.Map.Neighbors(current);
+                for (int i = 0; i < neighbours.Length; i++)
+                {
+                    int next = neighbours[i];
+                    if (previous[next] != -2) continue;
+                    ProvinceState province = world.Provinces[next];
+                    bool passable = province.Controller == nation || !world.Nations[nation].IsAtWarWith(province.Controller);
+                    if (!passable) continue;
+                    previous[next] = current;
+                    queue[tail++] = next;
+                }
+            }
+            if (!found) return -1;
+            int node = target;
+            while (previous[node] != from && previous[node] >= 0) node = previous[node];
+            return node;
+        }
+    }
+}

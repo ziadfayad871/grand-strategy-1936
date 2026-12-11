@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Engine;
+using GrandStrategy.Sim.World;
+
+namespace GrandStrategy.Sim.Military
+{
+    /// <summary>
+    /// Battles are decided from strength, morale, supply and fortification, with one seeded roll per battle.
+    /// Supply is the lever that matters: a cut-off army fights at a heavy disadvantage, so a war can be won by
+    /// taking the corridor behind it instead of by outnumbering it.
+    /// </summary>
+    public static class CombatSystem
+    {
+        public static void Tick(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            for (int provinceId = 0; provinceId < world.Provinces.Length; provinceId++)
+            {
+                List<Army> armies = world.ArmiesIn(provinceId);
+                if (armies.Count < 2) continue;
+                ResolveProvince(simulation, provinceId, armies);
+            }
+            RemoveDestroyedArmies(world);
+        }
+
+        private static void ResolveProvince(Simulation simulation, int provinceId, List<Army> armies)
+        {
+            WorldState world = simulation.World;
+            ProvinceState province = world.Provinces[provinceId];
+
+            Army defender = null;
+            for (int i = 0; i < armies.Count; i++)
+                if (armies[i].Nation == province.Controller) { defender = armies[i]; break; }
+            if (defender == null) defender = armies[0];
+
+            Army attacker = null;
+            for (int i = 0; i < armies.Count; i++)
+            {
+                Army candidate = armies[i];
+                if (candidate.Nation == defender.Nation) continue;
+                if (!world.Nations[defender.Nation].IsAtWarWith(candidate.Nation)) continue;
+                attacker = candidate;
+                break;
+            }
+            if (attacker == null) return;
+
+            double attackerPower = Power(simulation, attacker, province, false);
+            double defenderPower = Power(simulation, defender, province, true);
+            double attackerRoll = attackerPower * (0.85 + simulation.Rng.NextDouble() * 0.30);
+            double defenderRoll = defenderPower * (0.85 + simulation.Rng.NextDouble() * 0.30);
+            bool attackerWins = attackerRoll > defenderRoll;
+
+            Army winner = attackerWins ? attacker : defender;
+            Army loser = attackerWins ? defender : attacker;
+            int casualties = Math.Max(1, (int)Math.Round(loser.Strength * (simulation.Config.CombatAttritionPercent / 100.0)));
+            loser.Strength -= casualties;
+            loser.Morale = (byte)Math.Max(0, loser.Morale - 12);
+            winner.Morale = (byte)Math.Max(0, winner.Morale - 4);
+            winner.Experience++;
+            loser.Experience++;
+
+            world.Events.Append(new SimEvent(world.Tick, EventType.BattleFought, attacker.Nation, defender.Nation, provinceId,
+                loser.Id, casualties, -1, Visibility.Public));
+
+            if (attackerWins && attackerPower * 100 >= defenderPower * simulation.Config.OccupationStrengthRatioPercent)
+                Occupy(simulation, province, attacker.Nation, defender.Nation);
+        }
+
+        private static double Power(Simulation simulation, Army army, ProvinceState province, bool defending)
+        {
+            double morale = army.Morale / 100.0;
+            double supply = 0.45 + 0.55 * (army.Supply / 100.0);
+            double power = army.Strength * morale * supply;
+            if (defending)
+            {
+                power *= simulation.Config.CombatDefenderBonus;
+                power *= 1.0 + province.Fortification * simulation.Config.FortificationBonus;
+            }
+            else power *= simulation.Config.CombatAttackerBonus;
+            if (army.GeneralId >= 0)
+            {
+                for (int i = 0; i < simulation.World.Generals.Count; i++)
+                {
+                    General general = simulation.World.Generals[i];
+                    if (general.Id != army.GeneralId) continue;
+                    power *= 1.0 + general.Skill / 250.0;
+                    break;
+                }
+            }
+            return power;
+        }
+
+        public static void Occupy(Simulation simulation, ProvinceState province, byte newController, byte oldController)
+        {
+            WorldState world = simulation.World;
+            province.OccupiedFrom = province.Controller;
+            province.Controller = newController;
+            province.OccupiedSince = world.Tick;
+            province.Unrest = (byte)Math.Min(100, province.Unrest + 20);
+            province.Memory.Add(new ProvinceMemoryEntry(world.Tick, ProvinceMemoryKind.Occupied, newController, oldController, province.Id));
+
+            world.Events.Append(new SimEvent(world.Tick, EventType.ProvinceOccupied, newController, oldController, province.Id, -1,
+                province.Population, -1, Visibility.Public));
+
+            NationState conqueror = world.Nation(newController);
+            if (conqueror != null) conqueror.ProvincesTaken++;
+
+            if (province.IsCapital && province.Owner == oldController)
+                world.Events.Append(new SimEvent(world.Tick, EventType.NationDefeated, newController, oldController, province.Id, -1, 0, -1, Visibility.Public));
+        }
+
+        private static void RemoveDestroyedArmies(WorldState world)
+        {
+            for (int i = world.Armies.Count - 1; i >= 0; i--)
+            {
+                Army army = world.Armies[i];
+                if (army.Strength > 0) continue;
+                world.Armies.RemoveAt(i);
+                NationState nation = world.Nation(army.Nation);
+                if (nation != null) nation.ArmyIds.Remove(army.Id);
+                world.Events.Append(new SimEvent(world.Tick, EventType.ArmyDisbanded, army.Nation, 0, army.ProvinceId, army.Id, 0, -1, Visibility.Public));
+            }
+        }
+    }
+}

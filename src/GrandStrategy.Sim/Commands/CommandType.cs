@@ -1,0 +1,52 @@
+namespace GrandStrategy.Sim.Commands
+{
+    /// <summary>
+    /// Every state change in the game is one of these. Commands serialize to bytes and are the only way in:
+    /// the UI, the server and the tests all speak this vocabulary, so the device and the server cannot drift.
+    /// </summary>
+    public enum CommandType : ushort
+    {
+        None = 0,
+
+        // map and view
+        SelectProvince = 1,
+
+        // clock
+        PauseClock = 10,
+        ResumeClock = 11,
+        SetSpeed = 12,
+
+        // army
+        RecruitArmy = 20,
+        MoveArmy = 21,
+        MergeArmies = 22,
+        DisbandArmy = 23,
+        AssignGeneral = 24,
+        SetStance = 25,
+
+        // economy and policy
+        SetTaxRate = 30,
+        BuildFortification = 31,
+
+        // diplomacy
+        DeclareWar = 40,
+        OfferPeace = 41,
+        AcceptPeace = 42,
+        ProposeAlliance = 43,
+        AcceptAlliance = 44,
+        BreakTreaty = 45,
+        OfferTribute = 46,
+
+        // covert
+        FundRebels = 50,
+        RunSpyMission = 51,
+
+        // multiplayer and hosting
+        SetStandingOrders = 60,
+        AdvanceWorld = 61,
+        ClaimNation = 62,
+
+        // scenario and challenge
+        SetScenarioGoal = 70
+    }
+}

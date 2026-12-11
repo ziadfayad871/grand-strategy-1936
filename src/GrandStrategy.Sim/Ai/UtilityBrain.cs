@@ -1,0 +1,390 @@
+using System;
+using System.Collections.Generic;
+using GrandStrategy.Sim.Commands;
+using GrandStrategy.Sim.Diplomacy;
+using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Military;
+using GrandStrategy.Sim.Engine;
+using GrandStrategy.Sim.World;
+
+namespace GrandStrategy.Sim.Ai
+{
+    /// <summary>
+    /// The whole AI. Each nation scores every legal action from world state and its four weights, then takes the
+    /// best one. There is no if/else script that decides "attack Egypt": the numbers decide, and the record of
+    /// the numbers is what the player is shown when they ask why.
+    /// </summary>
+    public static class UtilityBrain
+    {
+        private sealed class Candidate
+        {
+            public ActionType Action;
+            public byte TargetNation;
+            public int TargetProvince = -1;
+            public double Score;
+            public List<ScoreContribution> Factors = new List<ScoreContribution>(6);
+        }
+
+        public static void RunAll(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            Dictionary<byte, List<int>> borders = BuildBorders(simulation);
+            for (int i = 1; i < world.Nations.Length; i++)
+            {
+                NationState nation = world.Nations[i];
+                if (nation.IsDefeated) continue;
+                if (nation.Id == world.PlayerNation) continue;
+                if (nation.IsHumanControlled && !nation.IsAway) continue;
+                Decide(simulation, nation, borders);
+            }
+        }
+
+        private static Dictionary<byte, List<int>> BuildBorders(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            Dictionary<byte, List<int>> result = new Dictionary<byte, List<int>>();
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                byte owner = province.Controller;
+                if (owner == 0) continue;
+                int[] neighbours = simulation.Map.Neighbors(p);
+                bool border = false;
+                for (int k = 0; k < neighbours.Length; k++)
+                {
+                    if (world.Provinces[neighbours[k]].Controller != owner) { border = true; break; }
+                }
+                if (!border) continue;
+                List<int> list;
+                if (!result.TryGetValue(owner, out list)) { list = new List<int>(); result[owner] = list; }
+                list.Add(p);
+            }
+            return result;
+        }
+
+        private static void Decide(Simulation simulation, NationState nation, Dictionary<byte, List<int>> borders)
+        {
+            WorldState world = simulation.World;
+            List<Candidate> candidates = new List<Candidate>(16);
+
+            List<int> border = null;
+            if (!borders.TryGetValue(nation.Id, out border)) border = new List<int>();
+            int sample = Math.Min(simulation.Config.BorderProvinceSample, border.Count);
+            for (int s = 0; s < sample; s++)
+            {
+                int index = sample == 0 ? 0 : (int)((long)s * border.Count / sample);
+                Candidate attack = ScoreAttack(simulation, nation, border[index]);
+                if (attack != null) candidates.Add(attack);
+            }
+
+            candidates.Add(ScoreRecruit(simulation, nation));
+            candidates.Add(ScoreFortify(simulation, nation, border));
+            Candidate peace = ScorePeace(simulation, nation);
+            if (peace != null) candidates.Add(peace);
+            Candidate alliance = ScoreAlliance(simulation, nation, border);
+            if (alliance != null) candidates.Add(alliance);
+            Candidate rebels = ScoreRebels(simulation, nation, border);
+            if (rebels != null) candidates.Add(rebels);
+            Candidate spy = ScoreSpy(simulation, nation, border);
+            if (spy != null) candidates.Add(spy);
+            candidates.Add(ScoreTax(simulation, nation));
+            candidates.Add(new Candidate { Action = ActionType.Idle, Score = 0.0, TargetProvince = -1 });
+
+            Candidate best = candidates[0];
+            for (int i = 1; i < candidates.Count; i++)
+            {
+                Candidate candidate = candidates[i];
+                if (candidate.Score > best.Score + 1e-9) { best = candidate; continue; }
+                if (Math.Abs(candidate.Score - best.Score) <= 1e-9)
+                {
+                    if (candidate.Action < best.Action) { best = candidate; continue; }
+                    if (candidate.Action == best.Action && candidate.TargetProvince < best.TargetProvince) best = candidate;
+                }
+            }
+
+            DecisionRecord record = new DecisionRecord
+            {
+                Tick = world.Tick,
+                Nation = nation.Id,
+                Action = best.Action,
+                TargetNation = best.TargetNation,
+                TargetProvince = best.TargetProvince,
+                Score = best.Score,
+                WeightAggression = nation.Weights.Aggression,
+                WeightCaution = nation.Weights.Caution,
+                WeightTrade = nation.Weights.Trade,
+                WeightRevenge = nation.Weights.Revenge,
+                Factors = best.Factors.ToArray(),
+                Chosen = true
+            };
+            List<ScoredAlternative> alternatives = new List<ScoredAlternative>(candidates.Count);
+            for (int i = 0; i < candidates.Count; i++)
+                alternatives.Add(new ScoredAlternative(candidates[i].Action, candidates[i].TargetNation, candidates[i].TargetProvince, candidates[i].Score));
+            record.Alternatives = alternatives.ToArray();
+            world.Decisions.Add(record);
+
+            Execute(simulation, nation, best, record);
+        }
+
+        // ------------------------------------------------------------------ scoring
+
+        private static Candidate ScoreAttack(Simulation simulation, NationState nation, int provinceId)
+        {
+            WorldState world = simulation.World;
+            ProvinceState province = world.Provinces[provinceId];
+            byte ownerId = province.Controller;
+            if (ownerId == 0 || ownerId == nation.Id) return null;
+            NationState owner = world.Nation(ownerId);
+            if (owner == null) return null;
+
+            double ourStrength = StrengthNear(simulation, nation.Id, provinceId);
+            double theirStrength = StrengthNear(simulation, ownerId, provinceId) + province.Population / 200.0 + province.Fortification * 1.5;
+            double forceBalance = (ourStrength - theirStrength) / Math.Max(1.0, theirStrength);
+            if (forceBalance < -1) forceBalance = -1;
+            if (forceBalance > 2) forceBalance = 2;
+            double wealth = Math.Min(3.0, province.Wealth / 20.0);
+            double noAlly = owner.Allies.Count == 0 ? 1.0 : 0.0;
+            double borderPressure = 1.0;
+            double revenge = Math.Min(2.0, nation.Grievances[ownerId] / 60.0);
+            double risk = 0.2 + province.Fortification * 0.1 + (1.0 - province.SupplyLevel / 100.0);
+            double coalitionRisk = CoalitionRisk(world, nation);
+
+            double aggression = nation.Weights.Aggression;
+            double caution = nation.Weights.Caution;
+            double revengeWeight = nation.Weights.Revenge;
+
+            Candidate candidate = new Candidate { Action = ActionType.AttackProvince, TargetNation = ownerId, TargetProvince = provinceId };
+            double points = 0;
+            Add(candidate, ScoreFactor.ForceBalance, forceBalance, aggression * 6, ref points);
+            Add(candidate, ScoreFactor.ProvinceWealth, wealth, aggression * 2, ref points);
+            Add(candidate, ScoreFactor.NoAlly, noAlly, aggression * 2, ref points);
+            Add(candidate, ScoreFactor.BorderPressure, borderPressure, aggression * 1, ref points);
+            Add(candidate, ScoreFactor.Revenge, revenge, revengeWeight * 5, ref points);
+            Add(candidate, ScoreFactor.Caution, risk, -caution * 4, ref points);
+            Add(candidate, ScoreFactor.CoalitionRisk, coalitionRisk, -caution * 3, ref points);
+            Add(candidate, ScoreFactor.SupplyRisk, 1.0 - province.SupplyLevel / 100.0, -caution * 2, ref points);
+            candidate.Score = points;
+            return candidate;
+        }
+
+        private static Candidate ScoreRecruit(Simulation simulation, NationState nation)
+        {
+            WorldState world = simulation.World;
+            Candidate candidate = new Candidate { Action = ActionType.RecruitArmy };
+            double points = 0;
+            double need = nation.AtWarWith.Count > 0 ? 1.0 : 0.45;
+            double affordability = Math.Min(2.0, nation.Treasury / 60.0);
+            double manpower = Math.Min(1.0, nation.Manpower / 40.0);
+            Add(candidate, ScoreFactor.Manpower, manpower, nation.Weights.Aggression * 4, ref points);
+            Add(candidate, ScoreFactor.Treasury, affordability, nation.Weights.Caution * 2, ref points);
+            Add(candidate, ScoreFactor.WarExhaustion, need, nation.Weights.Aggression * 3, ref points);
+            Add(candidate, ScoreFactor.Caution, 1.0 - manpower, -nation.Weights.Caution * 2, ref points);
+            candidate.Score = points - 1.0;
+            return candidate;
+        }
+
+        private static Candidate ScoreFortify(Simulation simulation, NationState nation, List<int> border)
+        {
+            WorldState world = simulation.World;
+            int target = nation.CapitalProvince;
+            if (border != null && border.Count > 0) target = border[0];
+            if (target < 0 || target >= world.Provinces.Length) return new Candidate { Action = ActionType.BuildFortification, Score = -50 };
+            ProvinceState province = world.Provinces[target];
+            Candidate candidate = new Candidate { Action = ActionType.BuildFortification, TargetProvince = target };
+            double points = 0;
+            Add(candidate, ScoreFactor.Fortification, province.Fortification, -nation.Weights.Caution * 2, ref points);
+            Add(candidate, ScoreFactor.Treasury, Math.Min(2.0, nation.Treasury / 60.0), nation.Weights.Caution * 2, ref points);
+            candidate.Score = points - 2.0;
+            return candidate;
+        }
+
+        private static Candidate ScorePeace(Simulation simulation, NationState nation)
+        {
+            WorldState world = simulation.World;
+            if (nation.AtWarWith.Count == 0) return null;
+            byte enemy = nation.AtWarWith[0];
+            Candidate candidate = new Candidate { Action = ActionType.OfferPeace, TargetNation = enemy };
+            double points = 0;
+            Add(candidate, ScoreFactor.WarExhaustion, nation.WarExhaustion / 100.0, nation.Weights.Caution * 8, ref points);
+            double ratio = (double)world.CountControlledBy(nation.Id) / Math.Max(1, world.CountControlledBy(enemy));
+            double losing = ratio < 1 ? 1.0 - ratio : 0.0;
+            Add(candidate, ScoreFactor.EnemyWeakness, losing, nation.Weights.Caution * 6, ref points);
+            Add(candidate, ScoreFactor.Aggression, 1.0, -nation.Weights.Aggression * 6, ref points);
+            candidate.Score = points;
+            return candidate;
+        }
+
+        private static Candidate ScoreAlliance(Simulation simulation, NationState nation, List<int> border)
+        {
+            WorldState world = simulation.World;
+            if (border == null || border.Count == 0) return null;
+            int provinceId = border[0];
+            byte neighbour = world.Provinces[provinceId].Controller;
+            if (neighbour == 0 || neighbour == nation.Id) return null;
+            if (nation.IsAtWarWith(neighbour) || nation.IsAlliedWith(neighbour)) return null;
+            if (nation.Allies.Count >= 3) return null;
+            Candidate candidate = new Candidate { Action = ActionType.ProposeAlliance, TargetNation = neighbour, TargetProvince = provinceId };
+            double points = 0;
+            double weakness = Math.Min(1.5, 1.0 / Math.Max(0.5, world.CountControlledBy(nation.Id) / 8.0));
+            Add(candidate, ScoreFactor.AllySupport, weakness, nation.Weights.Caution * 5, ref points);
+            Add(candidate, ScoreFactor.Reputation, world.Nation(neighbour).ReputationScore(), nation.Weights.Trade * 3, ref points);
+            Add(candidate, ScoreFactor.Aggression, 1.0, -nation.Weights.Aggression * 3, ref points);
+            candidate.Score = points - 4.0;
+            return candidate;
+        }
+
+        private static Candidate ScoreRebels(Simulation simulation, NationState nation, List<int> border)
+        {
+            WorldState world = simulation.World;
+            if (border == null || border.Count == 0 || nation.Treasury < 60) return null;
+            int provinceId = border[0];
+            byte owner = world.Provinces[provinceId].Controller;
+            if (owner == 0 || owner == nation.Id) return null;
+            Candidate candidate = new Candidate { Action = ActionType.FundRebels, TargetNation = owner, TargetProvince = provinceId };
+            double points = 0;
+            Add(candidate, ScoreFactor.ProvinceWealth, Math.Min(2.0, world.Provinces[provinceId].Wealth / 20.0), nation.Weights.Aggression * 2, ref points);
+            Add(candidate, ScoreFactor.Caution, 1.0, -nation.Weights.Caution * 5, ref points);
+            Add(candidate, ScoreFactor.Revenge, Math.Min(2.0, nation.Grievances[owner] / 60.0), nation.Weights.Revenge * 4, ref points);
+            candidate.Score = points - 6.0;
+            return candidate;
+        }
+
+        private static Candidate ScoreSpy(Simulation simulation, NationState nation, List<int> border)
+        {
+            WorldState world = simulation.World;
+            if (border == null || border.Count == 0 || nation.Treasury < 40) return null;
+            int provinceId = border[0];
+            byte owner = world.Provinces[provinceId].Controller;
+            if (owner == 0 || owner == nation.Id) return null;
+            Candidate candidate = new Candidate { Action = ActionType.RunSpyMission, TargetNation = owner, TargetProvince = provinceId };
+            double points = 0;
+            Add(candidate, ScoreFactor.Caution, 1.0, -nation.Weights.Caution * 4, ref points);
+            Add(candidate, ScoreFactor.EnemyWeakness, Math.Min(1.5, 1.0 / Math.Max(0.5, world.CountControlledBy(owner) / 8.0)), nation.Weights.Aggression * 3, ref points);
+            candidate.Score = points - 7.0;
+            return candidate;
+        }
+
+        private static Candidate ScoreTax(Simulation simulation, NationState nation)
+        {
+            Candidate candidate = new Candidate { Action = ActionType.RaiseTaxes };
+            double points = 0;
+            double room = (100 - nation.TaxRate) / 100.0;
+            double strain = nation.Stability < 50 ? 1.0 : 0.0;
+            Add(candidate, ScoreFactor.Treasury, room, nation.Weights.Trade * 3, ref points);
+            Add(candidate, ScoreFactor.Caution, strain, -nation.Weights.Caution * 4, ref points);
+            candidate.Score = points - 9.0;
+            return candidate;
+        }
+
+        private static void Add(Candidate candidate, ScoreFactor factor, double raw, double weight, ref double points)
+        {
+            double contribution = raw * weight;
+            candidate.Factors.Add(new ScoreContribution(factor, raw, weight, contribution));
+            points += contribution;
+        }
+
+        private static double StrengthNear(Simulation simulation, byte nation, int provinceId)
+        {
+            WorldState world = simulation.World;
+            double total = 0;
+            for (int i = 0; i < world.Armies.Count; i++)
+            {
+                Army army = world.Armies[i];
+                if (army.Nation != nation) continue;
+                if (army.ProvinceId == provinceId) total += army.Strength;
+                else if (simulation.Map.AreAdjacent(army.ProvinceId, provinceId)) total += army.Strength * 0.6;
+                else total += army.Strength * 0.15;
+            }
+            return total;
+        }
+
+        private static double CoalitionRisk(WorldState world, NationState nation)
+        {
+            int mine = world.CountControlledBy(nation.Id);
+            double risk = Math.Min(1.0, Math.Max(0.0, (mine - 25) / 60.0));
+            return risk;
+        }
+
+        // ------------------------------------------------------------------ execution
+
+        private static void Execute(Simulation simulation, NationState nation, Candidate choice, DecisionRecord record)
+        {
+            WorldState world = simulation.World;
+            long tick = world.Tick;
+            switch (choice.Action)
+            {
+                case ActionType.AttackProvince:
+                {
+                    byte target = world.Provinces[choice.TargetProvince].Controller;
+                    if (target == 0 || target == nation.Id) return;
+                    if (!nation.IsAtWarWith(target) && choice.Score >= simulation.Config.AggressionWarThreshold)
+                        simulation.Apply(new SimCommand(CommandType.DeclareWar, nation.Id, tick, target));
+                    if (!nation.IsAtWarWith(target)) return;
+                    Army army = StrongestArmy(simulation, nation.Id);
+                    if (army == null) return;
+                    int hop = army.ProvinceId == choice.TargetProvince
+                        ? choice.TargetProvince
+                        : MovementSystem.NextHopToward(simulation, nation.Id, army.ProvinceId, choice.TargetProvince, 600);
+                    if (hop >= 0) simulation.Apply(new SimCommand(CommandType.MoveArmy, nation.Id, tick, 0, hop, army.Id));
+                    return;
+                }
+                case ActionType.RecruitArmy:
+                {
+                    if (nation.Treasury < 20 || nation.Manpower < 2) return;
+                    simulation.Apply(new SimCommand(CommandType.RecruitArmy, nation.Id, tick, 0, nation.CapitalProvince, -1,
+                        simulation.Config.StartingArmyStrength));
+                    return;
+                }
+                case ActionType.BuildFortification:
+                {
+                    if (nation.Treasury < 30) return;
+                    simulation.Apply(new SimCommand(CommandType.BuildFortification, nation.Id, tick, 0, choice.TargetProvince));
+                    return;
+                }
+                case ActionType.OfferPeace:
+                {
+                    simulation.Apply(new SimCommand(CommandType.OfferPeace, nation.Id, tick, choice.TargetNation));
+                    return;
+                }
+                case ActionType.ProposeAlliance:
+                {
+                    simulation.Apply(new SimCommand(CommandType.ProposeAlliance, nation.Id, tick, choice.TargetNation));
+                    return;
+                }
+                case ActionType.FundRebels:
+                {
+                    if (nation.Treasury < 25) return;
+                    simulation.Apply(new SimCommand(CommandType.FundRebels, nation.Id, tick, 0, choice.TargetProvince));
+                    return;
+                }
+                case ActionType.RunSpyMission:
+                {
+                    if (nation.Treasury < 15) return;
+                    simulation.Apply(new SimCommand(CommandType.RunSpyMission, nation.Id, tick, 0, choice.TargetProvince, -1, 0, (int)SpyMission.Scout));
+                    return;
+                }
+                case ActionType.RaiseTaxes:
+                {
+                    int next = Math.Min(100, nation.TaxRate + 5);
+                    if (next != nation.TaxRate) simulation.Apply(new SimCommand(CommandType.SetTaxRate, nation.Id, tick, 0, -1, -1, next));
+                    return;
+                }
+                default:
+                    return;
+            }
+        }
+
+        private static Army StrongestArmy(Simulation simulation, byte nation)
+        {
+            WorldState world = simulation.World;
+            Army best = null;
+            for (int i = 0; i < world.Armies.Count; i++)
+            {
+                Army army = world.Armies[i];
+                if (army.Nation != nation) continue;
+                if (best == null || army.Strength > best.Strength) best = army;
+            }
+            return best;
+        }
+    }
+}

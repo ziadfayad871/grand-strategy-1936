@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Generic;
+using GrandStrategy.Sim.Ai;
+using GrandStrategy.Sim.Commands;
+using GrandStrategy.Sim.Core;
+using GrandStrategy.Sim.Diplomacy;
+using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Map;
+using GrandStrategy.Sim.Military;
+using GrandStrategy.Sim.Persistence;
+using GrandStrategy.Sim.World;
+
+namespace GrandStrategy.Sim.Engine
+{
+    /// <summary>
+    /// The one simulation. The device runs it, the server runs it, and the tests run it, with the same bytes in
+    /// and the same bytes out. It never reads a clock: callers tell it how much game time has passed, which is
+    /// why an absence of nine hours and a live session produce exactly the same world.
+    /// </summary>
+    public sealed class Simulation
+    {
+        public readonly ProvinceMap Map;
+        public readonly WorldState World;
+        public readonly SimulationConfig Config;
+        public readonly SeaRoutes Sea;
+
+        private DeterministicRandom _rng;
+
+        public Simulation(ProvinceMap map, WorldState world, SimulationConfig config)
+        {
+            Map = map ?? throw new ArgumentNullException(nameof(map));
+            World = world ?? throw new ArgumentNullException(nameof(world));
+            Config = config ?? throw new ArgumentNullException(nameof(config));
+            _rng = new DeterministicRandom(world.RngState == 0 ? world.Seed : world.RngState);
+            Sea = new SeaRoutes(map, config.SeaLinkDegrees, config.MaxSeaLinks);
+        }
+
+        public DeterministicRandom Rng { get { return _rng; } }
+
+        public static Simulation CreateNew(ProvinceMap map, ulong seed, SimulationConfig config, byte playerNation = 1)
+        {
+            WorldState world = WorldFactory.Create(map, seed, config, playerNation);
+            Simulation simulation = new Simulation(map, world, config);
+            SupplySystem.Recalculate(simulation);
+            return simulation;
+        }
+
+        public byte[] Save() { return SaveCodec.Write(this); }
+
+        public static Simulation Load(byte[] bytes, ProvinceMap map, SimulationConfig config)
+        {
+            WorldState world = SaveCodec.ReadWorld(bytes, map);
+            return new Simulation(map, world, config);
+        }
+
+        // ------------------------------------------------------------------ commands
+
+        public CommandResult Apply(SimCommand command)
+        {
+            NationState actor = World.Nation(command.Actor);
+            if (actor == null || command.Actor == 0) return new CommandResult(CommandOutcome.RejectedInvalidActor, command);
+
+            switch (command.Type)
+            {
+                case CommandType.SelectProvince:
+                    return Select(command);
+                case CommandType.PauseClock:
+                    World.Paused = true;
+                    World.Events.Append(new SimEvent(World.Tick, EventType.ClockPaused, command.Actor, 0, -1, -1, 0, -1, Visibility.Public));
+                    return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.ResumeClock:
+                    World.Paused = false;
+                    World.Events.Append(new SimEvent(World.Tick, EventType.ClockResumed, command.Actor, 0, -1, -1, 0, -1, Visibility.Public));
+                    return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.SetSpeed:
+                    if (command.Amount < 1 || command.Amount > 5) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+                    World.Speed = (byte)command.Amount;
+                    World.Events.Append(new SimEvent(World.Tick, EventType.SpeedChanged, command.Actor, 0, -1, -1, command.Amount, -1, Visibility.Public));
+                    return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.RecruitArmy:
+                    return Recruit(command, actor);
+                case CommandType.MoveArmy:
+                    return OrderMove(command, actor);
+                case CommandType.MergeArmies:
+                    return MergeArmies(command, actor);
+                case CommandType.DisbandArmy:
+                    return Disband(command, actor);
+                case CommandType.AssignGeneral:
+                    return AssignGeneral(command, actor);
+                case CommandType.SetStance:
+                    return SetStance(command, actor);
+                case CommandType.SetTaxRate:
+                    if (command.Amount < 0 || command.Amount > 100) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+                    actor.TaxRate = (byte)command.Amount;
+                    return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.BuildFortification:
+                    return BuildFort(command, actor);
+                case CommandType.DeclareWar:
+                    return DiplomacySystem.DeclareWar(this, command, actor);
+                case CommandType.OfferPeace:
+                    return DiplomacySystem.OfferPeace(this, command, actor);
+                case CommandType.AcceptPeace:
+                    return DiplomacySystem.AcceptPeace(this, command, actor);
+                case CommandType.ProposeAlliance:
+                    return DiplomacySystem.ProposeAlliance(this, command, actor);
+                case CommandType.AcceptAlliance:
+                    return DiplomacySystem.AcceptAlliance(this, command, actor);
+                case CommandType.BreakTreaty:
+                    return DiplomacySystem.BreakTreaty(this, command, actor);
+                case CommandType.OfferTribute:
+                    return DiplomacySystem.OfferTribute(this, command, actor);
+                case CommandType.FundRebels:
+                    return EspionageSystem.FundRebels(this, command, actor);
+                case CommandType.RunSpyMission:
+                    return EspionageSystem.RunMission(this, command, actor);
+                case CommandType.SetStandingOrders:
+                    return SetStandingOrders(command, actor);
+                case CommandType.ClaimNation:
+                    World.PlayerNation = command.Actor;
+                    World.Events.Append(new SimEvent(World.Tick, EventType.NationClaimed, command.Actor, 0, -1, -1, command.Actor, -1, Visibility.Public));
+                    return new CommandResult(CommandOutcome.Accepted, command);
+                case CommandType.SetScenarioGoal:
+                    actor.Goal = new ScenarioGoal((GoalKind)Math.Max(0, Math.Min(255, command.TextId)), command.Amount, -1);
+                    return new CommandResult(CommandOutcome.Accepted, command);
+                default:
+                    return new CommandResult(CommandOutcome.RejectedUnknownType, command);
+            }
+        }
+
+        private CommandResult Select(SimCommand command)
+        {
+            if (command.ProvinceId < 0 || command.ProvinceId >= Map.ProvinceCount)
+                return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            World.SelectedProvince = command.ProvinceId;
+            World.Events.Append(new SimEvent(World.Tick, EventType.ProvinceSelected, command.Actor, 0,
+                command.ProvinceId, -1, World.Provinces[command.ProvinceId].Controller, -1, Visibility.Player(command.Actor)));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        private CommandResult Recruit(SimCommand command, NationState actor)
+        {
+            const int cost = 20;
+            const int manpowerCost = 2;
+            int province = command.ProvinceId >= 0 ? command.ProvinceId : actor.CapitalProvince;
+            if (province < 0 || province >= Map.ProvinceCount) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            ProvinceState state = World.Provinces[province];
+            if (state.Controller != actor.Id) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < cost || actor.Manpower < manpowerCost)
+                return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+
+            actor.Treasury -= cost;
+            actor.Manpower -= manpowerCost;
+            int strength = Math.Max(1, command.Amount > 0 ? command.Amount : Config.StartingArmyStrength);
+            Army army = new Army
+            {
+                Id = World.NextArmyId++,
+                Nation = actor.Id,
+                ProvinceId = province,
+                Strength = strength,
+                Morale = 70,
+                Supply = state.SupplyLevel,
+                Stance = ArmyStance.Defensive,
+                MoveTarget = -1,
+                GeneralId = -1,
+                CreatedTick = World.Tick
+            };
+            World.Armies.Add(army);
+            actor.ArmyIds.Add(army.Id);
+            World.Events.Append(new SimEvent(World.Tick, EventType.ArmyRecruited, actor.Id, 0, province, army.Id, strength, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command, army.Id);
+        }
+
+        private CommandResult OrderMove(SimCommand command, NationState actor)
+        {
+            Army army = World.ArmyById(command.ArmyId);
+            if (army == null || army.Nation != actor.Id) return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
+            int target = command.ProvinceId;
+            if (target < 0 || target >= Map.ProvinceCount) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (!MovementSystem.CanReach(this, army.ProvinceId, target))
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            ProvinceState targetState = World.Provinces[target];
+            if (targetState.Controller != actor.Id && !actor.IsAtWarWith(targetState.Controller))
+                return new CommandResult(CommandOutcome.RejectedNotAtWar, command);
+            army.MoveTarget = target;
+            army.MoveProgress = 0;
+            return new CommandResult(CommandOutcome.Accepted, command, army.Id);
+        }
+
+        private CommandResult MergeArmies(SimCommand command, NationState actor)
+        {
+            Army first = World.ArmyById(command.ArmyId);
+            Army second = World.ArmyById(command.TextId);
+            if (first == null || second == null || first.Nation != actor.Id || second.Nation != actor.Id)
+                return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
+            if (first.ProvinceId != second.ProvinceId) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            first.Strength += second.Strength;
+            first.Morale = (byte)Math.Max(first.Morale, second.Morale);
+            World.Armies.Remove(second);
+            actor.ArmyIds.Remove(second.Id);
+            World.Events.Append(new SimEvent(World.Tick, EventType.ArmyMerged, actor.Id, 0, first.ProvinceId, first.Id, second.Strength, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command, first.Id);
+        }
+
+        private CommandResult Disband(SimCommand command, NationState actor)
+        {
+            Army army = World.ArmyById(command.ArmyId);
+            if (army == null || army.Nation != actor.Id) return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
+            World.Armies.Remove(army);
+            actor.ArmyIds.Remove(army.Id);
+            actor.Manpower += army.Strength / 2;
+            World.Events.Append(new SimEvent(World.Tick, EventType.ArmyDisbanded, actor.Id, 0, army.ProvinceId, army.Id, army.Strength, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        private CommandResult AssignGeneral(SimCommand command, NationState actor)
+        {
+            Army army = World.ArmyById(command.ArmyId);
+            if (army == null || army.Nation != actor.Id) return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
+            General general = null;
+            for (int i = 0; i < World.Generals.Count; i++)
+                if (World.Generals[i].Id == command.TextId && World.Generals[i].Nation == actor.Id) { general = World.Generals[i]; break; }
+            if (general == null) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            army.GeneralId = general.Id;
+            World.Events.Append(new SimEvent(World.Tick, EventType.GeneralAppointed, actor.Id, 0, army.ProvinceId, army.Id, general.Id, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command, army.Id);
+        }
+
+        private CommandResult SetStance(SimCommand command, NationState actor)
+        {
+            Army army = World.ArmyById(command.ArmyId);
+            if (army == null || army.Nation != actor.Id) return new CommandResult(CommandOutcome.RejectedNoSuchArmy, command);
+            army.Stance = (ArmyStance)Math.Max(0, Math.Min(3, command.Amount));
+            return new CommandResult(CommandOutcome.Accepted, command, army.Id);
+        }
+
+        private CommandResult BuildFort(SimCommand command, NationState actor)
+        {
+            const int cost = 30;
+            if (command.ProvinceId < 0 || command.ProvinceId >= Map.ProvinceCount) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            ProvinceState province = World.Provinces[command.ProvinceId];
+            if (province.Controller != actor.Id) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (province.Fortification >= 10) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < cost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= cost;
+            province.Fortification++;
+            World.Events.Append(new SimEvent(World.Tick, EventType.FortificationBuilt, actor.Id, 0, province.Id, -1, province.Fortification, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        private CommandResult SetStandingOrders(SimCommand command, NationState actor)
+        {
+            actor.Standing.AttackWhenStronger = (command.Amount & 1) != 0;
+            actor.Standing.RecruitWhenRich = (command.Amount & 2) != 0;
+            actor.Standing.Defend = (command.Amount & 4) != 0;
+            actor.Standing.AggressionOverride = (byte)((command.Amount >> 8) & 0xFF);
+            World.Events.Append(new SimEvent(World.Tick, EventType.StandingOrdersUpdated, actor.Id, 0, -1, -1, command.Amount, -1, Visibility.For(actor.Id)));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        // ------------------------------------------------------------------ the clock
+
+        /// <summary>
+        /// Advance game time to targetTick. Returns the number of ticks actually simulated, which is short of
+        /// the target when an important event auto-paused the clock for the player.
+        /// </summary>
+        public int AdvanceTo(long targetTick, bool respectAutoPause = true)
+        {
+            int simulated = 0;
+            while (World.Tick < targetTick)
+            {
+                int before = World.Events.Count;
+                AdvanceOneTick();
+                simulated++;
+                if (respectAutoPause && AutoPaused(before)) break;
+            }
+            return simulated;
+        }
+
+        private bool AutoPaused(int firstEventOfTick)
+        {
+            for (int i = firstEventOfTick; i < World.Events.Count; i++)
+            {
+                SimEvent evt = World.Events[i];
+                if (!evt.Visibility.IsVisibleTo(World.PlayerNation)) continue;
+                switch (evt.Type)
+                {
+                    case EventType.WarDeclared:
+                        if (evt.Target == World.PlayerNation) { World.Paused = true; return true; }
+                        break;
+                    case EventType.ProvinceOccupied:
+                    case EventType.NationDefeated:
+                    case EventType.Coup:
+                        if (evt.Target == World.PlayerNation) { World.Paused = true; return true; }
+                        break;
+                }
+            }
+            return false;
+        }
+
+        public void AdvanceOneTick()
+        {
+            World.Tick++;
+            MovementSystem.Tick(this);
+            CombatSystem.Tick(this);
+            if (World.Tick % Config.SupplyRecalcTicks == 0) SupplySystem.Recalculate(this);
+            if (World.Tick % Config.AiDecisionTicks == 0) UtilityBrain.RunAll(this);
+            if (World.Tick % Config.EconomyTicks == 0) EconomySystem.Monthly(this);
+            if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
+            PoliticsSystem.Tick(this);
+            World.RngState = _rng.State;
+        }
+    }
+}

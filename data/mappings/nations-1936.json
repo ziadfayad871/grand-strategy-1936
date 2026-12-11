@@ -1,0 +1,800 @@
+{
+ "era": "1936",
+ "description": "1936 polity assignment for Natural Earth admin-1 provinces. Geometry and province names come from Natural Earth; this table decides which 1936 nation owns each modern admin-1 unit. Colonies and mandates are folded into the metropole so the map shows the 1936 political world, not the modern one.",
+ "sources": {
+  "admin1": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson",
+  "places": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places.geojson",
+  "note": "Natural Earth 5.x, public domain. Downloaded 2026-12-11."
+ },
+ "nations": {
+  "USA": {
+   "name": "United States",
+   "arabic": "الولايات المتحدة",
+   "color": "#B9AE95",
+   "capitalFrom": "USA",
+   "capitalCity": null
+  },
+  "CAN": {
+   "name": "Canada",
+   "arabic": "كندا",
+   "color": null,
+   "capitalFrom": "CAN",
+   "capitalCity": null
+  },
+  "MEX": {
+   "name": "Mexico",
+   "arabic": "المكسيك",
+   "color": null,
+   "capitalFrom": "MEX",
+   "capitalCity": null
+  },
+  "GTM": {
+   "name": "Guatemala",
+   "arabic": "غواتيمالا",
+   "color": null,
+   "capitalFrom": "GTM",
+   "capitalCity": null
+  },
+  "HND": {
+   "name": "Honduras",
+   "arabic": "هندوراس",
+   "color": null,
+   "capitalFrom": "HND",
+   "capitalCity": null
+  },
+  "SLV": {
+   "name": "El Salvador",
+   "arabic": "السلفادور",
+   "color": null,
+   "capitalFrom": "SLV",
+   "capitalCity": null
+  },
+  "NIC": {
+   "name": "Nicaragua",
+   "arabic": "نيكاراغوا",
+   "color": null,
+   "capitalFrom": "NIC",
+   "capitalCity": null
+  },
+  "CRI": {
+   "name": "Costa Rica",
+   "arabic": "كوستاريكا",
+   "color": null,
+   "capitalFrom": "CRI",
+   "capitalCity": null
+  },
+  "PAN": {
+   "name": "Panama",
+   "arabic": "بنما",
+   "color": null,
+   "capitalFrom": "PAN",
+   "capitalCity": null
+  },
+  "CUB": {
+   "name": "Cuba",
+   "arabic": "كوبا",
+   "color": null,
+   "capitalFrom": "CUB",
+   "capitalCity": null
+  },
+  "HTI": {
+   "name": "Haiti",
+   "arabic": "هايتي",
+   "color": null,
+   "capitalFrom": "HTI",
+   "capitalCity": null
+  },
+  "DOM": {
+   "name": "Dominican Republic",
+   "arabic": "الدومينيكان",
+   "color": null,
+   "capitalFrom": "DOM",
+   "capitalCity": null
+  },
+  "BRA": {
+   "name": "Brazil",
+   "arabic": "البرازيل",
+   "color": "#A8B49B",
+   "capitalFrom": "BRA",
+   "capitalCity": "Rio de Janeiro"
+  },
+  "ARG": {
+   "name": "Argentina",
+   "arabic": "الأرجنتين",
+   "color": null,
+   "capitalFrom": "ARG",
+   "capitalCity": null
+  },
+  "CHL": {
+   "name": "Chile",
+   "arabic": "تشيلي",
+   "color": null,
+   "capitalFrom": "CHL",
+   "capitalCity": null
+  },
+  "PER": {
+   "name": "Peru",
+   "arabic": "بيرو",
+   "color": null,
+   "capitalFrom": "PER",
+   "capitalCity": null
+  },
+  "ECU": {
+   "name": "Ecuador",
+   "arabic": "الإكوادور",
+   "color": null,
+   "capitalFrom": "ECU",
+   "capitalCity": null
+  },
+  "COL": {
+   "name": "Colombia",
+   "arabic": "كولومبيا",
+   "color": null,
+   "capitalFrom": "COL",
+   "capitalCity": null
+  },
+  "VEN": {
+   "name": "Venezuela",
+   "arabic": "فنزويلا",
+   "color": null,
+   "capitalFrom": "VEN",
+   "capitalCity": null
+  },
+  "BOL": {
+   "name": "Bolivia",
+   "arabic": "بوليفيا",
+   "color": null,
+   "capitalFrom": "BOL",
+   "capitalCity": null
+  },
+  "PRY": {
+   "name": "Paraguay",
+   "arabic": "باراغواي",
+   "color": null,
+   "capitalFrom": "PRY",
+   "capitalCity": null
+  },
+  "URY": {
+   "name": "Uruguay",
+   "arabic": "أوروغواي",
+   "color": null,
+   "capitalFrom": "URY",
+   "capitalCity": null
+  },
+  "GBR": {
+   "name": "United Kingdom",
+   "arabic": "المملكة المتحدة",
+   "color": "#C0AF95",
+   "capitalFrom": "GBR",
+   "capitalCity": null
+  },
+  "IRE": {
+   "name": "Ireland",
+   "arabic": "أيرلندا",
+   "color": null,
+   "capitalFrom": "IRE",
+   "capitalCity": null
+  },
+  "FRA": {
+   "name": "France",
+   "arabic": "فرنسا",
+   "color": "#9BAE9F",
+   "capitalFrom": "FRA",
+   "capitalCity": null
+  },
+  "BEL": {
+   "name": "Belgium",
+   "arabic": "بلجيكا",
+   "color": null,
+   "capitalFrom": "BEL",
+   "capitalCity": null
+  },
+  "NLD": {
+   "name": "Netherlands",
+   "arabic": "هولندا",
+   "color": "#C3A99B",
+   "capitalFrom": "NLD",
+   "capitalCity": null
+  },
+  "LUX": {
+   "name": "Luxembourg",
+   "arabic": "لوكسمبورغ",
+   "color": null,
+   "capitalFrom": "LUX",
+   "capitalCity": null
+  },
+  "CHE": {
+   "name": "Switzerland",
+   "arabic": "سويسرا",
+   "color": null,
+   "capitalFrom": "CHE",
+   "capitalCity": null
+  },
+  "ESP": {
+   "name": "Spain",
+   "arabic": "إسبانيا",
+   "color": "#C8BFA8",
+   "capitalFrom": "ESP",
+   "capitalCity": null
+  },
+  "POR": {
+   "name": "Portugal",
+   "arabic": "البرتغال",
+   "color": "#9FA89A",
+   "capitalFrom": "POR",
+   "capitalCity": null
+  },
+  "ITA": {
+   "name": "Italy",
+   "arabic": "إيطاليا",
+   "color": "#B6A78E",
+   "capitalFrom": "ITA",
+   "capitalCity": null
+  },
+  "DEU": {
+   "name": "Germany",
+   "arabic": "ألمانيا",
+   "color": "#A79E8F",
+   "capitalFrom": "DEU",
+   "capitalCity": null
+  },
+  "AUT": {
+   "name": "Austria",
+   "arabic": "النمسا",
+   "color": null,
+   "capitalFrom": "AUT",
+   "capitalCity": null
+  },
+  "CZS": {
+   "name": "Czechoslovakia",
+   "arabic": "تشيكوسلوفاكيا",
+   "color": null,
+   "capitalFrom": "CZE",
+   "capitalCity": null
+  },
+  "POL": {
+   "name": "Poland",
+   "arabic": "بولندا",
+   "color": "#C4B49C",
+   "capitalFrom": "POL",
+   "capitalCity": null
+  },
+  "HUN": {
+   "name": "Hungary",
+   "arabic": "المجر",
+   "color": null,
+   "capitalFrom": "HUN",
+   "capitalCity": null
+  },
+  "ROM": {
+   "name": "Romania",
+   "arabic": "رومانيا",
+   "color": null,
+   "capitalFrom": "ROM",
+   "capitalCity": null
+  },
+  "BGR": {
+   "name": "Bulgaria",
+   "arabic": "بلغاريا",
+   "color": null,
+   "capitalFrom": "BGR",
+   "capitalCity": null
+  },
+  "YUG": {
+   "name": "Yugoslavia",
+   "arabic": "يوغوسلافيا",
+   "color": null,
+   "capitalFrom": "SRB",
+   "capitalCity": null
+  },
+  "ALB": {
+   "name": "Albania",
+   "arabic": "ألبانيا",
+   "color": null,
+   "capitalFrom": "ALB",
+   "capitalCity": null
+  },
+  "GRC": {
+   "name": "Greece",
+   "arabic": "اليونان",
+   "color": null,
+   "capitalFrom": "GRC",
+   "capitalCity": null
+  },
+  "TUR": {
+   "name": "Turkey",
+   "arabic": "تركيا",
+   "color": "#BFA98F",
+   "capitalFrom": "TUR",
+   "capitalCity": null
+  },
+  "SUN": {
+   "name": "Soviet Union",
+   "arabic": "الاتحاد السوفيتي",
+   "color": "#A9AEC0",
+   "capitalFrom": "RUS",
+   "capitalCity": null
+  },
+  "EST": {
+   "name": "Estonia",
+   "arabic": "إستونيا",
+   "color": null,
+   "capitalFrom": "EST",
+   "capitalCity": null
+  },
+  "LVA": {
+   "name": "Latvia",
+   "arabic": "لاتفيا",
+   "color": null,
+   "capitalFrom": "LVA",
+   "capitalCity": null
+  },
+  "LTU": {
+   "name": "Lithuania",
+   "arabic": "ليتوانيا",
+   "color": null,
+   "capitalFrom": "LTU",
+   "capitalCity": null
+  },
+  "FIN": {
+   "name": "Finland",
+   "arabic": "فنلندا",
+   "color": null,
+   "capitalFrom": "FIN",
+   "capitalCity": null
+  },
+  "SWE": {
+   "name": "Sweden",
+   "arabic": "السويد",
+   "color": null,
+   "capitalFrom": "SWE",
+   "capitalCity": null
+  },
+  "NOR": {
+   "name": "Norway",
+   "arabic": "النرويج",
+   "color": null,
+   "capitalFrom": "NOR",
+   "capitalCity": null
+  },
+  "DNK": {
+   "name": "Denmark",
+   "arabic": "الدنمارك",
+   "color": null,
+   "capitalFrom": "DNK",
+   "capitalCity": null
+  },
+  "ISL": {
+   "name": "Iceland",
+   "arabic": "آيسلندا",
+   "color": null,
+   "capitalFrom": "ISL",
+   "capitalCity": null
+  },
+  "EGY": {
+   "name": "Kingdom of Egypt",
+   "arabic": "المملكة المصرية",
+   "color": "#D3C4A3",
+   "capitalFrom": "EGY",
+   "capitalCity": null
+  },
+  "ETH": {
+   "name": "Ethiopia",
+   "arabic": "إثيوبيا",
+   "color": null,
+   "capitalFrom": "ETH",
+   "capitalCity": null
+  },
+  "YEM": {
+   "name": "Yemen",
+   "arabic": "اليمن",
+   "color": null,
+   "capitalFrom": "YEM",
+   "capitalCity": null
+  },
+  "SAU": {
+   "name": "Saudi Arabia",
+   "arabic": "السعودية",
+   "color": "#CBBBA0",
+   "capitalFrom": "SAU",
+   "capitalCity": null
+  },
+  "IRQ": {
+   "name": "Iraq",
+   "arabic": "العراق",
+   "color": null,
+   "capitalFrom": "IRQ",
+   "capitalCity": null
+  },
+  "IRN": {
+   "name": "Iran",
+   "arabic": "إيران",
+   "color": "#B3A2A8",
+   "capitalFrom": "IRN",
+   "capitalCity": null
+  },
+  "AFG": {
+   "name": "Afghanistan",
+   "arabic": "أفغانستان",
+   "color": null,
+   "capitalFrom": "AFG",
+   "capitalCity": null
+  },
+  "RAJ": {
+   "name": "British Raj",
+   "arabic": "الراج البريطاني",
+   "color": "#C9B99A",
+   "capitalFrom": "IND",
+   "capitalCity": null
+  },
+  "NPL": {
+   "name": "Nepal",
+   "arabic": "نيبال",
+   "color": null,
+   "capitalFrom": "NPL",
+   "capitalCity": null
+  },
+  "BTN": {
+   "name": "Bhutan",
+   "arabic": "بوتان",
+   "color": null,
+   "capitalFrom": "BTN",
+   "capitalCity": null
+  },
+  "MNG": {
+   "name": "Mongolia",
+   "arabic": "منغوليا",
+   "color": null,
+   "capitalFrom": "MNG",
+   "capitalCity": null
+  },
+  "CHI": {
+   "name": "China",
+   "arabic": "الصين",
+   "color": "#C0B49B",
+   "capitalFrom": "CHN",
+   "capitalCity": "Nanjing"
+  },
+  "JAP": {
+   "name": "Japan",
+   "arabic": "اليابان",
+   "color": "#B0A79B",
+   "capitalFrom": "JAP",
+   "capitalCity": null
+  },
+  "SIA": {
+   "name": "Siam",
+   "arabic": "سيام",
+   "color": null,
+   "capitalFrom": "SIA",
+   "capitalCity": null
+  },
+  "OMN": {
+   "name": "Oman",
+   "arabic": "عُمان",
+   "color": null,
+   "capitalFrom": "OMN",
+   "capitalCity": null
+  },
+  "LBR": {
+   "name": "Liberia",
+   "arabic": "ليبيريا",
+   "color": null,
+   "capitalFrom": "LBR",
+   "capitalCity": null
+  },
+  "ZAF": {
+   "name": "South Africa",
+   "arabic": "جنوب أفريقيا",
+   "color": null,
+   "capitalFrom": "ZAF",
+   "capitalCity": null
+  },
+  "AUS": {
+   "name": "Australia",
+   "arabic": "أستراليا",
+   "color": null,
+   "capitalFrom": "AUS",
+   "capitalCity": null
+  },
+  "NZL": {
+   "name": "New Zealand",
+   "arabic": "نيوزيلندا",
+   "color": null,
+   "capitalFrom": "NZL",
+   "capitalCity": null
+  },
+  "AND": {
+   "name": "Andorra",
+   "arabic": "أندورا",
+   "color": null,
+   "capitalFrom": "AND",
+   "capitalCity": null
+  },
+  "LIE": {
+   "name": "Liechtenstein",
+   "arabic": "ليختنشتاين",
+   "color": null,
+   "capitalFrom": "LIE",
+   "capitalCity": null
+  },
+  "MCO": {
+   "name": "Monaco",
+   "arabic": "موناكو",
+   "color": null,
+   "capitalFrom": "MCO",
+   "capitalCity": null
+  },
+  "SMR": {
+   "name": "San Marino",
+   "arabic": "سان مارينو",
+   "color": null,
+   "capitalFrom": "SMR",
+   "capitalCity": null
+  },
+  "VAT": {
+   "name": "Vatican City",
+   "arabic": "الفاتيكان",
+   "color": null,
+   "capitalFrom": "VAT",
+   "capitalCity": null
+  }
+ },
+ "modernTo1936": {
+  "ABW": "NLD",
+  "AFG": "AFG",
+  "AGO": "POR",
+  "AIA": "GBR",
+  "ALB": "ALB",
+  "ALD": "FIN",
+  "AND": "AND",
+  "ARE": "GBR",
+  "ARG": "ARG",
+  "ARM": "SUN",
+  "ASM": "USA",
+  "ATA": null,
+  "ATC": "AUS",
+  "ATF": "FRA",
+  "ATG": "GBR",
+  "AUS": "AUS",
+  "AUT": "AUT",
+  "AZE": "SUN",
+  "BDI": "BEL",
+  "BEL": "BEL",
+  "BEN": "FRA",
+  "BFA": "FRA",
+  "BGD": "RAJ",
+  "BGR": "BGR",
+  "BHR": "GBR",
+  "BHS": "GBR",
+  "BIH": "YUG",
+  "BLM": "FRA",
+  "BLR": "SUN",
+  "BLZ": "GBR",
+  "BMU": "GBR",
+  "BOL": "BOL",
+  "BRA": "BRA",
+  "BRB": "GBR",
+  "BRN": "GBR",
+  "BTN": "BTN",
+  "BWA": "GBR",
+  "CAF": "FRA",
+  "CAN": "CAN",
+  "CHE": "CHE",
+  "CHL": "CHL",
+  "CHN": "CHI",
+  "CIV": "FRA",
+  "CLP": "FRA",
+  "CMR": "FRA",
+  "COD": "BEL",
+  "COG": "FRA",
+  "COK": "NZL",
+  "COL": "COL",
+  "COM": "FRA",
+  "CPV": "POR",
+  "CRI": "CRI",
+  "CSI": "AUS",
+  "CUB": "CUB",
+  "CUW": "NLD",
+  "CYM": "GBR",
+  "CYN": "GBR",
+  "CYP": "GBR",
+  "CZE": "CZS",
+  "DEU": "DEU",
+  "DJI": "FRA",
+  "DMA": "GBR",
+  "DNK": "DNK",
+  "DOM": "DOM",
+  "DZA": "FRA",
+  "ECU": "ECU",
+  "EGY": "EGY",
+  "ERI": "ITA",
+  "ESB": "GBR",
+  "ESP": "ESP",
+  "EST": "EST",
+  "ETH": "ETH",
+  "FIN": "FIN",
+  "FJI": "GBR",
+  "FLK": "GBR",
+  "FRA": "FRA",
+  "FRO": "DNK",
+  "FSM": "JAP",
+  "GAB": "FRA",
+  "GBR": "GBR",
+  "GEO": "SUN",
+  "GGY": "GBR",
+  "GHA": "GBR",
+  "GIB": "GBR",
+  "GIN": "FRA",
+  "GMB": "GBR",
+  "GNB": "POR",
+  "GNQ": "ESP",
+  "GRC": "GRC",
+  "GRD": "GBR",
+  "GRL": "DNK",
+  "GTM": "GTM",
+  "GUM": "USA",
+  "GUY": "GBR",
+  "HKG": "GBR",
+  "HMD": "AUS",
+  "HND": "HND",
+  "HRV": "YUG",
+  "HTI": "HTI",
+  "HUN": "HUN",
+  "IDN": "NLD",
+  "IMN": "GBR",
+  "IND": "RAJ",
+  "IOA": "AUS",
+  "IOT": "GBR",
+  "IRL": "IRE",
+  "IRN": "IRN",
+  "IRQ": "IRQ",
+  "ISL": "ISL",
+  "ISR": "GBR",
+  "ITA": "ITA",
+  "JAM": "GBR",
+  "JEY": "GBR",
+  "JOR": "GBR",
+  "JPN": "JAP",
+  "KAB": "SUN",
+  "KAS": "RAJ",
+  "KAZ": "SUN",
+  "KEN": "GBR",
+  "KGZ": "SUN",
+  "KHM": "FRA",
+  "KIR": "GBR",
+  "KNA": "GBR",
+  "KOR": "JAP",
+  "KOS": "YUG",
+  "KWT": "GBR",
+  "LAO": "FRA",
+  "LBN": "FRA",
+  "LBR": "LBR",
+  "LBY": "ITA",
+  "LCA": "GBR",
+  "LIE": "LIE",
+  "LKA": "GBR",
+  "LSO": "GBR",
+  "LTU": "LTU",
+  "LUX": "LUX",
+  "LVA": "LVA",
+  "MAC": "POR",
+  "MAF": "FRA",
+  "MAR": "FRA",
+  "MCO": "MCO",
+  "MDA": "SUN",
+  "MDG": "FRA",
+  "MDV": "GBR",
+  "MEX": "MEX",
+  "MHL": "JAP",
+  "MKD": "YUG",
+  "MLI": "FRA",
+  "MLT": "GBR",
+  "MMR": "GBR",
+  "MNE": "YUG",
+  "MNG": "MNG",
+  "MNP": "USA",
+  "MOZ": "POR",
+  "MRT": "FRA",
+  "MSR": "GBR",
+  "MUS": "GBR",
+  "MWI": "GBR",
+  "MYS": "GBR",
+  "NAM": "ZAF",
+  "NCL": "FRA",
+  "NER": "FRA",
+  "NFK": "AUS",
+  "NGA": "GBR",
+  "NIC": "NIC",
+  "NIU": "NZL",
+  "NLD": "NLD",
+  "NOR": "NOR",
+  "NPL": "NPL",
+  "NRU": "AUS",
+  "NZL": "NZL",
+  "OMN": "OMN",
+  "PAK": "RAJ",
+  "PAN": "PAN",
+  "PCN": "GBR",
+  "PER": "PER",
+  "PGA": null,
+  "PHL": "USA",
+  "PLW": "JAP",
+  "PNG": "AUS",
+  "POL": "POL",
+  "PRI": "USA",
+  "PRK": "JAP",
+  "PRT": "POR",
+  "PRY": "PRY",
+  "PSX": "GBR",
+  "PYF": "FRA",
+  "QAT": "GBR",
+  "ROU": "ROM",
+  "RUS": "SUN",
+  "RWA": "BEL",
+  "SAH": "ESP",
+  "SAU": "SAU",
+  "SDN": "EGY",
+  "SDS": "EGY",
+  "SEN": "FRA",
+  "SGP": "GBR",
+  "SGS": "GBR",
+  "SHN": "GBR",
+  "SLB": "GBR",
+  "SLE": "GBR",
+  "SLV": "SLV",
+  "SMR": "SMR",
+  "SOL": "GBR",
+  "SOM": "ITA",
+  "SPM": "FRA",
+  "SRB": "YUG",
+  "STP": "POR",
+  "SUR": "NLD",
+  "SVK": "CZS",
+  "SVN": "YUG",
+  "SWE": "SWE",
+  "SWZ": "GBR",
+  "SXM": "NLD",
+  "SYC": "GBR",
+  "SYR": "FRA",
+  "TCA": "GBR",
+  "TCD": "FRA",
+  "TGO": "FRA",
+  "THA": "SIA",
+  "TJK": "SUN",
+  "TKM": "SUN",
+  "TLS": "POR",
+  "TON": "GBR",
+  "TTO": "GBR",
+  "TUN": "FRA",
+  "TUR": "TUR",
+  "TUV": "GBR",
+  "TWN": "JAP",
+  "TZA": "GBR",
+  "UGA": "GBR",
+  "UKR": "SUN",
+  "UMI": "USA",
+  "URY": "URY",
+  "USA": "USA",
+  "USG": "USA",
+  "UZB": "SUN",
+  "VAT": "VAT",
+  "VCT": "GBR",
+  "VEN": "VEN",
+  "VGB": "GBR",
+  "VIR": "USA",
+  "VNM": "FRA",
+  "VUT": "GBR",
+  "WLF": "FRA",
+  "WSB": "GBR",
+  "WSM": "NZL",
+  "YEM": "YEM",
+  "ZAF": "ZAF",
+  "ZMB": "GBR",
+  "ZWE": "GBR"
+ },
+ "exclude": [
+  "ATA",
+  "PGA"
+ ]
+}
