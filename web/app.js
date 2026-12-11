@@ -2196,54 +2196,80 @@
 
   // research: a strip of technologies, the chosen one opened underneath with its cost and its effect
   var researchSelected = null;
+  // research, in the reference layout: points and the laboratory on the left, the tree on the right,
+  // the cards you can start along the bottom, and the effects your finished work already gives you
+  var researchFilter = 'All';
   function showResearch() {
     GS.call('research', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Research', '<p class="muted">Could not read the research.</p>'); return; }
       var techs = payload.techs || [];
-      var cards = [];
+      remember('research', payload.points);
+
+      var done = [], running = [], avail = [], effects = '';
       for (var i = 0; i < techs.length; i++) {
-        var tech = techs[i];
-        cards.push({
-          id: 't' + tech.id, icon: 'ic-rail-research', name: tech.short || tech.name,
-          meta: tech.done ? 'done' : (tech.running ? 'running' : tech.cost),
-          state: tech.done ? 'done' : (tech.running ? 'running' : (tech.available ? '' : 'locked')),
-          off: !tech.done && !tech.available && !tech.running
-        });
+        if (techs[i].done) { done.push(techs[i]); effects += '<div class="prow"><span class="pname">' + escapeHtml(techs[i].short || techs[i].name) +
+          '</span><span class="pval">' + escapeHtml(techs[i].effect) + '</span></div>'; }
+        if (techs[i].running) running.push(techs[i]);
+        if (techs[i].available && !techs[i].running) avail.push(techs[i]);
       }
-      var known = false;
-      for (var k = 0; k < cards.length; k++) if (cards[k].id === researchSelected) known = true;
-      if (!known) researchSelected = cards.length ? cards[0].id : null;
 
-      var html = '<div class="row"><span>Points a month</span><span>' + payload.points + '</span></div>';
-      if (payload.currentName)
-        html += '<div class="row"><span>' + escapeHtml(payload.currentName) + '</span><span>' + payload.progress + ' / ' + payload.currentCost + '</span></div>';
-      else
-        html += '<p class="muted">Nothing in the laboratory. Pick a technology below.</p>';
-      html += cardStrip(cards, researchSelected);
-
-      var chosen = null;
-      for (var w = 0; w < techs.length; w++) if ('t' + techs[w].id === researchSelected) chosen = techs[w];
-      if (chosen) {
-        html += '<p class="muted">' + escapeHtml(chosen.name) + ' · ' + chosen.cost + ' points · ' + escapeHtml(chosen.effect) +
-          (chosen.needs ? ' · needs ' + escapeHtml(chosen.needs) : '') + '</p>';
-        if (chosen.available && !chosen.running)
-          html += '<div class="alliance-actions"><button class="btn small" data-tech="' + chosen.id + '">Start</button></div>';
+      var lab = '';
+      if (running.length) {
+        for (var r = 0; r < running.length; r++) {
+          var pct = running[r].cost > 0 ? Math.round((payload.progress / running[r].cost) * 100) : 0;
+          lab += barRow(running[r].name, pct + '%', pct);
+        }
+      } else {
+        lab = '<p class="muted">Nothing in the laboratory.</p>';
       }
-      openSheet('Research', html);
+
+      var left = block('Research', ['Science', 'Technology', 'Doctrine'], '<div class="tiles">' +
+        tile('Points', dash(payload.points), '') + tile('Active', running.length, '') +
+        tile('Available', avail.length, '') + tile('Completed', done.length, '') +
+        '</div>' + sparkline(history.research, '#8FD3A0') +
+        '<div class="bars" style="margin-top:3px">' + lab + '</div>');
+
+      var cats = ['All'];
+      for (var c = 0; c < techs.length; c++) {
+        if (techs[c].category && cats.indexOf(techs[c].category) < 0) cats.push(techs[c].category);
+      }
+      var rows = '';
+      for (var k = 0; k < techs.length; k++) {
+        var tech = techs[k];
+        if (researchFilter !== 'All' && tech.category !== researchFilter) continue;
+        var mark = tech.done ? '✓' : (tech.running ? '▶' : (tech.available ? '·' : '×'));
+        rows += '<div class="prow"><span class="pname">' + mark + ' ' + escapeHtml(tech.name) +
+          '</span><span class="pval">' + (tech.done ? 'done' : tech.cost) + '</span></div>';
+      }
+      var right = block('Technology', cats, rows || '<p class="muted">Nothing in this field.</p>');
+
+      var cards = [];
+      for (var a = 0; a < avail.length; a++) {
+        cards.push({ id: 't' + avail[a].id, icon: 'ic-rail-research', name: avail[a].short || avail[a].name,
+          meta: avail[a].cost, state: '' });
+      }
+      var bottom = block('Available', ['All'], cardStrip(cards, researchSelected) ||
+        '<p class="muted">Nothing available: finish what is running or unlock its prerequisite.</p>', true);
+
+      var fx = block('Active effects', ['All'], '<div class="plist">' + (effects || '<p class="muted">-</p>') + '</div>');
+
+      openSheet('Research', '<div class="dash">' + left + right + bottom + fx + '</div>');
+
       var body = $('sheet-body');
       Array.prototype.forEach.call(body.querySelectorAll('button[data-card]'), function (button) {
-        button.onclick = function () { researchSelected = button.getAttribute('data-card'); showResearch(); };
-      });
-      Array.prototype.forEach.call(body.querySelectorAll('button[data-tech]'), function (button) {
         button.onclick = function () {
-          GS.call('startresearch', { tech: parseInt(button.getAttribute('data-tech'), 10) }).then(function (res) {
+          var id = parseInt(String(button.getAttribute('data-card')).replace('t', ''), 10);
+          GS.call('startresearch', { tech: id }).then(function (res) {
             if (res && res.state) { state = res.state; refresh(); }
             if (res && res.message) setText('action-message', res.message);
             showResearch();
-          });
+          }).catch(function (error) { showError(error); });
         };
       });
-    });
+      Array.prototype.forEach.call(body.querySelectorAll('.btab'), function (tab) {
+        tab.onclick = function () { researchFilter = tab.textContent; showResearch(); };
+      });
+    }).catch(function (error) { showError(error); });
   }
 
   function openSheet(title, html) {
