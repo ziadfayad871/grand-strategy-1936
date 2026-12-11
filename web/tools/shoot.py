@@ -94,9 +94,16 @@ def main():
             shots.append(path)
 
             page.evaluate("() => document.getElementById('sheet-close').click()")
+            page.evaluate("() => GSApp.openPanel('book')")
+            page.wait_for_timeout(600)
+            path = out / "06-book.png"
+            page.screenshot(path=str(path))
+            shots.append(path)
+
+            page.evaluate("() => document.getElementById('sheet-close').click()")
             page.evaluate("id => GSApp.selectProvince(id)", other_id)
             page.wait_for_timeout(600)
-            path = out / "06-other-province.png"
+            path = out / "07-other-province.png"
             page.screenshot(path=str(path))
             shots.append(path)
 

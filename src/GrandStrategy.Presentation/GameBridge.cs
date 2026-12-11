@@ -63,7 +63,7 @@ namespace GrandStrategy.Presentation
                 case "resume": return Json(SetPaused(false));
                 case "selectprovince": return Json(ProvincePanel(Int(args, "id", -1)));
                 case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
-                case "move": return Json(Command(CommandType.MoveArmy, 0, -1, Int(args, "army", -1), Int(args, "province", -1)));
+                case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1)));
                 case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")), -1));
                 case "peace": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1));

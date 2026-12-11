@@ -26,6 +26,18 @@
     return out;
   }
 
+  /* A number the reader sees: Arabic-Indic digits, one decimal, and the sign inside an LTR isolate so a
+     minus stays on the left of the number instead of jumping to the other side of an RTL line. */
+  function number(value, decimals) {
+    var n = Number(value);
+    if (isNaN(n)) return '';
+    var text = n.toFixed(decimals == null ? 1 : decimals);
+    if (text.indexOf('.') >= 0) text = text.replace(/0+$/, '').replace(/\.$/, '');
+    var negative = text.charAt(0) === '-';
+    if (negative) text = text.substring(1);
+    return '<bdi dir="ltr">' + (negative ? '\u2212' : '') + digits(text) + '</bdi>';
+  }
+
   function boot() {
     return GS.call('map').then(function (payload) {
       map = GSMap.parseBase64(payload.base64);
@@ -315,21 +327,21 @@
       html += '<div class="row"><span>النتيجة</span><span>' + escapeHtml(why.score) + '</span></div>';
       if (why.weights) {
         html += '<h4>الأوزان</h4>';
-        html += '<div class="row"><span>عدوانية</span><span>' + why.weights.aggression + '</span></div>';
-        html += '<div class="row"><span>حذر</span><span>' + why.weights.caution + '</span></div>';
-        html += '<div class="row"><span>تجارة</span><span>' + why.weights.trade + '</span></div>';
-        html += '<div class="row"><span>انتقام</span><span>' + why.weights.revenge + '</span></div>';
+        html += '<div class="row"><span>عدوانية</span><span>' + number(why.weights.aggression, 2) + '</span></div>';
+        html += '<div class="row"><span>حذر</span><span>' + number(why.weights.caution, 2) + '</span></div>';
+        html += '<div class="row"><span>تجارة</span><span>' + number(why.weights.trade, 2) + '</span></div>';
+        html += '<div class="row"><span>انتقام</span><span>' + number(why.weights.revenge, 2) + '</span></div>';
       }
       if (why.factors && why.factors.length) {
         html += '<h4>العوامل</h4>';
         why.factors.forEach(function (factor) {
-          html += '<div class="row"><span>' + escapeHtml(factor.label) + '</span><span>' + factor.points + '</span></div>';
+          html += '<div class="row"><span>' + escapeHtml(factor.label) + '</span><span>' + number(factor.points, 1) + '</span></div>';
         });
       }
       if (why.alternatives && why.alternatives.length) {
         html += '<h4>البدائل</h4>';
         why.alternatives.forEach(function (alternative) {
-          html += '<div class="row"><span>' + escapeHtml(alternative.label) + '</span><span>' + alternative.score + '</span></div>';
+          html += '<div class="row"><span>' + escapeHtml(alternative.label) + '</span><span>' + number(alternative.score, 1) + '</span></div>';
         });
       }
       if (why.counterfactuals && why.counterfactuals.length) {

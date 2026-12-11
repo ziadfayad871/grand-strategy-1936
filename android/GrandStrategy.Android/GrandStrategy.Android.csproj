@@ -26,8 +26,15 @@
     <AndroidAsset Include="..\..\data\provinces\world-2026.gsmap" Link="world-2026.gsmap" />
     <AndroidAsset Include="..\..\data\provinces\world-1936.gsmap" Link="world-1936.gsmap" />
     <AndroidAsset Include="..\..\data\flags\png-by-tag\*.png" Link="flags\%(Filename)%(Extension)" />
+    <AndroidAsset Include="..\..\web\index.html" Link="web\index.html" />
+    <AndroidAsset Include="..\..\web\styles.css" Link="web\styles.css" />
+    <AndroidAsset Include="..\..\web\map.js" Link="web\map.js" />
+    <AndroidAsset Include="..\..\web\app.js" Link="web\app.js" />
+    <AndroidAsset Include="..\..\web\bridge.js" Link="web\bridge.js" />
+    <AndroidAsset Include="..\..\web\fonts\Cairo-Regular.ttf" Link="web\fonts\Cairo-Regular.ttf" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\GrandStrategy.Sim\GrandStrategy.Sim.csproj" />
+    <ProjectReference Include="..\..\src\GrandStrategy.Presentation\GrandStrategy.Presentation.csproj" />
   </ItemGroup>
 </Project>

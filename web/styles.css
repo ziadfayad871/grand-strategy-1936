@@ -144,6 +144,7 @@ html, body {
 .sheet-body { overflow-y: auto; font-size: 14px; line-height: 1.7; margin-top: 8px; }
 .sheet-body h4 { margin: 12px 0 4px; font-size: 15px; }
 .sheet-body .row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding: 5px 0; }
-.sheet-body .row span:first-child { opacity: 0.85; }
+.sheet-body .row span:first-child { opacity: 0.85; flex: 1; min-width: 0; white-space: normal; }
+.sheet-body .row span:last-child { white-space: nowrap; }
 .sheet-body .item { border-bottom: 1px dashed var(--line); padding: 6px 0; }
 .sheet-body .muted { opacity: 0.7; }

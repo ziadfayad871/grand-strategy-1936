@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using GrandStrategy.Presentation;
+using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Map;
+using GrandStrategy.Sim.World;
 
 /// <summary>
 /// Writes the payloads the browser harness replays: real responses from the real simulation, so a screenshot of
@@ -38,6 +40,42 @@ internal static class Program
         }
 
         ProvinceMap map = bridge.Map;
+        {
+            var w = bridge.Simulation.World;
+            int moving = 0, changed = 0, wars = 0;
+            for (int i = 0; i < w.Armies.Count; i++) if (w.Armies[i].MoveTarget >= 0) moving++;
+            for (int i = 0; i < w.Provinces.Length; i++) if (w.Provinces[i].Owner != map.Provinces[i].NationId) changed++;
+            for (int i = 0; i < w.Nations.Length; i++) wars += w.Nations[i].AtWarWith.Count;
+            Console.WriteLine("after " + (w.Tick / 24) + " days: armies " + w.Armies.Count + ", moving " + moving +
+                              ", provinces that changed hands " + changed + ", war declarations " + (wars / 2));
+        }
+        {
+            var w = bridge.Simulation.World;
+            for (int n = 1; n < w.Nations.Length; n++)
+            {
+                NationState nation = w.Nations[n];
+                if (nation.AtWarWith.Count == 0) continue;
+                Army strongest = null;
+                for (int i = 0; i < w.Armies.Count; i++)
+                {
+                    Army army = w.Armies[i];
+                    if (army.Nation != nation.Id) continue;
+                    if (strongest == null || army.Strength > strongest.Strength) strongest = army;
+                }
+                if (strongest == null) continue;
+                byte enemy = nation.AtWarWith[0];
+                int enemyProvince = -1;
+                for (int i = 0; i < w.Provinces.Length && enemyProvince < 0; i++)
+                    if (w.Provinces[i].Owner == enemy) enemyProvince = i;
+                if (enemyProvince < 0) continue;
+                int hop = GrandStrategy.Sim.Military.MovementSystem.NextHopToward(bridge.Simulation, nation.Id, strongest.ProvinceId, enemyProvince, 600);
+                int[] near = map.Neighbors(strongest.ProvinceId);
+                Console.WriteLine("AI " + nation.Tag + " at war with " + w.Nations[enemy].Tag + ": army " + strongest.Id +
+                                  " in " + strongest.ProvinceId + " (neighbours " + near.Length + "), enemy province " + enemyProvince +
+                                  ", next hop " + hop);
+                break;
+            }
+        }
         int playerNation = -1;
         for (int i = 0; i < map.Nations.Length; i++)
         {
@@ -65,36 +103,152 @@ internal static class Program
         if (other >= 0) Save(outDir, "province-other", bridge.Call("selectprovince", "{\"id\":" + other + "}"));
         if (third >= 0) Save(outDir, "province-third", bridge.Call("selectprovince", "{\"id\":" + third + "}"));
 
-        // If nothing has been decided against the player yet, put the player in a real war so the why panel
-        // has a recorded decision to explain rather than a placeholder.
+        // Put the player's strongest army on a real border and send it in, so the catch-up report and the book
+        // contain a battle that actually happened instead of an empty page.
+        string warTag = args.Length >= 4 ? args[3] : "";
+        string battle = ForceBattle(bridge, warTag);
+        Console.WriteLine("battle: " + battle);
         string why = bridge.Call("why", "{}");
-        if (why.Contains("\"empty\":true") && args.Length >= 4)
-        {
-            Console.WriteLine("declaring war on " + args[3]);
-            bridge.Call("war", "{\"tag\":\"" + args[3] + "\"}");
-            for (int i = 0; i < 40 && why.Contains("\"empty\":true"); i++)
-            {
-                bridge.Call("tick", "{\"ticks\":24}");
-                why = bridge.Call("why", "{}");
-            }
-        }
         for (int i = 0; i < 12 && why.Contains("\"empty\":true"); i++)
         {
             bridge.Call("tick", "{\"ticks\":24}");
             why = bridge.Call("why", "{}");
         }
+        // The catch-up report is the offline one: run it over the first ten days of the war so the report has
+        // the battles and the provinces that actually changed hands, not an empty page.
+        Save(outDir, "catchup", bridge.Call("catchup", "{\"hours\":720}"));
+        Save(outDir, "state-after-catchup", bridge.Call("state", "{}"));
+        why = bridge.Call("why", "{}");
+        {
+            var w = bridge.Simulation.World;
+            Army a = w.ArmyById(63);
+            if (a != null)
+                Console.WriteLine("after catch-up: army 63 at " + a.ProvinceId + " moveTarget " + a.MoveTarget +
+                                  " progress " + a.MoveProgress + " strength " + a.Strength + " morale " + a.Morale);
+            Console.WriteLine("province 17 controller " + w.Provinces[17].Controller + " owner " + w.Provinces[17].Owner);
+        }
         Save(outDir, "why", why);
         if (richest >= 0) Save(outDir, "memory", bridge.Call("memory", "{\"province\":" + richest + "}"));
         if (richest >= 0) Save(outDir, "province-memory", bridge.Call("selectprovince", "{\"id\":" + richest + "}"));
-        // The catch-up report is the offline one: run it over the days right after the war so it has real items.
-        Save(outDir, "catchup", bridge.Call("catchup", "{\"hours\":72}"));
-        Save(outDir, "state-after-catchup", bridge.Call("state", "{}"));
         Save(outDir, "book", bridge.Call("book", "{}"));
         Save(outDir, "score", bridge.Call("score", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 
         Console.WriteLine("wrote fixtures to " + outDir + " (era " + bridge.Era + ")");
         return 0;
+    }
+
+    /// <summary>
+    /// Finds an enemy province on the player's border, walks the strongest army to the border province next to it,
+    /// then orders it across. Two moves with time between them, because a march is a real march in this game.
+    /// </summary>
+    private static string ForceBattle(GameBridge bridge, string preferredTag)
+    {
+        var world = bridge.Simulation.World;
+        ProvinceMap map = bridge.Map;
+        byte player = world.PlayerNation;
+
+        int borderFrom = -1, enemyProvince = -1;
+        byte enemy = 0;
+        for (int p = 0; p < world.Provinces.Length && enemyProvince < 0; p++)
+        {
+            if (world.Provinces[p].Owner != player) continue;
+            int[] near = map.Neighbors(p);
+            for (int i = 0; i < near.Length; i++)
+            {
+                ProvinceState province = world.Provinces[near[i]];
+                byte owner = province.Controller != 0 ? province.Controller : province.Owner;
+                if (owner == 0 || owner == player) continue;
+                NationState other = world.Nation(owner);
+                if (other == null) continue;
+                if (world.Nation(player).IsAlliedWith(owner)) continue;
+                borderFrom = p;
+                enemyProvince = near[i];
+                enemy = owner;
+                break;
+            }
+        }
+        if (enemyProvince < 0) return "no enemy province on the player's border";
+
+        Army best = null;
+        for (int i = 0; i < world.Armies.Count; i++)
+        {
+            Army army = world.Armies[i];
+            if (army.Nation != player) continue;
+            if (best == null || army.Strength > best.Strength) best = army;
+        }
+        if (best == null) return "player has no army";
+
+        NationState enemyNation = world.Nation(enemy);
+        if (!world.Nation(player).IsAtWarWith(enemy))
+            bridge.Call("war", "{\"tag\":\"" + enemyNation.Tag + "\"}");
+
+        if (best.ProvinceId != borderFrom)
+        {
+            bool arrived = MarchTo(bridge, best, borderFrom);
+            Console.WriteLine("march to border " + borderFrom + ": " + (arrived ? "arrived" : "did not arrive") + " (now at " + best.ProvinceId + ")");
+        }
+        string move = bridge.Call("move", "{\"army\":" + best.Id + ",\"province\":" + enemyProvince + "}");
+        Console.WriteLine("army " + best.Id + " at " + best.ProvinceId + " ordered into " + enemyNation.Tag +
+                          " province " + enemyProvince + " accepted=" + move.Contains("\"accepted\":true"));
+        return "army " + best.Id + " -> " + enemyNation.Tag + " province " + enemyProvince + " (from " + borderFrom + ")";
+    }
+
+    /// <summary>Walks an army one province at a time along friendly ground, because a move order is one hop.</summary>
+    private static bool MarchTo(GameBridge bridge, Army army, int target)
+    {
+        for (int hop = 0; hop < 60; hop++)
+        {
+            if (army.ProvinceId == target) return true;
+            int next = NextHop(bridge, army.ProvinceId, target);
+            if (next < 0) return false;
+            string response = bridge.Call("move", "{\"army\":" + army.Id + ",\"province\":" + next + "}");
+            if (!response.Contains("\"accepted\":true"))
+            {
+                Console.WriteLine("  hop " + army.ProvinceId + " -> " + next + " rejected: " + Truncate(response));
+                return false;
+            }
+            for (int tick = 0; tick < 12 && army.ProvinceId != next; tick++) bridge.Call("tick", "{\"ticks\":24}");
+        }
+        return army.ProvinceId == target;
+    }
+
+    private static string Truncate(string text)
+    {
+        int index = text.IndexOf("\"message\"", StringComparison.Ordinal);
+        return index > 0 ? text.Substring(index, Math.Min(90, text.Length - index)) : text.Substring(0, Math.Min(90, text.Length));
+    }
+
+    private static int NextHop(GameBridge bridge, int from, int target)
+    {
+        var world = bridge.Simulation.World;
+        ProvinceMap map = bridge.Map;
+        byte player = world.PlayerNation;
+        Dictionary<int, int> parent = new Dictionary<int, int>();
+        Queue<int> queue = new Queue<int>();
+        parent[from] = -1;
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+        {
+            int current = queue.Dequeue();
+            if (current == target)
+            {
+                int node = current;
+                while (parent[node] != from && parent[node] != -1) node = parent[node];
+                return node == from ? -1 : node;
+            }
+            int[] near = map.Neighbors(current);
+            for (int i = 0; i < near.Length; i++)
+            {
+                int neighbour = near[i];
+                if (parent.ContainsKey(neighbour)) continue;
+                byte owner = world.Provinces[neighbour].Owner;
+                if (owner != player && neighbour != target) continue;
+                parent[neighbour] = current;
+                queue.Enqueue(neighbour);
+            }
+        }
+        return -1;
     }
 
     private static string WarsOnPlayer(GameBridge bridge)
