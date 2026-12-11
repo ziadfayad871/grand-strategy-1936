@@ -552,6 +552,10 @@
         html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '" data-rate="' + row.label + '">' + sign + digits(Math.abs(row.rate)) +
                 (rates.periodShort || (' ' + rates.period)) + '</span>';
       }
+      if (row.label === 'Treasury') {
+        if (!history.treasury.length && row.value != null) history.treasury.push(row.value);
+        if (history.treasury.length) html += '<span class="hud-spark">' + sparkline(history.treasury.slice(-14), '#E8C572') + '</span>';
+      }
       html += '</button>';
     }
     return html;
@@ -1897,6 +1901,67 @@
     if (list.length > 48) list.shift();
   }
 
+
+  // ---- icon and chart layer: a glyph for every domain, a ring for every share ----
+  var DOMAIN_COLOUR = { ground: '#9DB07A', armour: '#C8A25C', air: '#7FD3E0', naval: '#6FA8E0', support: '#B08FD6' };
+
+  var GLYPHS = {
+    infantry: '<path d="M6 3.2c1 0 1.7.7 1.7 1.6S7 6.4 6 6.4 4.3 5.7 4.3 4.8 5 3.2 6 3.2z"/>' +
+      '<path d="M3.4 12.6V8.4c0-1 .8-1.7 1.7-1.7h1.8c1 0 1.7.8 1.7 1.7v4.2h-1.2V9.2h-.5v5.4H6.4V9.6h-.8v5H4.3V9.6h-.2v3z"/>',
+    armour: '<path d="M1.4 8.6h9.2l1.2 1.5v1.5H1.4z"/><path d="M3.6 5.4h4.6l1.4 2.4H3.2z"/>' +
+      '<circle cx="3.4" cy="12" r="1.3"/><circle cx="8.4" cy="12" r="1.3"/>',
+    artillery: '<path d="M2 9.6h6.4l3.2-1.6-.4-1.1-3.2 1.2H2z"/><path d="M3 10.4h4v1.6H3z"/>' +
+      '<circle cx="3.6" cy="12.6" r="1.1"/><circle cx="7.2" cy="12.6" r="1.1"/>',
+    air: '<path d="M6 1.8l1 4.4 4.4 2v1.2l-4.4-1v2.2l1.5 1.1v1L6 12.2l-2.5.5v-1l1.5-1.1V8.4L.6 9.4V8.2l4.4-2z"/>',
+    naval: '<path d="M1.2 10.4h9.6l-1.4 2.2H2.6z"/><path d="M4.6 9.8V5.2h1.2v4.6z"/><path d="M6.2 4.4l3.4 2.6H6.2z"/>',
+    support: '<path d="M6 1.6l4.2 2.4v4.8L6 11.2 1.8 8.8V4z"/><path d="M6 4.2v4.4M3.8 6.4h4.4" stroke="#0A1220" stroke-width="1.1" fill="none"/>'
+  };
+
+  // a unit's glyph, coloured by the domain it fights in
+  function glyph(kind, size) {
+    var path = GLYPHS[kind] || GLYPHS.infantry;
+    var colour = kind === 'air' ? DOMAIN_COLOUR.air : kind === 'naval' ? DOMAIN_COLOUR.naval :
+      kind === 'armour' ? DOMAIN_COLOUR.armour : kind === 'support' ? DOMAIN_COLOUR.support : DOMAIN_COLOUR.ground;
+    var cls = 'ugly u' + (kind || 'infantry');
+    return '<svg class="' + cls + '" viewBox="0 0 12 14" style="--c:' + colour + '" aria-hidden="true" fill="currentColor">' + path + '</svg>';
+  }
+
+  // a ring gauge: one number against its ceiling, with the value written inside
+  function ring(value, max, label, colour) {
+    var size = 54, r = 22, c = 2 * Math.PI * r;
+    var share = Math.max(0, Math.min(1, (max ? value / max : 0)));
+    return '<div class="ring"><svg viewBox="0 0 ' + size + ' ' + size + '">' +
+      '<circle class="ring-track" cx="27" cy="27" r="' + r + '"/>' +
+      '<circle class="ring-fill" cx="27" cy="27" r="' + r + '" stroke="' + (colour || '#E8C572') +
+      '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - share)).toFixed(1) + '"/></svg>' +
+      '<span class="ring-val">' + escapeHtml(String(value)) + '</span></div>' +
+      '<div class="ring-lab">' + escapeHtml(label || '') + '</div>';
+  }
+
+  // a donut of shares, drawn from the numbers the screen already holds
+  function donut(parts) {
+    var total = 0, i;
+    for (i = 0; i < parts.length; i++) total += Math.max(0, parts[i].value || 0);
+    if (!total) return '<p class="muted">Nothing to split yet.</p>';
+    var radius = 26, c = 2 * Math.PI * radius, offset = 0, arcs = '';
+    for (i = 0; i < parts.length; i++) {
+      var share = Math.max(0, parts[i].value || 0) / total;
+      var len = share * c;
+      arcs += '<circle cx="34" cy="34" r="' + radius + '" fill="none" stroke="' + parts[i].colour +
+        '" stroke-width="9" stroke-dasharray="' + len.toFixed(1) + ' ' + (c - len).toFixed(1) +
+        '" stroke-dashoffset="' + (-offset).toFixed(1) + '" transform="rotate(-90 34 34)"/>';
+      offset += len;
+    }
+    var legend = '';
+    for (i = 0; i < parts.length; i++) {
+      legend += '<div class="dlegend-row"><i style="background:' + parts[i].colour + '"></i>' +
+        '<span>' + escapeHtml(parts[i].label) + '</span><b>' + Math.round((parts[i].value || 0) / total * 100) + '%</b></div>';
+    }
+    return '<div class="donut-wrap"><svg class="donut" viewBox="0 0 68 68">' + arcs +
+      '<circle cx="34" cy="34" r="18" fill="rgba(10,18,32,.85)"/></svg>' +
+      '<div class="dlegend">' + legend + '</div></div>';
+  }
+
   function sparkline(values, colour) {
     var w = 100, h = 30;
     if (!values || values.length === 0) return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '"></svg>';
@@ -2191,22 +2256,22 @@
         tile('Divisions', dash(p.count), '') + tile('Men', dash(p.strength), 'k') +
         tile('Tanks', dash(p.tanks), '') + tile('Aircraft', dash(p.aircraft), '') +
         tile('Ships', dash(p.ships), '') + tile('Manpower', dash(p.manpower), 'k') +
-        '</div><div class="bars" style="margin-top:3px">' +
-        barRow('Average morale', dash(p.morale), p.morale || 0) +
-        barRow('Average supply', dash(p.supply), p.supply || 0) +
-        '</div>');
+        '</div><div class="army-charts"><div class="rings">' +
+        ring(dash(p.morale), 100, 'Morale', '#9DB07A') + ring(dash(p.supply), 100, 'Supply', '#6FA8E0') +
+        ring(dash(p.count), Math.max(1, p.count || 1), 'Divisions', '#C8A25C') + '</div></div>');
 
       // the units as a dense comparison table: one row per unit, the columns the simulation really holds
       var pageCount = Math.max(1, Math.ceil(list.length / PAGE));
       if (armyPage >= pageCount) armyPage = pageCount - 1;
-      var rows = '<div class="utable-head"><span>Unit</span><span>Type</span><span>Men</span><span>Morale</span>' +
-        '<span>Supply</span><span>Tanks</span><span>Location</span><span>Status</span></div>';
+      var rows = '<div class="utable-head"><span></span><span>Unit</span><span>Type</span><span>Men</span><span>Mor</span>' +
+        '<span>Sup</span><span>Tnk</span><span>Where</span><span>State</span></div>';
       var from = armyPage * PAGE;
       for (var i = from; i < list.length && i < from + PAGE; i++) {
         var a = list[i], st = unitStatus(a.morale);
         var type = (a.planes > 0 ? 'Air' : (a.tanks > 0 ? 'Armour' : 'Infantry'));
+        var glyphKind = a.planes > 0 ? 'air' : (a.tanks > 0 ? 'armour' : 'infantry');
         rows += '<button class="utable-row' + (a.id === armySelected ? ' sel' : '') + '" data-army="' + a.id + '">' +
-          '<span>Army ' + a.id + '</span><span>' + type + '</span><span>' + a.strength + 'k</span>' +
+          '<span class="ugly-cell">' + glyph(glyphKind) + '</span><span>Army ' + a.id + '</span><span>' + type + '</span><span>' + a.strength + 'k</span>' +
           '<span>' + a.morale + '</span><span>' + a.supply + '</span><span>' + a.tanks + '</span>' +
           '<span>' + escapeHtml(a.place) + (a.moving ? ' \u2192 ' + escapeHtml(a.target) : '') + '</span>' +
           '<span class="st-' + st.cls + '">' + st.text + '</span></button>';
@@ -2222,7 +2287,10 @@
       var detail = '<p class="muted">Pick a unit.</p>';
       if (chosen) {
         var st2 = unitStatus(chosen.morale);
-        detail = '<div class="tiles">' + tile('Men', dash(chosen.strength, 'k'), '') +
+        detail = '<div class="unit-head">' + glyph(chosen.planes > 0 ? 'air' : (chosen.tanks > 0 ? 'armour' : 'infantry')) +
+          '<div><div class="unit-name">Army ' + chosen.id + '</div><div class="muted">' +
+          escapeHtml(chosen.place) + '</div></div></div>' +
+          '<div class="tiles">' + tile('Men', dash(chosen.strength, 'k'), '') +
           tile('Morale', dash(chosen.morale), '') + tile('Supply', dash(chosen.supply), '') +
           tile('Tanks', dash(chosen.tanks), '') + '</div>' +
           '<div class="plist">' +
@@ -2271,7 +2339,12 @@
       }
       var ops = block('Operations', ['News'], news || '<p class="muted">No operation under way.</p>', true);
 
-      openSheet('Armed Forces', '<div class="dash">' + head + table + block('Selected unit', ['Details'], detail) +
+      var composition = block('Composition', ['Domains'], donut([
+        { label: 'Infantry', value: Math.max(0, (p.strength || 0) * 10 - (p.tanks || 0)), colour: '#9DB07A' },
+        { label: 'Armour', value: p.tanks || 0, colour: '#C8A25C' },
+        { label: 'Air', value: p.aircraft || 0, colour: '#7FD3E0' },
+        { label: 'Naval', value: p.ships || 0, colour: '#6FA8E0' }]));
+      openSheet('Armed Forces', '<div class="dash">' + head + composition + table + block('Selected unit', ['Details'], detail) +
         reserves + procurement + development + nuke + ops + '</div>');
 
       var body = $('sheet-body');

@@ -936,9 +936,9 @@ body.has-error #start { padding-top: 64px; }
 
 /* the dense unit table: one row per unit, eight columns, header fixed to the same grid */
 .utable { display: flex; flex-direction: column; gap: 2px; }
-.utable-head, .utable-row { display: grid; grid-template-columns: 44px 34px 26px 32px 32px 28px minmax(40px,1fr) 38px;
+.utable-head, .utable-row { display: grid; grid-template-columns: 14px 42px 30px 24px 26px 26px 22px minmax(36px,1fr) 34px;
   gap: 2px; align-items: center; font-size: 8.5px; }
-.utable-head { opacity: 0.65; text-transform: uppercase; letter-spacing: 0.4px; font-size: 8px;
+.utable-head { opacity: 0.65; text-transform: uppercase; letter-spacing: 0; font-size: 7.5px;
   border-bottom: 1px solid rgba(201,162,75,0.25); padding-bottom: 2px; }
 .utable-row { background: rgba(255,255,255,0.02); border: 1px solid transparent; border-radius: 4px;
   color: var(--text); font: inherit; text-align: left; padding: 2px 3px; width: 100%; }
@@ -974,3 +974,48 @@ body.has-error #start { padding-top: 64px; }
 .tech-row { padding: 3px 6px; }
 .tech-row-meta { font-size: 9px; color: #8D9AAB; margin: 1px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tech-row .tech-start { margin-top: 2px; }
+
+/* ---- glyph, ring and donut layer ---- */
+.ugly { width: 13px; height: 15px; color: var(--c, #9DB07A); flex: 0 0 auto; filter: drop-shadow(0 0 3px rgba(0,0,0,.5)); }
+.ugly-cell { display: flex; align-items: center; justify-content: center; }
+.unit-head { display: flex; align-items: center; gap: 7px; margin: 2px 0 5px; padding: 4px 6px;
+  border-radius: 6px; background: linear-gradient(180deg, rgba(201,162,75,.16), rgba(201,162,75,.03));
+  border: 1px solid rgba(201,162,75,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.unit-head .ugly { width: 22px; height: 26px; }
+.unit-name { font-size: 11.5px; color: var(--gold-bright); letter-spacing: .4px; }
+
+.army-charts { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+.rings { display: flex; gap: 6px; }
+.ring { position: relative; width: 54px; text-align: center; }
+.ring svg { width: 54px; height: 54px; display: block; }
+.ring-track { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 6; }
+.ring-fill { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 320ms ease; }
+.ring-val { position: absolute; left: 0; right: 0; top: 17px; font-size: 11px; color: #E8EEF6; }
+.ring-lab { font-size: 8.5px; letter-spacing: .5px; color: #8D9AAB; text-transform: uppercase; }
+
+.donut-wrap { display: flex; align-items: center; gap: 10px; }
+.donut { width: 68px; height: 68px; flex: 0 0 auto; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
+.dlegend { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; }
+.dlegend-row { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #A9B6C6; }
+.dlegend-row i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+.dlegend-row span { flex: 1 1 auto; }
+.dlegend-row b { color: #E8EEF6; }
+
+/* the top bar carries the treasury trend */
+.hud-spark { display: inline-flex; width: 46px; height: 16px; margin-left: 4px; opacity: .9; }
+.hud-spark .spark { width: 46px; height: 16px; }
+
+/* finish: the map sits inside a lit frame, with a vignette and gold rules under the chrome */
+body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(125% 95% at 50% 46%, rgba(0,0,0,0) 52%, rgba(3,6,11,.5) 100%); }
+body:has(#sheet:not(.hidden))::after { opacity: 0; }
+.hud { box-shadow: 0 1px 0 rgba(201,162,75,.35), 0 8px 22px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07); }
+.bottom-bar { box-shadow: 0 -1px 0 rgba(201,162,75,.4), 0 -8px 22px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05); }
+
+/* a block header keeps its title on one line and scrolls its tabs instead of wrapping */
+.block-head { align-items: center; }
+.block-title { white-space: nowrap; flex: 0 0 auto; }
+.block-tabs { display: flex; gap: 3px; overflow-x: auto; overflow-y: hidden; flex: 0 1 auto;
+  scrollbar-width: none; -ms-overflow-style: none; }
+.block-tabs::-webkit-scrollbar { display: none; }
+.block-tabs .btab { flex: 0 0 auto; white-space: nowrap; font-size: 9px; padding: 2px 5px; }
