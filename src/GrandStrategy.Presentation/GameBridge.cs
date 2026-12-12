@@ -100,6 +100,7 @@ namespace GrandStrategy.Presentation
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "stop": return Json(Command(CommandType.StopArmy, 0, -1, Int(args, "army", -1)));
                 case "pace": return Json(Command(CommandType.SetPace, 0, -1, Int(args, "army", -1), Int(args, "fast", 0)));
+                case "setstance": return Json(Command(CommandType.SetStance, 0, -1, Int(args, "army", -1), Int(args, "stance", 0)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
                 case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
                 case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")),
@@ -427,7 +428,9 @@ namespace GrandStrategy.Presentation
                     { "morale", army.Morale },
                     { "moveTarget", army.MoveTarget },
                     { "progress", army.MoveProgress },
-                    { "mine", army.Nation == world.PlayerNation }
+                    { "mine", army.Nation == world.PlayerNation },
+                    { "equipmentArabic", EquipmentArabic(army) },
+                    { "typeArabic", ArmyTypeArabic(army) }
                 });
             }
 
@@ -1172,6 +1175,10 @@ namespace GrandStrategy.Presentation
                 { "supply", army.Supply },
                 { "tanks", army.Tanks },
                 { "planes", army.Planes },
+                // the words are written here, where the numbers are: a sentence assembled in the page from Arabic
+                // and English pieces came out half translated
+                { "equipmentArabic", EquipmentArabic(army) },
+                { "typeArabic", ArmyTypeArabic(army) },
                 { "moving", army.IsMoving },
                 { "progress", army.MoveProgress },
                 { "fuel", army.Fuel },
@@ -1200,6 +1207,25 @@ namespace GrandStrategy.Presentation
                 { "hours", hours },
                 { "days", Math.Round(hours / 24.0, 1) }
             };
+        }
+
+        /// <summary>What the army carries, in words: tanks and aircraft by name, or a plain "none".</summary>
+        private static string EquipmentArabic(Army army)
+        {
+            if (army.Tanks <= 0 && army.Planes <= 0) return "مفيش";
+            string text = "";
+            if (army.Tanks > 0) text += "دبابات " + ArabicText.Digits(army.Tanks);
+            if (army.Planes > 0) text += (text.Length > 0 ? " · " : "") + "طائرات " + ArabicText.Digits(army.Planes);
+            return text;
+        }
+
+        /// <summary>The kind of formation, read from what it actually carries.</summary>
+        private static string ArmyTypeArabic(Army army)
+        {
+            if (army.Tanks > 0 && army.Planes > 0) return "مدرعة وجوية";
+            if (army.Tanks > 0) return "مدرعة";
+            if (army.Planes > 0) return "جوية";
+            return "مشاة";
         }
 
         /// <summary>Great-circle distance between two province centres, in kilometres.</summary>
@@ -1241,6 +1267,8 @@ namespace GrandStrategy.Presentation
                         { "ownerTag", owner != null ? owner.Tag : "" },
                         { "lines", lines },
                         { "mine", army.Nation == world.PlayerNation },
+                    { "equipmentArabic", EquipmentArabic(army) },
+                    { "typeArabic", ArmyTypeArabic(army) },
                         { "actions", ArmyActions(world, army) }
                     }
                 }

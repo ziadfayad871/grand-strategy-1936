@@ -222,6 +222,50 @@
       <button class="tab" id="tab-intel" data-tip="Intelligence|Run a spy mission against a nation"><svg class="ic"><use href="#ic-rail-intel"/></svg><span class="tab-label" data-i18n="tabIntel">Intelligence</span></button>
       <button class="tab" id="tab-menu" data-tip="More|The full menu of screens"><svg class="ic"><use href="#ic-more"/></svg><span class="tab-label" data-i18n="tabMore">More</span></button>
     </nav>
+    <!-- the move card: one floating overlay over the map with four states, every number from the engine -->
+    <div id="movecard" class="movecard hidden" data-state="idle">
+      <div class="mc-head">
+        <img id="mc-flag" class="flag small" alt="">
+        <div class="mc-title">
+          <b id="mc-name">—</b>
+          <span id="mc-type">—</span>
+        </div>
+        <button id="mc-close" class="btn tiny mc-x" aria-label="Close">✕</button>
+      </div>
+      <div class="mc-body">
+        <div class="mc-stats">
+          <span class="mc-stat"><span class="mc-lab" data-i18n="strength">Strength</span><b id="mc-strength">—</b></span>
+          <span class="mc-stat"><span class="mc-lab" data-i18n="fuel">Fuel</span><b id="mc-fuel">—</b><i class="mc-bar"><i id="mc-fuel-bar"></i></i></span>
+          <span class="mc-stat"><span class="mc-lab" data-i18n="equipment">Equipment</span><b id="mc-equipment">—</b></span>
+          <span class="mc-stat"><span class="mc-lab" data-i18n="morale">Morale</span><b id="mc-morale">—</b></span>
+        </div>
+        <div class="mc-dest">
+          <span class="mc-lab" data-i18n="destination">Destination</span>
+          <b id="mc-dest-name">—</b>
+          <span id="mc-dest-coords" class="mc-coords" dir="ltr">—</span>
+        </div>
+        <div class="mc-route">
+          <span class="mc-stat"><span class="mc-lab" data-i18n="distance">Distance</span><b id="mc-km">—</b></span>
+          <span class="mc-stat"><span class="mc-lab" data-i18n="eta">Time</span><b id="mc-eta">—</b></span>
+          <span class="mc-stat"><span class="mc-lab" data-i18n="fuelCost">Fuel cost</span><b id="mc-fuelcost">—</b></span>
+          <span class="mc-stat"><span class="mc-lab" data-i18n="road">Road</span><b id="mc-road">—</b></span>
+        </div>
+        <div class="mc-progress">
+          <i class="mc-bar wide"><i id="mc-progress-bar"></i></i>
+          <span id="mc-progress-text" class="mc-lab">—</span>
+        </div>
+        <div id="mc-why" class="mc-why"></div>
+      </div>
+      <div class="mc-actions">
+        <button id="mc-move" class="btn tiny primary mc-main" data-i18n="move">Move</button>
+        <button id="mc-pause" class="btn tiny mc-main hidden" data-i18n="pause">Pause</button>
+        <button id="mc-cancel" class="btn tiny" data-i18n="cancel">Cancel</button>
+        <button id="mc-details" class="btn tiny" data-i18n="details">Details</button>
+        <button id="mc-stance" class="btn tiny" data-i18n="stance">Stance</button>
+        <button id="mc-split" class="btn tiny" data-i18n="split">Split</button>
+        <button id="mc-recentre" class="btn tiny" data-i18n="recentre">Recentre</button>
+      </div>
+    </div>
     <div id="movebar" class="movebar hidden">
       <div class="movebar-line"><span id="movebar-text" data-i18n="moveHint">Tap a destination on the map</span></div>
       <div class="movebar-row">

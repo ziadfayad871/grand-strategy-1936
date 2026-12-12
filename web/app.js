@@ -697,6 +697,65 @@
     global.addEventListener('resize', resize);
     wire('act-recruit', function () { showRecruit(); });
     wire('act-move', function () { runAction({ id: 'move', label: 'Move' }); });
+    // the move card's buttons: every one of them sends a real command or opens a real panel
+    wire('mc-close', function () { hideMoveCard(); draw(); });
+    wire('mc-cancel', function () { hideMoveCard(); draw(); });
+    wire('mc-move', function () {
+      var army = moveCard.army, target = moveCard.target;
+      if (army < 0) return;
+      if (target < 0) {
+        // no destination yet: MOVE arms the map, and the next tap on a province is the destination
+        pendingArmy = army;
+        var card = moveCardEl();
+        if (card) card.classList.add('hidden');
+        showMoveBar(L('Tap a destination on the map'));
+        draw();
+        return;
+      }
+      GS.call('move', { army: army, province: target }).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        if (payload && payload.accepted === false) {
+          setText('mc-why', payload.message || L('The army cannot march there'));
+          return;
+        }
+        showMoveCardMarching(army);
+      }).catch(function (error) { setText('mc-why', String(error && error.message || error)); });
+    });
+    wire('mc-pause', function () {
+      var army = moveCard.army;
+      if (army < 0) return;
+      GS.call('stop', { army: army }).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        showMoveCardUnit(army);
+      });
+    });
+    wire('mc-details', function () { if (moveCard.army >= 0) GS.call('selectarmy', { id: moveCard.army }).then(showPanel); });
+    wire('mc-stance', function () {
+      if (moveCard.army < 0) return;
+      moveCard.stanceAggressive = !moveCard.stanceAggressive;
+      GS.call('setstance', { army: moveCard.army, stance: moveCard.stanceAggressive ? 1 : 0 }).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        setText('mc-why', moveCard.stanceAggressive ? L('Stance: aggressive') : L('Stance: defensive'));
+      });
+    });
+    wire('mc-split', function () {
+      if (moveCard.army < 0) return;
+      GS.call('split', { army: moveCard.army, share: 50 }).then(function (payload) {
+        if (payload && payload.state) { state = payload.state; refresh(); }
+        setText('mc-why', payload && payload.accepted === false ? (payload.message || L('The army cannot be split here')) : L('Half the army stays behind'));
+      });
+    });
+    wire('mc-recentre', function () {
+      var army = armyById(moveCard.army);
+      if (!army) return;
+      var province = map.provinces[army.province];
+      if (!province || province.cx == null) return;
+      var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+      var rect = canvas.getBoundingClientRect();
+      view.x = rect.width / 2 - point[0] * view.scale;
+      view.y = rect.height / 2 - point[1] * view.scale;
+      draw();
+    });
     wire('move-confirm', function () { confirmMove(); });
 
     // the rail folds away and remembers it; the map keeps the whole width when it does
@@ -2507,6 +2566,121 @@
     return out;
   }
 
+  /* The move card: a floating overlay with four states (idle, unit, destination, marching). Every number in it
+     comes from the engine: the unit from the state payload, the route and the hours from the move preview. */
+  var moveCard = { army: -1, target: -1, preview: null, stanceAggressive: false };
+
+  function moveCardEl() { return $('movecard'); }
+
+  function moveCardShow(stateName) {
+    var card = moveCardEl();
+    if (!card) return;
+    card.dataset.state = stateName;
+    card.classList.remove('hidden');
+  }
+
+  function hideMoveCard() {
+    var card = moveCardEl();
+    if (card) card.classList.add('hidden');
+    moveCard.army = -1;
+    moveCard.target = -1;
+    moveCard.preview = null;
+    pendingArmy = -1;
+    pendingTarget = -1;
+    hideMoveBar();
+  }
+
+  function armyById(id) {
+    var list = myArmies();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function fillUnit(army) {
+    if (!army) return;
+    var owner = state && state.player ? state.player : null;
+    var flag = $('mc-flag');
+    if (flag && owner) flag.src = GS.flagUrl(owner.tag);
+    setText('mc-name', (owner && (settings.lang === 'ar' ? owner.nameArabic : owner.name)) || L('Army'));
+    var preview = moveCard.preview && moveCard.preview.unit ? moveCard.preview.unit : null;
+    var type = settings.lang === 'ar'
+      ? (army.typeArabic || (preview && preview.typeArabic) || L('Infantry'))
+      : (army.tanks > 0 && army.planes > 0 ? 'Armoured air group'
+        : army.tanks > 0 ? 'Armoured' : army.planes > 0 ? 'Air' : 'Infantry');
+    setText('mc-type', type + ' · ' + L('Army') + ' ' + army.id);
+    setText('mc-strength', digits(army.strength) + 'k');
+    var fuel = army.fuel == null ? 0 : army.fuel;
+    var cap = 100;
+    setText('mc-fuel', digits(fuel) + '/' + digits(cap));
+    var bar = $('mc-fuel-bar');
+    if (bar) bar.style.width = Math.max(0, Math.min(100, (fuel / cap) * 100)) + '%';
+    // no tanks and no aircraft is a fact, but "0 / 0" reads as a broken counter: it says so in words instead
+    var tanks = army.tanks || 0, planes = army.planes || 0;
+    // named, not "6 / 3": in a right-to-left line the two numbers swap places and read as the wrong thing
+    setText('mc-equipment', settings.lang === 'ar' && (army.equipmentArabic || (preview && preview.equipmentArabic))
+      ? (army.equipmentArabic || preview.equipmentArabic)
+      : (tanks === 0 && planes === 0 ? L('none') : digits(tanks) + ' tanks · ' + digits(planes) + ' aircraft'));
+    setText('mc-morale', digits(army.morale == null ? 0 : army.morale));
+  }
+
+  function showMoveCardUnit(armyId) {
+    var army = armyById(armyId);
+    if (!army) return;
+    moveCard.army = armyId;
+    moveCard.target = -1;
+    moveCard.preview = null;
+    fillUnit(army);
+    setText('mc-why', '');
+    $('mc-move').classList.remove('hidden');
+    $('mc-pause').classList.add('hidden');
+    moveCardShow('unit');
+  }
+
+  function showMoveCardDestination(armyId, provinceId) {
+    var army = armyById(armyId);
+    if (!army) return;
+    moveCard.army = armyId;
+    moveCard.target = provinceId;
+    fillUnit(army);
+    setText('mc-dest-name', L('Reading the route…'));
+    moveCardShow('destination');
+    GS.call('movepreview', { army: armyId, province: provinceId }).then(function (payload) {
+      if (!payload || !payload.ok) { setText('mc-why', (payload && payload.error) || L('The route could not be read')); return; }
+      moveCard.preview = payload;
+      fillUnit(armyById(moveCard.army));
+      var dest = payload.destination || {};
+      setText('mc-dest-name', (settings.lang === 'ar' && dest.nameArabic) || dest.name || '—');
+      setText('mc-dest-coords', (dest.lat != null ? Number(dest.lat).toFixed(2) : '—') + ', ' + (dest.lon != null ? Number(dest.lon).toFixed(2) : '—'));
+      setText('mc-km', digits(Math.round(payload.km || 0)) + ' ' + L('km'));
+      setText('mc-eta', digits(payload.days || 0) + ' ' + L('days'));
+      var cost = (payload.unit && payload.unit.fuelPerProvince ? payload.unit.fuelPerProvince : 0) * (payload.hops || 0);
+      setText('mc-fuelcost', digits(cost));
+      var road = '';
+      for (var i = 0; i < (payload.route || []).length; i++) if (payload.route[i].roads) road = payload.route[i].building;
+      setText('mc-road', road || L('open ground'));
+      setText('mc-why', payload.reachable ? '' : L('No route: ') + (payload.reason || ''));
+      $('mc-move').classList.toggle('hidden', !payload.reachable);
+      $('mc-pause').classList.add('hidden');
+    }).catch(function (error) { setText('mc-why', String(error && error.message || error)); });
+  }
+
+  function showMoveCardMarching(armyId) {
+    var army = armyById(armyId);
+    if (!army) return;
+    moveCard.army = armyId;
+    fillUnit(army);
+    var target = army.moveTarget >= 0 ? map.provinces[army.moveTarget] : null;
+    setText('mc-dest-name', target ? ((settings.lang === 'ar' && target.nameArabic) || target.name) : L('the map'));
+    setText('mc-dest-coords', target && target.cx != null ? Number(target.cy).toFixed(2) + ', ' + Number(target.cx).toFixed(2) : '—');
+    var progress = army.progress || 0;
+    var bar = $('mc-progress-bar');
+    if (bar) bar.style.width = Math.max(0, Math.min(100, progress)) + '%';
+    setText('mc-progress-text', digits(progress) + '%');
+    $('mc-move').classList.add('hidden');
+    $('mc-pause').classList.remove('hidden');
+    moveCardShow('marching');
+  }
+
   function armyAt(x, y) {
     var list = myArmies();
     var best = null, bestDistance = 26;
@@ -2637,10 +2811,7 @@
       // an army is chosen: the map is now waiting for the ground it should march to
       pendingArmy = picked.id;
       pendingTarget = -1;
-      var place = map.provinces[picked.province];
-      // the move bar is the player's own sentence, so it is written in their language like every other line
-      var placeName = place ? ((settings.lang === 'ar' && place.nameArabic) || place.name) : L('the map');
-      showMoveBar(L('Army') + ' ' + picked.id + ' ' + L('selected at') + ' ' + placeName + ' — ' + L('tap a destination'));
+      showMoveCardUnit(picked.id);
       draw();
       return;
     }
@@ -2653,15 +2824,8 @@
       for (var i = 0; i < myArmies().length; i++) if (myArmies()[i].id === pendingArmy) chosen = myArmies()[i];
       if (chosen && chosen.province === id) { hideMoveBar(); return; }
       pendingTarget = id;
-      var target = map.provinces[id];
-      var slider = $('move-share');
-      if (slider) slider.value = 100;
-      paintShare();
-      showMoveBar('Army ' + pendingArmy + ' to ' + ((target && target.name) || 'that province') + ' — how much marches?');
+      showMoveCardDestination(pendingArmy, id);
       draw();
-      // choosing a destination IS the order: the bar stays up for a moment so the split control is still there,
-      // but the march starts now. Waiting for a second press is how a tap that worked read as "nothing happened".
-      confirmMove();
       return;
     }
     if (id >= 0) selectProvince(id);
@@ -5630,6 +5794,9 @@
     fit: fitToScreen,
     zoom: zoomAt,
     loadState: function (payload) { if (payload && payload.state) { state = payload.state; draw(); } },
+    moveCardUnit: showMoveCardUnit,
+    moveCardDestination: showMoveCardDestination,
+    moveCardMarching: showMoveCardMarching,
     moveFlow: function (armyId, provinceId) {
       pendingArmy = armyId;
       if (provinceId != null) pendingTarget = provinceId;

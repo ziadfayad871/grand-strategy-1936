@@ -56,6 +56,7 @@
         if (params.get('peace') === '1') return loadJson('state-peace');
         if (params.get('cheats') === '1') return loadJson('state-cheats');
         return loadJson('newgame');
+      case 'movepreview': return loadJson('movepreview');
       case 'state':
         if (params.get('armies') === '1') return loadJson('state-armies');
         if (params.get('armed') === '1') return loadJson('state-armed');
