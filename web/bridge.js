@@ -150,6 +150,7 @@
       case 'industry': return loadJson('industry');
       case 'infrastructure': return loadJson('infrastructure');
       case 'card': return loadJson('card');
+      case 'memory-people': return loadJson('memory-people');
       case 'answercard': return loadJson('card');
       case 'convert': return loadJson('industry');
       case 'gift': return loadJson('characters');

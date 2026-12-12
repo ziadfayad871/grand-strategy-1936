@@ -3132,6 +3132,40 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showPeopleMemory() {
+    GS.call('memory-people', {}).then(function (m) {
+      if (!m || !m.ok) { openSheet(L('What the people remember'), '<p class="muted">' + escapeHtml(L('Could not read the memory.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      // zeros are not a reading: with nothing occupied the screen says so in words
+      var head = (m.occupied
+        ? '<div class="rr-head">' + escapeHtml(L('Under occupation')) + ' ' + ltr(digits(m.occupied)) +
+          ' · ' + escapeHtml(L('unrest from memory')) + ' ' + ltr(digits(m.unrest)) +
+          ' · ' + escapeHtml(L('the floor')) + ' ' + ltr(digits(m.floor)) + '</div>'
+        : '<div class="rr-head">' + escapeHtml(L('No province is under occupation right now')) +
+          ' · ' + escapeHtml(L('the floor')) + ' ' + ltr(digits(m.floor)) + '</div>') +
+        '<div class="rr-note">' + escapeHtml(L('A province remembers an occupation for')) + ' ' + ltr(digits(m.months)) +
+        ' ' + escapeHtml(L('months and will not settle below the floor in that time')) + '</div>';
+      var lines = '';
+      (m.lines || []).forEach(function (line) {
+        var place = ar ? (line.provinceAr || line.province) : line.province;
+        // a line from the world log has no province of its own, so it is shown on its own
+        lines += '<div class="rr-head">' + (place ? escapeHtml(place) + ' · ' : '') + escapeHtml(line.text) + '</div>';
+      });
+      if (!lines) lines = '<div class="rr-note">' + escapeHtml(L('Nothing recent is remembered in your provinces.')) + '</div>';
+      var grieve = '';
+      (m.grievances || []).forEach(function (g) {
+        var name = ar ? (g.nameAr || g.name) : g.name;
+        grieve += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(name) + '</span>' +
+          '<span class="rr-num">' + escapeHtml(L('anger')) + ' ' + ltr(digits(g.value)) + '</span></div>' +
+          '<div class="rr-bar short"><i style="width:' + Math.min(100, g.value) + '%"></i></div></div>';
+      });
+      if (!grieve) grieve = '<div class="rr-note">' + escapeHtml(L('Nobody has wronged you yet.')) + '</div>';
+      else grieve = '<div class="rr-head">' + escapeHtml(L('Who the people are angry at')) + '</div>' + grieve;
+      openSheet(L('What the people remember'), '<div class="dash one">' +
+        block(L('The memory'), [L('Anger')], head + lines + grieve, true) + '</div>');
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4913,6 +4947,7 @@
       rows.push({ id: 'industry', label: L('Industry and armament') });
       rows.push({ id: 'infrastructure', label: L('Infrastructure') });
       rows.push({ id: 'card', label: L('Decisions') });
+      rows.push({ id: 'memory-people', label: L('What the people remember') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4945,6 +4980,7 @@
     if (id === 'industry') return showIndustry();
     if (id === 'infrastructure') return showInfrastructure();
     if (id === 'card') return showCard();
+    if (id === 'memory-people') return showPeopleMemory();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

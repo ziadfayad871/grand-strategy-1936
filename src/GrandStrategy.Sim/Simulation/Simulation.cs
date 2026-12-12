@@ -792,6 +792,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) GrandStrategy.Sim.World.Society.Monthly(this);
             if (World.Tick % Config.EconomyTicks == 0) Politics.Betrayal.Monthly(this);
             if (World.Tick % Config.EconomyTicks == 0) Narrative.DecisionCards.Monthly(this);
+            if (World.Tick % Config.EconomyTicks == 0) Narrative.PeopleMemory.Monthly(this);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
             GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);

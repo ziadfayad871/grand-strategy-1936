@@ -179,6 +179,7 @@ namespace GrandStrategy.Presentation
                 case "industry": return Json(IndustryPanel());
                 case "infrastructure": return Json(InfrastructurePanel());
                 case "card": return Json(CardPanel());
+                case "memory-people": return Json(PeopleMemoryPanel());
                 case "answercard":
                     return Json(Command(CommandType.AnswerCard, 0, -1, -1, Int(args, "option", 0)));
                 case "convert":
@@ -1408,6 +1409,54 @@ namespace GrandStrategy.Presentation
                 case 2: return "Interior";
                 default: return "Foreign Affairs";
             }
+        }
+
+        /// <summary>What the people remember, and what it is costing in order right now.</summary>
+        private Dictionary<string, object> PeopleMemoryPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            GrandStrategy.Sim.Narrative.PeopleMemoryReport report = GrandStrategy.Sim.Narrative.PeopleMemory.Of(_sim, player);
+            result["ok"] = true;
+            result["kind"] = "memory-people";
+            result["occupied"] = report.OccupiedProvinces;
+            result["unrest"] = report.UnrestFromMemory;
+            result["floor"] = GrandStrategy.Sim.Narrative.PeopleMemory.UnrestFloor;
+            result["months"] = GrandStrategy.Sim.Narrative.PeopleMemory.MonthsOfLivingMemory;
+            List<object> lines = new List<object>();
+            for (int i = 0; i < report.Recent.Count; i++)
+                lines.Add(new Dictionary<string, object>
+                {
+                    { "text", report.Recent[i].Text },
+                    { "province", report.Recent[i].ProvinceName },
+                    { "provinceAr", report.Recent[i].ProvinceNameArabic }
+                });
+            // when no province has written memory yet, the people still remember what the country lived through:
+            // the world's own record of the last month, in the same words the log shows
+            if (lines.Count == 0)
+            {
+                long from = Math.Max(0, world.Tick - GrandStrategy.Sim.Core.GameTime.TicksPerDay * 30);
+                List<GrandStrategy.Sim.Narrative.DigestLine> digest =
+                    GrandStrategy.Sim.Narrative.EventProse.Digest(world, from, world.Tick, player.Id, 3);
+                for (int i = digest.Count - 1; i >= 0; i--)
+                    lines.Add(new Dictionary<string, object>
+                    {
+                        { "text", digest[i].Text }, { "province", "" }, { "provinceAr", "" }
+                    });
+            }
+            result["lines"] = lines;
+            List<object> grievances = new List<object>();
+            for (int i = 0; i < report.Grievances.Count && i < 3; i++)
+                grievances.Add(new Dictionary<string, object>
+                {
+                    { "name", report.Grievances[i].Key.Name },
+                    { "nameAr", report.Grievances[i].Key.NameArabic },
+                    { "value", report.Grievances[i].Value }
+                });
+            result["grievances"] = grievances;
+            return result;
         }
 
         /// <summary>The decision card on the player's desk, with its real answers.</summary>

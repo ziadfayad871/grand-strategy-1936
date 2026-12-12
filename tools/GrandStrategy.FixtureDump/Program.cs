@@ -328,6 +328,20 @@ internal static class Program
         Save(outDir, "industry", bridge.Call("industry", "{}"));
         Save(outDir, "infrastructure", bridge.Call("infrastructure", "{}"));
         Save(outDir, "card", bridge.Call("card", "{}"));
+        // one province changes hands through the real editor command, so the people's memory has something true in it
+        int israel = bridge.Map.FindNationByTag("ISR");
+        if (israel > 0)
+        {
+            var memoryWorld = bridge.Simulation.World;
+            for (int p = 0; p < memoryWorld.Provinces.Length; p++)
+            {
+                if (memoryWorld.Provinces[p].Controller != memoryWorld.PlayerNation) continue;
+                if (memoryWorld.Provinces[p].IsCapital) continue;
+                bridge.Call("setowner", "{\"province\":" + p + ",\"nation\":" + israel + "}");
+                break;
+            }
+        }
+        Save(outDir, "memory-people", bridge.Call("memory-people", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 
