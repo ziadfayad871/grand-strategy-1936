@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 25;
+        public const int Version = 26;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -273,8 +273,12 @@ namespace GrandStrategy.Sim.Persistence
             for (int i = 0; i < world.SupplyDistance.Length; i++) writer.WriteVarInt(world.SupplyDistance[i]);
 
             // only the pairs that were ever set: a fresh world writes one zero and reads it back the same
+            // counted exactly the way they are written: one line per pair, upper triangle only. Counting the
+            // whole symmetric matrix wrote twice the pairs the reader expected and shifted every byte after it.
             int relationPairs = 0;
-            for (int i = 0; i < world.Relations.Length; i++) if (world.Relations[i] != 0) relationPairs++;
+            for (int a = 0; a < world.Nations.Length; a++)
+                for (int b = a + 1; b < world.Nations.Length; b++)
+                    if (world.Relations[a * world.Nations.Length + b] != 0) relationPairs++;
             writer.WriteVarUInt((uint)relationPairs);
             for (int a = 0; a < world.Nations.Length; a++)
             {
@@ -287,6 +291,15 @@ namespace GrandStrategy.Sim.Persistence
                     writer.WriteByte((byte)(value < 0 ? value + 256 : value));
                 }
             }
+            // embassies: one pair per line, written after the relations they keep moving
+            writer.WriteVarUInt((uint)world.Embassies.Count);
+            for (int i = 0; i < world.Embassies.Count; i++)
+            {
+                writer.WriteByte(world.Embassies[i].Owner);
+                writer.WriteByte(world.Embassies[i].Host);
+                writer.WriteVarInt((int)world.Embassies[i].SinceTick);
+            }
+
             world.Events.Write(writer);
             world.Decisions.Write(writer);
 
@@ -649,6 +662,18 @@ namespace GrandStrategy.Sim.Persistence
                     byte b = reader.ReadByte();
                     int raw = reader.ReadByte();
                     world.SetRelation(a, b, raw > 127 ? raw - 256 : raw);
+                }
+            }
+
+            if (version >= 26)
+            {
+                int embassyCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < embassyCount; i++)
+                {
+                    byte owner = reader.ReadByte();
+                    byte host = reader.ReadByte();
+                    long since = reader.ReadVarInt();
+                    world.Embassies.Add(new GrandStrategy.Sim.Diplomacy.Embassy { Owner = owner, Host = host, SinceTick = since });
                 }
             }
 

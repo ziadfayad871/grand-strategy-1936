@@ -1732,13 +1732,13 @@
         '</button>';
     }
     setHtml('region-body',
+      // one line for the two facts the card leads with: how we stand, and how big they are next to us
       '<div class="country-head">' +
       '<span class="ch-lab">' + escapeHtml(L('Relations')) + '</span><b>' + escapeHtml(country.relationLabel) + '</b>' +
       '<span class="ch-num" dir="ltr">' + escapeHtml((country.relation >= 0 ? '+' : '−') + Math.abs(country.relation)) + '</span>' +
-      '</div>' +
-      '<div class="country-head">' +
-      '<span class="ch-lab">' + escapeHtml(L('Provinces')) + '</span><b>' + escapeHtml(String(country.provinces)) +
-      '</b><span class="ch-lab">' + escapeHtml(L('Ours')) + '</span><b>' + escapeHtml(String(country.mine)) + '</b>' +
+      '<span class="ch-sep">·</span>' +
+      '<span class="ch-lab">' + escapeHtml(L('Provinces')) + '</span><b>' + escapeHtml(String(country.provinces)) + '</b>' +
+      '<span class="ch-lab">' + escapeHtml(L('Ours')) + '</span><b>' + escapeHtml(String(country.mine)) + '</b>' +
       '</div>' +
       '<div class="country-actions">' + rows + '</div>');
     host.classList.add('country-card');
@@ -1759,6 +1759,7 @@
     var tag = currentCountry.tag;
     var args = { tag: tag };
     if (verb === 'demand') args.kind = 2;
+    if (verb === 'mediate') args.by = currentCountry.mediator || 0;
     setText('action-message', '');
     GS.call(verb, args).then(function (payload) {
       if (payload && payload.state) { state = payload.state; refresh(); }

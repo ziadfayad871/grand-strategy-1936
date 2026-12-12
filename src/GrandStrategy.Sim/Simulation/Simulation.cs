@@ -162,6 +162,12 @@ namespace GrandStrategy.Sim.Engine
                     return DiplomacySystem.ImproveRelations(this, command, actor);
                 case CommandType.Propaganda:
                     return DiplomacySystem.Propaganda(this, command, actor);
+                case CommandType.OpenEmbassy:
+                    return DiplomacySystem.OpenEmbassy(this, command, actor);
+                case CommandType.CloseEmbassy:
+                    return DiplomacySystem.CloseEmbassy(this, command, actor);
+                case CommandType.Mediate:
+                    return DiplomacySystem.Mediate(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:
@@ -755,6 +761,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.AiDecisionTicks == 0) UtilityBrain.RunAll(this);
             if (World.Tick % Config.EconomyTicks == 0) EconomySystem.Monthly(this);
             if (World.Tick % Config.EconomyTicks == 0) Science.ResearchSystem.Monthly(this);
+            if (World.Tick % Config.EconomyTicks == 0) Diplomacy.DiplomacySystem.MonthlyDrift(this);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
             GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);

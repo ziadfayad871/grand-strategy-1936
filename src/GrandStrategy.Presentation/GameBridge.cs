@@ -91,6 +91,9 @@ namespace GrandStrategy.Presentation
                 case "relations": return Json(Command(CommandType.ImproveRelations, NationByTag(Str(args, "tag")), -1));
                 case "propaganda": return Json(Command(CommandType.Propaganda, NationByTag(Str(args, "tag")), -1));
                 case "demand": return Json(Command(CommandType.DemandSubmission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "kind", (int)SubjectKind.Vassal)));
+                case "embassy": return Json(Command(CommandType.OpenEmbassy, NationByTag(Str(args, "tag")), -1));
+                case "closeembassy": return Json(Command(CommandType.CloseEmbassy, NationByTag(Str(args, "tag")), -1));
+                case "mediate": return Json(Command(CommandType.Mediate, NationByTag(Str(args, "tag")), -1, -1, Int(args, "by", 0)));
                 case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
@@ -642,6 +645,33 @@ namespace GrandStrategy.Presentation
             actions.Add(ActionRow("demand", "اطلب ضم أو تبعية", "يتبعونا لو إحنا أقوى منهم", Subjects.DemandCost, !atWar && strongEnough,
                 atWar ? "إحنا في حرب معاهم" : strongEnough ? null : "لازم ولاياتنا ضعف ولاياتهم",
                 player.Treasury >= Subjects.DemandCost, Subjects.DemandCost));
+            // the embassy we keep there, or the one we could open
+            GrandStrategy.Sim.Diplomacy.Embassy embassy = GrandStrategy.Sim.Diplomacy.DiplomacySystem.Find(world, player.Id, other.Id);
+            if (embassy != null)
+                actions.Add(ActionRow("closeembassy", "اقفل السفارة", "العلاقة −" + ArabicText.Digits(DiplomacySystem.EmbassyClosingLoss), 0, true, null, true, 0));
+            else
+                actions.Add(ActionRow("embassy", "افتح سفارة", "العلاقة +" + ArabicText.Digits(DiplomacySystem.EmbassyOpeningGain) + "، وبعدها +" +
+                    ArabicText.Digits(DiplomacySystem.EmbassyMonthlyDrift) + " كل شهر", DiplomacySystem.EmbassyCost,
+                    !atWar && relation > -60, atWar ? "إحنا في حرب معاهم" : relation <= -60 ? "العلاقة متوترة أوي لسفارة" : null,
+                    player.Treasury >= DiplomacySystem.EmbassyCost, DiplomacySystem.EmbassyCost));
+            // a go-between we actually have an embassy in, on speaking terms with both of us
+            NationState mediator = null;
+            for (int m = 0; m < world.Embassies.Count; m++)
+            {
+                GrandStrategy.Sim.Diplomacy.Embassy post = world.Embassies[m];
+                if (post.Owner != player.Id || post.Host == other.Id) continue;
+                NationState candidate = world.Nation(post.Host);
+                if (candidate == null || candidate.IsDefeated) continue;
+                if (candidate.IsAtWarWith(other.Id) || player.IsAtWarWith(candidate.Id)) continue;
+                if (world.Relation(candidate.Id, other.Id) < 0) continue;
+                mediator = candidate;
+                break;
+            }
+            actions.Add(ActionRow("mediate", "اطلب وساطة",
+                mediator != null ? "وساطة " + (mediator.NameArabic ?? mediator.Name) + " · العلاقة +" + ArabicText.Digits(DiplomacySystem.MediationGain) : "محتاج سفارة في بلد تالت",
+                DiplomacySystem.MediationCost, mediator != null,
+                mediator == null ? "افتح سفارة في بلد تاني الأول" : null,
+                player.Treasury >= DiplomacySystem.MediationCost, DiplomacySystem.MediationCost));
             actions.Add(ActionRow("war", "أعلن الحرب", "حرب مفتوحة", 0, !atWar,
                 atWar ? "إحنا في حرب معاهم" : null, true, 0));
 
@@ -658,6 +688,7 @@ namespace GrandStrategy.Presentation
                 { "atWar", atWar },
                 { "allied", allied },
                 { "stability", (int)other.Stability },
+                { "mediator", mediator != null ? mediator.Id : 0 },
                 { "actions", actions },
                 { "state", StatePayload() }
             };

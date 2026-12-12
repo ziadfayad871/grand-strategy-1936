@@ -91,6 +91,9 @@ namespace GrandStrategy.Sim.Commands
         // country-level diplomacy
         ImproveRelations = 97,
         Propaganda = 98,
+        OpenEmbassy = 99,
+        CloseEmbassy = 100,
+        Mediate = 101,
 
         // missiles
         BuildMissile = 85,

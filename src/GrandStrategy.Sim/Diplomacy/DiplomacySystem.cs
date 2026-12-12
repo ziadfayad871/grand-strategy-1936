@@ -6,12 +6,107 @@ using GrandStrategy.Sim.World;
 
 namespace GrandStrategy.Sim.Diplomacy
 {
+    /// <summary>One embassy: who keeps it, on whose soil, and since when.</summary>
+    public sealed class Embassy
+    {
+        public byte Owner;
+        public byte Host;
+        public long SinceTick;
+    }
+
     /// <summary>
     /// War, peace, alliances and broken promises. Every change here is an event, and breaking a promise raises
     /// the other side's grievance permanently, which is what the AI's revenge weight reads later.
     /// </summary>
     public static class DiplomacySystem
     {
+        /// <summary>What it costs to open an embassy abroad, and what the building is worth.</summary>
+        public const int EmbassyCost = 120;
+        public const int EmbassyOpeningGain = 5;
+        public const int EmbassyMonthlyDrift = 1;
+        public const int EmbassyCeiling = 80;
+        public const int EmbassyClosingLoss = 10;
+        /// <summary>A third country carrying a message between two governments.</summary>
+        public const int MediationCost = 80;
+        public const int MediationGain = 12;
+
+        public static Embassy Find(WorldState world, byte owner, byte host)
+        {
+            for (int i = 0; i < world.Embassies.Count; i++)
+            {
+                Embassy embassy = world.Embassies[i];
+                if (embassy.Owner == owner && embassy.Host == host) return embassy;
+            }
+            return null;
+        }
+
+        /// <summary>Opening an embassy: it costs treasury, it buys a little goodwill now, and it keeps buying a
+        /// little every month while it stands. A government at war with us will not take one.</summary>
+        public static CommandResult OpenEmbassy(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            NationState other = world.Nation(command.TargetNation);
+            if (other == null || other.Id == actor.Id || other.IsDefeated) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (actor.IsAtWarWith(other.Id)) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (Find(world, actor.Id, other.Id) != null) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (world.Relation(actor.Id, other.Id) <= -60) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < EmbassyCost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= EmbassyCost;
+            world.Embassies.Add(new Embassy { Owner = actor.Id, Host = other.Id, SinceTick = world.Tick });
+            world.SetRelation(actor.Id, other.Id, world.Relation(actor.Id, other.Id) + EmbassyOpeningGain);
+            world.Events.Append(new SimEvent(world.Tick, EventType.AllianceFormed, actor.Id, other.Id, -1, -1, 0, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>Closing an embassy is free and costs the relationship.</summary>
+        public static CommandResult CloseEmbassy(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            byte host = command.TargetNation;
+            for (int i = 0; i < world.Embassies.Count; i++)
+            {
+                if (world.Embassies[i].Owner != actor.Id || world.Embassies[i].Host != host) continue;
+                world.Embassies.RemoveAt(i);
+                world.SetRelation(actor.Id, host, world.Relation(actor.Id, host) - EmbassyClosingLoss);
+                world.Events.Append(new SimEvent(world.Tick, EventType.TreatyBroken, actor.Id, host, -1, -1, 0, -1, Visibility.Public));
+                return new CommandResult(CommandOutcome.Accepted, command);
+            }
+            return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+        }
+
+        /// <summary>Mediation: a country we have an embassy in carries our message to a third government, and the
+        /// relationship with that third country improves. The go-between must be on speaking terms with both.</summary>
+        public static CommandResult Mediate(Simulation simulation, SimCommand command, NationState actor)
+        {
+            WorldState world = simulation.World;
+            NationState target = world.Nation(command.TargetNation);
+            if (target == null || target.Id == actor.Id || target.IsDefeated) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            NationState goBetween = command.Amount > 0 && command.Amount < world.Nations.Length ? world.Nation((byte)command.Amount) : null;
+            if (goBetween == null || goBetween.Id == actor.Id || goBetween.Id == target.Id) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (Find(world, actor.Id, goBetween.Id) == null) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (goBetween.IsAtWarWith(target.Id) || actor.IsAtWarWith(goBetween.Id)) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (world.Relation(goBetween.Id, target.Id) < 0) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < MediationCost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= MediationCost;
+            world.SetRelation(actor.Id, target.Id, world.Relation(actor.Id, target.Id) + MediationGain);
+            world.Events.Append(new SimEvent(world.Tick, EventType.AllianceFormed, actor.Id, target.Id, -1, -1, goBetween.Id, -1, Visibility.Public));
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>Every month an embassy stands it moves the relationship a point closer, up to a ceiling: the
+        /// staff on the ground do the work, not a button.</summary>
+        public static void MonthlyDrift(Simulation simulation)
+        {
+            WorldState world = simulation.World;
+            for (int i = 0; i < world.Embassies.Count; i++)
+            {
+                Embassy embassy = world.Embassies[i];
+                int relation = world.Relation(embassy.Owner, embassy.Host);
+                if (relation >= EmbassyCeiling) continue;
+                world.SetRelation(embassy.Owner, embassy.Host, relation + EmbassyMonthlyDrift);
+            }
+        }
+
         /// <summary>What one round of courting a nation costs, in treasury.</summary>
         public const int ImproveRelationsCost = 60;
         /// <summary>How far one round of courting moves the relation.</summary>
