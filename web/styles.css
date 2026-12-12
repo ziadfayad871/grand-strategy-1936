@@ -1541,4 +1541,4 @@ body.ui-l #app { zoom: 1.08; }
 .bank-chart { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .bank-chart .bc-head { display: flex; justify-content: space-between; font-size: 10.5px; color: #B9B0A0; }
 .bank-chart .bc-target { color: #6FA8E0; }
-.bank-chart .bc-svg { width: 100%; height: 54px; display: block; }
+.bank-chart .bc-svg { width: 100%; height: 78px; display: block; }

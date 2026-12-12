@@ -176,6 +176,8 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.Politics.PressSystem.Muzzle(this, command, actor);
                 case CommandType.SetInterestRate:
                     return GrandStrategy.Sim.Economy.CentralBank.SetRate(this, command, actor);
+                case CommandType.SetTariff:
+                    return GrandStrategy.Sim.Economy.Customs.SetTariff(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:
@@ -772,6 +774,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Diplomacy.DiplomacySystem.MonthlyDrift(this);
             if (World.Tick % Config.EconomyTicks == 0) Politics.PressSystem.Monthly(World);
             if (World.Tick % Config.EconomyTicks == 0) Economy.CentralBank.Monthly(World);
+            if (World.Tick % Config.EconomyTicks == 0) Economy.Customs.Monthly(World, Map);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
             GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);

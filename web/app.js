@@ -2635,34 +2635,54 @@
 
   // The central bank: one lever, what prices are doing, and what they take off the money collected.
 
-  // The last twelve months of prices, with the target drawn across them: the space under the numbers, used.
+  // The last twelve months of prices: months along the bottom, percent up the side, and the target drawn across.
   function inflationChart(bank) {
     var history = (bank.history || []).slice(-12);
     var target = bank.target == null ? 6 : bank.target;
-    var width = 620, height = 74, pad = 16;
-    var top = Math.max(20, target + 8);
-    for (var i = 0; i < history.length; i++) top = Math.max(top, history[i] + 4);
-    var step = history.length > 1 ? (width - pad * 2) / (history.length - 1) : 0;
-    var y = function (value) { return height - pad - (value / top) * (height - pad * 2); };
-    var points = [];
-    for (var j = 0; j < history.length; j++) points.push((pad + j * step).toFixed(1) + ',' + y(history[j]).toFixed(1));
-    var line = points.length ? '<polyline points="' + points.join(' ') + '" fill="none" stroke="#E8C572" stroke-width="2"/>' : '';
-    var dots = '';
-    for (var k = 0; k < points.length; k++) {
-      var xy = points[k].split(',');
-      dots += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="2" fill="#E8C572"/>';
+    var width = 620, height = 96, left = 34, right = 12, topPad = 10, bottomPad = 18;
+    var peak = Math.max(10, target);
+    for (var i = 0; i < history.length; i++) peak = Math.max(peak, history[i]);
+    var plotW = width - left - right, plotH = height - topPad - bottomPad;
+    var y = function (v) { return topPad + plotH - (v / peak) * plotH; };
+    var x = function (index) {
+      return history.length > 1 ? left + (index / (history.length - 1)) * plotW : left + plotW / 2;
+    };
+    // the vertical axis: three real readings with their gridlines
+    var grid = '';
+    for (var g = 0; g <= 2; g++) {
+      var value = Math.round(peak * g / 2);
+      var gy = y(value).toFixed(1);
+      grid += '<line x1="' + left + '" y1="' + gy + '" x2="' + (width - right) + '" y2="' + gy +
+        '" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>' +
+        '<text x="' + (left - 6) + '" y="' + (Number(gy) + 3).toFixed(1) + '" fill="#8b8b8b" font-size="9" text-anchor="end">' +
+        escapeHtml(digits(value) + '%') + '</text>';
     }
+    // the months along the bottom: every reading, labelled every other one so they never collide
+    var months = '';
+    for (var m = 0; m < history.length; m++) {
+      if (history.length > 6 && m % 2 === 1) continue;
+      months += '<text x="' + x(m).toFixed(1) + '" y="' + (height - 4) + '" fill="#8b8b8b" font-size="9" text-anchor="middle">' +
+        escapeHtml(digits(m + 1)) + '</text>';
+    }
+    var points = [], dots = '';
+    for (var j = 0; j < history.length; j++) {
+      var px = x(j).toFixed(1), py = y(history[j]).toFixed(1);
+      points.push(px + ',' + py);
+      dots += '<circle cx="' + px + '" cy="' + py + '" r="2.2" fill="#F0D79A"/>';
+    }
+    // the price line is the loud one, the target is a quiet dashed guide with its own name
+    var line = points.length
+      ? '<polyline points="' + points.join(' ') + '" fill="none" stroke="#F0D79A" stroke-width="2.6" stroke-linejoin="round"/>'
+      : '';
     var targetY = y(target).toFixed(1);
-    var labels = '';
-    for (var l = 0; l < history.length; l += 3) {
-      labels += '<text x="' + (pad + l * step).toFixed(0) + '" y="' + (height - 2) + '" fill="#8b8b8b" font-size="9">' +
-        escapeHtml(digits(history[l]) + '%') + '</text>';
-    }
+    var targetLine = '<line x1="' + left + '" y1="' + targetY + '" x2="' + (width - right) + '" y2="' + targetY +
+      '" stroke="#6FA8E0" stroke-width="1.2" stroke-dasharray="5 4"/>' +
+      '<text x="' + (width - right) + '" y="' + (Number(targetY) - 4).toFixed(1) +
+      '" fill="#6FA8E0" font-size="9" text-anchor="end">' + escapeHtml(L('Target')) + ' ' + escapeHtml(digits(target) + '%') + '</text>';
     return '<div class="bank-chart"><div class="bc-head"><span>' + escapeHtml(L('Prices, last twelve months')) +
-      '</span><span class="bc-target">' + escapeHtml(L('Target')) + ' ' + escapeHtml(digits(target) + '%') + '</span></div>' +
+      '</span><span class="bc-target">' + escapeHtml(L('the line above is prices, the dashed one is the target')) + '</span></div>' +
       '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" class="bc-svg">' +
-      '<line x1="' + pad + '" y1="' + targetY + '" x2="' + (width - pad) + '" y2="' + targetY +
-      '" stroke="#6FA8E0" stroke-width="1" stroke-dasharray="4 3"/>' + line + dots + labels + '</svg></div>';
+      grid + targetLine + line + dots + months + '</svg></div>';
   }
 
   function showBank() {
@@ -2679,8 +2699,7 @@
         tile(L('Inflation'), digits(b.inflation) + '%', '') +
         tile(L('Income kept'), digits(income) + '%', '') + '</div>' +
         inflationChart(b) +
-        '<div class="bank-rates">' + rates + '</div>' +
-        '<p class="muted bank-note">' + escapeHtml(L('A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.')) + '</p>';
+        '<div class="bank-rates">' + rates + '</div>';
       openSheet(L('Central bank'), '<div class="dash one">' +
         block(L('The bank'), [L('Rate')], body, true) + '</div>');
       Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-rate]'), function (button) {
