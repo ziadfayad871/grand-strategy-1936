@@ -317,20 +317,38 @@
   function loadMap(which) {
     var paths = ['../world-' + which + '.gsmap', 'world-' + which + '.gsmap',
                  '../data/provinces/world-' + which + '.gsmap'];
+    var failures = [];
     function attempt(index) {
-      if (index >= paths.length) return Promise.reject(new Error('no map file for ' + which));
-      return fetch(paths[index]).then(function (response) {
-        if (!response.ok) throw new Error(paths[index] + ': HTTP ' + response.status);
-        return response.arrayBuffer();
-      }).then(function (buffer) { return GSMap.parse(new Uint8Array(buffer)); })
-        .catch(function () { return attempt(index + 1); });
-    }
-    return attempt(0).catch(function () {
-      return GS.call('map', { era: which }).then(function (payload) {
-        if (!payload || !payload.base64) throw new Error('map payload empty');
-        return GSMap.parseBase64(payload.base64);
+      if (index >= paths.length) {
+        if (GS.isNative) throw new Error('Map ' + which + ': ' + failures.join('; '));
+        return GS.call('map', { era: which }).then(function (payload) {
+          if (!payload || !payload.base64) throw new Error('Map ' + which + ': ' + failures.join('; '));
+          return GSMap.parseBase64(payload.base64);
+        });
+      }
+      var path = paths[index];
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer;
+      var deadline = new Promise(function (_, reject) {
+        timer = global.setTimeout(function () {
+          reject(new Error('timed out'));
+          if (controller) controller.abort();
+        }, 4000);
       });
-    });
+      var request = fetch(path, controller ? { signal: controller.signal } : {}).then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.arrayBuffer();
+      }).then(function (buffer) { return GSMap.parse(new Uint8Array(buffer)); });
+      return Promise.race([request, deadline]).then(function (parsed) {
+        global.clearTimeout(timer);
+        return parsed;
+      }, function (error) {
+        global.clearTimeout(timer);
+        failures.push(path + ': ' + (error.message || error));
+        return attempt(index + 1);
+      });
+    }
+    return attempt(0);
   }
 
   function useMap(parsed) {
@@ -341,19 +359,34 @@
   }
 
   // START leads to the map, not to a list: the map is the nation picker, and a tap puts a small card up
+  var campaignOpening = false;
+  function showStartFailure(stage, error) {
+    pickingNation = false;
+    document.body.classList.remove('picking');
+    $('pick-card').classList.add('hidden');
+    $('game').classList.add('hidden');
+    $('start').classList.remove('hidden');
+    fatalError(stage, error);
+  }
+
   function enterNationPick() {
+    if (campaignOpening) return;
+    campaignOpening = true;
     var ready = (map && mapEra === era) ? Promise.resolve() : loadMap(era).then(useMap);
-    ready.then(function () {
+    return ready.then(function () {
       pickingNation = true;
       document.body.classList.add('picking');
-      $('start').classList.add('hidden');
       $('game').classList.remove('hidden');
       $('pick-card').classList.add('hidden');
-      // the canvas can only be measured once the game screen is on: a hidden element has no width
-      if (!canvas) setupCanvas(); else { canvas.width = 0; canvas.height = 0; resize(); }
+      if (!canvas) setupCanvas(); else resize();
+      if (!ctx || !canvas.width || !canvas.height) throw new Error('No drawable map canvas');
       fitToScreen(true);
-      draw();
-    }).catch(function (error) { fatalError('Could not open the map', error); });
+      $('start').classList.add('hidden');
+      campaignOpening = false;
+    }).catch(function (error) {
+      campaignOpening = false;
+      showStartFailure('Could not open the map', error);
+    });
   }
 
   // the map carries the Arabic name of every nation and every province: hand them to the Arabic pass once
@@ -661,13 +694,19 @@
   }
 
   function startGame(tag) {
+    if (campaignOpening) return;
+    campaignOpening = true;
+    var stage = 'Loading map';
     var ready = (map && mapEra === era) ? Promise.resolve() : loadMap(era).then(useMap);
     return ready.then(function () {
+      stage = 'Creating campaign';
       var cheatsBox = $('cheats-check');
-      return GS.call('newgame', { tag: tag, era: era, cheats: !!(cheatsBox && cheatsBox.checked),
+      return GS.startCampaign({ tag: tag, era: era, cheats: !!(cheatsBox && cheatsBox.checked),
         difficulty: Number(settings.difficulty) });
     }).then(function (payload) {
-      if (!payload || !payload.ok) throw new Error((payload && payload.error) || 'newgame failed');
+      if (!payload || !payload.ok || !payload.state || !payload.state.player || !Array.isArray(payload.state.armies))
+        throw new Error((payload && payload.error) || 'Incomplete newgame response');
+      stage = 'Drawing campaign';
       state = payload.state;
       // the card and the map must read the same army: the state call is the engine's own word on what a unit
       // carries, so the client keeps that answer instead of the copy the new-game reply happened to carry
@@ -680,8 +719,8 @@
       }).catch(function () {});
       $('start').classList.add('hidden');
       $('game').classList.remove('hidden');
-      // one broken node must never take the whole interface down with it
-      try { setupCanvas(); } catch (error) { if (global.console) global.console.error('setup: ' + (error && error.message)); }
+      if (!canvas) setupCanvas(); else resize();
+      if (!ctx || !canvas.width || !canvas.height) throw new Error('No drawable campaign canvas');
       try { watchLogoForDiagnosis(); } catch (error) { recordError(error); }
       centreOnPlayer();
       refresh();
@@ -695,10 +734,10 @@
       animateView(targetScale, targetX, targetY, 900);
       // the vector paths are only needed once the player zooms in; build them while the first frame settles
       global.setTimeout(function () { if (renderer) renderer.warmPaths(); }, 600);
+      campaignOpening = false;
     }).catch(function (error) {
-      var text = (error && error.message) ? error.message : String(error);
-      showError('Could not start the match: ' + text);
-      openSheet('Could not start', '<p class="muted">The engine did not answer the start request. Close the game and open it again.</p><p class="muted">' + digits(text) + '</p>');
+      campaignOpening = false;
+      showStartFailure(stage, error);
     });
   }
 
@@ -3192,8 +3231,13 @@
         tickInFlight = true;
         GS.call('tick', { ticks: 1 }).then(function (payload) {
           tickInFlight = false;
-          if (payload && payload.state) { state = payload.state; refresh(); }
-        }).catch(function (error) { tickInFlight = false; showError(error); });
+          if (!payload || !payload.ok || !payload.state) throw new Error((payload && payload.error) || 'Missing tick state');
+          state = payload.state; refresh();
+        }).catch(function (error) {
+          tickInFlight = false;
+          setRunning(false);
+          fatalError('Simulation paused', error);
+        });
       }, SPEED_MS[speed] || 900);
     }
     setText('clock-button', running ? 'Pause' : 'Play');
@@ -6233,7 +6277,7 @@
     });
     $('sheet-close').onclick = closeSheet;
     wire('sheet', function (event) { if (event.target === $('sheet')) closeSheet(); });
-    wire('start-button', function () { enterNationPick(); });
+    wire('start-button', function (event) { if (event) event.preventDefault(); enterNationPick(); });
     function setOptionsOpen(open) {
       var box = $('start-options');
       if (!box) return;
@@ -6248,7 +6292,8 @@
     wire('options-done', function () { setOptionsOpen(false); });
     wire('diag-button', function () { showDiag(true); });
     wire('diag-close', function () { showDiag(false); });
-    wire('pick-play', function () {
+    wire('pick-play', function (event) {
+      if (event) event.preventDefault();
       if (!pickedTag) return;
       pickingNation = false;
       document.body.classList.remove('picking');
@@ -6265,6 +6310,7 @@
     wire('create-world', function () {
       openSheet('Shared world', '<p class="muted">The shared world runs on a server you host. Details are in the repo.</p>');
     });
+    document.addEventListener('submit', function (event) { event.preventDefault(); });
     boot();
   }
   if (document.readyState === 'loading') global.addEventListener('DOMContentLoaded', wireGame);

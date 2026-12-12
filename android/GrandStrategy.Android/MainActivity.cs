@@ -39,7 +39,7 @@ namespace GrandStrategy.Android
         private TextView _startup;
         private bool _ready;
         private string _provider = "WebView: provider not yet available";
-        private string DiagnosticTitle => _provider + " | Android " + Build.VERSION.Release + " | IMPERIUM 1.129.0\n";
+        private string DiagnosticTitle => _provider + " | Android " + Build.VERSION.Release + " | IMPERIUM 1.130.0\n";
         private string _stage = "Android activity";
 
         private void StartupFailure(string message)
@@ -142,6 +142,11 @@ namespace GrandStrategy.Android
             public AssetLoader(MainActivity activity)
             {
                 _activity = activity;
+            }
+
+            public override bool ShouldOverrideUrlLoading(WebView view, IWebResourceRequest request)
+            {
+                return request != null && request.IsForMainFrame;
             }
 
             public override bool OnRenderProcessGone(WebView view, RenderProcessGoneDetail detail)
@@ -249,6 +254,22 @@ namespace GrandStrategy.Android
                     _activity._ready = true;
                     if (!string.Equals(status, "ready", StringComparison.Ordinal))
                         _activity.StartupFailure(status?.Substring(0, Math.Min(status.Length, 500)) ?? "Unknown startup problem");
+                });
+            }
+
+            [JavascriptInterface]
+            [Java.Interop.Export("startCampaign")]
+            public void startCampaign(string args)
+            {
+                _ = System.Threading.Tasks.Task.Run(() =>
+                {
+                    string response = call("newgame", args);
+                    var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(response));
+                    _activity.RunOnUiThread(() =>
+                    {
+                        if (_activity.IsFinishing || _activity._web == null) return;
+                        _activity._web.EvaluateJavascript("window.GSReceiveCampaign && window.GSReceiveCampaign('" + encoded + "')", null);
+                    });
                 });
             }
 

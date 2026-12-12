@@ -260,6 +260,19 @@
     if (callLog.length > 20) callLog.shift();
   }
 
+  var campaignReply = null;
+  global.GSReceiveCampaign = function (encoded) {
+    if (!campaignReply) return;
+    var reply = campaignReply;
+    campaignReply = null;
+    try {
+      var bytes = global.atob(encoded);
+      var text = new Uint8Array(bytes.length);
+      for (var i = 0; i < bytes.length; i++) text[i] = bytes.charCodeAt(i);
+      reply.resolve(JSON.parse(new TextDecoder('utf-8').decode(text)));
+    } catch (error) { reply.reject(error); }
+  };
+
   var GS = {
     isNative: !!global.GSAndroid,
     call: function (method, args) {
@@ -295,6 +308,19 @@
       }
       return stubCall(method, args).then(function (payload) { finish(true, 'fixture'); return payload; },
         function (error) { finish(false, String((error && error.message) || error)); throw error; });
+    },
+    startCampaign: function (args) {
+      if (!GS.isNative || typeof global.GSAndroid.startCampaign !== 'function') return GS.call('newgame', args);
+      if (campaignReply) return Promise.reject(new Error('Campaign creation is still running'));
+      return new Promise(function (resolve, reject) {
+        var timer = global.setTimeout(function () { reject(new Error('Campaign creation timed out')); }, 12000);
+        campaignReply = {
+          resolve: function (payload) { global.clearTimeout(timer); resolve(payload); },
+          reject: function (error) { global.clearTimeout(timer); reject(error); }
+        };
+        try { global.GSAndroid.startCampaign(JSON.stringify(args)); }
+        catch (error) { var pending = campaignReply; campaignReply = null; pending.reject(error); }
+      });
     },
     // Flags are the one picture the game carries: a real flag image per nation, bundled with the app.
     flagUrl: function (tag) {
