@@ -557,6 +557,21 @@
       var at = screenOf(province.cx, province.cy);
       var x = at[0], y = at[1];
       var d = scale > 2.4 ? 6 : 4.5;
+      // the reach the engine projects: a faint disc on every province the base actually supplies to, so the
+      // ring on the map is the engine's lane list and not a radius drawn in the page
+      if (site.reach && site.reach.length) {
+        ctx.save();
+        ctx.fillStyle = site.mine ? 'rgba(217,163,60,.22)' : 'rgba(40,34,26,.16)';
+        for (var k = 0; k < site.reach.length; k++) {
+          var lane = this.map.provinces[site.reach[k]];
+          if (!lane || lane.cx == null) continue;
+          var lp = screenOf(lane.cx, lane.cy);
+          ctx.beginPath();
+          ctx.arc(lp[0], lp[1], scale > 2.4 ? 7 : 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
       ctx.save();
       // a stem from the province centre, so the diamond is clearly pinned to its ground
       ctx.strokeStyle = site.mine ? '#D9A33C' : 'rgba(30,26,20,.75)';

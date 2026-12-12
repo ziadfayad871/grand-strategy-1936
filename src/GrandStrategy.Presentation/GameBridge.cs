@@ -352,6 +352,17 @@ namespace GrandStrategy.Presentation
             return new Dictionary<string, object> { { "ok", true }, { "kind", "state" }, { "state", StatePayload() } };
         }
 
+        /// <summary>The provinces a base actually reaches, straight from the supply system's own naval reach.</summary>
+        private List<int> ReachOf(GrandStrategy.Sim.World.MilitaryBase site)
+        {
+            List<int> reach = new List<int>();
+            if (_sim == null || site == null) return reach;
+            if (site.Kind != GrandStrategy.Sim.World.BaseKind.Naval) return reach;
+            List<int> lanes = GrandStrategy.Sim.World.BaseSystem.NavalReach(_sim, site.ProvinceId, site.Owner);
+            for (int i = 0; i < lanes.Count; i++) reach.Add(lanes[i]);
+            return reach;
+        }
+
         private Dictionary<string, object> StatePayload()
         {
             WorldState world = _sim.World;
@@ -384,7 +395,10 @@ namespace GrandStrategy.Presentation
                     { "tag", holder != null ? holder.Tag : "" },
                     { "hostTag", host != null ? host.Tag : "" },
                     { "mine", site.Owner == world.PlayerNation },
-                    { "granted", site.Granted }
+                    { "granted", site.Granted },
+                    // the reach the engine actually projects from this base: the same lane list the supply pass
+                    // walks, so the ring on the map is the engine's answer and not a number typed in the page
+                    { "reach", ReachOf(site) }
                 });
             }
             List<object> armies = new List<object>();

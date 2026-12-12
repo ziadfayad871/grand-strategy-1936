@@ -888,9 +888,9 @@
     // before a nation is chosen there is no game state to colour the map from: paint the world from the map's own
     // ownership so the picker is a real map, not an empty canvas
     if (!renderer.base) renderer.buildOwners(null, null, -1);
-    // smooth scaling is the expensive one: while the finger is moving the frame uses the nearest neighbour, and the
-    // first frame after the gesture settles puts the smoothing back
-    ctx.imageSmoothingEnabled = !gestureLive;
+    // the map looks the same whether or not a finger is on it: smoothing stays on during a gesture, because the
+    // nearest-neighbour shortcut made the colours and edges change the moment the map moved
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(renderer.base, view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
     // while a nation is being picked the map is the whole screen: no night wash, the colours are the choice
     if (night) {
@@ -904,7 +904,8 @@
     }
 
     // above the zoom threshold the provinces are redrawn as vectors, so the edges stay crisp instead of blurring
-    if (!gestureLive && view.scale > GSMap.MapRenderer.VectorThreshold && state) {
+    // the vectors are the province fills: skipping them during a gesture is what made a moving map look washed out
+    if (view.scale > GSMap.MapRenderer.VectorThreshold && state) {
       var ownersNow = state.owners ? ownersFromBase64(state.owners) : null;
       var controllersNow = state.controllers ? ownersFromBase64(state.controllers) : null;
       renderer.drawVectors(ctx, ownersNow, controllersNow, selectedProvince, view, rect, dpr);
@@ -917,7 +918,7 @@
     renderer.drawCanals(ctx, view.scale);
     ctx.restore();
 
-    if (state && !gestureLive) drawProvinceLabels(ctx, rect);
+    if (state) drawProvinceLabels(ctx, rect);
     if (state && state.bases && state.bases.length) {
       renderer.drawBases(ctx, state.bases, function (lon, lat) {
         var point = renderer.project(lon, lat, renderer.width, renderer.height);
