@@ -54,6 +54,12 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
+    'Ports and customs': 'الموانئ والجمارك', 'The tariff': 'الجمارك', 'The tariff now': 'الجمارك دلوقتي', 'Rate': 'النسبة',
+    'Ports': 'الموانئ', 'Customs a month': 'الجمارك في الشهر', 'unrest': 'غضب',
+    'Above': 'فوق', 'the smugglers take over and the port provinces lose order.': 'التهريب بيزيد ومحافظات الموانئ بتفقد النظام.',
+    'Below': 'تحت', 'the ports stay quiet.': 'الموانئ بتفضل هادية.',
+    'Could not read the customs.': 'مش قادر أقرا الجمارك.',
+    'No port yet. A port is in the build list.': 'مفيش ميناء لسه. الميناء موجود في قايمة البناء.',
     'Water and dams': 'المية والسدود', 'Water': 'مية', 'The thirstiest provinces': 'أعطش المحافظات',
     'The country makes': 'البلد بتطلع', 'of the': 'من', 'it drinks': 'اللي بتشربه',
     'Dams': 'السدود', 'done': 'خلص', 'building': 'بيتبني', 'a dam waters its own province': 'السد بيزوّد مية محافظته',

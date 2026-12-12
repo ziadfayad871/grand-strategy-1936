@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 29;
+        public const int Version = 30;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -323,17 +323,24 @@ namespace GrandStrategy.Sim.Persistence
             // the money: a rate the player moved, and prices that moved on their own
             int moneyRows = 0;
             for (int n = 1; n < world.Nations.Length; n++)
-                if (world.Nations[n].InterestRate != GrandStrategy.Sim.Economy.CentralBank.NeutralRate || world.Nations[n].Inflation != 0) moneyRows++;
+            {
+                NationState row = world.Nations[n];
+                bool moved = row.InterestRate != GrandStrategy.Sim.Economy.CentralBank.NeutralRate || row.Inflation != 0 ||
+                             row.TariffRate != GrandStrategy.Sim.Economy.Customs.DefaultTariff;
+                if (moved) moneyRows++;
+            }
             writer.WriteVarUInt((uint)moneyRows);
             for (int n = 1; n < world.Nations.Length; n++)
             {
                 NationState state = world.Nations[n];
-                if (state.InterestRate == GrandStrategy.Sim.Economy.CentralBank.NeutralRate && state.Inflation == 0) continue;
+                if (state.InterestRate == GrandStrategy.Sim.Economy.CentralBank.NeutralRate && state.Inflation == 0 &&
+                    state.TariffRate == GrandStrategy.Sim.Economy.Customs.DefaultTariff) continue;
                 writer.WriteByte((byte)n);
                 writer.WriteByte(state.InterestRate);
                 writer.WriteVarInt(state.Inflation);
                 writer.WriteVarUInt((uint)state.InflationHistory.Count);
                 for (int h = 0; h < state.InflationHistory.Count; h++) writer.WriteVarInt(state.InflationHistory[h]);
+                writer.WriteByte(state.TariffRate);
             }
 
             world.Events.Write(writer);
@@ -742,6 +749,7 @@ namespace GrandStrategy.Sim.Persistence
                     byte nation = reader.ReadByte();
                     byte rate = reader.ReadByte();
                     int inflation = reader.ReadVarInt();
+                    byte tariff = GrandStrategy.Sim.Economy.Customs.DefaultTariff;
                     NationState state = world.Nation(nation);
                     if (version >= 29)
                     {
@@ -754,9 +762,12 @@ namespace GrandStrategy.Sim.Persistence
                             state.InflationHistory.AddRange(history);
                         }
                     }
+                    // the tariff byte is read before the null check: the stream must advance either way
+                    if (version >= 30) tariff = reader.ReadByte();
                     if (state == null) continue;
                     state.InterestRate = rate;
                     state.Inflation = inflation;
+                    if (version >= 30) state.TariffRate = tariff;
                 }
             }
 

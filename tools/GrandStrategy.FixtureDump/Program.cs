@@ -258,6 +258,28 @@ internal static class Program
         // the press only runs when the state produces a story: a high tax rate is one a player can set
         bridge.Call("tax", "{\"rate\":70}");
         Save(outDir, "press", bridge.Call("press", "{}"));
+        // ports on a few of the player's own provinces, finished at once, so the customs screen has real ports
+        bridge.Call("cheat", "{\"which\":1,\"value\":3000}");
+        int portsBuilt = 0;
+        var portWorld = bridge.Simulation.World;
+        // the richest coastal provinces get the ports: a customs house is only worth what moves through it
+        var portCandidates = new List<int>();
+        for (int p = 0; p < portWorld.Provinces.Length; p++)
+        {
+            if (portWorld.Provinces[p].Controller != portWorld.PlayerNation) continue;
+            if (portWorld.Provinces[p].Building != 0) continue;
+            if (p >= bridge.Map.Provinces.Length || !bridge.Map.Provinces[p].IsCoastal) continue;
+            portCandidates.Add(p);
+        }
+        portCandidates.Sort((a, b) => portWorld.Provinces[b].Wealth.CompareTo(portWorld.Provinces[a].Wealth));
+        for (int i = 0; i < portCandidates.Count && portsBuilt < 4; i++)
+        {
+            bridge.Call("build", "{\"province\":" + portCandidates[i] + ",\"kind\":5}");
+            portsBuilt++;
+        }
+        bridge.Call("cheat", "{\"which\":4,\"value\":8}");
+        Console.WriteLine("ports built " + portsBuilt);
+
         // a dam on a province the player owns that has no building yet, so the water panel shows a real dam
         bridge.Call("cheat", "{\"which\":1,\"value\":3000}");
         var damWorld = bridge.Simulation.World;
@@ -274,6 +296,7 @@ internal static class Program
         Save(outDir, "bank", bridge.Call("bank", "{}"));
         Save(outDir, "resources", bridge.Call("resources", "{}"));
         Save(outDir, "water", bridge.Call("water", "{}"));
+        Save(outDir, "customs", bridge.Call("customs", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 

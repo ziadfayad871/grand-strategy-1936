@@ -2822,6 +2822,45 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showCustoms() {
+    GS.call('customs', {}).then(function (c) {
+      if (!c || !c.ok) { openSheet(L('Ports and customs'), '<p class="muted">' + escapeHtml(L('Could not read the customs.')) + '</p>'); return; }
+      var rates = '';
+      for (var r = 0; r <= (c.max || 40); r += 10) {
+        rates += '<button class="btn tiny' + (r === c.tariff ? ' on' : '') + '" data-tariff="' + r + '"' +
+          (r === c.tariff ? ' disabled' : '') + '>' + ltr(digits(r) + '%') + '</button>';
+      }
+      var ports = c.portList || [];
+      var rows = '';
+      for (var i = 0; i < ports.length && i < 3; i++) {
+        var p = ports[i];
+        var label = (settings.lang === 'ar' ? (p.nameAr || p.name) : p.name);
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
+          '<span class="rr-num">' + escapeHtml(L('unrest')) + ' ' + ltr(digits(p.unrest)) + '</span></div>' +
+          '<div class="rr-bar' + (p.unrest > 25 ? ' short' : '') + '"><i style="width:' + Math.min(100, p.unrest) + '%"></i></div></div>';
+      }
+      if (!ports.length) rows = '<p class="muted">' + escapeHtml(L('No port yet. A port is in the build list.')) + '</p>';
+      var warn = c.smuggling
+        ? '<div class="rr-note">' + escapeHtml(L('Above')) + ' ' + ltr(digits(c.threshold) + '%') + ' ' +
+          escapeHtml(L('the smugglers take over and the port provinces lose order.')) + '</div>'
+        : '<div class="rr-note">' + escapeHtml(L('Below')) + ' ' + ltr(digits(c.threshold) + '%') +
+          ' ' + escapeHtml(L('the ports stay quiet.')) + '</div>';
+      var head = '<div class="rr-head">' + escapeHtml(L('Ports')) + ' ' + ltr(digits(c.ports)) +
+        ' · ' + escapeHtml(L('The tariff now')) + ' ' + ltr(digits(c.tariff) + '%') +
+        ' · ' + escapeHtml(L('Customs a month')) + ' ' + ltr(digits((Math.round((c.revenue || 0) * 10) / 10).toFixed(1))) + '</div>';
+      openSheet(L('Ports and customs'), '<div class="dash one">' +
+        block(L('The tariff'), [L('Rate')], head + '<div class="bank-rates">' + rates + '</div>' + rows + warn, true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-tariff]'), function (button) {
+        button.onclick = function () {
+          GS.call('tariff', { rate: parseInt(button.getAttribute('data-tariff'), 10) }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            showCustoms();
+          }).catch(function (error) { showError(error); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4574,6 +4613,7 @@
       rows.push({ id: 'bank', label: L('Central bank') });
       rows.push({ id: 'resources', label: L('Natural resources') });
       rows.push({ id: 'water', label: L('Water and dams') });
+      rows.push({ id: 'customs', label: L('Ports and customs') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4599,6 +4639,7 @@
     if (id === 'bank') return showBank();
     if (id === 'resources') return showResources();
     if (id === 'water') return showWater();
+    if (id === 'customs') return showCustoms();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

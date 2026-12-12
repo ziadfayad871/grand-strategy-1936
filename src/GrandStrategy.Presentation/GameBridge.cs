@@ -172,6 +172,8 @@ namespace GrandStrategy.Presentation
                 case "bank": return Json(BankPanel());
                 case "resources": return Json(ResourcesPanel());
                 case "water": return Json(WaterPanel());
+                case "customs": return Json(CustomsPanel());
+                case "tariff": return Json(Command(CommandType.SetTariff, 0, -1, -1, Int(args, "rate", 15)));
                 case "interest": return Json(Command(CommandType.SetInterestRate, 0, -1, -1, Int(args, "rate", 8)));
                 case "addresspress": return Json(Command(CommandType.AddressPress, 0, -1));
                 case "muzzlepress": return Json(Command(CommandType.MuzzlePress, 0, -1));
@@ -1316,6 +1318,40 @@ namespace GrandStrategy.Presentation
 
         /// <summary>The central bank: the one lever the government holds, what prices are doing, and what that
         /// costs the treasury it actually collects.</summary>
+        /// <summary>The ports a nation holds, what they collect at the tariff it set, and what that tariff costs it.</summary>
+        private Dictionary<string, object> CustomsPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "customs";
+            result["ports"] = GrandStrategy.Sim.Economy.Customs.Ports(world, player.Id, _map);
+            result["tariff"] = player.TariffRate;
+            result["max"] = GrandStrategy.Sim.Economy.Customs.MaxTariff;
+            result["threshold"] = GrandStrategy.Sim.Economy.Customs.SmugglingThreshold;
+            result["default"] = GrandStrategy.Sim.Economy.Customs.DefaultTariff;
+            result["revenue"] = Math.Round(GrandStrategy.Sim.Economy.Customs.Revenue(world, player, _map));
+            List<object> ports = new List<object>();
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                ProvinceState province = world.Provinces[i];
+                if (province.Controller != player.Id) continue;
+                if (province.Building != (byte)GrandStrategy.Sim.Economy.BuildingKind.Port) continue;
+                if (_map != null && i < _map.Provinces.Length && !_map.Provinces[i].IsCoastal) continue;
+                ports.Add(new Dictionary<string, object>
+                {
+                    { "name", province.Name }, { "nameAr", province.NameArabic },
+                    { "wealth", province.Wealth },
+                    { "unrest", province.Unrest }
+                });
+            }
+            result["portList"] = ports;
+            result["smuggling"] = player.TariffRate > GrandStrategy.Sim.Economy.Customs.SmugglingThreshold;
+            return result;
+        }
+
         /// <summary>The water a nation makes against the water its people drink, and the dams behind both numbers.</summary>
         private Dictionary<string, object> WaterPanel()
         {
