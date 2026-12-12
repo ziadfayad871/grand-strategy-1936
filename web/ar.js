@@ -311,6 +311,7 @@
     'Units, generals and procurement': 'الوحدات والقادة والمشتريات',
     'Fleets, missions and blockade': 'الأساطيل والمهام والحصار',
     'Wings, missions and air defence': 'الأسراب والمهام والدفاع الجوي',
+    'short by': 'ناقص',
     'Pick a project and spend points': 'اختار مشروع واصرف نقاط',
     'Government and the cabinet': 'الحكومة والوزارة',
     'Every nation you can reach': 'كل دولة تقدر توصلها',

@@ -1809,7 +1809,10 @@ namespace GrandStrategy.Presentation
                 stressed.Add(new Dictionary<string, object>
                 {
                     { "name", province.Name }, { "nameAr", province.NameArabic },
-                    { "percent", Math.Round(Math.Min(100.0, supply / need * 100.0)) }
+                    { "percent", Math.Round(Math.Min(100.0, supply / need * 100.0)) },
+                    // the ratio alone cannot tell the crowded province from the empty one: every undammed province
+                    // sits at the same percentage, so the row carries the population that makes it hurt
+                    { "population", province.Population }
                 });
             }
             result["stressed"] = stressed;

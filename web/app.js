@@ -202,6 +202,15 @@
     return sign + Math.round(abs);
   }
 
+  // the engine sends reputation as a 0..1 score; every screen prints it as a percentage so the same nation cannot
+  // read 1 on one screen and 100% on another
+  function rep(value) {
+    if (value == null || value === '') return '-';
+    var n = Number(value);
+    if (!isFinite(n)) return String(value);
+    return Math.round(n * 100) + '%';
+  }
+
   function digits(value) {
     var text = String(value);
     var out = '';
@@ -1511,7 +1520,7 @@
       ['Provinces', digits(player.provinces), ''],
       ['Stability', digits(player.stability), ''],
       ['Exhaustion', digits(player.exhaustion), ''],
-      ['Reputation', digits(player.reputation), ''],
+      ['Reputation', rep(player.reputation), ''],
       ['taxes', digits(player.taxRate == null ? 40 : player.taxRate) + '%', ''],
       ['Food', digits(player.food), ''],
       ['Water', digits(player.water), ''],
@@ -2819,7 +2828,8 @@
       var rows = '';
       (w.stressed || []).forEach(function (row) {
         var label = ar ? (row.nameAr || row.name) : row.name;
-        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
+        var shortText = (row.population != null) ? ' · ' + L('Population') + ' ' + digits(row.population) : '';
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + escapeHtml(shortText) + '</span>' +
           '<span class="rr-num">' + ltr(digits(Math.round(row.percent)) + '%') + '</span></div>' +
           '<div class="rr-bar' + (row.percent < 100 ? ' short' : '') + '"><i style="width:' +
           Math.round(Math.min(100, row.percent)) + '%"></i></div></div>';
@@ -3198,7 +3208,7 @@
       var govName = ar ? (payload.governmentArabic || payload.government) : payload.government;
       var head = '<div class="tiles">' + tile(L('Government'), escapeHtml(govName || '-'), '') +
         tile(L('Stability'), dash(payload.stability), '') + tile(L('War exhaustion'), dash(payload.exhaustion), '') +
-        tile(L('Reputation'), dash(payload.reputation), '') + '</div>';
+        tile(L('Reputation'), rep(payload.reputation), '') + '</div>';
       var parliament = '<div class="plist">';
       for (var i = 0; i < parties.length; i++) {
         var party = parties[i];
@@ -3937,7 +3947,7 @@
       '</div>' + sparkline(history.treasury, '#E8C572') +
       '<div class="bars" style="margin-top:4px">' +
       iconBar('stability', 'Stability', dash(player.stability), player.stability || 0) +
-      iconBar('reputation', 'Reputation', dash(player.reputation), player.reputation || 0) +
+      iconBar('reputation', 'Reputation', rep(player.reputation), (player.reputation || 0) * 100) +
       iconBar('food', 'Food', dash(player.food), Math.min(100, player.food || 0)) +
       iconBar('goods', 'Goods', dash(player.goods), Math.min(100, player.goods || 0)) +
       '</div>',
@@ -4435,10 +4445,10 @@
           '<div class="pbar"><div class="pbar-fill" style="width:' + mins[i].competence + '%"></div></div>';
       return panelFrame('Government', ['Rule', 'Ministers'], ['<div class="tiles">' +
         tile('Government', amount(player.governmentName), '') + tile('Stability', dash(player.stability), '') +
-        tile('Reputation', dash(player.reputation), '') + tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
+        tile('Reputation', rep(player.reputation), '') + tile('Tax', dash(player.taxRate == null ? 40 : player.taxRate, '%'), '') +
         '</div><div class="bars" style="margin-top:4px">' +
         barRow('Stability', dash(player.stability), player.stability || 0) +
-        barRow('Reputation', dash(player.reputation), player.reputation || 0) + '</div>',
+        barRow('Reputation', rep(player.reputation), (player.reputation || 0) * 100) + '</div>',
         '<div class="plist">' + (rows || '<p class="muted">No ministers appointed.</p>') + '</div>']);
     }
     if (name === 'statistics') {
