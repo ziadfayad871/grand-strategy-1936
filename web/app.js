@@ -860,6 +860,7 @@
     wire('hud-nation', function () { showNationSheet(); });
     wire('hud-build', function () {
       if (!currentPanel) { openSheet('Construction', '<p class="muted">Pick a province on the map first, or use Select provinces.</p>'); return; }
+      hideRegionCardOnly();
       $('actionbar').classList.remove('hidden');
       setActionRow('build');
       renderBuildStrip();
@@ -1520,6 +1521,7 @@
 
   function buildFromRail() {
     if (!currentPanel) { openSheet('Construction', '<p class="muted">Pick a province on the map first, or use Select provinces.</p>'); return; }
+    hideRegionCardOnly();
     $('actionbar').classList.remove('hidden');
     setActionRow('build');
     renderBuildStrip();
@@ -1934,6 +1936,7 @@
       currentPanel = null;
       currentCountry = payload;
       if (payload.state) { state = payload.state; refresh(); }
+      hideRegionCardOnly();
       $('actionbar').classList.remove('hidden');
       setText('action-title', payload.nameArabic || payload.name);
       $('action-flag').src = GS.flagUrl(payload.tag);
@@ -1998,6 +2001,7 @@
     if (foot) foot.classList.add('hidden');
     // the map dims behind it and the order bar steps out of the way: two panels on top of each other read as a bug
     setCountryModal(true);
+    holdActionBarForRegion();
     host.classList.remove('hidden');
     host.classList.add('in');
     fitRegionCard();
@@ -2030,6 +2034,9 @@
     mergeInto = -1;
     (panel.actions || []).forEach(function (action) { if (action.into != null) mergeInto = action.into; });
     if (brushMode) return;
+    // a province panel re-opens the card below, so the card is closed here and put back by paintRegion; an army
+    // panel has no card, and the province card it replaced must not stay up beside the bar
+    hideRegionCardOnly();
     $('actionbar').classList.remove('hidden');
     setText('action-title', panel.title);
     if (panel.ownerTag) {
@@ -2039,7 +2046,10 @@
       $('action-flag').style.visibility = 'hidden';
     }
     setText('action-message', '');
-    paintRegion(panel);
+    // only a province panel has a province card: an army panel painted one too, which is how the same ground and
+    // the same army could end up on the screen twice at once
+    if (panel.province != null && panel.army == null) paintRegion(panel);
+    else hideRegion();
     $('act-clear').classList.toggle('hidden', !(panel.selectionCount > 0));
     setActionRow(buildOpen ? 'build' : 'main');
     renderBuildStrip();
@@ -2097,6 +2107,8 @@
       (panel.supplyInfo && panel.supplyInfo.words
         ? '<div class="region-supply">' + escapeHtml(panel.supplyInfo.words) + '</div>'
         : ''));
+    // the card takes the screen: the order bar says the same province and goes away until the card closes
+    holdActionBarForRegion();
     host.classList.remove('hidden');
     host.classList.add('in');
     fitRegionCard();
@@ -2130,12 +2142,39 @@
     }
   }
 
+  /* One panel at a time. The province card and the order bar below it say the same thing about the same
+     province, so whichever opens last takes the screen: the card puts the bar away and gives it back on close,
+     and anything that brings the bar back closes the card first. */
+  function holdActionBarForRegion() {
+    var bar = $('actionbar');
+    if (!bar || bar.classList.contains('hidden')) return;
+    bar.dataset.regionHeld = '1';
+    bar.classList.add('hidden');
+  }
+
+  function releaseActionBarForRegion() {
+    var bar = $('actionbar');
+    if (!bar || bar.dataset.regionHeld !== '1') return;
+    delete bar.dataset.regionHeld;
+    bar.classList.remove('hidden');
+  }
+
+  function hideRegionCardOnly() {
+    var host = $('region');
+    if (!host || host.classList.contains('hidden')) return;
+    host.classList.add('hidden');
+    document.body.classList.remove('has-region');
+    var bar = $('actionbar');
+    if (bar && bar.dataset) delete bar.dataset.regionHeld;
+  }
+
   function hideRegion() {
     var host = $('region');
     if (host) host.classList.remove('country-card');
     if (host) host.classList.add('hidden');
     setCountryModal(false);
     document.body.classList.remove('has-region');
+    releaseActionBarForRegion();
   }
 
   function setActionRow(which) {
@@ -2341,6 +2380,7 @@
       $('hud').classList.remove('hidden');
       $('bottom').classList.remove('hidden');
       $('hud-war').classList.remove('hidden');
+      hideRegionCardOnly();
       $('actionbar').classList.remove('hidden');
       if (payload && payload.panel) {
         currentPanel = payload.panel;
@@ -2364,6 +2404,7 @@
     $('hud').classList.remove('hidden');
     $('bottom').classList.remove('hidden');
     $('hud-war').classList.remove('hidden');
+    hideRegionCardOnly();
     $('actionbar').classList.remove('hidden');
     setActionRow('main');
     draw();
