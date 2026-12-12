@@ -4,6 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>IMPERIUM</title>
+<script>
+(function (w) {
+  function report(text) {
+    if (w.GSAndroid && typeof w.GSAndroid.startupStatus === 'function') w.GSAndroid.startupStatus(text);
+    if (text === 'ready') return;
+    var panel = document.getElementById('boot-failure') || document.createElement('pre');
+    panel.id = 'boot-failure';
+    panel.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#182334;color:white;margin:0;padding:24px;white-space:pre-wrap;font:18px sans-serif;overflow:auto';
+    panel.textContent = 'IMPERIUM diagnostic\nمشكلة في فتح اللعبة. صوّر الشاشة وابعتها.\n\n' + text;
+    (document.body || document.documentElement).appendChild(panel);
+  }
+  var failed = false;
+  w.GSStartup = function (text) {
+    if (text === 'ready' && failed) return;
+    if (text !== 'ready') failed = true;
+    report(text);
+  };
+  w.addEventListener('error', function (e) {
+    var tag = e.target && e.target.tagName;
+    if (tag === 'SCRIPT' || tag === 'LINK') {
+      w.GSStartup('Asset load failed: ' + (e.target.getAttribute('src') || e.target.getAttribute('href')));
+    } else if (!w.__ready && e.message) {
+      w.GSStartup('JavaScript: ' + e.message + ' (line ' + e.lineno + ')');
+    }
+  }, true);
+  w.addEventListener('unhandledrejection', function (e) {
+    if (!w.__ready) w.GSStartup('Startup error: ' + String(e.reason));
+  });
+})(window);
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>

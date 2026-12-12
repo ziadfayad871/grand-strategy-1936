@@ -289,17 +289,20 @@
       buildStart(data.nations);
       $('start').classList.remove('hidden');
       window.__ready = true;
+      if (global.GSStartup) global.GSStartup('ready');
     }).catch(function (error) {
-      window.__ready = true;
+      if (global.GSStartup) global.GSStartup('Nation list: ' + error.message);
       showError('Nation list is missing: ' + error.message);
     });
 
-    GS.call('boot').then(function () {
+    GS.call('boot').then(function (payload) {
+      if (!payload || !payload.ok) throw new Error((payload && payload.error) || 'missing boot payload');
       window.__bridge = 'ok';
       clearError();
     }).catch(function (error) {
       var text = (error && error.message) ? error.message : String(error);
       window.__bridge = 'failed: ' + text;
+      if (global.GSAndroid && global.GSStartup) global.GSStartup('Simulation bridge: ' + text);
       showError('The engine is not responding (' + text + '). The list below comes from the game files, but starting a match needs the engine.');
     });
   }

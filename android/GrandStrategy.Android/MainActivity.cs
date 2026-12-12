@@ -36,17 +36,40 @@ namespace GrandStrategy.Android
 
         private WebView _web;
         private GameBridge _bridge;
+        private TextView _startup;
+        private bool _ready;
+        private string _stage = "Android activity";
+
+        private void StartupFailure(string message)
+        {
+            RunOnUiThread(() =>
+            {
+                if (IsFinishing || _startup == null) return;
+                _startup.Text = "IMPERIUM • 1.126.0 diagnostic\nمشكلة في فتح اللعبة. صوّر الشاشة وابعتها.\n\n" + message;
+                _startup.Visibility = global::Android.Views.ViewStates.Visible;
+                _startup.BringToFront();
+            });
+        }
 
         protected override void OnCreate(Bundle savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
             AppDomain.CurrentDomain.UnhandledException += delegate (object sender, UnhandledExceptionEventArgs args)
             {
-                ShowError("AppDomain", args.ExceptionObject as Exception);
+                RunOnUiThread(() => ShowError("AppDomain", args.ExceptionObject as Exception));
             };
 
             try
             {
+                var root = new FrameLayout(this);
+                _startup = new TextView(this) { Text = "IMPERIUM • 1.126.0 diagnostic\nجاري فتح اللعبة…", TextSize = 18 };
+                _startup.SetTextColor(Color.White);
+                _startup.SetBackgroundColor(Color.ParseColor("#182334"));
+                _startup.SetPadding(30, 24, 30, 20);
+                _startup.SetTextIsSelectable(true);
+                root.AddView(_startup, new FrameLayout.LayoutParams(-1, -1));
+                SetContentView(root);
+                _stage = "Reading bundled maps";
                 Dictionary<string, byte[]> maps = new Dictionary<string, byte[]>();
                 foreach (string asset in MapAssets)
                 {
@@ -59,6 +82,7 @@ namespace GrandStrategy.Android
                 }
                 _bridge = new GameBridge(maps["2026"]);
 
+                _stage = "Creating WebView";
                 _web = new WebView(this);
                 WebSettings settings = _web.Settings;
                 settings.JavaScriptEnabled = true;
@@ -71,8 +95,14 @@ namespace GrandStrategy.Android
                 _web.SetWebChromeClient(new ChromeLogger());
                 _web.SetWebViewClient(new AssetLoader(this));
                 _web.AddJavascriptInterface(new Bridge(this, _bridge, maps), "GSAndroid");
+                root.AddView(_web, 0, new FrameLayout.LayoutParams(-1, -1));
+                _stage = "Waiting for page scripts and start screen";
                 _web.LoadUrl(PageUrl);
-                SetContentView(_web);
+                new Handler(Looper.MainLooper).PostDelayed(() =>
+                {
+                    if (!_ready && !IsFinishing && _startup != null && !_startup.Text.StartsWith("IMPERIUM • 1.126.0 diagnostic\nمشكلة"))
+                        StartupFailure("Timeout: " + _stage);
+                }, 12000);
             }
             catch (Exception ex)
             {
@@ -103,6 +133,15 @@ namespace GrandStrategy.Android
                 _activity = activity;
             }
 
+            public override bool OnRenderProcessGone(WebView view, RenderProcessGoneDetail detail)
+            {
+                _activity.StartupFailure("WebView renderer stopped (crash=" + detail.DidCrash() + ")");
+                if (view.Parent is global::Android.Views.ViewGroup container) container.RemoveView(view);
+                _activity._web = null;
+                view.Destroy();
+                return true;
+            }
+
             public override WebResourceResponse ShouldInterceptRequest(WebView view, IWebResourceRequest request)
             {
                 if (request == null || request.Url == null) return null;
@@ -125,7 +164,10 @@ namespace GrandStrategy.Android
                 catch (Exception error)
                 {
                     Log.Warn(Tag, "asset missing: " + path + " (" + error.Message + ")");
-                    return new WebResourceResponse("text/plain", "utf-8", new MemoryStream(new byte[0]));
+                    if (path == "web/index.html" || path == "web/styles.css" || path.EndsWith(".js", StringComparison.Ordinal))
+                        _activity.StartupFailure("Missing bundled asset: " + path);
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Asset Not Found",
+                        new Dictionary<string, string>(), new MemoryStream(new byte[0]));
                 }
             }
 
@@ -187,6 +229,19 @@ namespace GrandStrategy.Android
             /// without the export the method is invisible to the WebView, the page's first call throws and the
             /// start screen renders empty, which is exactly what shipped in v1.1.0.
             /// </summary>
+            [JavascriptInterface]
+            [Java.Interop.Export("startupStatus")]
+            public void startupStatus(string status)
+            {
+                if (string.Equals(status, "ready", StringComparison.Ordinal))
+                    _activity.RunOnUiThread(() =>
+                    {
+                        _activity._ready = true;
+                        if (_activity._startup != null) _activity._startup.Visibility = global::Android.Views.ViewStates.Gone;
+                    });
+                else _activity.StartupFailure(status?.Substring(0, Math.Min(status.Length, 500)) ?? "Unknown startup problem");
+            }
+
             [JavascriptInterface]
             [Java.Interop.Export("call")]
             public string call(string method, string args)
