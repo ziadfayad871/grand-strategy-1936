@@ -32,6 +32,7 @@ namespace GrandStrategy.Sim.World
         public byte OccupiedFrom;    // the owner it was taken from
         public byte ClaimedBy = 255;  // the nation that says the province is its own, 255 when nobody claims it
         public long ClaimedSince = -1; // the tick the claim was declared
+        public byte Resistance;       // 0..100: how close an occupied province is to throwing the occupier out
         public List<ProvinceMemoryEntry> Memory = new List<ProvinceMemoryEntry>();
 
         public bool IsOccupied { get { return Controller != Owner; } }

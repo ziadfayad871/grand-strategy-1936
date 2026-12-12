@@ -821,6 +821,7 @@ namespace GrandStrategy.Sim.Engine
             {
                 PoliticsSystem.Tick(this);
                 GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);
+                GrandStrategy.Sim.Military.OccupationResistance.Daily(this);
                 // elections are checked every tick so a term never runs long by a day
                 for (int e = 1; e < World.Nations.Length; e++)
                     GrandStrategy.Sim.Politics.ElectionSystem.Step(this, World.Nations[e]);

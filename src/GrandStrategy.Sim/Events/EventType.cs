@@ -89,6 +89,7 @@ namespace GrandStrategy.Sim.Events
         MinisterDefected = 78,
         TechCompleted = 77,
         ProvinceClaimed = 79,
-        TruceSigned = 80
+        TruceSigned = 80,
+        ProvinceRevolted = 81
     }
 }

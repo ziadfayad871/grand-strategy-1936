@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 33;
+        public const int Version = 34;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -226,6 +226,7 @@ namespace GrandStrategy.Sim.Persistence
                 }
                 writer.WriteByte(province.ClaimedBy);
                 writer.WriteInt64(province.ClaimedSince);
+                writer.WriteByte(province.Resistance);
             }
 
             writer.WriteVarUInt((uint)world.Armies.Count);
@@ -668,6 +669,7 @@ namespace GrandStrategy.Sim.Persistence
                     province.ClaimedBy = reader.ReadByte();
                     province.ClaimedSince = reader.ReadInt64();
                 }
+                if (version >= 34) province.Resistance = reader.ReadByte();
                 world.Provinces[i] = province;
             }
 

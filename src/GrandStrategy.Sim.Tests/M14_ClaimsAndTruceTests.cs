@@ -241,6 +241,70 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
+        public void AnOccupiedProvinceWithNoGarrisonThrowsTheOccupierOut()
+        {
+            Simulation simulation = Start();
+            WorldState world = simulation.World;
+            byte holder;
+            int target = NeighbourProvince(simulation, out holder);
+            Assert.True(target >= 0);
+            CombatSystem.Occupy(simulation, world.Provinces[target], world.PlayerNation, holder);
+            Assert.Equal(world.PlayerNation, world.Provinces[target].Controller);
+
+            for (int day = 0; day < OccupationResistance.RevoltAt / OccupationResistance.DailyRise + 1; day++)
+                OccupationResistance.Daily(simulation);
+
+            // nobody was standing in it, so it went back to the nation that owned it
+            Assert.Equal(holder, world.Provinces[target].Controller);
+            Assert.Equal(0, world.Provinces[target].Resistance);
+        }
+
+        [Fact]
+        public void AnArmyStandingInAnOccupiedProvinceHoldsItDown()
+        {
+            Simulation simulation = Start();
+            WorldState world = simulation.World;
+            byte holder;
+            int target = NeighbourProvince(simulation, out holder);
+            CombatSystem.Occupy(simulation, world.Provinces[target], world.PlayerNation, holder);
+
+            // one army of the occupier standing in the province is what makes it held rather than raided
+            Army garrison = null;
+            for (int i = 0; i < world.Armies.Count && garrison == null; i++)
+                if (world.Armies[i].Nation == world.PlayerNation) garrison = world.Armies[i];
+            Assert.NotNull(garrison);
+            garrison.ProvinceId = target;
+
+            for (int day = 0; day < 10; day++) OccupationResistance.Daily(simulation);
+            Assert.Equal(world.PlayerNation, world.Provinces[target].Controller);
+            Assert.Equal(0, world.Provinces[target].Resistance);
+        }
+
+        [Fact]
+        public void AClaimedProvinceResistsAtHalfTheRate()
+        {
+            Simulation simulation = Start();
+            WorldState world = simulation.World;
+            byte holder;
+            int claimed = NeighbourProvince(simulation, out holder);
+            simulation.Apply(new SimCommand(CommandType.ClaimProvince, world.PlayerNation, world.Tick, 0, claimed));
+            int plain = -1;
+            for (int p = 0; p < world.Provinces.Length && plain < 0; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != holder || province.Owner != holder || p == claimed) continue;
+                plain = p;
+            }
+            Assert.True(plain >= 0);
+            CombatSystem.Occupy(simulation, world.Provinces[claimed], world.PlayerNation, holder);
+            CombatSystem.Occupy(simulation, world.Provinces[plain], world.PlayerNation, holder);
+
+            for (int day = 0; day < 10; day++) OccupationResistance.Daily(simulation);
+            Assert.Equal(OccupationResistance.ClaimedRise * 10, world.Provinces[claimed].Resistance);
+            Assert.Equal(OccupationResistance.DailyRise * 10, world.Provinces[plain].Resistance);
+        }
+
+        [Fact]
         public void AWarAndItsGoalSurviveASaveAndLoad()
         {
             Simulation simulation = Start();
