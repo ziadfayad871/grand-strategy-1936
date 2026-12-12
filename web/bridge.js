@@ -58,11 +58,13 @@
     method = (method || '').toLowerCase();
     args = args || {};
     switch (method) {
+      case 'frontadd': case 'frontclear': case 'frontactivate': return Promise.resolve({ ok: false, accepted: false });
       case 'map': return loadText('map.b64').then(function (base64) {
         return { ok: true, kind: 'map', era: '2026', base64: base64 };
       });
       case 'boot': return loadJson('boot');
       case 'newgame':
+        if (params.get('front') === '1') return loadJson('state-front');
         if (params.get('armies') === '1') return loadJson('state-armies');
         if (params.get('armed') === '1') return loadJson('state-armed');
         if (params.get('sel') === '1') return loadJson('state-selected');
@@ -94,6 +96,7 @@
           if (a) a.fastPace = Number(args.fast) !== 0;
           return payload;
         });
+      case 'timeline': return loadJson('timeline-' + Number(args.category || 0) + '-' + (Number(args.before) < 0 ? 'first' : 'older'));
       case 'factions': return loadJson('factions');
       case 'covert': return loadJson('covert');
       case 'spy':
@@ -101,6 +104,7 @@
         return Promise.resolve({ ok: false, accepted: false });
       case 'movepreview': return loadJson('movepreview');
       case 'state':
+        if (params.get('front') === '1') return loadJson('state-front');
         if (params.get('armies') === '1') return loadJson('state-armies');
         if (params.get('marching') === '1') return loadJson('state-marching');
         if (params.get('armed') === '1') return loadJson('state-armed');

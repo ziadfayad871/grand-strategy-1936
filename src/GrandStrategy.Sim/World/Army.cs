@@ -47,6 +47,8 @@ namespace GrandStrategy.Sim.World
             }
         }
 
+        public int FrontTile = -1;
+
         public bool IsMoving { get { return MoveTarget >= 0; } }
     }
 }

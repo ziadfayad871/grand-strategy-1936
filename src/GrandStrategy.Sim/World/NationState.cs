@@ -77,6 +77,8 @@ namespace GrandStrategy.Sim.World
         public ScenarioGoal Goal;
         public bool GoalAchieved;
 
+        public readonly List<int> FrontTiles = new List<int>();
+        public bool FrontActive;
         public List<int> ArmyIds = new List<int>();
         public List<byte> Allies = new List<byte>();
         public List<byte> AtWarWith = new List<byte>();

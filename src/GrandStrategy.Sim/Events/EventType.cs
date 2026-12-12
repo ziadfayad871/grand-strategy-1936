@@ -94,6 +94,7 @@ namespace GrandStrategy.Sim.Events
         AllianceBroken = 82,
         FocusCompleted = 83,
         FactionRevolt = 95,
-        CyberAttack = 96
+        CyberAttack = 96,
+        CampaignDecision = 97
     }
 }

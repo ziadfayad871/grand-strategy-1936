@@ -118,6 +118,10 @@ namespace GrandStrategy.Sim.Commands
         StopArmy = 116,         // halt a march where the army stands, so it can be resumed later
         SetPace = 117,          // normal or forced march
 
+        AddFrontTile = 120,
+        ActivateFront = 121,
+        ClearFront = 122,
+
         ApplyCheat = 80
     }
 }

@@ -15,6 +15,21 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "bridge-test")
+        {
+            var bridgeTest = new GameBridge(File.ReadAllBytes(args[1]));
+            string line;
+            while ((line = Console.ReadLine()) != null)
+            {
+                try
+                {
+                    using JsonDocument input = JsonDocument.Parse(line);
+                    Console.WriteLine(bridgeTest.Call(input.RootElement[0].GetString(), input.RootElement[1].GetRawText()));
+                }
+                catch (Exception e) { Console.WriteLine(JsonSerializer.Serialize(new { ok = false, error = e.Message })); }
+            }
+            return 0;
+        }
         if (args.Length >= 2 && args[0] == "diag") return Diag.Run(args[1]);
         if (args.Length < 3)
         {
@@ -288,6 +303,33 @@ internal static class Program
                 }
             }
             Save(outDir, "covert", bridge.Call("covert", "{}"));
+            for (int c = 0; c <= 3; c++)
+            {
+                string json = bridge.Call("timeline", "{\"category\":" + c + "}");
+                Save(outDir, "timeline-" + c + "-first", json);
+                using JsonDocument page = JsonDocument.Parse(json);
+                int next = page.RootElement.GetProperty("next").GetInt32();
+                if (next >= 0) Save(outDir, "timeline-" + c + "-older", bridge.Call("timeline", "{\"category\":" + c + ",\"before\":" + next + "}"));
+            }
+            {
+                int a = -1, b = -1;
+                foreach (ProvinceState province in world.Provinces)
+                {
+                    if (!GrandStrategy.Sim.Military.FrontSystem.IsBorder(bridge.Simulation, (byte)playerNation, province.Id)) continue;
+                    foreach (int n in map.Neighbors(province.Id))
+                        if (GrandStrategy.Sim.Military.FrontSystem.IsBorder(bridge.Simulation, (byte)playerNation, n)) { a = province.Id; b = n; break; }
+                    if (a >= 0) break;
+                }
+                if (a >= 0)
+                {
+                    bridge.Call("frontadd", "{\"province\":" + a + "}");
+                    bridge.Call("frontadd", "{\"province\":" + b + "}");
+                    bridge.Call("frontactivate", "{}");
+                }
+                Save(outDir, "state-front", bridge.Call("state", "{}"));
+                bridge.Call("frontclear", "{}");
+            }
+
             Save(outDir, "state-armed", bridge.Call("state", "{}"));
             // an army actually on the road, part way into the next province: the marching card's coordinates are
             // the engine's answer for that tick, so this fixture has to come from a real march, not a patched state

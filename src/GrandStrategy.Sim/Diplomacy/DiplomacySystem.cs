@@ -324,9 +324,7 @@ namespace GrandStrategy.Sim.Diplomacy
                 target.Grievances[actor.Id] = (byte)Math.Max(0, target.Grievances[actor.Id] - 20);
             }
 
-            SignPeace(simulation, actor.Id, targetId);
-            world.Events.Append(new SimEvent(world.Tick, EventType.PeaceSigned, actor.Id, targetId, cede, -1,
-                (int)term, -1, Visibility.Public));
+            SignPeace(simulation, actor.Id, targetId, term, cede);
             return new CommandResult(CommandOutcome.Accepted, command);
         }
 
@@ -396,7 +394,7 @@ namespace GrandStrategy.Sim.Diplomacy
             return score >= demand;
         }
 
-        public static void SignPeace(Simulation simulation, byte a, byte b)
+        public static void SignPeace(Simulation simulation, byte a, byte b, PeaceTerm term = PeaceTerm.White, int province = -1)
         {
             WorldState world = simulation.World;
             NationState first = world.Nation(a);
@@ -416,7 +414,7 @@ namespace GrandStrategy.Sim.Diplomacy
                 BrokenBy = 255,
                 BrokenTick = -1
             });
-            world.Events.Append(new SimEvent(world.Tick, EventType.PeaceSigned, a, b, -1, -1, 0, -1, Visibility.Public));
+            world.Events.Append(new SimEvent(world.Tick, EventType.PeaceSigned, a, b, province, -1, (int)term, -1, Visibility.Public));
         }
 
         public static CommandResult AcceptPeace(Simulation simulation, SimCommand command, NationState actor)

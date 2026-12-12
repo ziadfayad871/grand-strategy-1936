@@ -62,8 +62,23 @@ namespace GrandStrategy.Sim.Engine
         {
             int firstEvent = World.Events.Count;
             CommandResult result = ApplyCore(command);
+            if (result.Accepted && command.Actor == World.PlayerNation && IsCampaignDecision(command.Type))
+                World.Events.Append(new SimEvent(World.Tick, EventType.CampaignDecision, command.Actor,
+                    command.TargetNation, command.ProvinceId, command.ArmyId, (int)command.Type, -1, Visibility.For(command.Actor)));
             if (result.Accepted && command.Actor != World.PlayerNation) AutoPaused(firstEvent);
             return result;
+        }
+
+        private static bool IsCampaignDecision(CommandType type)
+        {
+            switch (type)
+            {
+                case CommandType.SetTaxRate: case CommandType.SetGovernment: case CommandType.AppointMinister:
+                case CommandType.ActivateFront: case CommandType.AnswerCard: case CommandType.StartFocus:
+                case CommandType.ClaimProvince: case CommandType.SetInterestRate: case CommandType.SetTariff:
+                case CommandType.SetSocietySpend: case CommandType.SuppressUnrest: return true;
+                default: return false;
+            }
         }
 
         private CommandResult ApplyCore(SimCommand command)
@@ -92,6 +107,10 @@ namespace GrandStrategy.Sim.Engine
                     return Recruit(command, actor);
                 case CommandType.MoveArmy:
                     return OrderMove(command, actor);
+                case CommandType.AddFrontTile:
+                case CommandType.ActivateFront:
+                case CommandType.ClearFront:
+                    return FrontSystem.Edit(this, command, actor);
                 case CommandType.StopArmy:
                     return GrandStrategy.Sim.Military.MovementSystem.Stop(this, command, actor.Id);
                 case CommandType.SetPace:
@@ -434,6 +453,7 @@ namespace GrandStrategy.Sim.Engine
             ProvinceState targetState = World.Provinces[target];
             if (targetState.Controller != actor.Id && !actor.IsAtWarWith(targetState.Controller))
                 return new CommandResult(CommandOutcome.RejectedNotAtWar, command);
+            army.FrontTile = -1;
             army.MoveTarget = target;
             army.MoveProgress = 0;
             return new CommandResult(CommandOutcome.Accepted, command, army.Id);
@@ -614,10 +634,13 @@ namespace GrandStrategy.Sim.Engine
             if (offerer == null || offerer.IsDefeated) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             if (accept && actor.IsAtWarWith(offerer.Id))
                 GrandStrategy.Sim.Diplomacy.DiplomacySystem.SignPeace(this, actor.Id, offerer.Id);
-            else
+            else if (!accept)
+            {
                 offerer.Grievances[actor.Id] = (byte)Math.Min(255, offerer.Grievances[actor.Id] + 30);
-            World.Events.Append(new SimEvent(World.Tick, accept ? EventType.PeaceSigned : EventType.PeaceRefused,
-                actor.Id, offerer.Id, -1, -1, accept ? 1 : 0, -1, Visibility.Public));
+                World.Events.Append(new SimEvent(World.Tick, EventType.PeaceRefused, actor.Id, offerer.Id,
+                    -1, -1, 0, -1, Visibility.Public));
+            }
+            else return new CommandResult(CommandOutcome.RejectedNotAtWar, command);
             return new CommandResult(CommandOutcome.Accepted, command);
         }
 
@@ -819,6 +842,7 @@ namespace GrandStrategy.Sim.Engine
         {
             World.Tick++;
             Profiled(0, delegate { MovementSystem.Tick(this); });
+            if (World.Tick % GrandStrategy.Sim.Core.GameTime.TicksPerDay == 0) FrontSystem.Tick(this);
             Profiled(1, delegate { NavySystem.Tick(this); });
             Profiled(2, delegate { AirSystem.Tick(this); });
             Profiled(3, delegate { CombatSystem.Tick(this); });

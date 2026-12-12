@@ -991,7 +991,7 @@
     renderer.drawCanals(ctx, view.scale);
     ctx.restore();
 
-    if (state) drawProvinceLabels(ctx, rect);
+    if (state) { drawFront(ctx); drawProvinceLabels(ctx, rect); }
     if (state && state.bases && state.bases.length) {
       renderer.drawBases(ctx, state.bases, function (lon, lat) {
         var point = renderer.project(lon, lat, renderer.width, renderer.height);
@@ -3078,7 +3078,7 @@
     lastTap = { time: now, x: event.clientX, y: event.clientY };
 
     var rect = canvas.getBoundingClientRect();
-    if (isDoubleTap) {
+    if (isDoubleTap && !frontEditing) {
       if (view.scale >= MAX_SCALE * 0.55) fitToScreen();
       else zoomAt(event.clientX - rect.left, event.clientY - rect.top, 2.0);
       lastTap.time = 0;
@@ -3090,6 +3090,11 @@
       var pickWorldX = (tapX - view.x) / view.scale, pickWorldY = (tapY - view.y) / view.scale;
       var pickedProvince = renderer.pick(pickWorldX, pickWorldY);
       if (pickedProvince >= 0) pickProvinceNation(pickedProvince);
+      return;
+    }
+    if (frontEditing) {
+      var tile = renderer.pick((tapX - view.x) / view.scale, (tapY - view.y) / view.scale);
+      if (tile >= 0) frontOrder('frontadd', { province: tile }, true);
       return;
     }
     var picked = armyAt(tapX, tapY);
@@ -5901,6 +5906,92 @@
     }).catch(showError);
   }
 
+  var frontEditing = false;
+  var frontBusy = false;
+  function drawFront(ctx) {
+    var player = state.player;
+    if (!player || !player.frontTiles || !player.frontTiles.length) return;
+    ctx.save();
+    ctx.strokeStyle = player.frontActive ? '#8ae9d4' : '#f6ca72';
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#092333'; ctx.shadowBlur = 4;
+    var points = player.frontTiles.map(function (id) {
+      var p = map.provinces[id];
+      if (!p) return null;
+      var q = renderer.project(p.cx, p.cy, renderer.width, renderer.height);
+      return [view.x + q[0] * view.scale, view.y + q[1] * view.scale];
+    }).filter(Boolean);
+    ctx.beginPath();
+    points.forEach(function (p, i) { if (!i) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+    ctx.stroke();
+    points.forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 2 * Math.PI); ctx.fill(); });
+    ctx.restore();
+  }
+  function frontOrder(method, args, editing) {
+    if (frontBusy) return;
+    frontBusy = true;
+    GS.call(method, args).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      var accepted = payload && payload.accepted === true;
+      if (editing) setText('front-status', accepted
+        ? local('Point added. Tap the next border province.', 'النقطة اتضافت. اختار الولاية الحدودية اللي بعدها.')
+        : local('Pick one of your adjacent border provinces.', 'اختار ولاية حدودية جنب آخر نقطة وتحت سيطرتك.'));
+      else showFront(accepted ? '' : local('Order unavailable.', 'الأمر مش متاح.'));
+    }).catch(showError).finally(function () { frontBusy = false; });
+  }
+  function showFront(notice) {
+    var p = state && state.player;
+    if (!p) return;
+    var tiles = p.frontTiles || [];
+    var status = !tiles.length ? local('No front drawn', 'مفيش جبهة مرسومة') : p.frontActive ? local('Active', 'شغالة') : local('Draft', 'مسودة');
+    var html = '<div class="row"><span>' + local('Status', 'الحالة') + '</span><b>' + status + '</b></div>';
+    if (tiles.length) html += '<div class="row"><span>' + local('Border positions held', 'المواقع اللي الجيش ماسكها') + '</span><b dir="ltr">' + p.frontCovered + ' / ' + tiles.length + '</b></div>';
+    html += '<p class="muted">' + (notice || local('Mark connected border provinces. When active, idle units move to cover them.',
+      'اختار ولايات حدودية متصلة. لما تشغّل الجبهة، الوحدات اللي مش مشغولة بتغطيها.')) + '</p>';
+    html += '<div class="timeline-nav"><button class="btn" id="front-edit">' + local('Draw on map', 'ارسم على الخريطة') + '</button>';
+    if (tiles.length) html += '<button class="btn" id="front-activate"' + (p.frontActive ? ' disabled' : '') + '>' + local('Activate', 'تشغيل') +
+      '</button><button class="btn" id="front-clear">' + local('Clear', 'امسح') + '</button>';
+    openSheet(local('Front orders', 'أوامر الجبهة'), html + '</div>');
+    $('front-edit').onclick = function () {
+      closeSheet(); hideMoveCard(); hideRegion();
+      frontEditing = true;
+      $('front-editor').classList.remove('hidden');
+      setText('front-status', local('Tap your border provinces in order.', 'اختار ولاياتك الحدودية بالترتيب.'));
+      setText('front-done', local('Done', 'تم'));
+      $('front-done').onclick = function () { frontEditing = false; $('front-editor').classList.add('hidden'); showFront(); };
+    };
+    if ($('front-activate')) $('front-activate').onclick = function () { frontOrder('frontactivate', {}, false); };
+    if ($('front-clear')) $('front-clear').onclick = function () { frontOrder('frontclear', {}, false); };
+  }
+
+  function showTimeline(category, cursors) {
+    category = category || 0;
+    cursors = cursors || [-1];
+    GS.call('timeline', { category: category, before: cursors[cursors.length - 1] }).then(function (payload) {
+      if (!payload || !payload.ok) return;
+      var titles = [local('All', 'الكل'), local('Wars', 'الحروب'), local('Treaties', 'المعاهدات'), local('Decisions', 'القرارات')];
+      var html = '<div class="timeline-nav">' + titles.map(function (title, i) {
+        return '<button class="btn tiny' + (i === category ? ' active' : '') + '" data-timeline="' + i + '"' +
+          (i === category ? ' disabled' : '') + '>' + title + '</button>';
+      }).join('') + '</div>';
+      (payload.rows || []).forEach(function (r) {
+        html += '<div class="row timeline-entry"><span><b>' + escapeHtml(local(r.titleEnglish, r.title)) + '</b> · ' +
+          escapeHtml(local(r.nationsEnglish, r.nations)) + '</span><time>' + escapeHtml(local(r.dateEnglish, r.date)) + '</time></div>';
+      });
+      if (!payload.rows.length) html += '<p class="muted">' + local('No entries yet.', 'لسه مفيش أحداث.') + '</p>';
+      if (cursors.length > 1 || payload.next >= 0) html += '<div class="timeline-nav">' +
+        (cursors.length > 1 ? '<button class="btn tiny" id="timeline-newer">' + local('Newer', 'الأحدث') + '</button>' : '') +
+        (payload.next >= 0 ? '<button class="btn tiny" id="timeline-older">' + local('Older', 'الأقدم') + '</button>' : '') + '</div>';
+      openSheet(local('Campaign timeline', 'سجل الحملة'), html);
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-timeline]'), function (button) {
+        button.onclick = function () { showTimeline(Number(button.getAttribute('data-timeline'))); };
+      });
+      if ($('timeline-newer')) $('timeline-newer').onclick = function () { showTimeline(category, cursors.slice(0, -1)); };
+      if ($('timeline-older')) $('timeline-older').onclick = function () { showTimeline(category, cursors.concat(payload.next)); };
+    }).catch(showError);
+  }
+
   function menu() {
     var onOff = function (value) { return L(value ? 'On' : 'Off'); };
     var rows = [
@@ -5933,6 +6024,8 @@
       rows.push({ id: 'infrastructure', label: L('Infrastructure') });
       rows.push({ id: 'card', label: L('Decisions') });
       rows.push({ id: 'memory-people', label: L('What the people remember') });
+      rows.push({ id: 'front', label: local('Front orders', 'أوامر الجبهة') });
+      rows.push({ id: 'timeline', label: local('Campaign timeline', 'سجل الحملة') });
       rows.push({ id: 'factions', label: local('Factions', 'الفصائل') });
       rows.push({ id: 'covert', label: local('Hybrid warfare', 'الحرب الخفية') });
       rows.push({ id: 'console', label: L('Console') });
@@ -5971,6 +6064,8 @@
     if (id === 'infrastructure') return showInfrastructure();
     if (id === 'card') return showCard();
     if (id === 'memory-people') return showPeopleMemory();
+    if (id === 'front') return showFront();
+    if (id === 'timeline') return showTimeline();
     if (id === 'factions') return showFactions();
     if (id === 'covert') return showCovert();
     if (id === 'console') return showConsole();

@@ -1753,3 +1753,12 @@ body.ui-l #app { zoom: 1.08; }
 .faction-meter { display: inline-block; width: 54px; height: 5px; vertical-align: middle; }
 .faction-meter .pbar-fill { display: block; }
 #covert-target { min-height: 30px; padding: 2px 10px; background-color: #101b2c; }
+
+.timeline-nav { display: flex; align-items: center; gap: 7px; padding: 4px 0; }
+.timeline-nav .btn.tiny { min-height: 34px; }
+.timeline-nav .active { border-color: var(--gold); color: var(--gold-bright); }
+.timeline-entry time { flex: none; }
+.timeline-entry { gap: 10px; }
+#front-editor { position: fixed; z-index: 30; bottom: 10px; inset-inline: 12%; padding: 8px 12px; border: 1px solid #b49452;
+  border-radius: 12px; background: #101b2c; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#front-editor.hidden { display: none; }

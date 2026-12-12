@@ -9,6 +9,7 @@ using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Core;
 using GrandStrategy.Sim.Economy;
 using GrandStrategy.Sim.Engine;
+using GrandStrategy.Sim.Events;
 using GrandStrategy.Sim.Diplomacy;
 using GrandStrategy.Sim.Map;
 using GrandStrategy.Sim.Narrative;
@@ -227,6 +228,10 @@ namespace GrandStrategy.Presentation
                 case "diplomacy": return Json(DiplomacyPanel());
                 case "catchup": return Json(CatchUp(Int(args, "hours", 9)));
                 case "book": return Json(Book());
+                case "frontadd": return Json(Command(CommandType.AddFrontTile, 0, Int(args, "province", -1)));
+                case "frontactivate": return Json(Command(CommandType.ActivateFront, 0, -1));
+                case "frontclear": return Json(Command(CommandType.ClearFront, 0, -1));
+                case "timeline": return Json(Timeline(Int(args, "category", 0), Int(args, "before", -1)));
                 case "log": return Json(Log(Int(args, "limit", 40)));
                 case "score": return Json(Score());
                 case "perf": return Json(PerfProbeState(Bool(args, "on")));
@@ -531,6 +536,8 @@ namespace GrandStrategy.Presentation
                         { "nameArabic", player.NameArabic },
                         { "treasury", player.Treasury },
                         { "spyCost", EspionageSystem.MissionCost },
+                        { "frontTiles", player.FrontTiles }, { "frontActive", player.FrontActive },
+                        { "frontCovered", FrontSystem.Covered(world, player) },
                         { "manpower", player.Manpower },
                         { "provinces", counts[player.Id] },
                         { "stability", player.Stability },
@@ -1384,7 +1391,7 @@ namespace GrandStrategy.Presentation
             rows.Add(CovertRow("propaganda", "دعاية", "Propaganda", GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaCost,
                 "استقرار العدو −" + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaStabilityLoss) +
                 " والعلاقة −" + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaRelationLoss),
-                "Lowers stability and relations", player.Treasury >= GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaCost));
+                "Lowers stability and relations", !player.IsAtWarWith(chosen.Id) && player.Treasury >= GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaCost));
             rows.Add(CovertRow("cyber-treasury", "سايبر: الخزينة", "Cyber: Treasury", GrandStrategy.Sim.Diplomacy.CyberSystem.Cost,
                 "بتاخد لحد " + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.CyberSystem.TreasurySteal) + " من خزينة العدو", "Steal up to " + CyberSystem.TreasurySteal,
                 player.Treasury >= GrandStrategy.Sim.Diplomacy.CyberSystem.Cost));
@@ -2898,6 +2905,62 @@ namespace GrandStrategy.Presentation
             if (on)
                 for (int i = 0; i < Simulation.ProfileMs.Length; i++) Simulation.ProfileMs[i] = 0;
             return result;
+        }
+
+        private Dictionary<string, object> Timeline(int category, int before)
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            var rows = new List<object>();
+            var page = CampaignTimeline.Page(world, world.PlayerNation, category, before, out int next);
+            foreach (SimEvent e in page)
+            {
+                var pair = TimelineLabel(e);
+                NationState actor = world.Nation(e.Actor);
+                NationState target = e.Target != 0 ? world.Nation(e.Target) : null;
+                string nationsAr = actor?.NameArabic ?? "";
+                string nationsEn = actor?.Name ?? "";
+                if (target != null) { nationsAr += " · " + target.NameArabic; nationsEn += " · " + target.Name; }
+                rows.Add(new Dictionary<string, object> {
+                    { "date", ArabicText.DateAt(e.Tick) }, { "dateEnglish", GameTime.FormatIso(GameTime.DateAt(e.Tick)).Substring(0, 10) },
+                    { "title", pair.Item2 }, { "titleEnglish", pair.Item1 }, { "nations", nationsAr }, { "nationsEnglish", nationsEn }
+                });
+            }
+            return new Dictionary<string, object> { { "ok", true }, { "rows", rows }, { "next", next } };
+        }
+
+        private static (string, string) TimelineLabel(SimEvent e)
+        {
+            switch (e.Type)
+            {
+                case EventType.WarDeclared: return ("War declared", "إعلان حرب");
+                case EventType.NationDefeated: return ("Nation defeated", "هزيمة دولة");
+                case EventType.PeaceSigned: return ("Peace signed", "توقيع سلام");
+                case EventType.TruceSigned: return ("Truce signed", "وقف إطلاق النار");
+                case EventType.TradePactSigned: return ("Trade pact signed", "اتفاقية تجارة");
+                case EventType.TreatyBroken: return ("Treaty broken", "نقض معاهدة");
+                case EventType.AllianceFormed: return ("Alliance formed", "تشكيل تحالف");
+                case EventType.AllianceBroken: return ("Alliance broken", "انفضاض تحالف");
+                case EventType.CoalitionFormed: return ("Coalition formed", "تشكيل ائتلاف");
+                case EventType.FactionRevolt: return ("Faction revolt", "تمرد فصيل");
+                case EventType.Coup: return ("Coup", "انقلاب");
+                case EventType.ElectionHeld: return ("Election", "انتخابات");
+                case EventType.FocusCompleted: return ("National focus completed", "اكتمال تركيز وطني");
+            }
+            switch ((CommandType)e.Value)
+            {
+                case CommandType.SetTaxRate: return ("Taxes set", "تحديد الضرايب");
+                case CommandType.SetGovernment: return ("Government changed", "تغيير الحكومة");
+                case CommandType.AppointMinister: return ("Minister appointed", "تعيين وزير");
+                case CommandType.ActivateFront: return ("Front activated", "تشغيل الجبهة");
+                case CommandType.StartFocus: return ("National focus started", "بدء تركيز وطني");
+                case CommandType.ClaimProvince: return ("Province claimed", "المطالبة بولاية");
+                case CommandType.SetInterestRate: return ("Interest rate set", "تحديد سعر الفايدة");
+                case CommandType.SetTariff: return ("Tariff set", "تحديد الجمارك");
+                case CommandType.SetSocietySpend: return ("Social spending set", "تحديد الإنفاق الاجتماعي");
+                case CommandType.SuppressUnrest: return ("Unrest suppressed", "قمع الاضطرابات");
+                default: return ("Decision taken", "اتخاذ قرار");
+            }
         }
 
         private Dictionary<string, object> Log(int limit)

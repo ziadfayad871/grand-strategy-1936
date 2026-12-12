@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 38;
+        public const int Version = 39;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -252,6 +252,7 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteVarInt(army.Planes);
                 writer.WriteVarInt(army.Fuel);
                 writer.WriteByte(army.FastPace ? (byte)1 : (byte)0);
+                writer.WriteVarInt(army.FrontTile);
             }
 
             writer.WriteVarUInt((uint)world.Treaties.Count);
@@ -379,6 +380,12 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte((byte)war.Goal);
                 writer.WriteVarInt(war.GoalProvince);
                 writer.WriteInt64(war.EndTick);
+            }
+            foreach (NationState nation in world.Nations)
+            {
+                writer.WriteBool(nation != null && nation.FrontActive);
+                writer.WriteVarUInt((uint)(nation == null ? 0 : nation.FrontTiles.Count));
+                if (nation != null) foreach (int tile in nation.FrontTiles) writer.WriteVarInt(tile);
             }
             world.Events.Write(writer);
             world.Decisions.Write(writer);
@@ -716,6 +723,7 @@ namespace GrandStrategy.Sim.Persistence
                 // an army from an older save has no fuel recorded: it starts full rather than dry
                 army.Fuel = version >= 36 ? reader.ReadVarInt() : Army.FuelCapacity;
                 army.FastPace = version >= 36 && reader.ReadByte() != 0;
+                if (version >= 39) army.FrontTile = reader.ReadVarInt();
                 world.Armies.Add(army);
             }
 
@@ -865,6 +873,16 @@ namespace GrandStrategy.Sim.Persistence
                 }
             }
 
+            if (version >= 39)
+            {
+                foreach (NationState nation in world.Nations)
+                {
+                    nation.FrontActive = reader.ReadBool();
+                    int tiles = (int)reader.ReadVarUInt();
+                    if (tiles < 0 || tiles > Military.FrontSystem.MaxTiles) throw new InvalidOperationException("invalid front size");
+                    for (int j = 0; j < tiles; j++) nation.FrontTiles.Add(reader.ReadVarInt());
+                }
+            }
             EventLog events = EventLog.Read(reader);
             for (int i = 0; i < events.Count; i++) world.Events.Append(events[i]);
             DecisionLog decisions = DecisionLog.Read(reader);
