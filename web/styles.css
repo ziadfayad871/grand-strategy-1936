@@ -1707,6 +1707,10 @@ body.ui-l #app { zoom: 1.08; }
 .movecard .mc-actions { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
 .movecard .mc-actions .btn { padding: 3px 8px; font-size: 11px; }
 .movecard .mc-main { min-width: 66px; }
+/* state 1 has one row of numbers: it takes the whole width instead of leaving half the card empty */
+.movecard[data-state="unit"] .mc-body { grid-template-columns: 1fr; }
+/* four numbers across the full width, not four numbers huddled at one end with a hole beside them */
+.movecard[data-state="unit"] .mc-stats { justify-content: space-between; }
 /* state 1: no destination yet, so the destination and route rows stay out of the way */
 .movecard[data-state="unit"] .mc-dest, .movecard[data-state="unit"] .mc-route, .movecard[data-state="unit"] .mc-progress { display: none; }
 .movecard[data-state="destination"] .mc-progress { display: none; }

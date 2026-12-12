@@ -2602,9 +2602,10 @@
     var flag = $('mc-flag');
     if (flag && owner) flag.src = GS.flagUrl(owner.tag);
     setText('mc-name', (owner && (settings.lang === 'ar' ? owner.nameArabic : owner.name)) || L('Army'));
-    var preview = moveCard.preview && moveCard.preview.unit ? moveCard.preview.unit : null;
+    // one source for the unit: the state payload's own army. The preview's copy of the unit is not read here,
+    // because two payloads describing the same army is how the card showed "infantry" and "armoured" at once.
     var type = settings.lang === 'ar'
-      ? (army.typeArabic || (preview && preview.typeArabic) || L('Infantry'))
+      ? (army.typeArabic || L('Infantry'))
       : (army.tanks > 0 && army.planes > 0 ? 'Armoured air group'
         : army.tanks > 0 ? 'Armoured' : army.planes > 0 ? 'Air' : 'Infantry');
     setText('mc-type', type + ' · ' + L('Army') + ' ' + army.id);
@@ -2617,8 +2618,8 @@
     // no tanks and no aircraft is a fact, but "0 / 0" reads as a broken counter: it says so in words instead
     var tanks = army.tanks || 0, planes = army.planes || 0;
     // named, not "6 / 3": in a right-to-left line the two numbers swap places and read as the wrong thing
-    setText('mc-equipment', settings.lang === 'ar' && (army.equipmentArabic || (preview && preview.equipmentArabic))
-      ? (army.equipmentArabic || preview.equipmentArabic)
+    setText('mc-equipment', settings.lang === 'ar' && army.equipmentArabic
+      ? army.equipmentArabic
       : (tanks === 0 && planes === 0 ? L('none') : digits(tanks) + ' tanks · ' + digits(planes) + ' aircraft'));
     setText('mc-morale', digits(army.morale == null ? 0 : army.morale));
   }
@@ -2647,7 +2648,6 @@
     GS.call('movepreview', { army: armyId, province: provinceId }).then(function (payload) {
       if (!payload || !payload.ok) { setText('mc-why', (payload && payload.error) || L('The route could not be read')); return; }
       moveCard.preview = payload;
-      fillUnit(armyById(moveCard.army));
       var dest = payload.destination || {};
       setText('mc-dest-name', (settings.lang === 'ar' && dest.nameArabic) || dest.name || '—');
       setText('mc-dest-coords', (dest.lat != null ? Number(dest.lat).toFixed(2) : '—') + ', ' + (dest.lon != null ? Number(dest.lon).toFixed(2) : '—'));
