@@ -2142,6 +2142,7 @@
   function runAction(action) {
     var args = {};
     if (action.id === 'recruit') args = { province: selectedProvince };
+    if (action.id === 'claim') args = { province: selectedProvince };
     if (action.id === 'nukestrike') args = { province: selectedProvince };
     if (action.id === 'missile') args = { province: selectedProvince };
     if (action.id === 'peacecede') args = { tag: currentPanelOwner, province: selectedProvince };
@@ -3235,9 +3236,17 @@
     var html = '';
     wars.forEach(function (war) {
       var name = settings.lang === 'ar' ? (war.nameAr || war.name) : war.name;
+      // the ground you are holding: each province and whether an army is standing in it
+      var heldLines = '';
+      (war.heldProvinces || []).forEach(function (h) {
+        heldLines += '<div class="rr-note">' + escapeHtml(settings.lang === 'ar' ? (h.nameAr || h.name) : h.name) +
+          ' · ' + escapeHtml(L('resistance')) + ' ' + ltr(digits(h.resistance)) + ' · ' +
+          escapeHtml(h.garrison ? L('an army is holding it') : L('needs an army in it')) + '</div>';
+      });
       var head = '<div class="rr-head">' + escapeHtml(name) + ' · ' + escapeHtml(L('Goal')) + ' ' + escapeHtml(war.goal) + '</div>' +
         '<div class="rr-note">' + escapeHtml(war.explain) + '</div>' +
         '<div class="rr-bar"><i style="width:' + Math.max(0, Math.min(100, war.score)) + '%"></i></div>' +
+        heldLines +
         '<div class="rr-note">' + escapeHtml(L('Your score')) + ' ' + ltr(digits(war.score)) + ' · ' +
         escapeHtml(L('Their score')) + ' ' + ltr(digits(war.enemyScore)) + ' · ' +
         escapeHtml(L('Their exhaustion')) + ' ' + ltr(digits(war.theirExhaustion)) + '</div>';
@@ -3270,9 +3279,32 @@
         terms += '</div>';
       });
       terms += '</div>';
-      html += block(L('The war'), [L('Score'), L('Terms')], head + terms, true);
+      // the claims: what the player already says is theirs, and the provinces it could claim from this enemy now
+      var claims = '';
+      (war.myClaims || []).forEach(function (c) {
+        claims += '<div class="rr-note">' + escapeHtml(L('You claim')) + ' ' +
+          escapeHtml(settings.lang === 'ar' ? (c.nameAr || c.name) : c.name) + '</div>';
+      });
+      var picks = '';
+      (war.claimable || []).forEach(function (c) {
+        picks += '<button class="btn small" data-claim="' + c.id + '">' +
+          escapeHtml(settings.lang === 'ar' ? (c.nameAr || c.name) : c.name) + '</button>';
+      });
+      if (picks) claims += '<div class="war-claims">' + picks + '</div>';
+      if (!claims) claims = '<div class="rr-note">' + escapeHtml(L('No claim on their land yet.')) + '</div>';
+      html += block(L('The war'), [L('Score'), L('Terms')], head + terms, true) +
+        block(L('Claims'), [L('Claimed')], claims, true);
     });
     openSheet(L('War and peace'), '<div class="dash one">' + html + '</div>');
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-claim]'), function (button) {
+      button.onclick = function () {
+        GS.call('claim', { province: Number(button.getAttribute('data-claim')) }).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          if (response && response.message) setText('action-message', response.message);
+          return GS.call('warscreen', {});
+        }).then(renderWar).catch(function (error) { showError(error); });
+      };
+    });
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-war-term]'), function (button) {
       button.onclick = function () {
         var id = button.getAttribute('data-war-term');

@@ -112,6 +112,20 @@
       case 'selectprovince': {
         // ?panel=batch replays the panel the engine dumped while two provinces were picked, so the batch order
         // can be rendered from real numbers. It is only served for the province that panel was taken on.
+        // ?panel=claim replays the card of a neighbour's province the player may claim
+        if (params.get('panel') === 'claim') {
+          return loadJson('province-claim').then(function (payload) {
+            if (!payload || !payload.panel || payload.panel.province !== args.id) throw new Error('not the claim panel');
+            return payload;
+          });
+        }
+        // ?panel=occupied replays the card of a province the player is holding by force, resistance and all
+        if (params.get('panel') === 'occupied') {
+          return loadJson('province-occupied').then(function (payload) {
+            if (!payload || !payload.panel || payload.panel.province !== args.id) throw new Error('not the occupied panel');
+            return payload;
+          });
+        }
         if (params.get('panel') === 'batch') {
           return loadJson('province-batch').then(function (payload) {
             if (!payload || !payload.panel || payload.panel.province !== args.id) throw new Error('not the batch panel');

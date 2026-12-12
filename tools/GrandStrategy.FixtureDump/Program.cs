@@ -260,7 +260,37 @@ internal static class Program
                 Console.WriteLine("warscreen staged: " + taken + " provinces taken from nation " + loser);
             }
         }
+        // a few days of holding ground with nobody in it, so the war screen shows the resistance it has earned
+        for (int day = 0; day < 5; day++)
+            GrandStrategy.Sim.Military.OccupationResistance.Daily(bridge.Simulation);
         Save(outDir, "warscreen", bridge.Call("warscreen", "{}"));
+        {
+            var claimWorld = bridge.Simulation.World;
+            NationState claimPlayer = claimWorld.Nation(claimWorld.PlayerNation);
+            for (int p = 0; p < claimWorld.Provinces.Length; p++)
+            {
+                string reason;
+                if (!GrandStrategy.Sim.Diplomacy.Claims.CanClaim(bridge.Simulation, claimPlayer, claimWorld.Provinces[p], out reason))
+                    continue;
+                Save(outDir, "province-claim", bridge.Call("selectprovince", "{\"id\":" + p + "}"));
+                Console.WriteLine("claim card: province " + p + " (" + claimWorld.Provinces[p].NameArabic + ")");
+                break;
+            }
+        }
+        {
+            var cardWorld = bridge.Simulation.World;
+            for (int p = 0; p < cardWorld.Provinces.Length; p++)
+            {
+                if (!cardWorld.Provinces[p].IsOccupied) continue;
+                if (cardWorld.Provinces[p].Controller != cardWorld.PlayerNation) continue;
+                // a few days of nobody standing in it, so the card shows the resistance it has earned
+                for (int day = 0; day < 6; day++)
+                    GrandStrategy.Sim.Military.OccupationResistance.Daily(bridge.Simulation);
+                Save(outDir, "province-occupied", bridge.Call("selectprovince", "{\"id\":" + p + "}"));
+                Console.WriteLine("occupied card: province " + p + " resistance " + cardWorld.Provinces[p].Resistance);
+                break;
+            }
+        }
         Save(outDir, "log", bridge.Call("log", "{\"limit\":40}"));
         Save(outDir, "state-after-catchup", bridge.Call("state", "{}"));
         why = bridge.Call("why", "{}");

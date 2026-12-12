@@ -101,6 +101,7 @@ namespace GrandStrategy.Presentation
                 case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
                 case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")),
                     Int(args, "province", -1), -1, 0, Int(args, "goal", (int)GrandStrategy.Sim.World.WarGoal.Conquest)));
+                case "claim": return Json(Command(CommandType.ClaimProvince, 0, Int(args, "province", -1)));
                 case "truce": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1, -1,
                     (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Truce));
                 case "warscreen": return Json(WarPanel());
@@ -788,6 +789,21 @@ namespace GrandStrategy.Presentation
                       " · Goods " + ArabicText.Digits(province.Goods) + " · Weapons " + ArabicText.Digits(province.Weapons));
             if (province.IsOccupied && controller != null)
                 lines.Add("Occupied by " + controller.Name + (owner != null ? " instead of " + owner.Name : ""));
+            if (province.IsOccupied)
+            {
+                bool garrison = false;
+                List<Army> garrisonArmies = world.ArmiesIn(province.Id);
+                for (int a = 0; a < garrisonArmies.Count; a++)
+                    if (garrisonArmies[a].Nation == province.Controller && garrisonArmies[a].Strength > 0) { garrison = true; break; }
+                lines.Add("المقاومة " + ArabicText.Digits(province.Resistance) + "/100 · " +
+                    (garrison ? "فيه جيش بيقعد فيها فالمقاومة بتنزل"
+                              : (province.Resistance >= 60 ? "قريبة تقوم وتخرج المحتل" : "محتاجة جيش يقعد فيها")));
+            }
+            if (province.ClaimedBy != GrandStrategy.Sim.Diplomacy.Claims.None)
+            {
+                NationState claimer = world.Nation(province.ClaimedBy);
+                if (claimer != null) lines.Add("مطالبة: " + claimer.NameArabic + " بيقول إن المحافظة بتاعته");
+            }
             // the faith the province actually holds, and whether it is the ruler's own faith
             int religionTotal = GrandStrategy.Sim.Engine.ReligionSystem.Total(province);
             if (religionTotal > 0)
@@ -875,6 +891,14 @@ namespace GrandStrategy.Presentation
 
             List<object> actions = new List<object>();
             bool mine = player != null && province.Owner == player.Id;
+            if (player != null && province.Controller != player.Id && province.Owner != player.Id)
+            {
+                string claimReason;
+                bool canClaim = GrandStrategy.Sim.Diplomacy.Claims.CanClaim(_sim, player, province, out claimReason);
+                actions.Add(Action("claim", "طالب بالمحافظة", canClaim, canClaim
+                    ? "بتعلن إن المحافظة بتاعتك: احتلالها بيغضب أقل والحرب عليها مبرَّرة"
+                    : claimReason));
+            }
             bool enemy = player != null && owner != null && owner.Id != player.Id && player.IsAtWarWith(owner.Id);
             actions.Add(Action("recruit", "Recruit army", mine, mine ? "A new army in the province" : "Province is not yours"));
             if (player != null && enemy)
@@ -1839,6 +1863,48 @@ namespace GrandStrategy.Presentation
                 terms.Add(TermRow(_sim, player, other, PeaceTerm.CedeProvince, 0,
                     cede.Count > 0 ? (int)((Dictionary<string, object>)cede[0])["id"] : -1));
                 row["terms"] = terms;
+
+                List<object> claimable = new List<object>();
+                List<object> mineClaims = new List<object>();
+                for (int p = 0; p < world.Provinces.Length; p++)
+                {
+                    ProvinceState province = world.Provinces[p];
+                    if (province.ClaimedBy == player.Id)
+                    {
+                        mineClaims.Add(new Dictionary<string, object>
+                        {
+                            { "id", p }, { "name", province.Name }, { "nameAr", province.NameArabic }
+                        });
+                        continue;
+                    }
+                    if (claimable.Count >= 8) continue;
+                    if (province.Owner != enemy && province.Controller != enemy) continue;
+                    string reason;
+                    if (!GrandStrategy.Sim.Diplomacy.Claims.CanClaim(_sim, player, province, out reason)) continue;
+                    claimable.Add(new Dictionary<string, object>
+                    {
+                        { "id", p }, { "name", province.Name }, { "nameAr", province.NameArabic }
+                    });
+                }
+                // the ground held, and what each province costs to keep: resistance rises without a garrison
+                List<object> heldProvinces = new List<object>();
+                for (int p = 0; p < world.Provinces.Length && heldProvinces.Count < 6; p++)
+                {
+                    ProvinceState province = world.Provinces[p];
+                    if (province.Owner != enemy || province.Controller != player.Id) continue;
+                    bool garrison = false;
+                    List<Army> standing = world.ArmiesIn(province.Id);
+                    for (int a = 0; a < standing.Count; a++)
+                        if (standing[a].Nation == player.Id && standing[a].Strength > 0) { garrison = true; break; }
+                    heldProvinces.Add(new Dictionary<string, object>
+                    {
+                        { "id", p }, { "name", province.Name }, { "nameAr", province.NameArabic },
+                        { "resistance", province.Resistance }, { "garrison", garrison }
+                    });
+                }
+                row["heldProvinces"] = heldProvinces;
+                row["claimable"] = claimable;
+                row["myClaims"] = mineClaims;
                 wars.Add(row);
             }
             result["wars"] = wars;
