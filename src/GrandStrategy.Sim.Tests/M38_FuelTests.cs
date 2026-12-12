@@ -97,3 +97,78 @@ namespace GrandStrategy.Sim.Tests
         }
     }
 }
+
+namespace GrandStrategy.Sim.Tests
+{
+    /// <summary>M38b: a march can be halted where it stands, and a forced march trades fuel for time.</summary>
+    public class M38b_StopAndPaceTests
+    {
+        private static Army Marching(Simulation simulation, out int to)
+        {
+            WorldState world = simulation.World;
+            int from, target;
+            byte owner;
+            Assert.True(SimFixtureHelpers.TryFindInternalBorder(SimFixture.Map, world, out from, out target, out owner));
+            Army army = world.ArmiesOf(world.Provinces[from].Owner)[0];
+            army.ProvinceId = from;
+            army.Fuel = Army.FuelCapacity;
+            to = target;
+            Assert.True(simulation.Apply(new SimCommand(CommandType.MoveArmy, army.Nation, world.Tick, 0, target, army.Id)).Accepted);
+            return army;
+        }
+
+        [Fact]
+        public void StopHaltsTheMarchWhereItStands()
+        {
+            Simulation simulation = SimFixture.NewSimulation();
+            int to;
+            Army army = Marching(simulation, out to);
+            int from = army.ProvinceId;
+            for (int t = 0; t < 5; t++) simulation.AdvanceOneTick();
+
+            CommandResult stop = simulation.Apply(new SimCommand(CommandType.StopArmy, army.Nation, simulation.World.Tick, 0, -1, army.Id));
+            Assert.True(stop.Accepted, stop.Outcome.ToString());
+            Assert.False(army.IsMoving);
+            simulation.AdvanceTo(60, false);
+            Assert.Equal(from, army.ProvinceId);
+        }
+
+        [Fact]
+        public void AnotherNationsArmyCannotBeStopped()
+        {
+            Simulation simulation = SimFixture.NewSimulation();
+            int to;
+            Army army = Marching(simulation, out to);
+            byte other = army.Nation == simulation.World.PlayerNation ? (byte)0 : simulation.World.PlayerNation;
+            CommandResult stop = simulation.Apply(new SimCommand(CommandType.StopArmy, other, simulation.World.Tick, 0, -1, army.Id));
+            Assert.False(stop.Accepted);
+        }
+
+        [Fact]
+        public void AForcedMarchArrivesSoonerAndBurnsMoreFuel()
+        {
+            int normalTicks, fastTicks, normalFuel, fastFuel;
+            {
+                Simulation simulation = SimFixture.NewSimulation();
+                int to;
+                Army army = Marching(simulation, out to);
+                long start = simulation.World.Tick;
+                for (int t = 0; t < 200 && army.IsMoving; t++) simulation.AdvanceOneTick();
+                normalTicks = (int)(simulation.World.Tick - start);
+                normalFuel = Army.FuelCapacity - army.Fuel;
+            }
+            {
+                Simulation simulation = SimFixture.NewSimulation();
+                int to;
+                Army army = Marching(simulation, out to);
+                Assert.True(simulation.Apply(new SimCommand(CommandType.SetPace, army.Nation, simulation.World.Tick, 0, -1, army.Id, 1)).Accepted);
+                long start = simulation.World.Tick;
+                for (int t = 0; t < 200 && army.IsMoving; t++) simulation.AdvanceOneTick();
+                fastTicks = (int)(simulation.World.Tick - start);
+                fastFuel = Army.FuelCapacity - army.Fuel;
+            }
+            Assert.True(fastTicks < normalTicks, "the forced march took " + fastTicks + " ticks against " + normalTicks);
+            Assert.True(fastFuel > normalFuel, "the forced march burned " + fastFuel + " fuel against " + normalFuel);
+        }
+    }
+}

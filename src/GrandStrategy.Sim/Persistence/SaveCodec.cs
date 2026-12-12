@@ -248,6 +248,7 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteVarInt(army.Tanks);
                 writer.WriteVarInt(army.Planes);
                 writer.WriteVarInt(army.Fuel);
+                writer.WriteByte(army.FastPace ? (byte)1 : (byte)0);
             }
 
             writer.WriteVarUInt((uint)world.Treaties.Count);
@@ -705,6 +706,7 @@ namespace GrandStrategy.Sim.Persistence
                 }
                 // an army from an older save has no fuel recorded: it starts full rather than dry
                 army.Fuel = version >= 36 ? reader.ReadVarInt() : Army.FuelCapacity;
+                army.FastPace = version >= 36 && reader.ReadByte() != 0;
                 world.Armies.Add(army);
             }
 

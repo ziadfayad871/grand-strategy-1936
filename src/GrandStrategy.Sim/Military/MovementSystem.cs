@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.World;
 
@@ -12,6 +13,32 @@ namespace GrandStrategy.Sim.Military
     /// </summary>
     public static class MovementSystem
     {
+        /// <summary>What one province costs this army: a forced march burns twice the fuel for half the time.</summary>
+        public static int PriceOf(Army army, int fuelPerProvince)
+        {
+            return army.FastPace ? fuelPerProvince * 2 : fuelPerProvince;
+        }
+
+        /// <summary>Halt where the army stands. The march is dropped, the ground under it is kept.</summary>
+        public static CommandResult Stop(Simulation simulation, SimCommand command, byte actor)
+        {
+            Army army = simulation.World.ArmyById(command.ArmyId);
+            if (army == null) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (army.Nation != actor) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            army.MoveTarget = -1;
+            army.MoveProgress = 0;
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
+        /// <summary>Normal or forced march, decided by the player and paid for in fuel.</summary>
+        public static CommandResult SetPace(Simulation simulation, SimCommand command, byte actor)
+        {
+            Army army = simulation.World.ArmyById(command.ArmyId);
+            if (army == null) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (army.Nation != actor) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            army.FastPace = command.Amount != 0;
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
         public static bool CanReach(Simulation simulation, int from, int to)
         {
             if (from == to) return false;
@@ -39,7 +66,7 @@ namespace GrandStrategy.Sim.Military
                     continue;
                 }
                 // a dry army does not march: the order is dropped where the tank ran out, in the open
-                if (army.Fuel < fuelPerProvince)
+                if (army.Fuel < PriceOf(army, fuelPerProvince))
                 {
                     army.MoveTarget = -1;
                     army.MoveProgress = 0;
@@ -51,6 +78,7 @@ namespace GrandStrategy.Sim.Military
                     ? GrandStrategy.Sim.Economy.Buildings.MovementBonus(world.Provinces[targetProvince].Building)
                     : 0;
                 int speed = bonus <= 0 ? step : Math.Max(1, (int)Math.Round(step * (1.0 + bonus)));
+                if (army.FastPace) speed = Math.Max(1, speed * 2);
                 army.MoveProgress = (byte)Math.Min(100, army.MoveProgress + speed);
                 if (army.MoveProgress < 100) continue;
 
@@ -59,7 +87,7 @@ namespace GrandStrategy.Sim.Military
                 army.MoveProgress = 0;
                 if (target < 0 || target >= world.Provinces.Length) continue;
                 army.ProvinceId = target;
-                army.Fuel = Math.Max(0, army.Fuel - fuelPerProvince);
+                army.Fuel = Math.Max(0, army.Fuel - PriceOf(army, fuelPerProvince));
                 ProvinceState province = world.Provinces[target];
                 army.Supply = province.SupplyLevel;
                 world.Events.Append(new SimEvent(world.Tick, EventType.ArmyMoved, army.Nation, 0, target, army.Id,

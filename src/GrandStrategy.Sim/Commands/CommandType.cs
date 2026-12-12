@@ -113,6 +113,9 @@ namespace GrandStrategy.Sim.Commands
         LaunchMissile = 86,
 
         // console: only accepted in a world that was started with cheats on
+        StopArmy = 116,         // halt a march where the army stands, so it can be resumed later
+        SetPace = 117,          // normal or forced march
+
         ApplyCheat = 80
     }
 }

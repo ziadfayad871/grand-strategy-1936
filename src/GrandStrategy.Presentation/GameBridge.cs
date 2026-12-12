@@ -98,6 +98,8 @@ namespace GrandStrategy.Presentation
                 case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
                 case "movepreview": return Json(MovePreview(Int(args, "army", -1), Int(args, "province", -1)));
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
+                case "stop": return Json(Command(CommandType.StopArmy, 0, -1, Int(args, "army", -1)));
+                case "pace": return Json(Command(CommandType.SetPace, 0, -1, Int(args, "army", -1), Int(args, "fast", 0)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
                 case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
                 case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")),
@@ -1173,6 +1175,7 @@ namespace GrandStrategy.Presentation
                 { "moving", army.IsMoving },
                 { "progress", army.MoveProgress },
                 { "fuel", army.Fuel },
+                { "fastPace", army.FastPace },
                 { "fuelCapacity", Army.FuelCapacity },
                 { "fuelPerProvince", _sim.Config.FuelPerProvince },
                 { "ticksPerProvince", ticksPerProvince }
