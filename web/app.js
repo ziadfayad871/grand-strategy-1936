@@ -3244,10 +3244,13 @@
       '<div class="war-line">' + escapeHtml(war.explain) + ' · ' +
       escapeHtml(L('Their score')) + ' ' + ltr(digits(war.enemyScore)) + ' · ' +
       escapeHtml(L('Their exhaustion')) + ' ' + ltr(digits(war.theirExhaustion)) + '</div>' +
-      '<div class="rr-bar"><i style="width:' + Math.max(0, Math.min(100, war.score)) + '%"></i></div>';
+      // the bar carries its own scale: the score out of 100, with the half-way mark on it
+      '<div class="war-score"><span class="war-score-num">' + ltr(digits(war.score)) + ' ' + escapeHtml(L('of')) + ' ' +
+      ltr(digits(100)) + '</span><span class="rr-bar war-bar" dir="ltr"><i style="width:' +
+      Math.max(0, Math.min(100, war.score)) + '%"></i><b class="war-tick"></b></span></div>';
 
     // the terms: the condition on the right, its answer beside it, the button on the left, one row each
-    var terms = '<div class="war-col-title">' + escapeHtml(L('Terms')) + '</div>';
+    var terms = '';
     (war.terms || []).forEach(function (term) {
       var control = '';
       if (term.accepts) {
@@ -3299,6 +3302,7 @@
 
     openSheet(L('War and peace'), '<div class="dash one"><div class="war-sheet">' +
       top + '<div class="war-grid"><div>' + terms + '</div><div>' + held + claims + '</div></div></div></div>');
+    document.body.classList.add('sheet-war');
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-claim]'), function (button) {
       button.onclick = function () {
         GS.call('claim', { province: Number(button.getAttribute('data-claim')) }).then(function (response) {
@@ -5103,6 +5107,7 @@
   }
 
   function openSheet(title, html) {
+    document.body.classList.remove('sheet-war');
     setText('sheet-title', L(title));
     setHtml('sheet-body', html);
     if (global.GSAr && global.GSAr.pass) global.GSAr.pass($('sheet'));
@@ -5119,6 +5124,7 @@
   }
 
   function closeSheet() {
+    document.body.classList.remove('sheet-war');
     $('sheet').classList.add('hidden');
     var bar = $('actionbar');
     if (bar && bar.dataset && bar.dataset.wasOpen === '1') {

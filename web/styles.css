@@ -1257,14 +1257,22 @@ body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { v
 
 /* the sheet scrolls inside itself, so the last row of the last block needs room under it */
 /* the war screen: the terms in one compact column, the ground and the claims beside them, no scrolling */
-.war-sheet { padding: 4px 2px 0; }
+.war-sheet { padding: 2px 2px 0; }
+/* the sheet never covers the top bar: the numbers and their labels stay readable above it */
+body.sheet-war .sheet { padding-top: 56px; }
+body.sheet-war .sheet-card { max-height: 100%; }
 .war-top { display: flex; align-items: baseline; gap: 8px; }
 .war-name { font-size: 14px; font-weight: 700; color: var(--gold-bright); }
 .war-goal { font-size: 11px; color: var(--ink); opacity: .85; }
 .war-line { font-size: 11px; line-height: 14px; margin-top: 1px; }
+.war-score { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.war-score-num { font-size: 10.5px; font-weight: 700; color: var(--gold-bright); flex: 0 0 auto; }
+.war-bar { position: relative; flex: 1 1 auto; display: block; height: 7px; }
+.war-bar .war-tick { position: absolute; top: -1px; bottom: -1px; inset-inline-start: 50%; width: 1px;
+  background: rgba(255,255,255,.35); }
 .war-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10px; align-items: start; margin-top: 4px; }
 .war-col-title { font-size: 11px; font-weight: 700; color: var(--gold-bright); margin: 2px 0 1px; }
-.war-term { display: flex; align-items: center; gap: 7px; height: 40px; max-height: 40px;
+.war-term { display: flex; align-items: center; gap: 7px; height: 36px; max-height: 36px;
   border-bottom: 1px solid rgba(56,52,42,0.16); }
 .war-term .t-label { font-size: 12px; flex: 0 1 auto; }
 .war-term .t-verdict { font-size: 10.5px; flex: 0 0 auto; }
