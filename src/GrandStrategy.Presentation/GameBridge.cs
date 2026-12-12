@@ -1445,6 +1445,7 @@ namespace GrandStrategy.Presentation
                 });
             }
             result["options"] = options;
+            result["expiry"] = GrandStrategy.Sim.Narrative.DecisionCards.ExpiryMonths;
             result["expiresIn"] = Math.Max(0, GrandStrategy.Sim.Narrative.DecisionCards.ExpiryMonths -
                 (int)((world.Tick - world.PendingCardSince) / Math.Max(1, _sim.Config.EconomyTicks)));
             return result;

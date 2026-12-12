@@ -3103,22 +3103,25 @@
       (c.options || []).forEach(function (o) {
         var label = ar ? (o.textAr || o.text) : o.text;
         // what the answer costs and does, in the same numbers the simulation applies
+        // every number carries its sign, so a cost and a gain never look alike
+        var sign = function (v) { return signedLtr((v > 0 ? '+' : '') + v); };
         var bits = [];
-        if (o.treasury) bits.push(signedLtr(String(o.treasury)));
-        if (o.stability) bits.push(escapeHtml(L('stability')) + ' ' + signedLtr(String(o.stability)));
-        if (o.unrest) bits.push(escapeHtml(L('unrest')) + ' ' + signedLtr(String(o.unrest)));
-        if (o.literacy) bits.push(escapeHtml(L('literacy')) + ' ' + signedLtr(String(o.literacy)));
-        if (o.health) bits.push(escapeHtml(L('health')) + ' ' + signedLtr(String(o.health)));
-        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
-          '<span class="rr-num">' + bits.join(' · ') + '</span></div>' +
-          '<div class="row-actions"><button class="btn tiny" data-answer="' + o.index + '">' + escapeHtml(L('Choose')) + '</button></div></div>';
+        if (o.treasury) bits.push(sign(o.treasury));
+        if (o.stability) bits.push(escapeHtml(L('stability')) + ' ' + sign(o.stability));
+        if (o.unrest) bits.push(escapeHtml(L('unrest')) + ' ' + sign(o.unrest));
+        if (o.literacy) bits.push(escapeHtml(L('literacy')) + ' ' + sign(o.literacy));
+        if (o.health) bits.push(escapeHtml(L('health')) + ' ' + sign(o.health));
+        // the whole row is the choice: a button per option pushed the third one off the sheet
+        rows += '<div class="res-row card-option" data-answer="' + o.index + '"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
+          '<span class="rr-num">' + bits.join(' · ') + '</span></div></div>';
       });
       openSheet(L('Decisions'), '<div class="dash one">' +
         block(L('On the desk'), [L('The question')], '<div class="rr-head">' + escapeHtml(title) + '</div>' +
           '<div class="rr-note">' + escapeHtml(body) + '</div>' +
           '<div class="rr-head">' + escapeHtml(L('the desk waits')) + ' ' + ltr(digits(c.expiresIn)) + ' ' +
-          escapeHtml(L('months')) + ' · ' + escapeHtml(L('treasury')) + ' ' + ltr(digits(c.treasury)) + '</div>' + rows, true) + '</div>');
-      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-answer]'), function (button) {
+          escapeHtml(L('of')) + ' ' + ltr(digits(c.expiry)) + ' · ' + escapeHtml(L('treasury')) + ' ' +
+          ltr(digits(c.treasury)) + '</div>' + rows, true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-answer]'), function (button) {
         button.onclick = function () {
           GS.call('answercard', { option: parseInt(button.getAttribute('data-answer'), 10) }).then(function (res) {
             if (res && res.state) { state = res.state; refresh(); }
