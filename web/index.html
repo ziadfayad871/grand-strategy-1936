@@ -54,6 +54,16 @@
 </svg>
 <div id="app">
   <div id="error-banner" class="error-banner hidden" role="alert"></div>
+  <!-- the last line of defence: a failure shows itself here instead of leaving a blank screen -->
+  <div id="fatal" class="fatal hidden" role="alert">
+    <div class="fatal-box">
+      <div class="fatal-head">ERROR</div>
+      <div class="fatal-title" id="fatal-title">Something broke</div>
+      <div class="fatal-detail" id="fatal-detail"></div>
+      <pre class="fatal-where" id="fatal-where"></pre>
+      <button id="fatal-copy" class="btn wide">Copy the text</button>
+    </div>
+  </div>
   <!-- start screen -->
   <div id="diag" class="diag hidden">
     <div class="diag-head"><span data-i18n="diag">Diagnosis</span><button id="diag-close" class="btn small" data-i18n="done">Done</button></div>

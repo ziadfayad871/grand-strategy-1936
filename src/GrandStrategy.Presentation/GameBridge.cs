@@ -133,7 +133,15 @@ namespace GrandStrategy.Presentation
                     Int(args, "amount", 100), Int(args, "rate", 60)));
                 case "imfloan": return Json(Command(CommandType.TakeImfLoan, 0, -1, -1, Int(args, "amount", 200)));
                 case "buildbase": return Json(Command(CommandType.BuildBase, 0, Int(args, "province", -1), -1, Int(args, "kind", 1)));
-                case "requestbase": return Json(Command(CommandType.RequestBase, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, Int(args, "kind", 1)));
+                case "requestbase":
+                {
+                    // no province named: the card asks for a base in their capital, which is the ground a host
+                    // can actually hand over without giving away a border province
+                    int host = NationByTag(Str(args, "tag"));
+                    int where = Int(args, "province", -1);
+                    if (where < 0 && host >= 0) where = _sim.World.Nation((byte)host).CapitalProvince;
+                    return Json(Command(CommandType.RequestBase, host, where, -1, Int(args, "kind", 1)));
+                }
                 case "closebase": return Json(Command(CommandType.CloseBase, 0, Int(args, "province", -1)));
                 case "bases": return Json(BasesPanel(Int(args, "province", -1)));
                 case "fleets": return Json(FleetsPanel(Int(args, "province", -1)));
@@ -711,6 +719,18 @@ namespace GrandStrategy.Presentation
                 DiplomacySystem.MediationCost, mediator != null,
                 mediator == null ? "افتح سفارة في بلد تاني الأول" : null,
                 player.Treasury >= DiplomacySystem.MediationCost, DiplomacySystem.MediationCost));
+            // a base on their ground: the engine decides, and the card shows its answer before you pay
+            int baseHere = other.CapitalProvince;
+            bool baseFree = baseHere >= 0 && GrandStrategy.Sim.World.BaseSystem.At(world, baseHere) == null;
+            bool baseWanted = baseFree && GrandStrategy.Sim.World.BaseSystem.AcceptsRequest(world, player.Id, other.Id);
+            string baseWhy = atWar ? "إحنا في حرب معاهم"
+                : !baseFree ? "فيه قاعدة على المحافظة دي بالفعل"
+                : allied ? null
+                : other.Overlord == player.Id ? null
+                : "مش هيوافقوا: لازم حلف معاهم، أو تبعية، أو جيشنا ضعف جيشهم";
+            actions.Add(ActionRow("requestbase", "اطلب قاعدة عسكرية", "قاعدة في عاصمتهم: تموين ومدى أطول",
+                GrandStrategy.Sim.World.BaseSystem.RequestCost, baseWanted && !atWar, baseWhy,
+                player.Treasury >= GrandStrategy.Sim.World.BaseSystem.RequestCost, GrandStrategy.Sim.World.BaseSystem.RequestCost));
             actions.Add(ActionRow("war", "أعلن الحرب", "حرب مفتوحة", 0, !atWar,
                 atWar ? "إحنا في حرب معاهم" : null, true, 0));
 

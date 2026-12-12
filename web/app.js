@@ -153,8 +153,8 @@
     pressEnded(touch.clientX, touch.clientY, 'touchend');
   }, { passive: true });
 
-  global.addEventListener('error', function (event) { recordError(event.error || event.message); });
-  global.addEventListener('unhandledrejection', function (event) { recordError(event.reason); });
+  global.addEventListener('error', function (event) { fatalError('Something broke', event.error || event.message); });
+  global.addEventListener('unhandledrejection', function (event) { fatalError('A step failed', event.reason); });
 
   // a hidden diagnosis screen: three taps on the logo, and it says what the last taps actually hit
   var logoPresses = 0, logoPressTimer = null;
@@ -235,6 +235,27 @@
   var era = '2026';
   var mapEra = null;
 
+  /* A failure the player must see: the screen says what broke in large text instead of going blank, and the
+     text is kept so it can be read back later even after the app is closed. */
+  function fatalError(title, error) {
+    var detail = error && (error.message || error.reason) ? (error.message || error.reason) : String(error || '');
+    var where = error && error.stack ? String(error.stack).split('\n').slice(0, 4).join('\n') : '';
+    var text = title + ': ' + detail;
+    try { global.localStorage.setItem('gs.lastError', text + '\n' + where); } catch (ignored) {}
+    try {
+      var host = $('fatal');
+      if (host) {
+        $('fatal-title').textContent = title;
+        $('fatal-detail').textContent = detail;
+        $('fatal-where').textContent = where;
+        host.classList.remove('hidden');
+        host.classList.add('shown');
+      }
+    } catch (ignored) {}
+    try { showError(text); } catch (ignored) {}
+    if (global.console) global.console.error(text);
+  }
+
   function showError(message) {
     var banner = $('error-banner');
     if (!banner) return;
@@ -287,16 +308,38 @@
   var pickingNation = false;
   var pickedTag = '';
 
+  // The map binary is fetched, not pushed through the JavaScript bridge: three megabytes of base64 in one
+  // bridge return is what emptied the screen on the phone. The page is served from the asset host, so the
+  // file sits one directory up; the repo copy is the second path, for the desktop harness.
+  function loadMap(which) {
+    var paths = ['../world-' + which + '.gsmap', 'world-' + which + '.gsmap',
+                 '../data/provinces/world-' + which + '.gsmap'];
+    function attempt(index) {
+      if (index >= paths.length) return Promise.reject(new Error('no map file for ' + which));
+      return fetch(paths[index]).then(function (response) {
+        if (!response.ok) throw new Error(paths[index] + ': HTTP ' + response.status);
+        return response.arrayBuffer();
+      }).then(function (buffer) { return GSMap.parse(new Uint8Array(buffer)); })
+        .catch(function () { return attempt(index + 1); });
+    }
+    return attempt(0).catch(function () {
+      return GS.call('map', { era: which }).then(function (payload) {
+        if (!payload || !payload.base64) throw new Error('map payload empty');
+        return GSMap.parseBase64(payload.base64);
+      });
+    });
+  }
+
+  function useMap(parsed) {
+    map = parsed;
+    mapEra = era;
+    renderer = new GSMap.MapRenderer(map);
+    registerNames();
+  }
+
   // START leads to the map, not to a list: the map is the nation picker, and a tap puts a small card up
   function enterNationPick() {
-    var ready = (map && mapEra === era) ? Promise.resolve() : GS.call('map', { era: era }).then(function (payload) {
-      if (!payload || !payload.base64) throw new Error('map payload empty');
-      map = GSMap.parseBase64(payload.base64);
-      mapEra = era;
-      renderer = new GSMap.MapRenderer(map);
-      registerNames();
-      registerNames();
-    });
+    var ready = (map && mapEra === era) ? Promise.resolve() : loadMap(era).then(useMap);
     ready.then(function () {
       pickingNation = true;
       document.body.classList.add('picking');
@@ -307,7 +350,7 @@
       if (!canvas) setupCanvas(); else { canvas.width = 0; canvas.height = 0; resize(); }
       fitToScreen(true);
       draw();
-    }).catch(function (error) { showError('Could not open the map: ' + error.message); });
+    }).catch(function (error) { fatalError('Could not open the map', error); });
   }
 
   // the map carries the Arabic name of every nation and every province: hand them to the Arabic pass once
@@ -615,13 +658,7 @@
   }
 
   function startGame(tag) {
-    var ready = (map && mapEra === era) ? Promise.resolve() : GS.call('map', { era: era }).then(function (payload) {
-      if (!payload || !payload.base64) throw new Error('map payload empty');
-      map = GSMap.parseBase64(payload.base64);
-      mapEra = era;
-      renderer = new GSMap.MapRenderer(map);
-      registerNames();
-    });
+    var ready = (map && mapEra === era) ? Promise.resolve() : loadMap(era).then(useMap);
     return ready.then(function () {
       var cheatsBox = $('cheats-check');
       return GS.call('newgame', { tag: tag, era: era, cheats: !!(cheatsBox && cheatsBox.checked),
@@ -2192,7 +2229,8 @@
     if (action.id === 'disband') args = { army: currentArmy };
     if (action.id === 'tanks' || action.id === 'planes') args = { army: currentArmy };
     if (action.id === 'war' || action.id === 'peace' || action.id === 'alliance' || action.id === 'spy' ||
-        action.id === 'sanction' || action.id === 'liftsanction' || action.id === 'tradepact' || action.id === 'courtcase') {
+        action.id === 'sanction' || action.id === 'liftsanction' || action.id === 'tradepact' || action.id === 'courtcase' ||
+        action.id === 'requestbase') {
       args = { tag: currentPanelOwner || (state.player && state.player.tag) };
     }
     if (action.id === 'move') {
