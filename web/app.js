@@ -3217,6 +3217,80 @@
     }).catch(function (error) { showError(error); });
   }
 
+  // Every war the player is in, with the score the simulation works out and the terms on the table. The screen
+  // asks the engine what it would answer rather than promising anything: a refused term says what it needs.
+  function showWar() {
+    GS.call('warscreen', {}).then(renderWar).catch(function (error) { showError(error); });
+  }
+
+  function renderWar(w) {
+    if (!w || !w.ok) { openSheet(L('War and peace'), '<p class="muted">' + escapeHtml(L('Could not read the wars.')) + '</p>'); return; }
+    var wars = w.wars || [];
+    if (!wars.length) {
+      openSheet(L('War and peace'), '<div class="dash one">' + block(L('The war'), [L('Terms')],
+        '<div class="rr-note">' + escapeHtml(L('You are not at war with anyone right now.')) + '</div>' +
+        '<div class="rr-note">' + escapeHtml(L('A war starts from a country card, and its goal is chosen there.')) + '</div>', true) + '</div>');
+      return;
+    }
+    var html = '';
+    wars.forEach(function (war) {
+      var name = settings.lang === 'ar' ? (war.nameAr || war.name) : war.name;
+      var head = '<div class="rr-head">' + escapeHtml(name) + ' · ' + escapeHtml(L('Goal')) + ' ' + escapeHtml(war.goal) + '</div>' +
+        '<div class="rr-note">' + escapeHtml(war.explain) + '</div>' +
+        '<div class="rr-bar"><i style="width:' + Math.max(0, Math.min(100, war.score)) + '%"></i></div>' +
+        '<div class="rr-note">' + escapeHtml(L('Your score')) + ' ' + ltr(digits(war.score)) + ' · ' +
+        escapeHtml(L('Their score')) + ' ' + ltr(digits(war.enemyScore)) + ' · ' +
+        escapeHtml(L('Their exhaustion')) + ' ' + ltr(digits(war.theirExhaustion)) + '</div>';
+      var terms = '<div class="war-terms">';
+      (war.terms || []).forEach(function (term) {
+        terms += '<div class="war-term">' +
+          '<div class="rr-top"><span>' + escapeHtml(term.label) + '</span>' +
+          '<span class="rr-num">' + escapeHtml(term.accepts ? L('They will sign') : L('They will refuse')) + '</span></div>';
+        if (term.accepts) {
+          if (term.id === 'peacecede') {
+            var opts = '';
+            (war.cede || []).forEach(function (c) {
+              opts += '<option value="' + c.id + '">' +
+                escapeHtml(settings.lang === 'ar' ? (c.nameAr || c.name) : c.name) + '</option>';
+            });
+            terms += '<div class="war-ask"><select class="war-pick" data-tag="' + war.tag + '">' + opts + '</select>' +
+              '<button class="btn small" data-war-term="' + term.id + '" data-tag="' + war.tag + '">' +
+              escapeHtml(L('Offer')) + '</button></div>';
+          } else {
+            // the amount is its own run: escaped label, then the number in its own direction
+            var label = escapeHtml(L('Offer'));
+            if (term.id === 'peacetribute') label += ' ' + ltr(digits(term.tribute));
+            terms += '<div class="war-ask"><button class="btn small" data-war-term="' + term.id + '" data-tag="' +
+              war.tag + '" data-amount="' + (term.tribute || 0) + '">' + label + '</button></div>';
+          }
+        } else if (term.reason) {
+          terms += '<div class="rr-note">' + escapeHtml(term.reason) + ' · ' + escapeHtml(L('needs')) + ' ' +
+            ltr(digits(term.need)) + ' ' + escapeHtml(L('points')) + '</div>';
+        }
+        terms += '</div>';
+      });
+      terms += '</div>';
+      html += block(L('The war'), [L('Score'), L('Terms')], head + terms, true);
+    });
+    openSheet(L('War and peace'), '<div class="dash one">' + html + '</div>');
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-war-term]'), function (button) {
+      button.onclick = function () {
+        var id = button.getAttribute('data-war-term');
+        var tag = button.getAttribute('data-tag');
+        var args = { tag: tag };
+        if (id === 'peacetribute') args.amount = Number(button.getAttribute('data-amount')) || 100;
+        if (id === 'peacecede') {
+          var pick = $('sheet-body').querySelector('select[data-tag="' + tag + '"]');
+          args.province = pick ? Number(pick.value) : -1;
+        }
+        GS.call(id, args).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          return GS.call('warscreen', {});
+        }).then(renderWar).catch(function (error) { showError(error); });
+      };
+    });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -5026,6 +5100,7 @@
   function menu() {
     var onOff = function (value) { return L(value ? 'On' : 'Off'); };
     var rows = [
+      { id: 'war', label: L('War and peace') },
       { id: 'diplomacy', label: L('Diplomacy') },
       { id: 'orgs', label: L('International Organizations') },
       { id: 'debts', label: L('Debt') },
@@ -5070,6 +5145,7 @@
 
   function menuAction(id) {
     var player = state && state.player;
+    if (id === 'war') return showWar();
     if (id === 'orgs') { showOrganizations(); return; }
     if (id === 'debts') { showDebts(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });

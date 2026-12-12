@@ -99,7 +99,11 @@ namespace GrandStrategy.Presentation
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
                 case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
-                case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")), -1));
+                case "war": return Json(Command(CommandType.DeclareWar, NationByTag(Str(args, "tag")),
+                    Int(args, "province", -1), -1, 0, Int(args, "goal", (int)GrandStrategy.Sim.World.WarGoal.Conquest)));
+                case "truce": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1, -1,
+                    (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Truce));
+                case "warscreen": return Json(WarPanel());
                 case "sanction": return Json(Command(CommandType.ImposeSanctions, NationByTag(Str(args, "tag")), -1));
                 case "liftsanction": return Json(Command(CommandType.LiftSanctions, NationByTag(Str(args, "tag")), -1));
                 case "tradepact": return Json(Command(CommandType.SignTradePact, NationByTag(Str(args, "tag")), -1));
@@ -1778,6 +1782,89 @@ namespace GrandStrategy.Presentation
         }
 
         /// <summary>The water a nation makes against the water its people drink, and the dams behind both numbers.</summary>
+        /// <summary>Every war the player is in, with the score, the goal, and what each term on the table would be
+        /// answered right now. The numbers come from the simulation, so the screen cannot promise what the engine
+        /// will refuse.</summary>
+        private Dictionary<string, object> WarPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "warscreen";
+            result["treasury"] = player.Treasury;
+            result["exhaustion"] = player.WarExhaustion;
+            List<War> running = world.WarsOf(player.Id);
+            List<object> wars = new List<object>();
+            for (int i = 0; i < running.Count; i++)
+            {
+                War war = running[i];
+                byte enemy = war.Other(player.Id);
+                NationState other = world.Nation(enemy);
+                if (other == null) continue;
+                int score = WarScore.For(_sim, war, player.Id);
+                Dictionary<string, object> row = new Dictionary<string, object>();
+                row["tag"] = enemy < _map.Nations.Length ? _map.Nations[enemy].Tag : "";
+                row["name"] = other.Name;
+                row["nameAr"] = other.NameArabic;
+                row["goal"] = WarScore.GoalArabic(war.Goal);
+                row["score"] = score;
+                row["enemyScore"] = 100 - score;
+                row["held"] = WarScore.Held(_sim, war);
+                row["land"] = WarScore.Land(world, enemy);
+                row["months"] = (int)((world.Tick - war.StartTick) / (24L * 30L));
+                row["explain"] = WarScore.ExplainArabic(_sim, war, player.Id);
+                row["theirExhaustion"] = other.WarExhaustion;
+                row["theirTreasury"] = other.Treasury;
+
+                // the provinces the player could hand over for a settlement
+                List<object> cede = new List<object>();
+                for (int p = 0; p < world.Provinces.Length && cede.Count < 12; p++)
+                {
+                    ProvinceState province = world.Provinces[p];
+                    if (province.Owner != player.Id || province.Controller != player.Id || province.IsCapital) continue;
+                    cede.Add(new Dictionary<string, object>
+                    {
+                        { "id", p }, { "name", province.Name }, { "nameAr", province.NameArabic }
+                    });
+                }
+                row["cede"] = cede;
+
+                List<object> terms = new List<object>();
+                int tribute = Math.Min(player.Treasury, Math.Max(100, (int)Math.Round(other.Treasury / 10.0)));
+                terms.Add(TermRow(_sim, player, other, PeaceTerm.Truce, 0, -1));
+                terms.Add(TermRow(_sim, player, other, PeaceTerm.White, 0, -1));
+                terms.Add(TermRow(_sim, player, other, PeaceTerm.Tribute, tribute, -1));
+                terms.Add(TermRow(_sim, player, other, PeaceTerm.CedeProvince, 0,
+                    cede.Count > 0 ? (int)((Dictionary<string, object>)cede[0])["id"] : -1));
+                row["terms"] = terms;
+                wars.Add(row);
+            }
+            result["wars"] = wars;
+            return result;
+        }
+
+        private Dictionary<string, object> TermRow(Simulation simulation, NationState player, NationState other,
+            GrandStrategy.Sim.Diplomacy.PeaceTerm term, int tribute, int provinceId)
+        {
+            int score, demand;
+            bool accepts = GrandStrategy.Sim.Diplomacy.DiplomacySystem.WouldAcceptTerms(simulation, player, other,
+                term, tribute, provinceId, out score, out demand);
+            Dictionary<string, object> row = new Dictionary<string, object>();
+            row["id"] = term == GrandStrategy.Sim.Diplomacy.PeaceTerm.Truce ? "truce"
+                : term == GrandStrategy.Sim.Diplomacy.PeaceTerm.White ? "peace"
+                : term == GrandStrategy.Sim.Diplomacy.PeaceTerm.Tribute ? "peacetribute" : "peacecede";
+            row["label"] = GrandStrategy.Sim.Diplomacy.PeaceTerms.NameArabic(term);
+            row["accepts"] = accepts;
+            row["need"] = demand;
+            row["score"] = score;
+            row["tribute"] = tribute;
+            row["province"] = provinceId;
+            row["reason"] = accepts ? "" : GrandStrategy.Sim.Diplomacy.PeaceTerms.RefusalArabic(simulation, other, player, term);
+            return row;
+        }
+
         private Dictionary<string, object> WaterPanel()
         {
             Dictionary<string, object> result = new Dictionary<string, object>();

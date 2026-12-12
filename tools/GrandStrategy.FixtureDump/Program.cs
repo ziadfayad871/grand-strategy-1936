@@ -238,6 +238,29 @@ internal static class Program
         // The catch-up report is the offline one: run it over the first ten days of the war so the report has
         // the battles and the provinces that actually changed hands, not an empty page.
         Save(outDir, "catchup", bridge.Call("catchup", "{\"hours\":720}"));
+        Save(outDir, "warscreen-losing", bridge.Call("warscreen", "{}"));
+        // the same screen from the other side of the war: three of their provinces in the player's hands, so the
+        // terms the simulation would sign are on the page next to the ones it still refuses
+        {
+            var warWorld = bridge.Simulation.World;
+            var wars = warWorld.WarsOf(warWorld.PlayerNation);
+            if (wars.Count > 0)
+            {
+                byte loser = wars[0].Defender;
+                int taken = 0;
+                for (int p = 0; p < warWorld.Provinces.Length && taken < 3; p++)
+                {
+                    if (warWorld.Provinces[p].Owner != loser) continue;
+                    if (warWorld.Provinces[p].IsCapital) continue;
+                    // occupied, not handed over: the score counts ground held, which is what a war produces
+                    GrandStrategy.Sim.Military.CombatSystem.Occupy(bridge.Simulation, warWorld.Provinces[p],
+                        warWorld.PlayerNation, loser);
+                    taken++;
+                }
+                Console.WriteLine("warscreen staged: " + taken + " provinces taken from nation " + loser);
+            }
+        }
+        Save(outDir, "warscreen", bridge.Call("warscreen", "{}"));
         Save(outDir, "log", bridge.Call("log", "{\"limit\":40}"));
         Save(outDir, "state-after-catchup", bridge.Call("state", "{}"));
         why = bridge.Call("why", "{}");

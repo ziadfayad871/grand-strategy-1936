@@ -282,23 +282,8 @@ namespace GrandStrategy.Sim.Diplomacy
             PeaceTerm term = PeaceTerms.IsValid(command.Amount) ? (PeaceTerm)command.Amount : PeaceTerm.White;
             int tribute = command.TextId;
             int cede = command.ProvinceId;
-            // the war score is the argument on the table: what the ground says, not only what the other side feels
-            War war = world.FindWar(actor.Id, targetId);
-            int score = WarScore.For(simulation, war, actor.Id);
-            int demand = WarScore.Demand(simulation, war, term, cede);
-            bool accepts;
-            if (term == PeaceTerm.Truce)
-            {
-                // a nation that thinks it is winning and is not tired will not pause; one that has lost ground will
-                accepts = PeaceTerms.WouldAccept(simulation, target, actor, term, 0, -1) || score >= 15;
-                if (100 - score >= 65 && target.WarExhaustion < 30) accepts = false;
-            }
-            else
-            {
-                // nobody hands over land or money on the first day of a war, whatever the map says about size
-                int floor = term == PeaceTerm.White ? 0 : (term == PeaceTerm.Tribute ? 10 : 15);
-                accepts = score >= demand || (score >= floor && PeaceTerms.WouldAccept(simulation, target, actor, term, tribute, cede));
-            }
+            int score, demand;
+            bool accepts = WouldAcceptTerms(simulation, actor, target, term, tribute, cede, out score, out demand);
             if (term == PeaceTerm.Tribute)
             {
                 if (tribute <= 0 || actor.Treasury < tribute)
@@ -382,6 +367,33 @@ namespace GrandStrategy.Sim.Diplomacy
                 BrokenBy = 255,
                 BrokenTick = -1
             });
+        }
+
+        /// <summary>
+        /// The one answer both the command and the war screen use: whether these terms would be signed now, and the
+        /// score and demand behind that answer. The war score is the argument on the table, not only the other
+        /// side's feelings; nobody hands over land or money on the first day of a war.
+        /// </summary>
+        public static bool WouldAcceptTerms(Simulation simulation, NationState offerer, NationState target,
+            PeaceTerm term, int tribute, int cede, out int score, out int demand)
+        {
+            WorldState world = simulation.World;
+            War war = world.FindWar(offerer.Id, target.Id);
+            score = WarScore.For(simulation, war, offerer.Id);
+            demand = WarScore.Demand(simulation, war, term, cede);
+            // how the other side reads the same war, and how tired its people are: the two facts that decide a peace
+            int theirScore = 100 - score;
+            int tired = target.WarExhaustion;
+            if (term == PeaceTerm.Truce)
+            {
+                // a nation that thinks it is winning and is not tired will not pause; one that has lost ground will
+                if (theirScore >= 65 && tired < 30) return false;
+                return score >= 15 || tired >= 30;
+            }
+            // nobody hands over land or money on the first day, whatever the two countries' sizes say
+            if (term == PeaceTerm.White) return score >= demand || tired >= 40;
+            if (term == PeaceTerm.Tribute) return score >= demand || (score >= 10 && tired >= 40);
+            return score >= demand;
         }
 
         public static void SignPeace(Simulation simulation, byte a, byte b)
