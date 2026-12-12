@@ -91,6 +91,7 @@ namespace GrandStrategy.Sim.Events
         ProvinceClaimed = 79,
         TruceSigned = 80,
         ProvinceRevolted = 81,
-        AllianceBroken = 82
+        AllianceBroken = 82,
+        FocusCompleted = 83
     }
 }

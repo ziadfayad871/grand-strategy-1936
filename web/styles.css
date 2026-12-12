@@ -1525,7 +1525,12 @@ body.ui-l #app { zoom: 1.08; }
 .book-gap { height: 6px; }
 
 /* the country card is wider than a province card: six country moves need two columns to fit without scrolling */
-.region-panel.country-card { width: 400px; }
+.region-panel.country-card {
+  /* a country card is a modal, not a docked panel: centred over the map with a dim backdrop behind it */
+  left: 0; right: 0; margin-inline: auto; top: 56px; width: min(560px, 94%); z-index: 21;
+  max-height: calc(100vh - 84px);
+}
+.country-veil { position: absolute; inset: 0; background: rgba(8, 10, 14, 0.62); z-index: 20; }
 .region-panel.country-card .region-body { display: block; }
 .country-actions { display: grid; grid-template-columns: 1fr 1fr; }
 /* the country card: relation, weight, and one row per country-level move */

@@ -194,6 +194,8 @@ namespace GrandStrategy.Sim.Engine
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.ClaimProvince:
                     return GrandStrategy.Sim.Diplomacy.Claims.Declare(this, command, actor);
+                case CommandType.StartFocus:
+                    return GrandStrategy.Sim.Politics.FocusSystem.Start(this, command, actor);
                 case CommandType.AcceptPeace:
                     if (actor.PendingPeaceFrom != Subjects.NoOverlord) return AnswerPeaceOffer(command, actor, true);
                     return DiplomacySystem.AcceptPeace(this, command, actor);
@@ -812,6 +814,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Profiled(13, delegate { GrandStrategy.Sim.World.Society.Monthly(this); });
             if (World.Tick % Config.EconomyTicks == 0) Profiled(14, delegate { Politics.Betrayal.Monthly(this); });
             if (World.Tick % Config.EconomyTicks == 0) GrandStrategy.Sim.Diplomacy.AllyBetrayal.Monthly(this);
+            if (World.Tick % Config.EconomyTicks == 0) Politics.FocusSystem.Monthly(this);
             if (World.Tick % Config.EconomyTicks == 0)
             {
                 Narrative.DecisionCards.Monthly(this);

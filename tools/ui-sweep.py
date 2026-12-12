@@ -127,7 +127,10 @@ def clean_all(pg):
     # a docked panel or a sheet left open from the previous step covers the rail itself, so each step starts clean
     pg.evaluate("()=>{document.querySelectorAll('.panel-host').forEach(e=>{e.classList.add('hidden');e.classList.remove('in','closing');});"
                 "var s=document.getElementById('sheet'); if(s) s.classList.add('hidden');"
-                "document.body.classList.remove('panel-open');}")
+                "var r=document.getElementById('region'); if(r){r.classList.add('hidden');r.classList.remove('country-card','in');}"
+                "var v=document.getElementById('country-veil'); if(v) v.classList.add('hidden');"
+                "var b=document.getElementById('actionbar'); if(b&&b.dataset&&b.dataset.wasOpen==='1'){b.classList.remove('hidden');delete b.dataset.wasOpen;}"
+                "document.body.classList.remove('panel-open','has-region');}")
     pg.wait_for_timeout(150)
 
 

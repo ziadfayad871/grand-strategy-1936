@@ -106,6 +106,7 @@ namespace GrandStrategy.Sim.Commands
         ConvertFactory = 111,
         AnswerCard = 112,
         ClaimProvince = 113,
+        StartFocus = 115,
 
         // missiles
         BuildMissile = 85,

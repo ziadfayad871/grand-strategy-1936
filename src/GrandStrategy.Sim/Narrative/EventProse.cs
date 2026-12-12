@@ -146,6 +146,11 @@ namespace GrandStrategy.Sim.Narrative
                     return actorName + " طالبت بـ" + ProvinceName(world, evt.ProvinceId) + " اللي في إيد " + targetName;
                 case EventType.TruceSigned:
                     return "وقف إطلاق نار بين " + actorName + " و" + targetName;
+                case EventType.FocusCompleted:
+                {
+                    Focus focus = FocusTree.ById(evt.Value);
+                    return (focus != null ? focus.NameAr : "تركيز وطني") + " خلص في " + actorName;
+                }
                 case EventType.AllianceBroken:
                     return actorName + " خرجت من الحلف وسابت " + targetName;
                 case EventType.ProvinceRevolted:

@@ -1784,7 +1784,9 @@
     var powerLine = '<div class="country-power">' +
       '<span class="cp-cell"><span class="cp-lab">' + escapeHtml(L('Relations')) + '</span>' +
         '<b>' + escapeHtml(country.relationLabel) + '</b>' +
-        '<span class="cp-bloc" dir="ltr">' + escapeHtml((country.relation >= 0 ? '+' : '−') + Math.abs(country.relation)) + '</span></span>' +
+        (country.relation !== 0
+          ? '<span class="cp-bloc" dir="ltr">' + escapeHtml((country.relation > 0 ? '+' : '−') + Math.abs(country.relation)) + '</span>'
+          : '') + '</span>' +
       '<span class="cp-cell"><span class="cp-lab">' + escapeHtml(L('Provinces')) + '</span>' +
         '<b>' + ltr(digits(country.provinces)) + '</b>' +
         '<span class="cp-bloc">' + escapeHtml(L('Ours')) + ' ' + ltr(digits(country.mine)) + '</span></span>' +
@@ -1808,6 +1810,8 @@
     host.classList.add('country-card');
     var foot = host.querySelector('.region-actions');
     if (foot) foot.classList.add('hidden');
+    // the map dims behind it and the order bar steps out of the way: two panels on top of each other read as a bug
+    setCountryModal(true);
     host.classList.remove('hidden');
     host.classList.add('in');
     fitRegionCard();
@@ -1880,7 +1884,9 @@
   function paintRegion(panel) {
     var host = $('region');
     if (!host || !panel) return;
+    // a province card is not a modal: the backdrop and the order bar come back for it
     host.classList.remove('country-card');
+    setCountryModal(false);
     setText('region-name', panel.title || '-');
     var flag = $('region-flag');
     if (flag) {
@@ -1918,10 +1924,26 @@
     document.body.classList.add('has-region');
   }
 
+  // the dim backdrop and the order bar belong to the country card and to nothing else: one helper turns them on
+  // and off, so no screen can be left dimmed with a panel hidden behind it
+  function setCountryModal(on) {
+    var veil = $('country-veil');
+    if (veil) veil.classList.toggle('hidden', !on);
+    var bar = $('actionbar');
+    if (!bar) return;
+    if (on) {
+      if (!bar.classList.contains('hidden')) { bar.dataset.wasOpen = '1'; bar.classList.add('hidden'); }
+    } else if (bar.dataset && bar.dataset.wasOpen === '1') {
+      bar.classList.remove('hidden');
+      delete bar.dataset.wasOpen;
+    }
+  }
+
   function hideRegion() {
     var host = $('region');
     if (host) host.classList.remove('country-card');
     if (host) host.classList.add('hidden');
+    setCountryModal(false);
     document.body.classList.remove('has-region');
   }
 

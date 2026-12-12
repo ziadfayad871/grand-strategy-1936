@@ -112,6 +112,9 @@ namespace GrandStrategy.Sim.World
         /// <summary>A single number the AI can weigh: how trustworthy this nation has proved to be.</summary>
         /// <summary>How many times this government shut the papers up. Each one costs it abroad.</summary>
         public int PressMuzzles;
+        public int FocusId;        // the national focus being worked on, 0 when none
+        public byte FocusProgress; // 0..100
+        public int FocusesDone;    // bitmask of the focuses already finished
 
         public double ReputationScore()
         {

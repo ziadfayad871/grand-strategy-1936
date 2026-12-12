@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 34;
+        public const int Version = 35;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -355,6 +355,14 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(state.HealthSpend);
             }
 
+            writer.WriteVarUInt((uint)world.Nations.Length);
+            for (int i = 0; i < world.Nations.Length; i++)
+            {
+                NationState focused = world.Nations[i];
+                writer.WriteVarInt(focused != null ? focused.FocusId : 0);
+                writer.WriteByte(focused != null ? focused.FocusProgress : (byte)0);
+                writer.WriteVarInt(focused != null ? focused.FocusesDone : 0);
+            }
             writer.WriteVarUInt((uint)world.Wars.Count);
             for (int i = 0; i < world.Wars.Count; i++)
             {
@@ -807,6 +815,22 @@ namespace GrandStrategy.Sim.Persistence
                     state.Inflation = inflation;
                     if (version >= 30) state.TariffRate = tariff;
                     if (version >= 31) { state.EducationSpend = education; state.HealthSpend = health; }
+                }
+            }
+
+            if (version >= 35)
+            {
+                int focusCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < focusCount; i++)
+                {
+                    int focusId = reader.ReadVarInt();
+                    byte focusProgress = reader.ReadByte();
+                    int focusesDone = reader.ReadVarInt();
+                    NationState focused = i < world.Nations.Length ? world.Nations[i] : null;
+                    if (focused == null) continue;
+                    focused.FocusId = focusId;
+                    focused.FocusProgress = focusProgress;
+                    focused.FocusesDone = focusesDone;
                 }
             }
 
