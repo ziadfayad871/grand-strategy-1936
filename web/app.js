@@ -2861,6 +2861,49 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showEditor() {
+    var selected = (state && state.selection && state.selection.length) ? state.selection[0] : -1;
+    GS.call('editor', { province: selected }).then(function (e) {
+      if (!e || !e.ok) { openSheet(L('World editor'), '<p class="muted">' + escapeHtml(L('Pick a province on the map first.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      var name = ar ? (e.nameAr || e.name) : e.name;
+      var owner = ar ? (e.ownerNameAr || e.ownerName) : e.ownerName;
+      var rows = '<div class="rr-head">' + escapeHtml(name) + ' · ' + escapeHtml(L('Owner')) + ': ' + escapeHtml(owner) + '</div>' +
+        '<div class="rr-head">' + escapeHtml(L('Population')) + ' ' + ltr(digits(e.population)) +
+        ' · ' + escapeHtml(L('Wealth')) + ' ' + ltr(digits(e.wealth)) +
+        ' · ' + escapeHtml(L('unrest')) + ' ' + ltr(digits(e.unrest)) + '</div>' +
+        '<div class="row-actions">' +
+        '<button class="btn tiny" data-edit="popup">' + escapeHtml(L('People +10%')) + '</button>' +
+        '<button class="btn tiny" data-edit="popdown">' + escapeHtml(L('People -10%')) + '</button>' +
+        '<button class="btn tiny" data-edit="wealth">' + escapeHtml(L('Wealth +10')) + '</button>' +
+        (e.mine ? '' : '<button class="btn tiny" data-edit="take">' + escapeHtml(L('Take the province')) + '</button>') +
+        '</div>';
+      openSheet(L('World editor'), '<div class="dash one">' +
+        block(L('The province'), [L('Value')], rows, true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-edit]'), function (button) {
+        button.onclick = function () {
+          var what = button.getAttribute('data-edit');
+          var pop = Math.max(1, Math.round(e.population * (what === 'popup' ? 1.1 : 0.9)));
+          var call;
+          if (what === 'take') call = GS.call('setowner', { province: e.province, nation: nationIdOf(e.playerTag) });
+          else if (what === 'wealth') call = GS.call('setstats', { province: e.province, population: e.population, wealth: Math.min(100, e.wealth + 10) });
+          else call = GS.call('setstats', { province: e.province, population: pop, wealth: e.wealth });
+          call.then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            showEditor();
+          }).catch(function (error) { showError(error); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
+  // the nation id the bridge knows for a tag, so the editor can hand a province over
+  function nationIdOf(tag) {
+    if (!map || !map.nations) return 0;
+    for (var i = 0; i < map.nations.length; i++) if (map.nations[i].tag === tag) return i;
+    return 0;
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4614,6 +4657,7 @@
       rows.push({ id: 'resources', label: L('Natural resources') });
       rows.push({ id: 'water', label: L('Water and dams') });
       rows.push({ id: 'customs', label: L('Ports and customs') });
+      rows.push({ id: 'editor', label: L('World editor') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4640,6 +4684,7 @@
     if (id === 'resources') return showResources();
     if (id === 'water') return showWater();
     if (id === 'customs') return showCustoms();
+    if (id === 'editor') return showEditor();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

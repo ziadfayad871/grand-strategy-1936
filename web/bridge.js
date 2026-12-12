@@ -144,6 +144,9 @@
       case 'resources': return loadJson('resources');
       case 'water': return loadJson('water');
       case 'customs': return loadJson('customs');
+      case 'editor': return loadJson('editor');
+      case 'setowner': return loadJson('editor');
+      case 'setstats': return loadJson('editor');
       case 'tariff': return loadJson('customs');
       case 'interest': return loadJson('bank');
       case 'addresspress': case 'muzzlepress': return loadJson('press');

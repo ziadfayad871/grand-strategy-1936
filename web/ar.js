@@ -54,6 +54,10 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
+    'World editor': 'محرر العالم', 'Owner': 'صاحبها', 'Population': 'سكان', 'Wealth': 'ثروة',
+    'People +10%': 'سكان +١٠٪', 'People -10%': 'سكان -١٠٪', 'Wealth +10': 'ثروة +١٠',
+    'Take the province': 'ضم المحافظة', 'The province': 'المحافظة', 'Value': 'القيمة',
+    'Pick a province on the map first.': 'اختار محافظة على الخريطة الأول.',
     'Ports and customs': 'الموانئ والجمارك', 'The tariff': 'الجمارك', 'The tariff now': 'الجمارك دلوقتي', 'Rate': 'النسبة',
     'Ports': 'الموانئ', 'Customs a month': 'الجمارك في الشهر', 'unrest': 'غضب',
     'Above': 'فوق', 'the smugglers take over and the port provinces lose order.': 'التهريب بيزيد ومحافظات الموانئ بتفقد النظام.',

@@ -297,6 +297,8 @@ internal static class Program
         Save(outDir, "resources", bridge.Call("resources", "{}"));
         Save(outDir, "water", bridge.Call("water", "{}"));
         Save(outDir, "customs", bridge.Call("customs", "{}"));
+        int editorAt = damAt >= 0 ? damAt : richest;
+        if (editorAt >= 0) Save(outDir, "editor", bridge.Call("editor", "{\"province\":" + editorAt + "}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 

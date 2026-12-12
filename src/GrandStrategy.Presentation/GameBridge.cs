@@ -173,6 +173,12 @@ namespace GrandStrategy.Presentation
                 case "resources": return Json(ResourcesPanel());
                 case "water": return Json(WaterPanel());
                 case "customs": return Json(CustomsPanel());
+                case "editor": return Json(EditorPanel(Int(args, "province", -1)));
+                case "setowner":
+                    return Json(Command(CommandType.SetProvinceOwner, 0, Int(args, "province", -1), -1, Int(args, "nation", 0)));
+                case "setstats":
+                    return Json(Command(CommandType.SetProvinceStats, 0, Int(args, "province", -1), -1,
+                        Int(args, "wealth", 0), Int(args, "population", 0)));
                 case "tariff": return Json(Command(CommandType.SetTariff, 0, -1, -1, Int(args, "rate", 15)));
                 case "interest": return Json(Command(CommandType.SetInterestRate, 0, -1, -1, Int(args, "rate", 8)));
                 case "addresspress": return Json(Command(CommandType.AddressPress, 0, -1));
@@ -1318,6 +1324,39 @@ namespace GrandStrategy.Presentation
 
         /// <summary>The central bank: the one lever the government holds, what prices are doing, and what that
         /// costs the treasury it actually collects.</summary>
+        /// <summary>The world editor: the province in front of the player and what it is worth right now.</summary>
+        private Dictionary<string, object> EditorPanel(int provinceId)
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            if (provinceId < 0 || provinceId >= world.Provinces.Length)
+            {
+                if (world.SelectedProvinces.Count > 0) provinceId = world.SelectedProvinces[0];
+                else provinceId = player.CapitalProvince;
+            }
+            if (provinceId < 0 || provinceId >= world.Provinces.Length) { result["ok"] = false; return result; }
+            ProvinceState province = world.Provinces[provinceId];
+            NationState owner = world.Nation(province.Owner);
+            result["ok"] = true;
+            result["kind"] = "editor";
+            result["province"] = province.Id;
+            result["name"] = province.Name;
+            result["nameAr"] = province.NameArabic;
+            result["ownerTag"] = owner != null ? owner.Tag : "";
+            result["ownerName"] = owner != null ? owner.Name : "";
+            result["ownerNameAr"] = owner != null ? owner.NameArabic : "";
+            result["population"] = province.Population;
+            result["wealth"] = province.Wealth;
+            result["unrest"] = province.Unrest;
+            result["mine"] = province.Owner == player.Id;
+            result["playerTag"] = player.Tag;
+            result["maxPopulation"] = GrandStrategy.Sim.World.WorldEditor.MaxPopulation;
+            result["maxWealth"] = GrandStrategy.Sim.World.WorldEditor.MaxWealth;
+            return result;
+        }
+
         /// <summary>The ports a nation holds, what they collect at the tariff it set, and what that tariff costs it.</summary>
         private Dictionary<string, object> CustomsPanel()
         {
