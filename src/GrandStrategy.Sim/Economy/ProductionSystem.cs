@@ -51,7 +51,7 @@ namespace GrandStrategy.Sim.Economy
                 double eatsRations = Math.Max(1.0, province.Population / (double)config.PeoplePerFoodUnit);
                 double drinksRations = Math.Max(1.0, province.Population / (double)config.PeoplePerWaterUnit);
                 double food = eatsRations * config.FoodSelfSufficiency;
-                double water = drinksRations * config.WaterSelfSufficiency;
+                double water = WaterOutput(simulation, province);
                 double goods = Math.Max(1.0, province.Wealth * config.GoodsPerWealth);
                 double weapons = Math.Max(1.0, province.Population / (double)config.PeoplePerWeaponsUnit);
                 double trade = 0, tax = 0;
@@ -136,6 +136,38 @@ namespace GrandStrategy.Sim.Economy
                 }
                 nation.Weapons = 0;
             }
+        }
+
+        /// <summary>How much water a province actually makes in a month, in rations: its own supply, its water
+        /// works, and the dam that either waters it or holds the river back from it.</summary>
+        public static double WaterOutput(Simulation simulation, ProvinceState province)
+        {
+            SimulationConfig config = simulation.Config;
+            double drinks = Math.Max(1.0, province.Population / (double)config.PeoplePerWaterUnit);
+            double water = drinks * config.WaterSelfSufficiency;
+            BuildingSpec spec = Buildings.Of((BuildingKind)province.Building);
+            if (spec != null) water *= 1.0 + spec.Water;
+            if (province.Building == (byte)BuildingKind.Dam && province.BuildProgress >= 100) water *= DamOwnBonus;
+            else if (HasFinishedDamNextDoor(simulation, province)) water *= DamNeighbourCost;
+            return water;
+        }
+
+        /// <summary>A dam waters the province it stands in.</summary>
+        public const double DamOwnBonus = 1.6;
+        /// <summary>...and takes a little from the provinces next to it: that is the argument a river makes.</summary>
+        public const double DamNeighbourCost = 0.92;
+
+        public static bool HasFinishedDamNextDoor(Simulation simulation, ProvinceState province)
+        {
+            if (simulation.Map == null) return false;
+            int[] neighbours = simulation.Map.Neighbors(province.Id);
+            for (int i = 0; i < neighbours.Length; i++)
+            {
+                ProvinceState next = simulation.World.Provinces[neighbours[i]];
+                if (next.Building != (byte)BuildingKind.Dam) continue;
+                if (next.BuildProgress >= 100) return true;
+            }
+            return false;
         }
 
         private static void AdvanceConstruction(Simulation simulation, ProvinceState province)

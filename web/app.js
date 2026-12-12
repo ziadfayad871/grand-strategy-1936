@@ -2788,6 +2788,40 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showWater() {
+    GS.call('water', {}).then(function (w) {
+      if (!w || !w.ok) { openSheet(L('Water and dams'), '<p class="muted">' + escapeHtml(L('Could not read the water.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      var rows = '';
+      (w.stressed || []).forEach(function (row) {
+        var label = ar ? (row.nameAr || row.name) : row.name;
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
+          '<span class="rr-num">' + ltr(digits(Math.round(row.percent)) + '%') + '</span></div>' +
+          '<div class="rr-bar' + (row.percent < 100 ? ' short' : '') + '"><i style="width:' +
+          Math.round(Math.min(100, row.percent)) + '%"></i></div></div>';
+      });
+      if (!rows) rows = '<p class="muted">' + escapeHtml(L('No province is short of water.')) + '</p>';
+      // every dam is named with where it stands: finished, or how far along the building is
+      var damNames = [];
+      (w.dams || []).forEach(function (dam) {
+        var damLabel = ar ? (dam.nameAr || dam.name) : dam.name;
+        damNames.push(escapeHtml(damLabel) + ' (' +
+          (dam.finished ? escapeHtml(L('done')) : escapeHtml(L('building')) + ' ' + ltr(digits(Math.round(dam.progress)) + '%')) + ')');
+      });
+      // two short lines, because one long line runs off the sheet in Arabic
+      var damLine = damNames.length
+        ? '<div class="rr-note">' + escapeHtml(L('Dams')) + ': ' + damNames.join(' · ') + '</div>' +
+          '<div class="rr-note">' + signedLtr(L('a dam waters its own province') + ' +' + digits(Math.round(w.damBonus)) + '% ' +
+            L('and takes from the next one') + ' -' + digits(Math.round(w.damCost)) + '%') + '</div>'
+        : '<div class="rr-note">' + escapeHtml(L('No dams yet. A dam is in the build list.')) + '</div>';
+      var head = '<div class="rr-head">' + escapeHtml(L('The country makes')) + ' ' + ltr(digits(Math.round(w.supply))) +
+        ' ' + escapeHtml(L('of the')) + ' ' + ltr(digits(Math.round(w.need))) + ' ' + escapeHtml(L('it drinks')) +
+        ' · ' + ltr(digits(Math.round(w.percent)) + '%') + '</div>';
+      openSheet(L('Water and dams'), '<div class="dash one">' +
+        block(L('The thirstiest provinces'), [L('Water')], head + rows + damLine, true) + '</div>');
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4539,6 +4573,7 @@
       rows.push({ id: 'press', label: L('Press') });
       rows.push({ id: 'bank', label: L('Central bank') });
       rows.push({ id: 'resources', label: L('Natural resources') });
+      rows.push({ id: 'water', label: L('Water and dams') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4563,6 +4598,7 @@
     if (id === 'press') return showPress();
     if (id === 'bank') return showBank();
     if (id === 'resources') return showResources();
+    if (id === 'water') return showWater();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

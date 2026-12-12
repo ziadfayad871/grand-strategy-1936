@@ -20,7 +20,8 @@ namespace GrandStrategy.Sim.Economy
         Walls = 8,
         Roads = 9,
         Railway = 10,
-        Barracks = 11
+        Barracks = 11,
+        Dam = 12
     }
 
     /// <summary>How the catalogue is grouped in the build list.</summary>
@@ -76,6 +77,8 @@ namespace GrandStrategy.Sim.Economy
                 Category = BuildingCategory.Infrastructure, CategoryEn = "Infrastructure" },
             new BuildingSpec { Kind = BuildingKind.Railway, NameArabic = "سكة حديد", NameEn = "Railway", Cost = 80, Months = 8, Movement = 1.0,
                 NeedsPopulation = 500, Category = BuildingCategory.Infrastructure, CategoryEn = "Infrastructure" },
+            new BuildingSpec { Kind = BuildingKind.Dam, NameArabic = "سد", NameEn = "Dam", Cost = 130, Months = 10, Goods = 0.5,
+                NeedsPopulation = 300, Category = BuildingCategory.Infrastructure, CategoryEn = "Infrastructure" },
             new BuildingSpec { Kind = BuildingKind.Walls, NameArabic = "أسوار", NameEn = "Walls", Cost = 65, Months = 6, Defense = 5,
                 Category = BuildingCategory.Civic, CategoryEn = "Civic" },
             new BuildingSpec { Kind = BuildingKind.Administration, NameArabic = "Local Administration", NameEn = "Local Administration", Cost = 50, Months = 5, Tax = 0.25,

@@ -54,6 +54,13 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
+    'Water and dams': 'المية والسدود', 'Water': 'مية', 'The thirstiest provinces': 'أعطش المحافظات',
+    'The country makes': 'البلد بتطلع', 'of the': 'من', 'it drinks': 'اللي بتشربه',
+    'Dams': 'السدود', 'done': 'خلص', 'building': 'بيتبني', 'a dam waters its own province': 'السد بيزوّد مية محافظته',
+    'and takes from the next one': 'وبينقص من اللي جنبه',
+    'No dams yet. A dam is in the build list.': 'مفيش سدود لسه. السد موجود في قايمة البناء.',
+    'Could not read the water.': 'مش قادر أقرا المية.',
+    'No province is short of water.': 'مفيش محافظة ناقصها مية.',
     'Natural resources': 'الموارد الطبيعية', 'What the country digs up': 'اللي البلد بتطلعه من الأرض',
     'Output': 'إنتاج', 'Need': 'احتياج', 'of': 'من', 'enough': 'كفاية', 'short': 'نقص',
     'A province carries its share of the country figure, by population.': 'كل محافظة واخدة نصيبها من رقم البلد على قد سكانها.', 'Weapons from the factories': 'الأسلحة من المصانع',

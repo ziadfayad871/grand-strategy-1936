@@ -171,6 +171,7 @@ namespace GrandStrategy.Presentation
                 case "press": return Json(PressPanel());
                 case "bank": return Json(BankPanel());
                 case "resources": return Json(ResourcesPanel());
+                case "water": return Json(WaterPanel());
                 case "interest": return Json(Command(CommandType.SetInterestRate, 0, -1, -1, Int(args, "rate", 8)));
                 case "addresspress": return Json(Command(CommandType.AddressPress, 0, -1));
                 case "muzzlepress": return Json(Command(CommandType.MuzzlePress, 0, -1));
@@ -1315,6 +1316,48 @@ namespace GrandStrategy.Presentation
 
         /// <summary>The central bank: the one lever the government holds, what prices are doing, and what that
         /// costs the treasury it actually collects.</summary>
+        /// <summary>The water a nation makes against the water its people drink, and the dams behind both numbers.</summary>
+        private Dictionary<string, object> WaterPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            GrandStrategy.Sim.Economy.WaterReport report = GrandStrategy.Sim.Economy.WaterSystem.Of(_sim, player);
+            result["ok"] = true;
+            result["kind"] = "water";
+            result["supply"] = Math.Round(report.Supply);
+            result["need"] = Math.Round(report.Need);
+            result["percent"] = Math.Round(report.Percent);
+            List<object> dams = new List<object>();
+            for (int i = 0; i < report.Dams.Count; i++)
+            {
+                ProvinceState dam = report.Dams[i];
+                dams.Add(new Dictionary<string, object>
+                {
+                    { "name", dam.Name }, { "nameAr", dam.NameArabic },
+                    { "finished", dam.BuildProgress >= 100 }, { "progress", dam.BuildProgress }
+                });
+            }
+            result["dams"] = dams;
+            List<object> stressed = new List<object>();
+            for (int i = 0; i < report.Stressed.Count; i++)
+            {
+                ProvinceState province = report.Stressed[i];
+                double need = Math.Max(1.0, province.Population / (double)_sim.Config.PeoplePerWaterUnit);
+                double supply = GrandStrategy.Sim.Economy.ProductionSystem.WaterOutput(_sim, province);
+                stressed.Add(new Dictionary<string, object>
+                {
+                    { "name", province.Name }, { "nameAr", province.NameArabic },
+                    { "percent", Math.Round(Math.Min(100.0, supply / need * 100.0)) }
+                });
+            }
+            result["stressed"] = stressed;
+            result["damBonus"] = Math.Round((GrandStrategy.Sim.Economy.ProductionSystem.DamOwnBonus - 1) * 100);
+            result["damCost"] = Math.Round((1 - GrandStrategy.Sim.Economy.ProductionSystem.DamNeighbourCost) * 100);
+            return result;
+        }
+
         /// <summary>What the country digs up against what it needs, in thousand tonnes a month.</summary>
         private Dictionary<string, object> ResourcesPanel()
         {

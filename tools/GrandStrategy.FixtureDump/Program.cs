@@ -258,10 +258,22 @@ internal static class Program
         // the press only runs when the state produces a story: a high tax rate is one a player can set
         bridge.Call("tax", "{\"rate\":70}");
         Save(outDir, "press", bridge.Call("press", "{}"));
+        // a dam on a province the player owns that has no building yet, so the water panel shows a real dam
+        bridge.Call("cheat", "{\"which\":1,\"value\":3000}");
+        var damWorld = bridge.Simulation.World;
+        int damAt = -1;
+        for (int p = 0; p < damWorld.Provinces.Length; p++)
+        {
+            if (damWorld.Provinces[p].Controller != damWorld.PlayerNation) continue;
+            if (damWorld.Provinces[p].Building != 0) continue;
+            damAt = p; break;
+        }
+        if (damAt >= 0) Console.WriteLine("dam build " + damAt + ": " + bridge.Call("build", "{\"province\":" + damAt + ",\"kind\":12}"));
         // twelve months of prices so the bank chart is drawn from real readings, not an empty line
         for (int month = 0; month < 12; month++) bridge.Call("tick", "{\"ticks\":720}");
         Save(outDir, "bank", bridge.Call("bank", "{}"));
         Save(outDir, "resources", bridge.Call("resources", "{}"));
+        Save(outDir, "water", bridge.Call("water", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 

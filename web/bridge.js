@@ -142,6 +142,7 @@
       case 'press': return loadJson('press');
       case 'bank': return loadJson('bank');
       case 'resources': return loadJson('resources');
+      case 'water': return loadJson('water');
       case 'interest': return loadJson('bank');
       case 'addresspress': case 'muzzlepress': return loadJson('press');
       case 'politics': return loadJson('politics');
