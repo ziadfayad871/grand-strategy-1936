@@ -1352,6 +1352,29 @@ namespace GrandStrategy.Presentation
             result["unrest"] = province.Unrest;
             result["mine"] = province.Owner == player.Id;
             result["playerTag"] = player.Tag;
+            // what the province actually makes a month, so the editor shows the consequence of the numbers, not just them
+            result["water"] = Math.Round(GrandStrategy.Sim.Economy.ProductionSystem.WaterOutput(_sim, province), 1);
+            SimulationConfig config = _sim.Config;
+            result["waterNeed"] = Math.Round(Math.Max(1.0, province.Population / (double)config.PeoplePerWaterUnit), 1);
+            result["foodNeed"] = Math.Round(Math.Max(1.0, province.Population / (double)config.PeoplePerFoodUnit), 1);
+            result["goods"] = Math.Round(Math.Max(1.0, province.Wealth * config.GoodsPerWealth), 1);
+            List<object> neighbours = new List<object>();
+            if (_map != null && provinceId < _map.Provinces.Length)
+            {
+                int[] next = _map.Neighbors(provinceId);
+                for (int n = 0; n < next.Length && neighbours.Count < 4; n++)
+                {
+                    ProvinceState other = world.Provinces[next[n]];
+                    NationState otherOwner = world.Nation(other.Owner);
+                    neighbours.Add(new Dictionary<string, object>
+                    {
+                        { "name", other.Name }, { "nameAr", other.NameArabic },
+                        { "ownerName", otherOwner != null ? otherOwner.Name : "" },
+                        { "ownerNameAr", otherOwner != null ? otherOwner.NameArabic : "" }
+                    });
+                }
+            }
+            result["neighbours"] = neighbours;
             result["maxPopulation"] = GrandStrategy.Sim.World.WorldEditor.MaxPopulation;
             result["maxWealth"] = GrandStrategy.Sim.World.WorldEditor.MaxWealth;
             return result;

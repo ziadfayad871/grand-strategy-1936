@@ -2872,6 +2872,15 @@
         '<div class="rr-head">' + escapeHtml(L('Population')) + ' ' + ltr(digits(e.population)) +
         ' · ' + escapeHtml(L('Wealth')) + ' ' + ltr(digits(e.wealth)) +
         ' · ' + escapeHtml(L('unrest')) + ' ' + ltr(digits(e.unrest)) + '</div>' +
+        '</div>' +
+        '<div class="rr-head">' + escapeHtml(L('Makes a month')) + ': ' + escapeHtml(L('water')) + ' ' + ltr(digits(e.water)) +
+        ' / ' + ltr(digits(e.waterNeed)) + ' · ' + escapeHtml(L('food')) + ' ' + ltr(digits(e.foodNeed)) +
+        ' · ' + escapeHtml(L('goods')) + ' ' + ltr(digits(e.goods)) + '</div>' +
+        '<div class="rr-head">' + escapeHtml(L('Next to it')) + ': ' + (e.neighbours || []).map(function (n) {
+          var nName = ar ? (n.nameAr || n.name) : n.name;
+          var nOwner = ar ? (n.ownerNameAr || n.ownerName) : n.ownerName;
+          return escapeHtml(nName) + ' (' + escapeHtml(nOwner) + ')';
+        }).join(' · ') + '</div>' +
         '<div class="row-actions">' +
         '<button class="btn tiny" data-edit="popup">' + escapeHtml(L('People +10%')) + '</button>' +
         '<button class="btn tiny" data-edit="popdown">' + escapeHtml(L('People -10%')) + '</button>' +
