@@ -3069,6 +3069,13 @@
       });
       if (!rows) rows = '<p class="muted">' + escapeHtml(L('No province to show.')) + '</p>';
       var first = (d.weakest || [])[0];
+      var gap = '';
+      if (first && built) {
+        var place = settings.lang === 'ar' ? (first.nameAr || first.name) : first.name;
+        gap = '<div class="rr-head">' + escapeHtml(L('Weakest')) + ': ' + escapeHtml(place) + ' ' +
+          ltr(digits(first.supply)) + ' ' + escapeHtml(L('against a country average of')) + ' ' +
+          ltr(digits(d.supply)) + ' — ' + escapeHtml(L('a road here is worth more than anywhere else')) + '</div>';
+      }
       var where = first ? ((settings.lang === 'ar' ? (first.nameAr || first.name) : first.name)) : '';
       var note = (!built && where
         ? '<div class="rr-note">' + escapeHtml(L('Build a road here first')) + ': ' + escapeHtml(where) + ' · ' +
@@ -3077,7 +3084,7 @@
         ' ' + escapeHtml(L('and a railway')) + ' ' + ltr(digits(d.railCost)) + ' ' + escapeHtml(L('from the build list')) +
         ' · ' + escapeHtml(L('the army marches faster through both')) + '</div>';
       openSheet(L('Infrastructure'), '<div class="dash one">' +
-        block(L('The weakest supply'), [L('Supply')], head + rows + note, true) + '</div>');
+        block(L('The weakest supply'), [L('Supply')], head + rows + gap + note, true) + '</div>');
     }).catch(function (error) { showError(error); });
   }
 
