@@ -918,6 +918,12 @@
     ctx.restore();
 
     if (state && !gestureLive) drawProvinceLabels(ctx, rect);
+    if (state && state.bases && state.bases.length) {
+      renderer.drawBases(ctx, state.bases, function (lon, lat) {
+        var point = renderer.project(lon, lat, renderer.width, renderer.height);
+        return [view.x + point[0] * view.scale, view.y + point[1] * view.scale];
+      }, view.scale);
+    }
     if (state && state.armies && state.armies.length) {
       var screenArmies = [];
       for (var a = 0; a < state.armies.length; a++) {

@@ -548,6 +548,38 @@
 
   /* Army tokens. Drawn in screen space, so a badge keeps its size however far the map is zoomed: at world
      view one badge per province, zoomed in the same badge over the province the army stands in. */
+  MapRenderer.prototype.drawBases = function (ctx, bases, screenOf, scale) {
+    if (!bases || !bases.length || scale < 1.2) return;
+    for (var i = 0; i < bases.length; i++) {
+      var site = bases[i];
+      var province = this.map.provinces[site.province];
+      if (!province || province.cx == null) continue;
+      var at = screenOf(province.cx, province.cy);
+      var x = at[0], y = at[1];
+      var d = scale > 2.4 ? 6 : 4.5;
+      ctx.save();
+      // a stem from the province centre, so the diamond is clearly pinned to its ground
+      ctx.strokeStyle = site.mine ? '#D9A33C' : 'rgba(30,26,20,.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - d * 2.4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y - d * 3.6);
+      ctx.lineTo(x + d, y - d * 2.4);
+      ctx.lineTo(x, y - d * 1.2);
+      ctx.lineTo(x - d, y - d * 2.4);
+      ctx.closePath();
+      ctx.fillStyle = site.mine ? '#D9A33C' : '#38342A';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#F6EEDC';
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+
   MapRenderer.prototype.drawArmies = function (ctx, armies, screenOf, scale) {
     if (!armies || !armies.length) return;
     var map = this.map;
@@ -568,6 +600,8 @@
       var r = (6 + Math.sqrt(Math.max(1, army.strength)) * 1.1) * size;
       // zoomed in, the badge carries the number of men: at world scale the digits would be unreadable specks
       var showCount = scale > 1.9 && r >= 9;
+      // the province name is printed on the same point, so the badge steps up and the words stay readable
+      if (showCount) y -= 16;
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);

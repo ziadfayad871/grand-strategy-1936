@@ -369,6 +369,24 @@ namespace GrandStrategy.Presentation
 
             // Only the armies a player can actually see: their own, and any standing on their own ground.
             // Sending every army in the world would put a few hundred kilobytes through the bridge on every tick.
+            // every base on the map, ours and theirs: a base is ground you can see, not a line in a list
+            List<object> bases = new List<object>();
+            for (int b = 0; b < world.Bases.Count; b++)
+            {
+                GrandStrategy.Sim.World.MilitaryBase site = world.Bases[b];
+                NationState holder = world.Nation(site.Owner);
+                NationState host = world.Nation(site.Host);
+                bases.Add(new Dictionary<string, object>
+                {
+                    { "province", site.ProvinceId },
+                    { "kind", site.Kind },
+                    { "kindName", GrandStrategy.Sim.World.BaseKind.Name(site.Kind) },
+                    { "tag", holder != null ? holder.Tag : "" },
+                    { "hostTag", host != null ? host.Tag : "" },
+                    { "mine", site.Owner == world.PlayerNation },
+                    { "granted", site.Granted }
+                });
+            }
             List<object> armies = new List<object>();
             int foreign = 0;
             for (int i = 0; i < world.Armies.Count; i++)
@@ -462,6 +480,7 @@ namespace GrandStrategy.Presentation
                 { "owners", Convert.ToBase64String(owners) },
                 { "controllers", Convert.ToBase64String(controllers) },
                 { "armies", armies },
+                { "bases", bases },
                 { "foreignArmies", foreign },
                 { "atWar", atWar },
                 { "allies", allies },
