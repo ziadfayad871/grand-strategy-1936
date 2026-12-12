@@ -227,11 +227,19 @@ internal static class Program
             }
             // the move bar's own payload: a real army, a real destination, the engine's route and hours
             {
+                // the farthest province we hold, not the first one found: a one-province hop drew a route shorter
+                // than the army badge itself, and the map looked like it had no route at all
                 int dest = -1;
-                for (int i = 0; i < world.Provinces.Length && dest < 0; i++)
+                double bestDist = -1;
+                for (int i = 0; i < world.Provinces.Length; i++)
                 {
                     if (world.Provinces[i].Controller != playerNation) continue;
                     if (world.Provinces[i].Id == armed.ProvinceId) continue;
+                    double dLat = map.Provinces[i].CenterLat - map.Provinces[armed.ProvinceId].CenterLat;
+                    double dLon = map.Provinces[i].CenterLon - map.Provinces[armed.ProvinceId].CenterLon;
+                    double dist = dLat * dLat + dLon * dLon;
+                    if (dist <= bestDist) continue;
+                    bestDist = dist;
                     dest = world.Provinces[i].Id;
                 }
                 if (dest >= 0)

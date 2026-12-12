@@ -729,6 +729,8 @@
         showMoveCardUnit(army);
       });
     });
+    wire('mc-pace-normal', function () { setPace(0); });
+    wire('mc-pace-fast', function () { setPace(1); });
     wire('mc-details', function () { if (moveCard.army >= 0) GS.call('selectarmy', { id: moveCard.army }).then(showPanel); });
     wire('mc-stance', function () {
       if (moveCard.army < 0) return;
@@ -1001,6 +1003,58 @@
       }, view.scale);
     }
 
+    // the planned route, drawn from the engine's own stops, after the tokens so it is never hidden under the
+    // army badge: a bright dashed line with a glow, a ring on the destination and a dot on every province it passes
+    if (moveCard.preview && moveCard.preview.route && moveCard.preview.route.length) {
+      var stops = moveCard.preview.route;
+      var armyNow = armyById(moveCard.army);
+      var startProvince = armyNow ? map.provinces[armyNow.province] : null;
+      var points = [];
+      if (startProvince && startProvince.cx != null) {
+        var sp = renderer.project(startProvince.cx, startProvince.cy, renderer.width, renderer.height);
+        points.push([view.x + sp[0] * view.scale, view.y + sp[1] * view.scale]);
+      }
+      for (var r = 0; r < stops.length; r++) {
+        var st = map.provinces[stops[r].id];
+        if (!st || st.cx == null) continue;
+        var pt = renderer.project(st.cx, st.cy, renderer.width, renderer.height);
+        points.push([view.x + pt[0] * view.scale, view.y + pt[1] * view.scale]);
+      }
+      if (points.length > 1) {
+        ctx.save();
+        // a dark edge under the bright line, so the route reads on both the pale desert and the dark sea
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (var pass = 0; pass < 2; pass++) {
+          ctx.beginPath();
+          ctx.moveTo(points[0][0], points[0][1]);
+          for (var k = 1; k < points.length; k++) ctx.lineTo(points[k][0], points[k][1]);
+          if (pass === 0) { ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(8,14,22,.75)'; ctx.setLineDash([]); }
+          else { ctx.lineWidth = 3; ctx.strokeStyle = '#FFD25E'; ctx.setLineDash([8, 5]); }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        for (var k2 = 1; k2 < points.length - 1; k2++) {
+          ctx.beginPath();
+          ctx.arc(points[k2][0], points[k2][1], 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#F6EEDC';
+          ctx.fill();
+        }
+        var lastPt = points[points.length - 1];
+        ctx.beginPath();
+        ctx.arc(lastPt[0], lastPt[1], 9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,210,94,.30)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#FFD25E';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(lastPt[0], lastPt[1], 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFD25E';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
     // the chosen army and the ground it is being sent to: a ring on the unit and an arrow to the target
     if (pendingArmy >= 0 && state && state.armies) {
       var chosenArmy = null;
@@ -1276,6 +1330,15 @@
 
   function refresh() {
     if (!state) return;
+    // the card is live: while an army marches its progress and fuel move with the world, not only when tapped
+    var mc = $('movecard');
+    if (mc && !mc.classList.contains('hidden') && moveCard.army >= 0) {
+      var live = armyById(moveCard.army);
+      if (live) {
+        if (mc.dataset.state === 'marching') showMoveCardMarching(moveCard.army);
+        else fillUnit(live);
+      }
+    }
     if (interacting > 0) { pendingState = state; return; }
     var owners = ownersFromBase64(state.owners);
     var controllers = ownersFromBase64(state.controllers);
@@ -2658,10 +2721,97 @@
       var road = '';
       for (var i = 0; i < (payload.route || []).length; i++) if (payload.route[i].roads) road = payload.route[i].building;
       setText('mc-road', road || L('open ground'));
+      drawThumbnail(dest);
+      // a route inside one country is a few pixels at world zoom: the camera goes to the route, but only when it
+      // is too small to read where the player already is
+      frameRoute(payload.route, army.province);
+      // the route is on the map as soon as the engine hands it back, not only after the next pan
+      draw();
       setText('mc-why', payload.reachable ? '' : L('No route: ') + (payload.reason || ''));
       $('mc-move').classList.toggle('hidden', !payload.reachable);
       $('mc-pause').classList.add('hidden');
     }).catch(function (error) { setText('mc-why', String(error && error.message || error)); });
+  }
+
+  /* Frame the planned route: the engine's own stops decide the box, and the camera only moves when the route is
+     smaller than about half the free map, so a player who is already close enough keeps their view. */
+  function frameRoute(route, armyProvince) {
+    if (!renderer || !route || !route.length || !canvas) return;
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    var xs = [], ys = [];
+    var from = armyProvince != null ? map.provinces[armyProvince] : null;
+    if (from && from.cx != null) {
+      var fp = renderer.project(from.cx, from.cy, renderer.width, renderer.height);
+      xs.push(fp[0]); ys.push(fp[1]);
+    }
+    for (var i = 0; i < route.length; i++) {
+      var st = map.provinces[route[i].id];
+      if (!st || st.cx == null) continue;
+      var pt = renderer.project(st.cx, st.cy, renderer.width, renderer.height);
+      xs.push(pt[0]); ys.push(pt[1]);
+    }
+    if (xs.length < 2) return;
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var spanX = Math.max(maxX - minX, 1), spanY = Math.max(maxY - minY, 1);
+    // the card covers the bottom of the map and the bar the top, so the route is framed in the space between them:
+    // the card's own box says where that space ends, so a taller card pushes the route up instead of hiding it
+    var card = $('movecard');
+    var cardTop = rect.height - 150;
+    if (card && !card.classList.contains('hidden')) {
+      var box = card.getBoundingClientRect();
+      var canvasBox = canvas.getBoundingClientRect();
+      cardTop = Math.max(120, box.top - canvasBox.top - 8);
+    }
+    var freeTop = 56;
+    var freeH = Math.max(100, cardTop - freeTop);
+    var availW = Math.max(140, rect.width - 200);
+    var availH = freeH - 16;
+    if (spanX * view.scale >= availW * 0.6 && spanY * view.scale >= availH * 0.35) return;
+    var scale = Math.min(availW / spanX, availH / spanY);
+    scale = Math.min(Math.max(scale, MIN_SCALE), MAX_SCALE);
+    if (Math.abs(scale - view.scale) < view.scale * 0.05) return;
+    var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    var midY = freeTop + freeH / 2;
+    animateView(scale, rect.width / 2 - cx * scale, midY - cy * scale, 300);
+  }
+
+  /* The thumbnail is a crop of the map the player is already looking at: the same canvas, centred on the
+     destination, so it shows the real ground and never a picture that was made up. */
+  function drawThumbnail(dest) {
+    var thumb = $('mc-thumb');
+    if (!thumb || !dest || dest.lon == null || !renderer || !canvas) return;
+    var ctxT = thumb.getContext('2d');
+    var point = renderer.project(dest.lon, dest.lat, renderer.width, renderer.height);
+    // the canvas stores device pixels, the view works in CSS pixels: without this ratio the crop lands off the
+    // bitmap and the thumbnail comes out as an empty grey box
+    var cssWidth = canvas.getBoundingClientRect().width || canvas.width;
+    var k = canvas.width / cssWidth;
+    var cx = (view.x + point[0] * view.scale) * k, cy = (view.y + point[1] * view.scale) * k;
+    var w = thumb.width, h = thumb.height;
+    var sw = Math.min(canvas.width, Math.round(w * 2.6 * k)), sh = Math.min(canvas.height, Math.round(h * 2.6 * k));
+    var sx = Math.max(0, Math.min(canvas.width - sw, cx - sw / 2));
+    var sy = Math.max(0, Math.min(canvas.height - sh, cy - sh / 2));
+    ctxT.clearRect(0, 0, w, h);
+    ctxT.drawImage(canvas, sx, sy, sw, sh, 0, 0, w, h);
+  }
+
+  function setPace(fast) {
+    if (moveCard.army < 0) return;
+    GS.call('pace', { army: moveCard.army, fast: fast }).then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      moveCard.fastPace = !!fast;
+      paintPace();
+      // the price of a forced march is fuel: the card says so with the engine's own number
+      setText('mc-why', fast ? L('Forced march: twice the speed, twice the fuel') : L('Normal march'));
+    });
+  }
+
+  function paintPace() {
+    var normal = $('mc-pace-normal'), fast = $('mc-pace-fast');
+    if (normal) normal.classList.toggle('active', !moveCard.fastPace);
+    if (fast) fast.classList.toggle('active', !!moveCard.fastPace);
   }
 
   function showMoveCardMarching(armyId) {
@@ -5797,6 +5947,16 @@
     moveCardUnit: showMoveCardUnit,
     moveCardDestination: showMoveCardDestination,
     moveCardMarching: showMoveCardMarching,
+    moveCardDebug: function () {
+      var p = moveCard.preview;
+      if (!p) return { preview: null };
+      var out = [];
+      for (var i = 0; i < (p.route || []).length; i++) {
+        var st = map.provinces[p.route[i].id];
+        out.push({ id: p.route[i].id, has: !!st, cx: st ? st.cx : null, cy: st ? st.cy : null });
+      }
+      return { reachable: p.reachable, scale: view.scale, x: view.x, y: view.y, army: moveCard.army, stops: out };
+    },
     moveFlow: function (armyId, provinceId) {
       pendingArmy = armyId;
       if (provinceId != null) pendingTarget = provinceId;

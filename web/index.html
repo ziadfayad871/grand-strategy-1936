@@ -243,12 +243,13 @@
           <span class="mc-lab" data-i18n="destination">Destination</span>
           <b id="mc-dest-name">—</b>
           <span id="mc-dest-coords" class="mc-coords" dir="ltr">—</span>
+          <span class="mc-roadline"><span class="mc-lab" data-i18n="road">Road</span> <b id="mc-road">—</b></span>
+          <canvas id="mc-thumb" class="mc-thumb" width="84" height="52"></canvas>
         </div>
         <div class="mc-route">
           <span class="mc-stat"><span class="mc-lab" data-i18n="distance">Distance</span><b id="mc-km">—</b></span>
           <span class="mc-stat"><span class="mc-lab" data-i18n="eta">Time</span><b id="mc-eta">—</b></span>
           <span class="mc-stat"><span class="mc-lab" data-i18n="fuelCost">Fuel cost</span><b id="mc-fuelcost">—</b></span>
-          <span class="mc-stat"><span class="mc-lab" data-i18n="road">Road</span><b id="mc-road">—</b></span>
         </div>
         <div class="mc-progress">
           <i class="mc-bar wide"><i id="mc-progress-bar"></i></i>
@@ -264,6 +265,8 @@
         <button id="mc-stance" class="btn tiny" data-i18n="stance">Stance</button>
         <button id="mc-split" class="btn tiny" data-i18n="split">Split</button>
         <button id="mc-recentre" class="btn tiny" data-i18n="recentre">Recentre</button>
+        <button id="mc-pace-normal" class="btn tiny mc-pace active" data-i18n="normalMarch">Normal</button>
+        <button id="mc-pace-fast" class="btn tiny mc-pace" data-i18n="fastMarch">Forced</button>
       </div>
     </div>
     <div id="movebar" class="movebar hidden">
