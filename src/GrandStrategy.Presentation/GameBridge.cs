@@ -811,7 +811,8 @@ namespace GrandStrategy.Presentation
                 build.Add(new Dictionary<string, object>
                 {
                     { "kind", (int)spec.Kind },
-                    { "label", spec.NameEn ?? spec.NameArabic },
+                    { "label", spec.NameArabic ?? spec.NameEn },
+                    { "labelEnglish", spec.NameEn },
                     { "cost", spec.Cost },
                     { "months", spec.Months },
                     { "effect", EffectText(spec) },
@@ -1607,15 +1608,16 @@ namespace GrandStrategy.Presentation
 
         private static string EffectText(BuildingSpec spec)
         {
+            // the effect line is written in Arabic where the numbers live, so the screen never translates it
             List<string> parts = new List<string>();
-            if (spec.Movement > 0) parts.Add("Army speed +" + Percent(spec.Movement));
-            if (spec.Defense > 0) parts.Add("Fortification +" + ArabicText.Digits(spec.Defense));
-            if (spec.Food > 0) parts.Add("Food +" + Percent(spec.Food));
-            if (spec.Water > 0) parts.Add("Water +" + Percent(spec.Water));
-            if (spec.Goods > 0) parts.Add("Goods +" + Percent(spec.Goods));
-            if (spec.Weapons > 0) parts.Add("Weapons +" + Percent(spec.Weapons));
-            if (spec.Trade > 0) parts.Add("Trade +" + Percent(spec.Trade));
-            if (spec.Tax > 0) parts.Add("Taxes +" + Percent(spec.Tax));
+            if (spec.Movement > 0) parts.Add("سرعة الجيش +" + Percent(spec.Movement));
+            if (spec.Defense > 0) parts.Add("التحصين +" + ArabicText.Digits(spec.Defense));
+            if (spec.Food > 0) parts.Add("الغذاء +" + Percent(spec.Food));
+            if (spec.Water > 0) parts.Add("المية +" + Percent(spec.Water));
+            if (spec.Goods > 0) parts.Add("البضائع +" + Percent(spec.Goods));
+            if (spec.Weapons > 0) parts.Add("السلاح +" + Percent(spec.Weapons));
+            if (spec.Trade > 0) parts.Add("التجارة +" + Percent(spec.Trade));
+            if (spec.Tax > 0) parts.Add("الضرايب +" + Percent(spec.Tax));
             return parts.Count == 0 ? "—" : string.Join(" · ", parts.ToArray());
         }
 

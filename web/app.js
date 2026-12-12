@@ -4083,9 +4083,9 @@
       }
 
       openSheet('Provinces & Build', '<div class="dash">' + left +
-        block('Province', ['Overview'], details) +
+        block(L('Province'), ['Overview'], details) +
         block('Build', cats, build, false, true) +
-        block('Construction', ['Queue'], queue || '<p class="muted">Nothing under construction.</p>', true) +
+        block('Construction', ['Queue'], queue || '<p class="muted">' + escapeHtml(L('Nothing under construction.')) + '</p>', true) +
         block('Units in province', ['All'], units || '<p class="muted">No army here.</p>') +
         '</div>');
 

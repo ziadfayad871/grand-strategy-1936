@@ -36,6 +36,11 @@
     // ---- panels and tabs
     'Economy': 'الاقتصاد', 'Economy & Finance': 'الاقتصاد والمالية', 'Budget': 'الميزانية',
     'Military': 'الجيش', 'Armed Forces': 'القوات المسلحة', 'Diplomacy': 'الدبلوماسية',
+    'Alliances': 'التحالفات', 'Organisations': 'المنظمات', 'Invite cost': 'تكلفة الدعوة', 'Invite': 'دعوة',
+    'Cities': 'المدن', 'Bloc': 'الكتلة', 'Search province': 'ابحث عن ولاية', 'members': 'أعضاء',
+    'Diplomacy & Alliances': 'الدبلوماسية والتحالفات', 'Queue': 'قائمة الانتظار',
+    'Nothing under construction.': 'مفيش حاجة بتتبني', 'Overview': 'نظرة عامة',
+    'Local Administration': 'إدارة محلية', 'Province': 'الولاية',
     'Government': 'الحكومة', 'Politics': 'السياسة', 'Statistics': 'الإحصاءات', 'Society': 'المجتمع',
     'Leaders & Ministers': 'القادة والوزراء', 'World & Maps': 'العالم والخرايط', 'World': 'العالم',
     'Research': 'البحث', 'Navy': 'البحرية', 'Air Force': 'القوات الجوية', 'Intelligence': 'المخابرات',
