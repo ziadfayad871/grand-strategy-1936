@@ -556,7 +556,9 @@
       if (!province || province.cx == null) continue;
       var at = screenOf(province.cx, province.cy);
       var x = at[0], y = at[1];
-      var d = scale > 2.4 ? 6 : 4.5;
+      // the province name is printed on the same point: the diamond steps up so it never covers the words
+      y -= 18;
+      var d = scale > 2.4 ? 7.5 : 5.5;
       // the reach the engine projects: a faint disc on every province the base actually supplies to, so the
       // ring on the map is the engine's lane list and not a radius drawn in the page
       if (site.reach && site.reach.length) {
