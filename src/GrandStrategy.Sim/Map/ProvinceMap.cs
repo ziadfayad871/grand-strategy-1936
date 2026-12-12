@@ -132,6 +132,14 @@ namespace GrandStrategy.Sim.Map
             return result;
         }
 
+        /// <summary>The neighbour at an index, without building a new array: the hot loops run over the whole map
+        /// several times a tick, and an array per province per pass is what the garbage collector turns into a
+        /// stutter on a phone.</summary>
+        public int NeighborAt(int provinceId, int index)
+        {
+            return _adjacencyIds[_adjacencyStart[provinceId] + index];
+        }
+
         public int NeighborCount(int provinceId)
         {
             return _adjacencyStart[provinceId + 1] - _adjacencyStart[provinceId];

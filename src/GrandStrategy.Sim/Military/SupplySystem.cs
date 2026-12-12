@@ -70,10 +70,10 @@ namespace GrandStrategy.Sim.Military
                     int distance = world.SupplyDistance[current];
                     if (distance >= config.MaxSupplyHops + GrandStrategy.Sim.Science.ResearchSystem.ExtraSupplyHops(world, (byte)nationId)) continue;
 
-                    int[] neighbours = simulation.Map.Neighbors(current);
-                    for (int i = 0; i < neighbours.Length; i++)
+                    int neighbourCount = simulation.Map.NeighborCount(current);
+                    for (int i = 0; i < neighbourCount; i++)
                     {
-                        int next = neighbours[i];
+                        int next = simulation.Map.NeighborAt(current, i);
                         if (world.Provinces[next].Controller != nationId) continue;
                         if (world.SupplyDistance[next] >= 0) continue;
                         world.SupplyDistance[next] = distance + 1;
@@ -110,10 +110,10 @@ namespace GrandStrategy.Sim.Military
                     int current = queue[head++];
                     int d = marks[current];
                     if (d >= AirSystem.ReachHops) continue;
-                    int[] around = simulation.Map.Neighbors(current);
-                    for (int n = 0; n < around.Length; n++)
+                    int aroundCount = simulation.Map.NeighborCount(current);
+                    for (int n = 0; n < aroundCount; n++)
                     {
-                        int next = around[n];
+                        int next = simulation.Map.NeighborAt(current, n);
                         if (marks[next] >= 0) continue;
                         marks[next] = d + 1;
                         queue[tail++] = next;

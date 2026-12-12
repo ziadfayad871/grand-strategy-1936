@@ -773,32 +773,56 @@ namespace GrandStrategy.Sim.Engine
             return false;
         }
 
+        /// <summary>Per-system timings for the perf probe: which part of a tick costs the player's frame.</summary>
+        public static bool Profiling;
+        public static readonly double[] ProfileMs = new double[16];
+        public static readonly string[] ProfileNames =
+        {
+            "movement", "navy", "air", "combat", "supply", "ai", "economy", "research",
+            "diplomacy", "press", "bank", "customs", "resources", "society", "betrayal", "politics"
+        };
+
+        private static void Profiled(int slot, Action work)
+        {
+            if (!Profiling) { work(); return; }
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            work();
+            ProfileMs[slot] += (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 /
+                               System.Diagnostics.Stopwatch.Frequency;
+        }
+
         public void AdvanceOneTick()
         {
             World.Tick++;
-            MovementSystem.Tick(this);
-            NavySystem.Tick(this);
-            AirSystem.Tick(this);
-            CombatSystem.Tick(this);
-            if (World.Tick % Config.SupplyRecalcTicks == 0) SupplySystem.Recalculate(this);
-            if (World.Tick % Config.AiDecisionTicks == 0) UtilityBrain.RunAll(this);
-            if (World.Tick % Config.EconomyTicks == 0) EconomySystem.Monthly(this);
-            if (World.Tick % Config.EconomyTicks == 0) Science.ResearchSystem.Monthly(this);
-            if (World.Tick % Config.EconomyTicks == 0) Diplomacy.DiplomacySystem.MonthlyDrift(this);
-            if (World.Tick % Config.EconomyTicks == 0) Politics.PressSystem.Monthly(World);
-            if (World.Tick % Config.EconomyTicks == 0) Economy.CentralBank.Monthly(World);
-            if (World.Tick % Config.EconomyTicks == 0) Economy.Customs.Monthly(World, Map);
-            if (World.Tick % Config.EconomyTicks == 0) Economy.Resources.Monthly(this);
-            if (World.Tick % Config.EconomyTicks == 0) GrandStrategy.Sim.World.Society.Monthly(this);
-            if (World.Tick % Config.EconomyTicks == 0) Politics.Betrayal.Monthly(this);
-            if (World.Tick % Config.EconomyTicks == 0) Narrative.DecisionCards.Monthly(this);
-            if (World.Tick % Config.EconomyTicks == 0) Narrative.PeopleMemory.Monthly(this);
+            Profiled(0, delegate { MovementSystem.Tick(this); });
+            Profiled(1, delegate { NavySystem.Tick(this); });
+            Profiled(2, delegate { AirSystem.Tick(this); });
+            Profiled(3, delegate { CombatSystem.Tick(this); });
+            if (World.Tick % Config.SupplyRecalcTicks == 0) Profiled(4, delegate { SupplySystem.Recalculate(this); });
+            if (World.Tick % Config.AiDecisionTicks == 0) Profiled(5, delegate { UtilityBrain.RunAll(this); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(6, delegate { EconomySystem.Monthly(this); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(7, delegate { Science.ResearchSystem.Monthly(this); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(8, delegate { Diplomacy.DiplomacySystem.MonthlyDrift(this); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(9, delegate { Politics.PressSystem.Monthly(World); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(10, delegate { Economy.CentralBank.Monthly(World); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(11, delegate { Economy.Customs.Monthly(World, Map); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(12, delegate { Economy.Resources.Monthly(this); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(13, delegate { GrandStrategy.Sim.World.Society.Monthly(this); });
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(14, delegate { Politics.Betrayal.Monthly(this); });
+            if (World.Tick % Config.EconomyTicks == 0)
+            {
+                Narrative.DecisionCards.Monthly(this);
+                Narrative.PeopleMemory.Monthly(this);
+            }
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
-            PoliticsSystem.Tick(this);
-            GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);
-            // elections are checked every tick so a term never runs long by a day
-            for (int e = 1; e < World.Nations.Length; e++)
-                GrandStrategy.Sim.Politics.ElectionSystem.Step(this, World.Nations[e]);
+            Profiled(15, delegate
+            {
+                PoliticsSystem.Tick(this);
+                GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);
+                // elections are checked every tick so a term never runs long by a day
+                for (int e = 1; e < World.Nations.Length; e++)
+                    GrandStrategy.Sim.Politics.ElectionSystem.Step(this, World.Nations[e]);
+            });
             World.RngState = _rng.State;
         }
     }

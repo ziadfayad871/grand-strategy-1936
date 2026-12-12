@@ -205,6 +205,7 @@ namespace GrandStrategy.Presentation
                 case "book": return Json(Book());
                 case "log": return Json(Log(Int(args, "limit", 40)));
                 case "score": return Json(Score());
+                case "perf": return Json(PerfProbeState(Bool(args, "on")));
                 case "memory": return Json(Memory(Int(args, "province", -1)));
                 case "save": return Json(SaveGame());
                 case "load": return Json(LoadGame());
@@ -2105,6 +2106,22 @@ namespace GrandStrategy.Presentation
 
         /// <summary>The campaign log the player reads: readable lines from the real event log, newest first.
         /// It never advances the simulation, unlike the catch-up report.</summary>
+        /// <summary>Turns the per-system profiler on or off and hands back what it collected.</summary>
+        private static Dictionary<string, object> PerfProbeState(bool on)
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            Simulation.Profiling = on;
+            Dictionary<string, object> rows = new Dictionary<string, object>();
+            for (int i = 0; i < Simulation.ProfileMs.Length; i++)
+                rows[Simulation.ProfileNames[i]] = Math.Round(Simulation.ProfileMs[i], 2);
+            result["ok"] = true;
+            result["kind"] = "perf";
+            result["ms"] = rows;
+            if (on)
+                for (int i = 0; i < Simulation.ProfileMs.Length; i++) Simulation.ProfileMs[i] = 0;
+            return result;
+        }
+
         private Dictionary<string, object> Log(int limit)
         {
             if (_sim == null) return Error("no game running");

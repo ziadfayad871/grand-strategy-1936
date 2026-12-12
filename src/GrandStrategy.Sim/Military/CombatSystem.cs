@@ -13,15 +13,31 @@ namespace GrandStrategy.Sim.Military
     /// </summary>
     public static class CombatSystem
     {
+        // Reused between ticks: scanning every province allocated a list per province per tick (four and a half
+        // thousand of them, twenty-four times a day), which is what the phone felt as a stutter.
+        private static readonly List<Army> Buffer = new List<Army>();
+        private static readonly List<int> BusyProvinces = new List<int>();
+
         public static void Tick(Simulation simulation)
         {
             WorldState world = simulation.World;
-            for (int provinceId = 0; provinceId < world.Provinces.Length; provinceId++)
+            BusyProvinces.Clear();
+            for (int a = 0; a < world.Armies.Count; a++)
             {
-                List<Army> armies = world.ArmiesIn(provinceId);
-                if (armies.Count == 0) continue;
-                if (armies.Count == 1) { TryUnopposedOccupation(simulation, provinceId, armies[0]); continue; }
-                ResolveProvince(simulation, provinceId, armies);
+                int id = world.Armies[a].ProvinceId;
+                if (id < 0 || id >= world.Provinces.Length) continue;
+                if (!BusyProvinces.Contains(id)) BusyProvinces.Add(id);
+            }
+            // province order, so a battle resolves in the same order it always did
+            BusyProvinces.Sort();
+            for (int b = 0; b < BusyProvinces.Count; b++)
+            {
+                int provinceId = BusyProvinces[b];
+                Buffer.Clear();
+                for (int a = 0; a < world.Armies.Count; a++)
+                    if (world.Armies[a].ProvinceId == provinceId) Buffer.Add(world.Armies[a]);
+                if (Buffer.Count == 1) { TryUnopposedOccupation(simulation, provinceId, Buffer[0]); continue; }
+                ResolveProvince(simulation, provinceId, Buffer);
             }
             RemoveDestroyedArmies(world);
         }

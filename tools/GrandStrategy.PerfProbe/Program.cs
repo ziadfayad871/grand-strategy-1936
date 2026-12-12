@@ -24,6 +24,12 @@ internal static class Program
         // warm up: the first call builds caches that are not part of a steady-state tick
         bridge.Call("tick", "{\"ticks\":1}");
 
+        // which part of a tick costs the frame: turn the profiler on, run a day, read the breakdown
+        bridge.Call("perf", "{\"on\":true}");
+        for (int i = 0; i < 24; i++) bridge.Call("tick", "{\"ticks\":1}");
+        string perfJson = bridge.Call("perf", "{\"on\":false}");
+        Console.WriteLine("per system for one day of ticks: " + perfJson);
+
         var tickMs = new List<double>();
         var stateMs = new List<double>();
         var sizes = new List<int>();

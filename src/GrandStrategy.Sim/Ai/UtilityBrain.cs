@@ -48,11 +48,11 @@ namespace GrandStrategy.Sim.Ai
                 ProvinceState province = world.Provinces[p];
                 byte owner = province.Controller;
                 if (owner == 0) continue;
-                int[] neighbours = simulation.Map.Neighbors(p);
+                int neighbourCount = simulation.Map.NeighborCount(p);
                 bool border = false;
-                for (int k = 0; k < neighbours.Length; k++)
+                for (int k = 0; k < neighbourCount; k++)
                 {
-                    if (world.Provinces[neighbours[k]].Controller != owner) { border = true; break; }
+                    if (world.Provinces[simulation.Map.NeighborAt(p, k)].Controller != owner) { border = true; break; }
                 }
                 if (!border) continue;
                 List<int> list;

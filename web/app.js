@@ -759,6 +759,7 @@
 
   function resize() {
     if (!canvas) return;
+    canvasRect = null;
     var rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;   // hidden screen: nothing to size against yet
     canvas.width = Math.round(rect.width * dpr);
@@ -817,10 +818,14 @@
     else view.y = Math.min(0, Math.max(rect.height - h, view.y));
   }
 
+  // the canvas box is read once per resize, not once per frame: asking the DOM for it inside a gesture forces layout
+  var canvasRect = null;
+
   function draw() {
     if (!ctx) return;
     drawCount++;
-    var rect = canvas.getBoundingClientRect();
+    if (!canvasRect || !canvasRect.width) canvasRect = canvas.getBoundingClientRect();
+    var rect = canvasRect;
     clampView(rect);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var theme = document.documentElement.getAttribute('data-theme');
@@ -830,7 +835,9 @@
     // before a nation is chosen there is no game state to colour the map from: paint the world from the map's own
     // ownership so the picker is a real map, not an empty canvas
     if (!renderer.base) renderer.buildOwners(null, null, -1);
-    ctx.imageSmoothingEnabled = true;
+    // smooth scaling is the expensive one: while the finger is moving the frame uses the nearest neighbour, and the
+    // first frame after the gesture settles puts the smoothing back
+    ctx.imageSmoothingEnabled = !gestureLive;
     ctx.drawImage(renderer.base, view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
     // while a nation is being picked the map is the whole screen: no night wash, the colours are the choice
     if (night) {
@@ -844,7 +851,7 @@
     }
 
     // above the zoom threshold the provinces are redrawn as vectors, so the edges stay crisp instead of blurring
-    if (view.scale > GSMap.MapRenderer.VectorThreshold && state) {
+    if (!gestureLive && view.scale > GSMap.MapRenderer.VectorThreshold && state) {
       var ownersNow = state.owners ? ownersFromBase64(state.owners) : null;
       var controllersNow = state.controllers ? ownersFromBase64(state.controllers) : null;
       renderer.drawVectors(ctx, ownersNow, controllersNow, selectedProvince, view, rect, dpr);
@@ -857,7 +864,7 @@
     renderer.drawCanals(ctx, view.scale);
     ctx.restore();
 
-    if (state) drawProvinceLabels(ctx, rect);
+    if (state && !gestureLive) drawProvinceLabels(ctx, rect);
     if (state && state.armies && state.armies.length) {
       var screenArmies = [];
       for (var a = 0; a < state.armies.length; a++) {
@@ -1070,6 +1077,20 @@
 
   var interacting = 0;
   var pendingState = null;
+
+  // While a finger or a wheel is moving the map, the frame draws the cached bitmap only: the vector pass over
+  // four and a half thousand provinces is what made a pinch feel like a slideshow. The full pass runs once, on the
+  // first frame after the gesture stops, so what the player settles on is exactly what they saw before.
+  var gestureLive = false;
+  var gestureTail = 0;
+  function markGesture() {
+    gestureLive = true;
+    global.clearTimeout(gestureTail);
+    gestureTail = global.setTimeout(function () {
+      gestureLive = false;
+      scheduleDraw();
+    }, 130);
+  }
 
   function markInteraction() {
     interacting++;
@@ -2321,6 +2342,7 @@
 
   function onPointerMove(event) {
     markInteraction();
+    if (drag || pinch) markGesture();
     if (brushMode) { if (brushDown) paintAt(event.clientX, event.clientY); return; }
     if (pointers[event.pointerId]) { pointers[event.pointerId].x = event.clientX; pointers[event.pointerId].y = event.clientY; }
 
@@ -2551,6 +2573,7 @@
 
   function zoomAt(x, y, factor) {
     markInteraction();
+    markGesture();
     if (viewAnim) { global.cancelAnimationFrame(viewAnim.frame); viewAnim = null; }
     var next = Math.min(Math.max(view.scale * factor, MIN_SCALE), MAX_SCALE);
     var ratio = next / view.scale;
