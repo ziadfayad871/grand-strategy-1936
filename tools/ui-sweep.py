@@ -123,6 +123,14 @@ def close_sheet(pg):
     pg.evaluate("document.querySelectorAll('.panel-host').forEach(e=>e.classList.add('hidden'))")
 
 
+def clean_all(pg):
+    # a docked panel or a sheet left open from the previous step covers the rail itself, so each step starts clean
+    pg.evaluate("()=>{document.querySelectorAll('.panel-host').forEach(e=>{e.classList.add('hidden');e.classList.remove('in','closing');});"
+                "var s=document.getElementById('sheet'); if(s) s.classList.add('hidden');"
+                "document.body.classList.remove('panel-open');}")
+    pg.wait_for_timeout(150)
+
+
 def run_world(pg, cheats, report):
     pg.goto('file://' + ROOT + '/web/index.html?fixtures=fixtures-nato&armed=1' + ('&cheats=1' if cheats else ''))
     pg.wait_for_function('window.__ready === true', timeout=60000)
@@ -179,6 +187,7 @@ def run_world(pg, cheats, report):
         if not name:
             continue
         try:
+            clean_all(pg)
             pg.click('[data-rail="' + name + '"]', timeout=3000)
             pg.wait_for_timeout(500)
             scan(pg, tag + '/rail ' + name, report)
