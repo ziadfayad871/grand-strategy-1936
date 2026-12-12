@@ -741,14 +741,16 @@
     wire('mc-pace-normal', function () { setPace(0); });
     wire('mc-pace-fast', function () { setPace(1); });
     wire('mc-details', function () { if (moveCard.army >= 0) GS.call('selectarmy', { id: moveCard.army }).then(showPanel); });
-    wire('mc-stance', function () {
-      if (moveCard.army < 0) return;
-      moveCard.stanceAggressive = !moveCard.stanceAggressive;
-      GS.call('setstance', { army: moveCard.army, stance: moveCard.stanceAggressive ? 1 : 0 }).then(function (payload) {
-        if (payload && payload.state) { state = payload.state; refresh(); }
-        setText('mc-why', moveCard.stanceAggressive ? L('Stance: aggressive') : L('Stance: defensive'));
+    // the options window: the stance and the roads, each one a real order
+    wire('mc-stance', function () { if (moveCard.army >= 0) toggleMoveCardOptions(); });
+    var optionsHost = $('mc-options');
+    if (optionsHost) {
+      optionsHost.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('button') : null;
+        if (!button) return;
+        applyMoveCardOption(button);
       });
-    });
+    }
     wire('mc-split', function () {
       if (moveCard.army < 0) return;
       GS.call('split', { army: moveCard.army, share: 50 }).then(function (payload) {
@@ -1002,6 +1004,7 @@
         var army = state.armies[a];
         screenArmies.push({
           id: army.id, nation: army.nation, province: army.province, strength: army.strength,
+          lon: army.lon, lat: army.lat,
           tanks: army.tanks || 0, planes: army.planes || 0,
           moveTarget: army.moveTarget == null ? -1 : army.moveTarget,
           progress: army.progress || 0, mine: !!army.mine
@@ -2883,9 +2886,82 @@
     var bar = $('mc-progress-bar');
     if (bar) bar.style.width = Math.max(0, Math.min(100, progress)) + '%';
     setText('mc-progress-text', digits(progress) + '%');
+    // the army's own coordinates, straight from the engine's answer for this tick, so they move with the march
+    setText('mc-pos', army.lat != null && army.lon != null
+      ? Number(army.lat).toFixed(2) + ', ' + Number(army.lon).toFixed(2) : '—');
+    // the thumbnail follows the army, not a destination it has already left behind
+    if (army.lat != null && army.lon != null) drawThumbnail({ lon: army.lon, lat: army.lat });
+    focusOnUnit(army);
     $('mc-move').classList.add('hidden');
     $('mc-pause').classList.remove('hidden');
     moveCardShow('marching');
+  }
+
+  /* A marching army has to be findable on the map: if the player is zoomed out so far that the marker is a speck,
+     the camera goes to the army and keeps the zoom it already had when it was close enough. */
+  function focusOnUnit(army) {
+    if (!renderer || !canvas || !army || army.lat == null || army.lon == null) return;
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    var point = renderer.project(army.lon, army.lat, renderer.width, renderer.height);
+    var sx = view.x + point[0] * view.scale, sy = view.y + point[1] * view.scale;
+    var onScreen = sx > 60 && sx < rect.width - 260 && sy > 60 && sy < rect.height - 170;
+    var want = Math.max(view.scale, 2.2);
+    if (onScreen && view.scale >= 1.4) return;
+    if (moveCard.focusArmy === army.id && Math.abs(view.scale - want) < 0.01) return;
+    moveCard.focusArmy = army.id;
+    animateView(want, rect.width / 2 - point[0] * want, (rect.height - 130) / 2 - point[1] * want, 280);
+  }
+
+  /* The options window: two choices that are orders in the engine, not switches on a panel. Each one sends its
+     command, then the card repaints from the engine's answer, so a button can never show a state the world
+     does not have. */
+  var STANCES = [
+    { id: 0, label: 'دفاعي', why: 'يمسك الأرض أحسن، ويهجم أضعف' },
+    { id: 1, label: 'هجومي', why: 'يهجم أقوى، ويمسك الأرض أضعف' },
+    { id: 2, label: 'تمشيط', why: 'يعبّي وقود على أي أرض، ويقاتل أضعف' }
+  ];
+
+  function paintMoveCardOptions(army) {
+    var host = $('mc-options');
+    if (!host || !army) return;
+    var html = '<div class="mc-opt-group"><span class="mc-opt-lab">التشكيل</span>';
+    for (var i = 0; i < STANCES.length; i++) {
+      html += '<button class="btn tiny mc-stance-pick' + (army.stance === STANCES[i].id ? ' active' : '') +
+        '" data-stance="' + STANCES[i].id + '" title="' + STANCES[i].why + '">' + STANCES[i].label + '</button>';
+    }
+    html += '</div><div class="mc-opt-group"><span class="mc-opt-lab">الطرق</span>' +
+      '<button class="btn tiny mc-roads-pick' + (army.useRoads ? ' active' : '') + '" data-roads="1">استخدام الطرق</button>' +
+      '<button class="btn tiny mc-roads-pick' + (army.useRoads ? '' : ' active') + '" data-roads="0">تجاهلها</button>' +
+      '</div>';
+    host.innerHTML = html;
+  }
+
+  function toggleMoveCardOptions() {
+    var host = $('mc-options');
+    if (!host) return;
+    var army = armyById(moveCard.army);
+    if (!army) return;
+    if (!host.classList.contains('hidden')) { host.classList.add('hidden'); return; }
+    paintMoveCardOptions(army);
+    host.classList.remove('hidden');
+  }
+
+  function applyMoveCardOption(button) {
+    var army = armyById(moveCard.army);
+    if (!army) return;
+    var stance = button.getAttribute('data-stance');
+    var roads = button.getAttribute('data-roads');
+    var call = stance != null
+      ? GS.call('setstance', { army: army.id, stance: Number(stance) })
+      : GS.call('roads', { army: army.id, on: Number(roads) });
+    call.then(function (payload) {
+      var next = payload && (payload.state || payload);
+      if (next && next.armies) { state = next; }
+      var live = armyById(army.id);
+      if (live) { paintMoveCardOptions(live); fillUnit(live); }
+      draw();
+    }).catch(function (error) { setText('mc-why', String(error && error.message || error)); });
   }
 
   function armyAt(x, y) {
@@ -2894,7 +2970,10 @@
     for (var i = 0; i < list.length; i++) {
       var province = map.provinces[list[i].province];
       if (!province || province.cx == null) continue;
-      var point = renderer.project(province.cx, province.cy, renderer.width, renderer.height);
+      // a marching army is drawn between two provinces, so the finger has to find it where it is drawn
+      var point = list[i].lon != null && list[i].lat != null
+        ? renderer.project(list[i].lon, list[i].lat, renderer.width, renderer.height)
+        : renderer.project(province.cx, province.cy, renderer.width, renderer.height);
       var sx = view.x + point[0] * view.scale, sy = view.y + point[1] * view.scale;
       var distance = Math.sqrt((sx - x) * (sx - x) + (sy - y) * (sy - y));
       if (distance <= bestDistance) { best = list[i]; bestDistance = distance; }

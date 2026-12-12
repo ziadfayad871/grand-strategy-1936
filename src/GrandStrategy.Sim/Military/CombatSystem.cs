@@ -140,6 +140,8 @@ namespace GrandStrategy.Sim.Military
             double morale = army.Morale / 100.0;
             double supply = SupplyFactor(army.Supply);
             double power = army.Strength * morale * supply * army.EquipmentMultiplier;
+            // the stance the player chose changes what the army is worth on this ground
+            power *= StanceSystem.PowerMultiplier(army.Stance, defending);
             // an air base covers the ground around it: ten percent while the army fights inside its reach
             power *= GrandStrategy.Sim.World.BaseSystem.AirSupportMultiplier(simulation, army.Nation, army.ProvinceId);
             // wings on superiority cover the ground they can reach, on top of what the airfield itself gives

@@ -96,6 +96,8 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.Military.MovementSystem.Stop(this, command, actor.Id);
                 case CommandType.SetPace:
                     return GrandStrategy.Sim.Military.MovementSystem.SetPace(this, command, actor.Id);
+                case CommandType.SetRoads:
+                    return GrandStrategy.Sim.Military.MovementSystem.SetRoads(this, command, actor.Id);
                 case CommandType.SuppressUnrest:
                     return GrandStrategy.Sim.Politics.UnrestSystem.Suppress(this, command, actor.Id);
                 case CommandType.SplitArmy:

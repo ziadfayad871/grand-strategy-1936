@@ -100,6 +100,7 @@ namespace GrandStrategy.Presentation
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "stop": return Json(Command(CommandType.StopArmy, 0, -1, Int(args, "army", -1)));
                 case "pace": return Json(Command(CommandType.SetPace, 0, -1, Int(args, "army", -1), Int(args, "fast", 0)));
+                case "roads": return Json(Command(CommandType.SetRoads, 0, -1, Int(args, "army", -1), Int(args, "on", 1)));
                 case "setstance": return Json(Command(CommandType.SetStance, 0, -1, Int(args, "army", -1), Int(args, "stance", 0)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
                 case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
@@ -415,8 +416,14 @@ namespace GrandStrategy.Presentation
                                    world.Provinces[army.ProvinceId].Owner == world.PlayerNation;
                 if (!mine && !onOurGround) { foreign++; continue; }
                 NationState owner = world.Nation(army.Nation);
+                // where the army actually is, not only which province it left: the card prints these while it
+                // marches, and the marker on the map is put on the same point
+                double posLon, posLat;
+                bool hasPos = GrandStrategy.Sim.Military.MovementSystem.PositionOf(_sim, army, out posLon, out posLat);
                 armies.Add(new Dictionary<string, object>
                 {
+                    { "lon", hasPos ? Math.Round(posLon, 4) : 0.0 },
+                    { "lat", hasPos ? Math.Round(posLat, 4) : 0.0 },
                     { "tanks", army.Tanks },
                     { "planes", army.Planes },
                     { "id", army.Id },
@@ -429,6 +436,9 @@ namespace GrandStrategy.Presentation
                     { "moveTarget", army.MoveTarget },
                     { "progress", army.MoveProgress },
                     { "mine", army.Nation == world.PlayerNation },
+                    { "stance", (int)army.Stance },
+                    { "stanceArabic", GrandStrategy.Sim.Military.StanceSystem.NameArabic(army.Stance) },
+                    { "useRoads", army.UseRoads },
                     { "equipmentArabic", EquipmentArabic(army) },
                     { "typeArabic", ArmyTypeArabic(army) }
                 });
@@ -1231,8 +1241,12 @@ namespace GrandStrategy.Presentation
             }
 
             int hours = path.Count * ticksPerProvince;
+            double unitLon, unitLat;
+            bool unitHasPos = GrandStrategy.Sim.Military.MovementSystem.PositionOf(_sim, army, out unitLon, out unitLat);
             Dictionary<string, object> unit = new Dictionary<string, object>
             {
+                { "lon", unitHasPos ? Math.Round(unitLon, 4) : 0.0 },
+                { "lat", unitHasPos ? Math.Round(unitLat, 4) : 0.0 },
                 { "id", army.Id },
                 { "tag", owner != null ? owner.Tag : "" },
                 { "name", owner != null ? owner.Name : "Army" },
@@ -1246,6 +1260,9 @@ namespace GrandStrategy.Presentation
                 // and English pieces came out half translated
                 { "equipmentArabic", EquipmentArabic(army) },
                 { "typeArabic", ArmyTypeArabic(army) },
+                { "stance", (int)army.Stance },
+                { "stanceArabic", GrandStrategy.Sim.Military.StanceSystem.NameArabic(army.Stance) },
+                { "useRoads", army.UseRoads },
                 { "moving", army.IsMoving },
                 { "progress", army.MoveProgress },
                 { "fuel", army.Fuel },

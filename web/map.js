@@ -607,8 +607,14 @@
       if (!province) continue;
       var from = screenOf(province.cx, province.cy);
       var x = from[0], y = from[1];
-      var target = army.moveTarget >= 0 ? map.provinces[army.moveTarget] : null;
-      if (target) {
+      // the engine already says where the army stands between two provinces: use that point, not a second
+      // interpolation done here, or the marker and the card's coordinates drift apart
+      if (army.lat != null && army.lon != null) {
+        var exact = screenOf(army.lon, army.lat);
+        x = exact[0];
+        y = exact[1];
+      } else if (army.moveTarget >= 0 && map.provinces[army.moveTarget]) {
+        var target = map.provinces[army.moveTarget];
         var to = screenOf(target.cx, target.cy);
         var t = Math.min(1, Math.max(0, (army.progress || 0) / 100));
         x = from[0] + (to[0] - from[0]) * t;

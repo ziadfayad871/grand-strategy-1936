@@ -32,12 +32,26 @@
   var stateCache = null;
 
   function withState(extra) {
-    return loadJson('state').then(function (payload) {
+    // the preview stands in for the engine: one state is kept between commands, so a stance or a roads choice
+    // builds on the one before it the way the engine's own world does, and the page never snaps back
+    var which = params.get('marching') === '1' ? 'state-marching'
+      : (params.get('armed') === '1' ? 'state-armed' : 'state');
+    var kept = (stateCache && stateCache.state && stateCache.kind === 'state')
+      ? Promise.resolve(JSON.parse(JSON.stringify(stateCache)))
+      : loadJson(which).then(function (payload) { return JSON.parse(JSON.stringify(payload)); });
+    return kept.then(function (payload) {
+      if (extra) for (var key in extra) payload[key] = extra[key];
       stateCache = payload;
-      var merged = JSON.parse(JSON.stringify(payload));
-      if (extra) for (var key in extra) merged[key] = extra[key];
-      return merged;
+      return payload;
     });
+  }
+
+  function armyIn(payload, id) {
+    var state = payload && (payload.state || payload);
+    var list = state && state.armies;
+    if (!list) return null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
   }
 
   function stubCall(method, args) {
@@ -57,9 +71,33 @@
         if (params.get('peace') === '1') return loadJson('state-peace');
         if (params.get('cheats') === '1') return loadJson('state-cheats');
         return loadJson('newgame');
+      // the preview stands in for the engine here: a stance or a roads choice is applied to the state it returns,
+      // the same two fields the engine writes, so the card cannot show a switch the world does not have
+      case 'setstance':
+        return withState({}).then(function (payload) {
+          var a = armyIn(payload, args.army);
+          if (a) {
+            a.stance = Number(args.stance || 0);
+            a.stanceArabic = ['دفاعي', 'هجومي', 'تمشيط', 'انسحاب'][a.stance] || a.stanceArabic;
+          }
+          return payload;
+        });
+      case 'roads':
+        return withState({}).then(function (payload) {
+          var a = armyIn(payload, args.army);
+          if (a) a.useRoads = Number(args.on) !== 0;
+          return payload;
+        });
+      case 'pace':
+        return withState({}).then(function (payload) {
+          var a = armyIn(payload, args.army);
+          if (a) a.fastPace = Number(args.fast) !== 0;
+          return payload;
+        });
       case 'movepreview': return loadJson('movepreview');
       case 'state':
         if (params.get('armies') === '1') return loadJson('state-armies');
+        if (params.get('marching') === '1') return loadJson('state-marching');
         if (params.get('armed') === '1') return loadJson('state-armed');
         if (params.get('sel') === '1') return loadJson('state-selected');
         return loadJson('state');

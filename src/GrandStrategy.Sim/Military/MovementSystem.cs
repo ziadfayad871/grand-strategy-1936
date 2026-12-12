@@ -4,6 +4,7 @@ using GrandStrategy.Sim.Events;
 using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.World;
+using GrandStrategy.Sim.Map;
 
 namespace GrandStrategy.Sim.Military
 {
@@ -39,6 +40,16 @@ namespace GrandStrategy.Sim.Military
             army.FastPace = command.Amount != 0;
             return new CommandResult(CommandOutcome.Accepted, command);
         }
+        /// <summary>Whether a march takes the road's speed or walks the plain ground beside it.</summary>
+        public static CommandResult SetRoads(Simulation simulation, SimCommand command, byte actor)
+        {
+            Army army = simulation.World.ArmyById(command.ArmyId);
+            if (army == null) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+            if (army.Nation != actor) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            army.UseRoads = command.Amount != 0;
+            return new CommandResult(CommandOutcome.Accepted, command);
+        }
+
         public static bool CanReach(Simulation simulation, int from, int to)
         {
             if (from == to) return false;
@@ -61,8 +72,12 @@ namespace GrandStrategy.Sim.Military
                 {
                     // standing on ground its own nation controls, an army fills its tank back up
                     ProvinceState here = army.ProvinceId >= 0 && army.ProvinceId < world.Provinces.Length ? world.Provinces[army.ProvinceId] : null;
-                    if (here != null && here.Controller == army.Nation && army.Fuel < Army.FuelCapacity)
-                        army.Fuel = Math.Min(Army.FuelCapacity, army.Fuel + Math.Max(0, simulation.Config.FuelRefillPerTick));
+                    bool ownGround = here != null && here.Controller == army.Nation;
+                    if (ownGround || StanceSystem.RefuelsAnywhere(army.Stance))
+                    {
+                        if (army.Fuel < Army.FuelCapacity)
+                            army.Fuel = Math.Min(Army.FuelCapacity, army.Fuel + Math.Max(0, simulation.Config.FuelRefillPerTick));
+                    }
                     continue;
                 }
                 // a dry army does not march: the order is dropped where the tank ran out, in the open
@@ -74,7 +89,7 @@ namespace GrandStrategy.Sim.Military
                 }
                 // roads and railways in the province the army is walking into get it there sooner
                 int targetProvince = army.MoveTarget;
-                double bonus = targetProvince >= 0 && targetProvince < world.Provinces.Length
+                double bonus = army.UseRoads && targetProvince >= 0 && targetProvince < world.Provinces.Length
                     ? GrandStrategy.Sim.Economy.Buildings.MovementBonus(world.Provinces[targetProvince].Building)
                     : 0;
                 int speed = bonus <= 0 ? step : Math.Max(1, (int)Math.Round(step * (1.0 + bonus)));
@@ -93,6 +108,33 @@ namespace GrandStrategy.Sim.Military
                 world.Events.Append(new SimEvent(world.Tick, EventType.ArmyMoved, army.Nation, 0, target, army.Id,
                     army.Strength, -1, Visibility.Public));
             }
+        }
+
+        /// <summary>
+        /// Where the army actually stands: its own province centre, walked toward the province it is entering by
+        /// the progress it has made. A standing army sits on its centre. The map and the card read this one
+        /// answer, so the marker and the coordinates can never disagree.
+        /// </summary>
+        public static bool PositionOf(Simulation simulation, Army army, out double lon, out double lat)
+        {
+            lon = 0;
+            lat = 0;
+            if (simulation == null || army == null) return false;
+            ProvinceMap map = simulation.Map;
+            int here = army.ProvinceId;
+            if (here < 0 || here >= map.Provinces.Length) return false;
+            ProvinceDefinition from = map.Provinces[here];
+            lon = from.CenterLon;
+            lat = from.CenterLat;
+            int target = army.MoveTarget;
+            if (target < 0 || target >= map.Provinces.Length) return true;
+            ProvinceDefinition to = map.Provinces[target];
+            double t = army.MoveProgress / 100.0;
+            if (t <= 0) return true;
+            if (t > 1) t = 1;
+            lon = from.CenterLon + (to.CenterLon - from.CenterLon) * t;
+            lat = from.CenterLat + (to.CenterLat - from.CenterLat) * t;
+            return true;
         }
 
         /// <summary>First hop of a shortest path through provinces this army may enter. -1 when no path exists.</summary>

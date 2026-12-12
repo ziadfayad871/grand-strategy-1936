@@ -263,6 +263,27 @@ internal static class Program
                 }
             }
             Save(outDir, "state-armed", bridge.Call("state", "{}"));
+            // an army actually on the road, part way into the next province: the marching card's coordinates are
+            // the engine's answer for that tick, so this fixture has to come from a real march, not a patched state
+            {
+                int marchTo = -1;
+                int neighbours = bridge.Simulation.Map.NeighborCount(armed.ProvinceId);
+                for (int n = 0; n < neighbours && marchTo < 0; n++)
+                {
+                    int candidate = bridge.Simulation.Map.NeighborAt(armed.ProvinceId, n);
+                    if (world.Provinces[candidate].Controller == playerNation) marchTo = candidate;
+                }
+                if (marchTo >= 0)
+                {
+                    armed.Fuel = Army.FuelCapacity;
+                    bridge.Call("move", "{\"province\":" + marchTo + ",\"army\":" + armed.Id + "}");
+                    int half = Math.Max(1, bridge.Simulation.Config.BaseMoveTicksPerProvince / 2);
+                    for (int t = 0; t < half; t++) bridge.Call("tick", "{\"ticks\":1}");
+                    Save(outDir, "state-marching", bridge.Call("state", "{}"));
+                    Console.WriteLine("marching staged: army " + armed.Id + " -> province " + marchTo +
+                        " progress " + armed.MoveProgress);
+                }
+            }
             Save(outDir, "army-armed", bridge.Call("selectarmy", "{\"id\":" + armed.Id + "}"));
             // a state that really carries armies, so the map can be driven through the tap-to-move flow
             string home = armed.ProvinceId.ToString();

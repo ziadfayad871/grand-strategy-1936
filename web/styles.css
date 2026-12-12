@@ -1717,7 +1717,10 @@ body.ui-l #app { zoom: 1.08; }
 .movecard[data-state="unit"] .mc-progress { display: none; }
 .movecard[data-state="destination"] .mc-progress { display: none; }
 /* while marching the route row has nothing the progress bar does not: a row of dashes reads as broken */
-.movecard[data-state="marching"] .mc-route { display: none; }
+.movecard[data-state="marching"] .mc-route { display: flex; }
+.movecard[data-state="marching"] .mc-route .mc-stat:not(.mc-pos) { display: none; }
+/* no road reading while marching: the preview belongs to the order, not to the march, so the row does not show a dash */
+.movecard[data-state="marching"] .mc-roadline { display: none; }
 /* marching: the bar takes the room the hidden route row left, with its percentage beside it */
 .movecard[data-state="marching"] .mc-progress { flex: 1 0 100%; }
 .movecard[data-state="marching"] .mc-progress .mc-bar { flex: 1 1 auto; }
@@ -1728,3 +1731,12 @@ body.ui-l #app { zoom: 1.08; }
 /* the province card's supply line: one sentence, the engine's own words, so a base's reach is never a mystery */
 .region-supply { margin-top: 3px; font-size: 10px; line-height: 1.3; color: var(--ink-soft); }
 .region-supply b { color: var(--gold-bright); font-weight: 600; }
+
+/* the card's options: stance and roads, each one a real order sent to the engine */
+.movecard .mc-options { margin-top: 5px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 7px;
+  background: rgba(8,14,22,.55); display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.movecard .mc-options.hidden { display: none !important; }
+.movecard .mc-opt-group { display: flex; align-items: center; gap: 4px; }
+.movecard .mc-opt-lab { font-size: 9px; color: var(--ink-soft); }
+.movecard .mc-options .btn { padding: 2px 7px; font-size: 10px; min-height: 20px; }
+.movecard .mc-options .btn.active { border-color: var(--gold); color: var(--gold-bright); }

@@ -136,7 +136,7 @@
     'The desk': 'المكتب', 'Waiting': 'مستني', 'Could not read the desk.': 'مش قادر أقرا المكتب.', 'Nothing is built yet: no finished road, railway, port or fort.': 'لسه مفيش حاجة مبنية: مفيش طريق ولا سكة ولا ميناء ولا حصن خلص.',
     'Build a road here first': 'ابني طريق هنا الأول', 'Weakest': 'الأضعف',
     'against a country average of': 'ومتوسط البلد', 'a road here is worth more than anywhere else': 'طريق هنا بيفرق أكتر من أي مكان تاني', 'its supply is': 'إمدادها', 'Roads': 'طرق',
-    'Railways': 'سكك', 'Forts': 'حصون', 'March speed': 'سرعة الزحف', 'Supply': 'الإمداد',
+    'Railways': 'سكك', 'Forts': 'حصون', 'March speed': 'سرعة الزحف', 'Supply': 'الإمداد', 'Position': 'الموقع',
     'The weakest supply': 'أضعف الإمداد', 'A road costs': 'الطريق بـ', 'and a railway': 'والسكة بـ',
     'from the build list': 'من قايمة البناء', 'the army marches faster through both': 'الجيش بيزحف أسرع في الاتنين',
     'Could not read the roads.': 'مش قادر أقرا الطرق.', 'Arms plant': 'مصنع سلاح',

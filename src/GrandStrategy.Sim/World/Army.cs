@@ -22,6 +22,7 @@ namespace GrandStrategy.Sim.World
         public byte Supply;         // 0..100, set from the province supply network
         public ArmyStance Stance;
         public int MoveTarget;      // -1 when standing still
+        public bool UseRoads = true; // a march takes the road's speed when this is on, plain ground when it is off
         public byte MoveProgress;   // 0..100 toward MoveTarget
         public int GeneralId;       // -1 when no general
         public int Experience;      // battle count, feeds general and army quality

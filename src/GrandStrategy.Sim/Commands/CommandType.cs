@@ -25,6 +25,7 @@ namespace GrandStrategy.Sim.Commands
         DisbandArmy = 23,
         AssignGeneral = 24,
         SetStance = 25,
+        SetRoads = 118,
         BuyTanks = 26,
         BuyPlanes = 27,
 
