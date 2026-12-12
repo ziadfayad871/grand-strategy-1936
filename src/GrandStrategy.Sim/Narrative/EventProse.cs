@@ -137,18 +137,18 @@ namespace GrandStrategy.Sim.Narrative
             switch (evt.Type)
             {
                 case EventType.WarDeclared: return actorName + " declared war on " + targetName;
-                case EventType.PeaceSigned: return "Peace between " + actorName + " and " + targetName;
-                case EventType.AllianceFormed: return "Alliance between " + actorName + " and " + targetName;
-                case EventType.TreatyBroken: return actorName + " broke a treaty with " + targetName;
+                case EventType.PeaceSigned: return "سلام بين " + actorName + " و" + targetName;
+                case EventType.AllianceFormed: return "حلف بين " + actorName + " و" + targetName;
+                case EventType.TreatyBroken: return actorName + " نقض معاهدة مع " + targetName;
                 case EventType.ProvinceOccupied:
-                    return actorName + " occupied " + ProvinceName(world, evt.ProvinceId) + " from " + targetName;
+                    return actorName + " احتل " + ProvinceName(world, evt.ProvinceId) + " من " + targetName;
                 case EventType.BattleFought:
-                    return "Battle in " + ProvinceName(world, evt.ProvinceId) + ": " + actorName + " attacking " + targetName;
-                case EventType.NationDefeated: return "The capital of " + targetName + " fell to " + actorName;
-                case EventType.CoalitionFormed: return "International coalition against " + targetName;
-                case EventType.Coup: return "Coup in " + actorName;
-                case EventType.Strike: return "Strikes in " + actorName;
-                case EventType.SpyExposed: return "A spy of " + actorName + " was exposed in " + targetName;
+                    return "معركة في " + ProvinceName(world, evt.ProvinceId) + ": " + actorName + " بتهجم على " + targetName;
+                case EventType.NationDefeated: return "عاصمة " + targetName + " وقعت في إيد " + actorName;
+                case EventType.CoalitionFormed: return "تحالف دولي ضد " + targetName;
+                case EventType.Coup: return "انقلاب في " + actorName;
+                case EventType.Strike: return "إضرابات في " + actorName;
+                case EventType.SpyExposed: return "جاسوس لـ" + actorName + " اتكشف في " + targetName;
                 default: return null;
             }
         }
@@ -156,10 +156,10 @@ namespace GrandStrategy.Sim.Narrative
         /// <summary>The province as the player knows it: its Arabic name, never a bare index.</summary>
         public static string ProvinceName(WorldState world, int provinceId)
         {
-            if (provinceId < 0 || provinceId >= world.Provinces.Length) return "Unknown land";
+            if (provinceId < 0 || provinceId >= world.Provinces.Length) return "أرض مجهولة";
             ProvinceState province = world.Provinces[provinceId];
             if (!string.IsNullOrEmpty(province.NameArabic)) return province.NameArabic;
-            return "Province " + ArabicText.Digits(provinceId);
+            return "ولاية " + ArabicText.Digits(provinceId);
         }
 
         private static string BattleText(WorldState world, DigestLine line)
@@ -168,21 +168,21 @@ namespace GrandStrategy.Sim.Narrative
             NationState defender = world.Nation(line.Target);
             string attackerName = attacker != null ? attacker.NameArabic : "";
             string defenderName = defender != null ? defender.NameArabic : "";
-            string text = "Battle of " + ProvinceName(world, line.ProvinceId) + ": " + attackerName + " attacking " + defenderName;
-            if (line.Rounds > 1) text += " over " + ArabicText.Digits(line.Rounds) + " rounds";
-            text += ", casualties " + ArabicText.Digits(line.Casualties);
+            string text = "معركة " + ProvinceName(world, line.ProvinceId) + ": " + attackerName + " بتهجم على " + defenderName;
+            if (line.Rounds > 1) text += " على مدى " + ArabicText.Digits(line.Rounds) + " جولة";
+            text += "، والخساير " + ArabicText.Digits(line.Casualties);
             if (line.Occupations > 1)
             {
                 NationState holder = world.Nation(line.Holder);
-                text += ", changed hands " + ArabicText.Digits(line.Occupations) + " times and ended with " +
+                text += "، وتبدلت الإيد " + ArabicText.Digits(line.Occupations) + " مرات وانتهت في إيد " +
                         (holder != null ? holder.NameArabic : "");
             }
             else if (line.Occupied)
             {
                 NationState holder = world.Nation(line.Holder);
-                text += ", and " + (holder != null ? holder.NameArabic : attackerName) + " occupied it";
+                text += "، و" + (holder != null ? holder.NameArabic : attackerName) + " احتلها";
             }
-            else text += ", and " + defenderName + " held";
+            else text += "، و" + defenderName + " صمدت";
             return text;
         }
 

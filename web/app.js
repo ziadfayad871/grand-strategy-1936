@@ -3902,7 +3902,7 @@
     return panelFrame('Research', ['Science', 'Technology'], ['<div class="tiles">' +
       tile('Points', dash(d.research.points), '') + tile('Active', tech || '-', '') +
       tile('Completed', done, '') + tile('Progress', dash(d.research.progress, '%'), '') + '</div>' +
-      barRow(tech || 'No project', dash(d.research.progress, '%'), d.research.progress || 0),
+      barRow(tech || L('No project'), dash(d.research.progress, '%'), d.research.progress || 0),
       '<div class="tech-list">' + (techRows || '<p class="muted">No technologies.</p>') + '</div>']);
   }
 
@@ -4086,7 +4086,7 @@
         block(L('Province'), ['Overview'], details) +
         block('Build', cats, build, false, true) +
         block('Construction', ['Queue'], queue || '<p class="muted">' + escapeHtml(L('Nothing under construction.')) + '</p>', true) +
-        block('Units in province', ['All'], units || '<p class="muted">No army here.</p>') +
+        block(L('Units in province'), [L('All')], units || '<p class="muted">' + escapeHtml(L('No army here.')) + '</p>') +
         '</div>');
 
       var body = $('sheet-body');

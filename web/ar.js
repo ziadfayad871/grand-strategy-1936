@@ -41,6 +41,7 @@
     'Diplomacy & Alliances': 'الدبلوماسية والتحالفات', 'Queue': 'قائمة الانتظار',
     'Nothing under construction.': 'مفيش حاجة بتتبني', 'Overview': 'نظرة عامة',
     'Local Administration': 'إدارة محلية', 'Province': 'الولاية',
+    'No project': 'مفيش مشروع', 'Units in province': 'الوحدات في الولاية', 'No army here.': 'مفيش جيش هنا',
     'Government': 'الحكومة', 'Politics': 'السياسة', 'Statistics': 'الإحصاءات', 'Society': 'المجتمع',
     'Leaders & Ministers': 'القادة والوزراء', 'World & Maps': 'العالم والخرايط', 'World': 'العالم',
     'Research': 'البحث', 'Navy': 'البحرية', 'Air Force': 'القوات الجوية', 'Intelligence': 'المخابرات',
