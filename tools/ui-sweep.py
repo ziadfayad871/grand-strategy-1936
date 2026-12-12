@@ -98,6 +98,12 @@ def scan(pg, where, report):
         return
     for key in ('dead', 'empty', 'latin'):
         for item in data.get(key, []):
+            # the language switch says "English" in every language because that is the language it switches to, and
+            # it is wired with a listener rather than onclick, so both checks would flag it on every screen
+            if isinstance(item, dict) and item.get('id') == 'lang-button':
+                continue
+            if isinstance(item, str) and item.strip() == 'English':
+                continue
             report.append((where, key, item))
 
 
@@ -123,9 +129,18 @@ def run_world(pg, cheats, report):
     pg.evaluate(SETTINGS % ('true' if cheats else 'false'))
     pg.reload()
     pg.wait_for_function('window.__ready === true', timeout=60000)
+    tag = 'cheats-on' if cheats else 'cheats-off'
+    # the start screen is a screen of its own: its tagline was an English run nobody scanned
+    scan(pg, tag + ':start', report)
     pg.evaluate("GSApp.chooseNation('EGY')")
     pg.wait_for_timeout(1400)
-    tag = 'cheats-on' if cheats else 'cheats-off'
+    # a selected army turns the map into a "pick a destination" state with its own sentence
+    try:
+        pg.mouse.click(400, 180)
+        pg.wait_for_timeout(600)
+        scan(pg, tag + ':army-selected', report)
+    except Exception as error:
+        print('army-selected scan failed:', type(error).__name__, file=sys.stderr)
 
     # the console first, before any other screen: it is the screen that only exists while cheats are on
     open_menu(pg)

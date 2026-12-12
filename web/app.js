@@ -482,6 +482,10 @@
       var key = spans[i].getAttribute('data-i18n');
       if (words[key]) spans[i].textContent = words[key];
     }
+    // the tagline is set here, not only through data-i18n: the start screen is rebuilt when the language changes and
+    // the pass above runs before the rebuild
+    var brand = document.querySelector('.brand-line');
+    if (brand) brand.textContent = settings.lang === 'ar' ? 'احكم العالم · غيّر التاريخ' : 'RULE THE WORLD · SHAPE HISTORY';
     var foot = document.querySelectorAll('.start-foot span');
     if (foot.length === 3) {
       foot[0].textContent = '1936 · 2026';
@@ -2518,7 +2522,9 @@
       pendingArmy = picked.id;
       pendingTarget = -1;
       var place = map.provinces[picked.province];
-      showMoveBar('Army ' + picked.id + ' selected at ' + ((place && place.name) || 'the map') + ' — tap a destination');
+      // the move bar is the player's own sentence, so it is written in their language like every other line
+      var placeName = place ? ((settings.lang === 'ar' && place.nameArabic) || place.name) : L('the map');
+      showMoveBar(L('Army') + ' ' + picked.id + ' ' + L('selected at') + ' ' + placeName + ' — ' + L('tap a destination'));
       draw();
       return;
     }
