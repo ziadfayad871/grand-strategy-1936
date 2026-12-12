@@ -312,6 +312,7 @@
     'Fleets, missions and blockade': 'الأساطيل والمهام والحصار',
     'Wings, missions and air defence': 'الأسراب والمهام والدفاع الجوي',
     'short by': 'ناقص',
+    'heat': 'سخونة',
     'moveHint': 'دوس على الوجهة على الخريطة',
     'tagline': 'احكم العالم · غيّر التاريخ',
     'selected at': 'مختار في',

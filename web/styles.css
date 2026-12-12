@@ -1568,3 +1568,15 @@ body.ui-l #app { zoom: 1.08; }
 .bank-rates { margin: 2px 0 0; }
 .card-option { cursor: pointer; border: 1px solid rgba(255,255,255,0.10); border-radius: 6px; padding: 2px 6px; }
 .card-option:active { background: rgba(240,215,154,0.10); }
+
+/* the HUD carries five words under five numbers on an 800px phone screen: the type is set for that, and the
+   treasury spark is dropped from the chip because it was the widest thing in the row and the ledger already
+   draws the same line bigger */
+.hud-stats .hud-stat .hud-spark { display: none; }
+.hud-stats .stat-value { font-size: 12px; }
+.hud-stats .stat-label { font-size: 8px; letter-spacing: 0; }
+.hud-stats .rate { font-size: 7px; }
+
+/* one chip, two rows: the number with its icon, and the word under it */
+.hud-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.hud-stat .stat-line { display: flex; align-items: center; gap: 3px; }

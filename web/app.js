@@ -1252,20 +1252,29 @@
     var html = '';
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
-      html += '<button class="hud-stat" data-stat="' + row.label + '" aria-label="' + row.label + '">' +
+      // two rows in one chip: the number with its icon, and under it the word for what the number is. Laid out as a
+      // row of four items the chips ran past the screen edge; stacked they fit
+      html += '<button class="hud-stat" data-stat="' + row.label + '" aria-label="' + escapeHtml(L(row.label)) + '">' +
+              '<span class="stat-line">' +
               '<svg class="ic"><use href="#' + row.icon + '"/></svg>' +
               '<span class="stat-value">' + ltr(digits(row.value)) + '</span>';
+      var rateHtml = '';
       if (row.rate != null && row.rate !== 0) {
         var sign = row.rate > 0 ? '+' : '−';
         // the sign stays with its number and the period is its own word, so neither is re-ordered by the Arabic line
-        html += '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '" data-rate="' + row.label + '">' +
-                ltr(sign + digits(Math.abs(row.rate))) + ' ' +
-                escapeHtml(rates.periodShort || rates.period) + '</span>';
+        // the chip now carries the word for what the number is, so the period is folded into the tooltip instead of
+        // repeating "a month" under every number and pushing the row past the screen edge
+        rateHtml = '<span class="rate ' + (row.rate > 0 ? 'up' : 'down') + '" data-rate="' + row.label + '"' +
+                ' title="' + escapeHtml(L(row.label) + ' ' + sign + digits(Math.abs(row.rate)) + ' ' +
+                  (rates.periodShort || rates.period)) + '">' +
+                ltr(sign + digits(Math.abs(row.rate))) + '</span>';
       }
       if (row.label === 'Treasury') {
         if (!history.treasury.length && row.value != null) history.treasury.push(row.value);
         if (history.treasury.length) html += '<span class="hud-spark">' + sparkline(history.treasury.slice(-14), '#E8C572') + '</span>';
       }
+      html += rateHtml + '</span>' +
+              '<span class="stat-label">' + escapeHtml(L(row.label)) + '</span>';
       if (row.label === 'Soldiers') {
         if (!history.manpower.length && row.value != null) history.manpower.push(row.value);
         if (history.manpower.length) html += '<span class="hud-spark">' + sparkline(history.manpower.slice(-14), '#9DB07A') + '</span>';
@@ -2763,7 +2772,7 @@
       for (var i = 0; i < stories.length; i++) {
         var s = stories[i];
         rows += '<div class="press-row"><div class="pr-top"><b>' + escapeHtml(s.name) + '</b>' +
-          '<span class="pr-heat">' + ltr(digits(s.heat)) + '</span></div>' +
+          '<span class="pr-heat">' + escapeHtml(L('heat')) + ' ' + ltr(digits(s.heat)) + '</span></div>' +
           '<div class="pr-why">' + signedLtr(escapeHtml(s.why)) + '</div>' +
           '<div class="pr-cost">' + escapeHtml(L('costs a stability a month')) + '</div></div>';
       }
@@ -3146,7 +3155,7 @@
         // every number carries its sign, so a cost and a gain never look alike
         var sign = function (v) { return signedLtr((v > 0 ? '+' : '') + v); };
         var bits = [];
-        if (o.treasury) bits.push(sign(o.treasury));
+        if (o.treasury) bits.push(escapeHtml(L('treasury')) + ' ' + sign(o.treasury));
         if (o.stability) bits.push(escapeHtml(L('stability')) + ' ' + sign(o.stability));
         if (o.unrest) bits.push(escapeHtml(L('unrest')) + ' ' + sign(o.unrest));
         if (o.literacy) bits.push(escapeHtml(L('literacy')) + ' ' + sign(o.literacy));
