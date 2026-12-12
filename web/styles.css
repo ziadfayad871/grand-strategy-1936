@@ -465,7 +465,8 @@ body.has-error #start { padding-top: 64px; }
 
 .actionbar {
   position: absolute;
-  right: 6px;
+  /* the rail keeps its own column: a selected province put the order bar over the last rail buttons */
+  right: 90px;
   left: 6px;
   bottom: calc(max(5px, env(safe-area-inset-bottom)) + 40px);
   z-index: 6;
@@ -1237,7 +1238,8 @@ body.panel-open #ticker, body.panel-open .hud-war, body.panel-open #hud-help { v
 .movebar {
   position: absolute;
   left: 8px;
-  right: 8px;
+  /* the rail's own column stays clear: an army selected put the bar over the last rail buttons */
+  right: 90px;
   bottom: calc(max(5px, env(safe-area-inset-bottom)) + 44px);
   z-index: 11;
   background: var(--card);

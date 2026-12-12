@@ -5001,6 +5001,10 @@
     $('sheet').classList.remove('hidden');
     var bar = $('actionbar');
     if (bar && !bar.classList.contains('hidden')) { bar.dataset.wasOpen = '1'; bar.classList.add('hidden'); }
+    // the move bar sits beside the rail, so with a sheet over the map it would peek out at the edge: it goes away
+    // while the sheet is open and comes back the way the action bar does
+    var move = $('movebar');
+    if (move && !move.classList.contains('hidden')) { move.dataset.wasOpen = '1'; move.classList.add('hidden'); }
     var body = $('sheet-body');
     if (body) body.scrollTop = 0;
   }
@@ -5011,6 +5015,11 @@
     if (bar && bar.dataset && bar.dataset.wasOpen === '1') {
       bar.classList.remove('hidden');
       delete bar.dataset.wasOpen;
+    }
+    var move = $('movebar');
+    if (move && move.dataset && move.dataset.wasOpen === '1') {
+      move.classList.remove('hidden');
+      delete move.dataset.wasOpen;
     }
   }
 
