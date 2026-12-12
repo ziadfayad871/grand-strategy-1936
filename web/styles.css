@@ -1762,3 +1762,8 @@ body.ui-l #app { zoom: 1.08; }
 #front-editor { position: fixed; z-index: 30; bottom: 10px; inset-inline: 12%; padding: 8px 12px; border: 1px solid #b49452;
   border-radius: 12px; background: #101b2c; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #front-editor.hidden { display: none; }
+
+/* Keep the war notice away from the right-side rail and let a sheet take the foreground. */
+.hud-war:not(:empty) { left: 18px; right: auto; max-width: 55vw; padding: 3px 8px;
+  border-radius: 5px; color: #ffd0b6; background: #34202a; z-index: 8; }
+body:has(#sheet:not(.hidden)) #movecard { visibility: hidden; }

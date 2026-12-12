@@ -1379,7 +1379,8 @@
       if (previous != null && !isNaN(current) && current !== previous) animateStat(button, key, previous, current);
       if (!isNaN(current)) lastStatValues[key] = current;
     });
-    if (state.atWar && state.atWar.length) setText('hud-war', 'War: ' + state.atWar.join(', '));
+    if (state.atWar && state.atWar.length) setText('hud-war', local('War: ', 'حرب مع: ') +
+      state.atWar.map(nameOf).join(local(', ', '، ')));
     else setText('hud-war', '');
     $('hud-flag').src = GS.flagUrl(state.player.tag);
     var hour = state.tick % 24;
@@ -3206,39 +3207,53 @@
   // engine's own price. Nothing here invents a target or a cost the simulation does not have.
 
 
-  function showIntel() {
+  function showIntel(page) {
+    page = typeof page === 'number' ? page : 0;
     GS.call('diplomacy', {}).then(function (payload) {
-      if (!payload || !payload.ok) { openSheet('Intelligence', '<p class="muted">Could not reach the intelligence service.</p>'); return; }
+      if (!payload || !payload.ok) {
+        openSheet('Intelligence', '<p class="muted">' + local('Could not load intelligence.', 'تعذّر فتح المخابرات.') + '</p>');
+        return;
+      }
       var rows = (payload.rows || []).slice();
-      var SPY_COST = state.player.spyCost;
+      var spyCost = state.player.spyCost;
       var treasury = state.player.treasury;
-      var html = '<p class="muted">A mission costs ' + digits(SPY_COST) + ' from the treasury, runs against the nation you pick, and can be exposed.</p>';
+      var html = '<p class="muted">' + local('A mission costs ' + digits(spyCost) + ' from the treasury and may be exposed.',
+        'المهمة بتكلف ' + digits(spyCost) + ' من الخزينة، وممكن تتكشف.') + '</p>';
       if (!rows.length) {
-        html += '<p class="muted">No nation within reach yet. Take a province next to someone first.</p>';
+        html += '<p class="muted">' + local('No nation within reach yet.', 'لسه مفيش دولة تقدر تبعت لها جاسوس.') + '</p>';
         openSheet('Intelligence', html);
         return;
       }
       rows.sort(function (a, b) { return (b.grievance || 0) - (a.grievance || 0); });
-      rows.forEach(function (row) {
-        var name = row.name || row.nameArabic || row.tag;
-        var mood = row.atWar ? 'At war' : (row.ally ? 'Ally' : (row.grievance ? 'Anger ' + digits(row.grievance) : 'Quiet'));
-        var can = treasury >= SPY_COST;
-        html += '<div class="row"><span>' + escapeHtml(name) + '</span><span>' + mood + '</span>' +
-          '<button class="btn small" data-spy="' + escapeHtml(row.tag) + '"' + (can ? '' : ' disabled') + '>Spy</button></div>';
+      var pageSize = 4;
+      page = Math.max(0, Math.min(page, Math.ceil(rows.length / pageSize) - 1));
+      rows.slice(page * pageSize, (page + 1) * pageSize).forEach(function (row) {
+        var name = local(row.name, row.nameArabic) || nameOf(row.tag);
+        var mood = row.atWar ? local('At war', 'في حرب') : (row.ally ? local('Ally', 'حليف') :
+          (row.grievance ? local('Anger ', 'غضب ') + digits(row.grievance) : local('Quiet', 'هادئ')));
+        html += '<button class="row" data-spy="' + escapeHtml(row.tag) + '"' + (treasury >= spyCost ? '' : ' disabled') + '>' +
+          '<span>' + escapeHtml(name) + ' · ' + mood + '</span><b>' + local('Spy', 'جاسوس') + '</b></button>';
       });
+      if (rows.length > pageSize) html += '<div class="timeline-nav">' +
+        (page > 0 ? '<button class="btn tiny" id="intel-prev">' + local('Previous', 'السابق') + '</button>' : '') +
+        ((page + 1) * pageSize < rows.length ? '<button class="btn tiny" id="intel-next">' + local('Next', 'التالي') + '</button>' : '') + '</div>';
       openSheet('Intelligence', html);
+      if ($('intel-prev')) $('intel-prev').onclick = function () { showIntel(page - 1); };
+      if ($('intel-next')) $('intel-next').onclick = function () { showIntel(page + 1); };
       Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-spy]'), function (element) {
         element.onclick = function () {
           var tag = element.getAttribute('data-spy');
-          element.disabled = true;
-          GS.call('spy', { tag: tag, budget: SPY_COST }).then(function (response) {
+          Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-spy]'), function (button) { button.disabled = true; });
+          GS.call('spy', { tag: tag }).then(function (response) {
             if (response && response.state) { state = response.state; refresh(); }
-            openSheet('Intelligence', '<p>' + escapeHtml((response && response.message) || 'Mission sent.') + '</p>' +
-              '<p class="muted">Open Intelligence again to run another.</p>');
-          }).catch(function (error) { showError(error); });
+            if (!element.isConnected || $('sheet').classList.contains('hidden')) return;
+            var accepted = response && response.accepted === true;
+            openSheet('Intelligence', '<p>' + (accepted ? local('Mission order accepted.', 'أمر المهمة اتقبل.') :
+              local('Mission order refused.', 'أمر المهمة اترفض.')) + '</p>');
+          }).catch(showError);
         };
       });
-    }).catch(function (error) { showError(error); });
+    }).catch(showError);
   }
 
   // The parliament screen: the government, who holds the most seats, the split, when the country next votes,

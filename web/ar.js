@@ -339,8 +339,6 @@
     'Details|What this province holds': 'التفاصيل|اللي في الولاية دي',
     'Recruit|Raise a new army here': 'تجنيد|كوّن جيش جديد هنا',
     // ---- the sheets seen on the phone
-    'A mission costs 50 from the treasury, runs against the nation you pick, and can be exposed.':
-      'المهمة بتكلف 50 من الخزانة، وبتتنفذ ضد الدولة اللي تختارها، وممكن تنكشف.',
     'Spy': 'جاسوس', 'Quiet': 'هادئ',
     'Pick a province with an air base of yours, then form a wing.':
       'اختار ولاية فيها قاعدة جوية بتاعتك، وبعدين شكّل سرب.',
