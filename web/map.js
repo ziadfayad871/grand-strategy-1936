@@ -566,6 +566,8 @@
         y = from[1] + (to[1] - from[1]) * t;
       }
       var r = (6 + Math.sqrt(Math.max(1, army.strength)) * 1.1) * size;
+      // zoomed in, the badge carries the number of men: at world scale the digits would be unreadable specks
+      var showCount = scale > 1.9 && r >= 9;
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -575,7 +577,17 @@
       ctx.strokeStyle = army.mine ? '#D9A33C' : 'rgba(56,52,42,.6)';
       ctx.stroke();
       ctx.fillStyle = army.mine ? '#38342A' : 'rgba(56,52,42,.75)';
-      if (army.strength >= 12) {
+      if (showCount) {
+        // zoomed in the number of men replaces the soldier glyph: the same badge, but it says how many
+        var men = Math.round(army.strength);
+        var label = men >= 1000 ? (men / 1000).toFixed(men >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(men);
+        ctx.font = '700 ' + Math.max(9, Math.round(r * 0.82)) + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y + r * 0.02);
+        ctx.textAlign = 'start';
+        ctx.textBaseline = 'alphabetic';
+      } else if (army.strength >= 12) {
         ctx.fillRect(x - r * 0.45, y - r * 0.12, r * 0.9, r * 0.3);
         ctx.fillRect(x - r * 0.12, y - r * 0.4, r * 0.45, r * 0.26);
       } else {
