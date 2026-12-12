@@ -1724,3 +1724,7 @@ body.ui-l #app { zoom: 1.08; }
 .movecard[data-state="marching"] .mc-progress .mc-lab { white-space: nowrap; }
 /* state one has nothing but the unit to say: the card is as wide as its content, not as wide as the screen */
 .movecard[data-state="unit"] { left: auto; right: 252px; width: max-content; max-width: calc(100% - 268px); }
+
+/* the province card's supply line: one sentence, the engine's own words, so a base's reach is never a mystery */
+.region-supply { margin-top: 3px; font-size: 10px; line-height: 1.3; color: var(--ink-soft); }
+.region-supply b { color: var(--gold-bright); font-weight: 600; }

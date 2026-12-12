@@ -2091,7 +2091,12 @@
       regionIconRow('goods', 'Goods', panel.goods) + regionIconRow('weapons', 'Weapons', panel.weapons) +
       regionIconRow('building', L('Building'), panel.building === 'Nothing' || !panel.building ? '-' : L(panel.building)) +
       regionIconRow('population', L('Owner'), panel.ownerName || '-') +
-      '</div>');
+      '</div>' +
+      // the supply line the engine wrote: where the line comes from, what the level is worth in a fight, and
+      // what a base here reaches. The words come from the bridge, never assembled here out of pieces.
+      (panel.supplyInfo && panel.supplyInfo.words
+        ? '<div class="region-supply">' + escapeHtml(panel.supplyInfo.words) + '</div>'
+        : ''));
     host.classList.remove('hidden');
     host.classList.add('in');
     fitRegionCard();

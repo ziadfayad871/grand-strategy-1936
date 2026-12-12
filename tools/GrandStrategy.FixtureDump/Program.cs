@@ -219,10 +219,23 @@ internal static class Program
             for (int i = 0; i < world.Provinces.Length; i++)
             {
                 if (world.Provinces[i].Owner != playerNation || world.Provinces[i].IsCapital) continue;
-                if (GrandStrategy.Sim.World.BaseSystem.At(world, (byte)i) != null) continue;
+                if (GrandStrategy.Sim.World.BaseSystem.At(world, i) != null) continue;
                 world.Nation((byte)playerNation).Treasury += GrandStrategy.Sim.World.BaseSystem.BuildCost;
                 string built = bridge.Call("buildbase", "{\"province\":" + i + ",\"kind\":1}");
                 Console.WriteLine("base staged: province " + i + " -> " + built.Substring(0, Math.Min(90, built.Length)));
+                break;
+            }
+            // a naval base on our own coast: its range is a real walk over sea lanes, which is the number the
+            // province card has to show, so the render needs one that actually reaches somewhere
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                if (world.Provinces[i].Owner != playerNation || world.Provinces[i].IsCapital) continue;
+                if (!map.Provinces[i].IsCoastal) continue;
+                if (GrandStrategy.Sim.World.BaseSystem.At(world, i) != null) continue;
+                world.Nation((byte)playerNation).Treasury += GrandStrategy.Sim.World.BaseSystem.BuildCost;
+                string built = bridge.Call("buildbase", "{\"province\":" + i + ",\"kind\":2}");
+                Console.WriteLine("naval base staged: province " + i + " -> " + built.Substring(0, Math.Min(90, built.Length)));
+                Save(outDir, "province-base", bridge.Call("selectprovince", "{\"id\":" + i + "}"));
                 break;
             }
             // the move bar's own payload: a real army, a real destination, the engine's route and hours

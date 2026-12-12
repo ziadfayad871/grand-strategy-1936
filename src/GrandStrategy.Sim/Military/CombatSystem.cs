@@ -124,10 +124,21 @@ namespace GrandStrategy.Sim.Military
                 Occupy(simulation, province, attacker.Nation, defender.Nation);
         }
 
+        /// <summary>
+        /// What a supply level is worth in a fight: a fully supplied army brings all of its strength, a dry one
+        /// brings 45% of it. One place computes it, so the province card and the battle read the same number.
+        /// </summary>
+        public static double SupplyFactor(int supply)
+        {
+            if (supply < 0) supply = 0;
+            if (supply > 100) supply = 100;
+            return 0.45 + 0.55 * (supply / 100.0);
+        }
+
         public static double EstimatePower(Simulation simulation, Army army, ProvinceState province, bool defending)
         {
             double morale = army.Morale / 100.0;
-            double supply = 0.45 + 0.55 * (army.Supply / 100.0);
+            double supply = SupplyFactor(army.Supply);
             double power = army.Strength * morale * supply * army.EquipmentMultiplier;
             // an air base covers the ground around it: ten percent while the army fights inside its reach
             power *= GrandStrategy.Sim.World.BaseSystem.AirSupportMultiplier(simulation, army.Nation, army.ProvinceId);

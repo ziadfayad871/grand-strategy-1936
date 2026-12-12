@@ -128,6 +128,13 @@
             return payload;
           });
         }
+        // ?panel=base replays the card of the province that holds a base, with its range and supply line
+        if (params.get('panel') === 'base') {
+          return loadJson('province-base').then(function (payload) {
+            if (!payload || !payload.panel || payload.panel.province !== args.id) throw new Error('not the base panel');
+            return payload;
+          });
+        }
         if (params.get('panel') === 'batch') {
           return loadJson('province-batch').then(function (payload) {
             if (!payload || !payload.panel || payload.panel.province !== args.id) throw new Error('not the batch panel');

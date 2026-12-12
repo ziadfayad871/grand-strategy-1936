@@ -855,16 +855,81 @@ namespace GrandStrategy.Presentation
 
         /// <summary>Supply in words: whether a line reaches this province, how far it ran, and what a base does here.
         /// It rides on the line that used to carry a bare level number, so the card does not grow a row and scroll.</summary>
-        private static string SupplyWords(WorldState world, int provinceId, int level)
+        private string SupplyWords(WorldState world, int provinceId, int level)
         {
             int reach = provinceId >= 0 && provinceId < world.SupplyDistance.Length ? world.SupplyDistance[provinceId] : -1;
             string text;
             if (reach < 0) text = "الإمداد مقطوع";
             else if (reach == 0) text = "الإمداد من هنا";
             else text = "الإمداد من " + ArabicText.Digits(reach) + " ولاية";
+            // what the level is worth: the same factor a battle multiplies an army's strength by
+            text += " · التموين " + ArabicText.Digits(level) + "/100 · قوة القتال " +
+                    ArabicText.Digits((int)Math.Round(GrandStrategy.Sim.Military.CombatSystem.SupplyFactor(level) * 100)) + "%";
             MilitaryBase site = BaseSystem.At(world, provinceId);
-            if (site != null) text += " · " + BaseKind.Name(site.Kind) + " بتمدّي";
+            if (site != null) text += " · " + BaseRangeWords(site);
             return text;
+        }
+
+        /// <summary>The three base kinds in the language the card is written in.</summary>
+        private static string BaseKindArabic(byte kind)
+        {
+            if (kind == BaseKind.Naval) return "قاعدة بحرية";
+            if (kind == BaseKind.Air) return "قاعدة جوية";
+            return "قاعدة عسكرية";
+        }
+
+        /// <summary>
+        /// What a base actually does around it, in the engine's own terms: a naval base covers sea lanes, an air
+        /// base lifts the owner's armies for a few hops, an army base is a supply source where it stands. Every
+        /// number here is a constant or a walk the simulation itself uses, never a figure typed into the page.
+        /// </summary>
+        private string BaseRangeWords(MilitaryBase site)
+        {
+            string name = BaseKindArabic(site.Kind);
+            if (site.Kind == BaseKind.Naval)
+            {
+                int lanes = ReachOf(site).Count;
+                return lanes > 0
+                    ? name + " بتمدّي " + ArabicText.Digits(lanes) + " ولاية بحرية"
+                    : name + " على الشط، ومفيش خطوط بحرية مفتوحة منه";
+            }
+            if (site.Kind == BaseKind.Air)
+                return name + " بيدي +" + ArabicText.Digits(BaseSystem.AirSupportPercent) + "% قتال لجيوشك لحد " +
+                       ArabicText.Digits(BaseSystem.AirSupportHops) + " ولاية";
+            return name + " مصدر إمداد للولاية اللي هو فيها";
+        }
+
+        /// <summary>
+        /// The supply facts of one province, so the card can lay them out instead of reading a sentence:
+        /// where the line comes from, what the level is worth in a fight, and how far the base here reaches.
+        /// </summary>
+        private Dictionary<string, object> SupplyPayload(WorldState world, int provinceId)
+        {
+            ProvinceState province = world.Province(provinceId);
+            int distance = provinceId >= 0 && provinceId < world.SupplyDistance.Length ? world.SupplyDistance[provinceId] : -1;
+            int level = province != null ? province.SupplyLevel : 0;
+            MilitaryBase site = BaseSystem.At(world, provinceId);
+            Dictionary<string, object> baseInfo = null;
+            if (site != null)
+            {
+                List<int> lanes = ReachOf(site);
+                baseInfo = new Dictionary<string, object>
+                {
+                    { "kindName", BaseKind.Name(site.Kind) },
+                    { "reachCount", lanes.Count },
+                    { "rangeWords", BaseRangeWords(site) }
+                };
+            }
+            return new Dictionary<string, object>
+            {
+                { "level", level },
+                { "distance", distance },
+                { "connected", distance >= 0 },
+                { "combatPercent", (int)Math.Round(GrandStrategy.Sim.Military.CombatSystem.SupplyFactor(level) * 100) },
+                { "words", SupplyWords(world, provinceId, level) },
+                { "baseWords", site != null ? BaseRangeWords(site) : "" },
+                { "base", baseInfo }
+            };
         }
 
         private static string RelationLabel(int relation)
@@ -949,6 +1014,7 @@ namespace GrandStrategy.Presentation
                 panelReligion = faiths;
             }
 
+            Dictionary<string, object> supplyBlock = SupplyPayload(world, provinceId);
             List<Army> here = world.ArmiesIn(provinceId);
             if (here.Count > 0)
             {
@@ -1095,6 +1161,7 @@ namespace GrandStrategy.Presentation
                         { "population", province.Population },
                         { "wealth", province.Wealth },
                         { "supply", province.SupplyLevel },
+                        { "supplyInfo", supplyBlock },
                         { "fortification", province.Fortification },
                         { "religion", panelReligion },
                         { "religionPressure", controller == null ? 0 : GrandStrategy.Sim.Engine.ReligionSystem.Pressure(province, controller.StateReligion) },
