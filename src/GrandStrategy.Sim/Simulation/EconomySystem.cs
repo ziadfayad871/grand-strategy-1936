@@ -66,6 +66,8 @@ namespace GrandStrategy.Sim.Engine
                 income *= GrandStrategy.Sim.Science.ResearchSystem.IncomeMultiplier(world, nation.Id);
                 // a sanction is a hole in the income, and a trade pact is a lift on it
                 income *= GrandStrategy.Sim.Economy.TradeSystem.IncomeMultiplier(world, nation.Id);
+                // and prices take their cut of everything the treasury collects
+                income *= GrandStrategy.Sim.Economy.CentralBank.IncomeMultiplier(world, nation.Id);
                 // and the level the campaign was started at
                 income *= Difficulty.IncomeMultiplier(world, nation.Id);
 

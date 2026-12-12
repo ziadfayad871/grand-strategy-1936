@@ -169,6 +169,8 @@ namespace GrandStrategy.Presentation
                 case "why": return Json(WhyPanel());
                 case "politics": return Json(PoliticsPanel());
                 case "press": return Json(PressPanel());
+                case "bank": return Json(BankPanel());
+                case "interest": return Json(Command(CommandType.SetInterestRate, 0, -1, -1, Int(args, "rate", 8)));
                 case "addresspress": return Json(Command(CommandType.AddressPress, 0, -1));
                 case "muzzlepress": return Json(Command(CommandType.MuzzlePress, 0, -1));
                 case "missiles": return Json(MissilesPanel());
@@ -1308,6 +1310,31 @@ namespace GrandStrategy.Presentation
         /// The parliament screen: the form of government, who governs, the seat split, when the country next votes,
         /// and the last few things the street and the courts did. Every number is read from the running world.
         /// </summary>
+
+
+        /// <summary>The central bank: the one lever the government holds, what prices are doing, and what that
+        /// costs the treasury it actually collects.</summary>
+        private Dictionary<string, object> BankPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "bank";
+            result["rate"] = player.InterestRate;
+            result["neutral"] = GrandStrategy.Sim.Economy.CentralBank.NeutralRate;
+            result["inflation"] = player.Inflation;
+            result["incomeMultiplier"] = Math.Round(GrandStrategy.Sim.Economy.CentralBank.IncomeMultiplier(world, player.Id), 3);
+            int target = GrandStrategy.Sim.Economy.CentralBank.BaseInflation +
+                         (player.Treasury < 0 ? GrandStrategy.Sim.Economy.CentralBank.DeficitInflation : 0) -
+                         (player.InterestRate - GrandStrategy.Sim.Economy.CentralBank.NeutralRate);
+            result["target"] = Math.Max(0, Math.Min(40, target));
+            result["high"] = GrandStrategy.Sim.Economy.CentralBank.HighInflation;
+            result["treasury"] = player.Treasury;
+            result["stability"] = player.Stability;
+            return result;
+        }
 
         /// <summary>The press: every story trending in the country, the state that raised it, and the two answers
         /// the government has. Nothing here is invented: each story is read off a number the simulation keeps.</summary>

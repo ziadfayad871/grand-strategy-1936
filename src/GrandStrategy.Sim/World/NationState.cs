@@ -26,6 +26,8 @@ namespace GrandStrategy.Sim.World
         public byte Stability;        // 0..100
         public byte WarExhaustion;    // 0..100
         public byte TaxRate;          // 0..100, percent
+        public byte InterestRate = GrandStrategy.Sim.Economy.CentralBank.NeutralRate;  // the central bank's lever
+        public int Inflation;         // 0..40, percent: what prices did over the year
         public Government Government;  // the form of government, see Governments for what it changes
 
         // the parliament: who holds the most seats, how the seats split, and when the next election is due

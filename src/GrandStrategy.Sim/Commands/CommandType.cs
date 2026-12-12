@@ -97,6 +97,7 @@ namespace GrandStrategy.Sim.Commands
         CallElection = 102,
         AddressPress = 103,
         MuzzlePress = 104,
+        SetInterestRate = 105,
 
         // missiles
         BuildMissile = 85,

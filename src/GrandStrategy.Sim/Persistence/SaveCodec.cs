@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 27;
+        public const int Version = 28;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -317,6 +317,20 @@ namespace GrandStrategy.Sim.Persistence
                 if (world.Nations[n].PressMuzzles <= 0) continue;
                 writer.WriteByte((byte)n);
                 writer.WriteVarInt(world.Nations[n].PressMuzzles);
+            }
+
+            // the money: a rate the player moved, and prices that moved on their own
+            int moneyRows = 0;
+            for (int n = 1; n < world.Nations.Length; n++)
+                if (world.Nations[n].InterestRate != GrandStrategy.Sim.Economy.CentralBank.NeutralRate || world.Nations[n].Inflation != 0) moneyRows++;
+            writer.WriteVarUInt((uint)moneyRows);
+            for (int n = 1; n < world.Nations.Length; n++)
+            {
+                NationState state = world.Nations[n];
+                if (state.InterestRate == GrandStrategy.Sim.Economy.CentralBank.NeutralRate && state.Inflation == 0) continue;
+                writer.WriteByte((byte)n);
+                writer.WriteByte(state.InterestRate);
+                writer.WriteVarInt(state.Inflation);
             }
 
             world.Events.Write(writer);
@@ -714,6 +728,21 @@ namespace GrandStrategy.Sim.Persistence
                     int muzzles = reader.ReadVarInt();
                     NationState state = world.Nation(nation);
                     if (state != null) state.PressMuzzles = muzzles;
+                }
+            }
+
+            if (version >= 28)
+            {
+                int moneyCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < moneyCount; i++)
+                {
+                    byte nation = reader.ReadByte();
+                    byte rate = reader.ReadByte();
+                    int inflation = reader.ReadVarInt();
+                    NationState state = world.Nation(nation);
+                    if (state == null) continue;
+                    state.InterestRate = rate;
+                    state.Inflation = inflation;
                 }
             }
 

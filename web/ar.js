@@ -47,6 +47,11 @@
     'gold': 'ذهب', 'months': 'شهر', 'Build all': 'ابني الكل', 'Other': 'أخرى',
     'Civilian': 'مدني', 'Civic': 'خدمات', 'Military': 'عسكري', 'Infrastructure': 'بنية تحتية',
     'Economy': 'اقتصاد', 'Technology': 'التقنية',
+    'Central bank': 'البنك المركزي', 'Interest rate': 'سعر الفايدة', 'Inflation': 'التضخم',
+    'Income kept': 'الدخل اللي بيفضل', 'Heading to': 'رايح على', 'The bank': 'البنك', 'Rate': 'الفايدة',
+    'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
+      'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
+    'Could not read the bank.': 'مش قادر أقرا البنك',
     'Press': 'الصحافة', 'On the front page': 'على الصفحة الأولى', 'Stories': 'الأخبار',
     'The government': 'الحكومة', 'Answers': 'الردود', 'Muzzles': 'مرات كتم الصحافة',
     'Address the country': 'كلّم البلد', 'Muzzle the papers': 'اكمم الصحافة',

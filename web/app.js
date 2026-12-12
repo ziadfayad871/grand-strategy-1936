@@ -2632,6 +2632,37 @@
   // and the one button that calls the vote early. Every word here is Arabic, from the simulation's own tables.
 
   // The press: what the street is running with, the number behind each story, and the two answers.
+
+  // The central bank: one lever, what prices are doing, and what they take off the money collected.
+  function showBank() {
+    GS.call('bank', {}).then(function (b) {
+      if (!b || !b.ok) { openSheet(L('Central bank'), '<p class="muted">' + escapeHtml(L('Could not read the bank.')) + '</p>'); return; }
+      var rates = '';
+      for (var r = 0; r <= 20; r += 2) {
+        rates += '<button class="btn tiny' + (r === b.rate ? ' on' : '') + '" data-rate="' + r + '"' +
+          (r === b.rate ? ' disabled' : '') + '>' + ltr(digits(r) + '%') + '</button>';
+      }
+      var income = Math.round((b.incomeMultiplier || 1) * 100);
+      // tiles escape their value, so the numbers go in as plain text
+      var body = '<div class="tiles">' + tile(L('Interest rate'), digits(b.rate) + '%', '') +
+        tile(L('Inflation'), digits(b.inflation) + '%', '') +
+        tile(L('Income kept'), digits(income) + '%', '') +
+        tile(L('Heading to'), digits(b.target) + '%', '') + '</div>' +
+        '<p class="muted">' + escapeHtml(L('A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.')) + '</p>' +
+        '<div class="row-actions">' + rates + '</div>';
+      openSheet(L('Central bank'), '<div class="dash one">' +
+        block(L('The bank'), [L('Rate')], body, true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-rate]'), function (button) {
+        button.onclick = function () {
+          GS.call('interest', { rate: parseInt(button.getAttribute('data-rate'), 10) }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            showBank();
+          }).catch(function (error) { showError(error); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPress() {
     GS.call('press', {}).then(function (p) {
       if (!p || !p.ok) { openSheet(L('Press'), '<p class="muted">' + escapeHtml(L('Could not read the press.')) + '</p>'); return; }
@@ -4420,6 +4451,7 @@
       rows.push({ id: 'autobuild', label: L('Auto-build') + ': ' + onOff(player.autoBuild) });
       // the console only exists in a world that was started with it, and the menu says so either way
       rows.push({ id: 'press', label: L('Press') });
+      rows.push({ id: 'bank', label: L('Central bank') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4442,6 +4474,7 @@
     if (id === 'debts') { showDebts(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });
     if (id === 'press') return showPress();
+    if (id === 'bank') return showBank();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

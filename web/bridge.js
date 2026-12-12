@@ -140,6 +140,8 @@
       case 'book': return loadJson('book');
       case 'score': return loadJson('score');
       case 'press': return loadJson('press');
+      case 'bank': return loadJson('bank');
+      case 'interest': return loadJson('bank');
       case 'addresspress': case 'muzzlepress': return loadJson('press');
       case 'politics': return loadJson('politics');
       case 'unrest': return loadJson('unrest');
