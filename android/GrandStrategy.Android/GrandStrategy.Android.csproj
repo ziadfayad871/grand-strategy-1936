@@ -6,8 +6,8 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.ziad.grandstrategy1936</ApplicationId>
-    <ApplicationVersion>153</ApplicationVersion>
-    <ApplicationDisplayVersion>1.113.0</ApplicationDisplayVersion>
+    <ApplicationVersion>154</ApplicationVersion>
+    <ApplicationDisplayVersion>1.114.0</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AndroidLinkMode>None</AndroidLinkMode>

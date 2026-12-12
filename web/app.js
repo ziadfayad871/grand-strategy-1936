@@ -1086,7 +1086,16 @@
       return;
     }
     var mine = myNationId();
-    var cells = {};
+    // labels are placed by their real box, not by a coarse grid: two names in neighbouring cells could still sit
+    // a pixel apart and read as one smear, which is what the Gulf did at zoom
+    var taken = [];
+    function labelFits(x0, y0, x1, y1) {
+      for (var t = 0; t < taken.length; t++) {
+        var r = taken[t];
+        if (x1 > r[0] && x0 < r[2] && y1 > r[1] && y0 < r[3]) return false;
+      }
+      return true;
+    }
     var drawn = 0;
     var fontSize = view.scale > 2.2 ? 11 : 9.5;
     ctx.save();
@@ -1104,10 +1113,9 @@
       if (!label0) continue;
       var half = ctx.measureText(label0).width / 2;
       if (x - half < 2 || x + half > rect.width - 2) continue;
-      var cellX = Math.floor(x / Math.max(view.scale < 1.6 ? 132 : 108, half * 2 + 8)), cellY = Math.floor(y / (view.scale < 1.6 ? 34 : 28));
-      var key = cellX + ':' + cellY;
-      if (cells[key]) continue;
-      cells[key] = true;
+      var boxTop = y - fontSize * 0.85, boxBottom = y + fontSize * 0.85;
+      if (!labelFits(x - half - 4, boxTop, x + half + 4, boxBottom)) continue;
+      taken.push([x - half - 4, boxTop, x + half + 4, boxBottom]);
       var owner = owners[i];
       var label = mapLabelName(province);
       if (!label) continue;
