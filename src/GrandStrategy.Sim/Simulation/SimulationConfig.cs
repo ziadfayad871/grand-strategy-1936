@@ -54,6 +54,8 @@ namespace GrandStrategy.Sim.Engine
 
         // --- movement and combat --------------------------------------------
         public int BaseMoveTicksPerProvince = 20;        // at speed 1, one province takes most of a day
+        public int FuelPerProvince = 25;                 // a full tank is four provinces
+        public int FuelRefillPerTick = 1;                // standing on your own ground fills the tank back up
         public double CombatAttackerBonus = 1.0;
         public double CombatDefenderBonus = 1.25;
         public double FortificationBonus = 0.06;         // per fortification level

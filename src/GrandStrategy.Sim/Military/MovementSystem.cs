@@ -26,10 +26,25 @@ namespace GrandStrategy.Sim.Military
         {
             WorldState world = simulation.World;
             int step = Math.Max(1, 100 / Math.Max(1, simulation.Config.BaseMoveTicksPerProvince));
+            int fuelPerProvince = Math.Max(1, simulation.Config.FuelPerProvince);
             for (int i = 0; i < world.Armies.Count; i++)
             {
                 Army army = world.Armies[i];
-                if (!army.IsMoving) continue;
+                if (!army.IsMoving)
+                {
+                    // standing on ground its own nation controls, an army fills its tank back up
+                    ProvinceState here = army.ProvinceId >= 0 && army.ProvinceId < world.Provinces.Length ? world.Provinces[army.ProvinceId] : null;
+                    if (here != null && here.Controller == army.Nation && army.Fuel < Army.FuelCapacity)
+                        army.Fuel = Math.Min(Army.FuelCapacity, army.Fuel + Math.Max(0, simulation.Config.FuelRefillPerTick));
+                    continue;
+                }
+                // a dry army does not march: the order is dropped where the tank ran out, in the open
+                if (army.Fuel < fuelPerProvince)
+                {
+                    army.MoveTarget = -1;
+                    army.MoveProgress = 0;
+                    continue;
+                }
                 // roads and railways in the province the army is walking into get it there sooner
                 int targetProvince = army.MoveTarget;
                 double bonus = targetProvince >= 0 && targetProvince < world.Provinces.Length
@@ -44,6 +59,7 @@ namespace GrandStrategy.Sim.Military
                 army.MoveProgress = 0;
                 if (target < 0 || target >= world.Provinces.Length) continue;
                 army.ProvinceId = target;
+                army.Fuel = Math.Max(0, army.Fuel - fuelPerProvince);
                 ProvinceState province = world.Provinces[target];
                 army.Supply = province.SupplyLevel;
                 world.Events.Append(new SimEvent(world.Tick, EventType.ArmyMoved, army.Nation, 0, target, army.Id,

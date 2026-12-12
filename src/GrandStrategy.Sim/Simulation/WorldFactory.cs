@@ -110,6 +110,7 @@ namespace GrandStrategy.Sim.Engine
                     Stance = ArmyStance.Defensive,
                     MoveTarget = -1,
                     GeneralId = -1,
+                    Fuel = Army.FuelCapacity,
                     CreatedTick = 0
                 };
                 world.Armies.Add(army);

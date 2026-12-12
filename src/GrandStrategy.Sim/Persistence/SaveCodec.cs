@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 35;
+        public const int Version = 36;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -247,6 +247,7 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteInt64(army.CreatedTick);
                 writer.WriteVarInt(army.Tanks);
                 writer.WriteVarInt(army.Planes);
+                writer.WriteVarInt(army.Fuel);
             }
 
             writer.WriteVarUInt((uint)world.Treaties.Count);
@@ -702,6 +703,8 @@ namespace GrandStrategy.Sim.Persistence
                     army.Tanks = reader.ReadVarInt();
                     army.Planes = reader.ReadVarInt();
                 }
+                // an army from an older save has no fuel recorded: it starts full rather than dry
+                army.Fuel = version >= 36 ? reader.ReadVarInt() : Army.FuelCapacity;
                 world.Armies.Add(army);
             }
 

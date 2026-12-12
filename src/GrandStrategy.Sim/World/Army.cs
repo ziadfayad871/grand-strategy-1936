@@ -29,6 +29,8 @@ namespace GrandStrategy.Sim.World
 
         /// <summary>Armour and aircraft in this army. They multiply what the men can do instead of adding to the
         /// head count, so a smaller modern force can beat a larger old one.</summary>
+        public int Fuel;            // 0..FuelCapacity, spent per province marched
+        public const int FuelCapacity = 100;
         public int Tanks;
         public int Planes;
 

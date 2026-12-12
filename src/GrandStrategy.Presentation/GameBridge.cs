@@ -421,6 +421,7 @@ namespace GrandStrategy.Presentation
                     { "tag", owner != null ? owner.Tag : "" },
                     { "province", army.ProvinceId },
                     { "strength", army.Strength },
+                    { "fuel", army.Fuel },
                     { "morale", army.Morale },
                     { "moveTarget", army.MoveTarget },
                     { "progress", army.MoveProgress },
@@ -1171,6 +1172,9 @@ namespace GrandStrategy.Presentation
                 { "planes", army.Planes },
                 { "moving", army.IsMoving },
                 { "progress", army.MoveProgress },
+                { "fuel", army.Fuel },
+                { "fuelCapacity", Army.FuelCapacity },
+                { "fuelPerProvince", _sim.Config.FuelPerProvince },
                 { "ticksPerProvince", ticksPerProvince }
             };
             Dictionary<string, object> target = to == null ? null : new Dictionary<string, object>
@@ -1217,7 +1221,8 @@ namespace GrandStrategy.Presentation
                 "Strength " + ArabicText.Digits(army.Strength) + " k",
                 "Tanks " + ArabicText.Digits(army.Tanks) + " · Planes " + ArabicText.Digits(army.Planes) +
                     " · Strength multiplier ×" + army.EquipmentMultiplier.ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture),
-                "Morale " + ArabicText.Digits(army.Morale) + "/100" + "   ·   " + "Supply " + ArabicText.Digits(army.Supply) + "/100",
+                "Morale " + ArabicText.Digits(army.Morale) + "/100" + "   ·   " + "Supply " + ArabicText.Digits(army.Supply) + "/100" +
+                    "   ·   " + "الوقود " + ArabicText.Digits(army.Fuel) + "/" + ArabicText.Digits(Army.FuelCapacity),
                 "At " + (at != null ? (at.Name ?? at.Name) : "?"),
                 army.IsMoving && army.MoveTarget >= 0 && _map.Provinces[army.MoveTarget] != null
                     ? "Moving to " + (_map.Provinces[army.MoveTarget].Name ?? _map.Provinces[army.MoveTarget].Name) + " · " + ArabicText.Digits(army.MoveProgress) + "%"
