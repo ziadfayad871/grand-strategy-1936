@@ -325,7 +325,7 @@
     // Flags are the one picture the game carries: a real flag image per nation, bundled with the app.
     flagUrl: function (tag) {
       if (!tag) return '';
-      if (GS.isNative) return 'https://appassets.androidplatform.net/flags/' + tag.toUpperCase() + '.png';
+      if (GS.isNative) return '../flags/' + tag.toUpperCase() + '.png';
       return '../data/flags/png-by-tag/' + tag.toUpperCase() + '.png';
     },
     era: function () { return '2026'; }

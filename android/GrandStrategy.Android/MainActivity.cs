@@ -31,7 +31,8 @@ namespace GrandStrategy.Android
         // androidx.webkit's WebViewAssetLoader does. A page loaded from file:///android_asset/ cannot fetch its
         // own files: fetch, XHR and some font loads are blocked, which emptied the start screen on the phone.
         private const string AssetHost = "appassets.androidplatform.net";
-        private const string PageUrl = "https://" + AssetHost + "/web/index.html";
+        private const string AssetPrefix = "/assets/";
+        private const string PageUrl = "https://" + AssetHost + AssetPrefix + "web/index.html";
         private const string SaveFile = "campaign.save";
 
         private WebView _web;
@@ -39,7 +40,7 @@ namespace GrandStrategy.Android
         private TextView _startup;
         private bool _ready;
         private string _provider = "WebView: provider not yet available";
-        private string DiagnosticTitle => _provider + " | Android " + Build.VERSION.Release + " | IMPERIUM 1.130.0\n";
+        private string DiagnosticTitle => _provider + " | Android " + Build.VERSION.Release + " | IMPERIUM 1.131.0\n";
         private string _stage = "Android activity";
 
         private void StartupFailure(string message)
@@ -97,7 +98,8 @@ namespace GrandStrategy.Android
                 WebSettings settings = _web.Settings;
                 settings.JavaScriptEnabled = true;
                 settings.DomStorageEnabled = true;
-                settings.AllowFileAccess = true;
+                settings.AllowFileAccess = false;
+                settings.AllowContentAccess = false;
                 settings.LoadWithOverviewMode = false;
                 settings.UseWideViewPort = false;
                 settings.MediaPlaybackRequiresUserGesture = false;
@@ -162,30 +164,36 @@ namespace GrandStrategy.Android
             {
                 if (request == null || request.Url == null) return null;
                 if (!string.Equals(request.Url.Host, AssetHost, StringComparison.OrdinalIgnoreCase)) return null;
-                string path = request.Url.Path ?? "";
-                if (path.StartsWith("/", StringComparison.Ordinal)) path = path.Substring(1);
-                if (path.Length == 0) return null;
+                string urlPath = request.Url.Path ?? "";
+                if (request.Url.Scheme != "https" || !urlPath.StartsWith(AssetPrefix, StringComparison.Ordinal))
+                    return MissingAsset();
+                string path = urlPath.Substring(AssetPrefix.Length);
+                if (Array.Exists(path.Split('/'), part => part.Length == 0 || part == "." || part == ".." || part.Contains('\\')))
+                    return MissingAsset();
                 try
                 {
-                    Stream stream = _activity.Assets.Open(path);
-                    WebResourceResponse response = new WebResourceResponse(MimeOf(path), null, stream);
-                    // a new APK must never serve the previous page out of the WebView cache: a stale index.html
-                    // with a new app.js leaves every button wired to nodes that no longer exist
-                    Dictionary<string, string> headers = new Dictionary<string, string>();
-                    headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
-                    headers["Pragma"] = "no-cache";
-                    response.ResponseHeaders = headers;
-                    return response;
+                    string mime = MimeOf(path);
+                    string charset = mime.StartsWith("text/", StringComparison.Ordinal) || mime == "application/javascript" || mime == "application/json" ? "UTF-8" : null;
+                    var headers = new Dictionary<string, string>
+                    {
+                        ["Cache-Control"] = "no-store, no-cache, must-revalidate",
+                        ["Pragma"] = "no-cache",
+                        ["X-Content-Type-Options"] = "nosniff",
+                        ["Content-Type"] = charset == null ? mime : mime + "; charset=" + charset
+                    };
+                    return new WebResourceResponse(mime, charset, 200, "OK", headers, _activity.Assets.Open(path));
                 }
                 catch (Exception error)
                 {
                     Log.Warn(Tag, "asset missing: " + path + " (" + error.Message + ")");
-                    if (path == "web/index.html" || path == "web/styles.css" || path.EndsWith(".js", StringComparison.Ordinal))
+                    if (path == "web/index.html" || path == "web/styles.css" || path == "web/assets/logo.png" || path.EndsWith(".js", StringComparison.Ordinal))
                         _activity.StartupFailure("Missing bundled asset: " + path);
-                    return new WebResourceResponse("text/plain", "utf-8", 404, "Asset Not Found",
-                        new Dictionary<string, string>(), new MemoryStream(new byte[0]));
+                    return MissingAsset();
                 }
             }
+
+            private static WebResourceResponse MissingAsset() => new WebResourceResponse("text/plain", "UTF-8", 404,
+                "Asset Not Found", new Dictionary<string, string>(), new MemoryStream(new byte[0]));
 
             private static string MimeOf(string path)
             {
@@ -195,6 +203,7 @@ namespace GrandStrategy.Android
                 if (lower.EndsWith(".js", StringComparison.Ordinal)) return "application/javascript";
                 if (lower.EndsWith(".json", StringComparison.Ordinal)) return "application/json";
                 if (lower.EndsWith(".png", StringComparison.Ordinal)) return "image/png";
+                if (lower.EndsWith(".woff2", StringComparison.Ordinal)) return "font/woff2";
                 if (lower.EndsWith(".ttf", StringComparison.Ordinal)) return "font/ttf";
                 if (lower.EndsWith(".gsmap", StringComparison.Ordinal)) return "application/octet-stream";
                 return "application/octet-stream";

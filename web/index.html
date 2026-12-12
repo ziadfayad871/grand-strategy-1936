@@ -26,8 +26,9 @@
     if (!w.__ready) fail('Startup error: ' + event.reason);
   });
   w.addEventListener('error', function (event) {
-    if (!w.__ready && event.target && event.target.tagName === 'LINK')
-      fail('Asset load failed: ' + event.target.getAttribute('href'));
+    if (!event.target) return;
+    if (event.target.tagName === 'LINK' || (event.target.tagName === 'IMG' && event.target.className === 'brand-logo'))
+      fail('Asset load failed: ' + (event.target.href || event.target.src));
   }, true);
   w.GSStartup = function (status) {
     if (status !== 'ready') { fail(status); return; }
