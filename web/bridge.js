@@ -50,6 +50,7 @@
       case 'boot': return loadJson('boot');
       case 'newgame':
         if (params.get('armies') === '1') return loadJson('state-armies');
+        if (params.get('armed') === '1') return loadJson('state-armed');
         if (params.get('sel') === '1') return loadJson('state-selected');
         if (params.get('demand') === '1') return loadJson('state-demanded');
         if (params.get('demand') === '1') return loadJson('state-demanded');

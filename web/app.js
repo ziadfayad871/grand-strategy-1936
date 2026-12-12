@@ -666,6 +666,15 @@
     }).then(function (payload) {
       if (!payload || !payload.ok) throw new Error((payload && payload.error) || 'newgame failed');
       state = payload.state;
+      // the card and the map must read the same army: the state call is the engine's own word on what a unit
+      // carries, so the client keeps that answer instead of the copy the new-game reply happened to carry
+      GS.call('state', {}).then(function (fresh) {
+        var next = fresh && (fresh.state || fresh);
+        if (!next || !next.armies) return;
+        state = next;
+        refresh();
+        draw();
+      }).catch(function () {});
       $('start').classList.add('hidden');
       $('game').classList.remove('hidden');
       // one broken node must never take the whole interface down with it
@@ -2764,7 +2773,9 @@
       var canvasBox = canvas.getBoundingClientRect();
       cardTop = Math.max(120, box.top - canvasBox.top - 8);
     }
-    var freeTop = 56;
+    // the top bar sits over the map and the army badge is drawn round its province, so the route's first point
+    // has to clear both or the badge ends up half under the bar
+    var freeTop = 76;
     var freeH = Math.max(100, cardTop - freeTop);
     var availW = Math.max(140, rect.width - 200);
     var availH = freeH - 16;

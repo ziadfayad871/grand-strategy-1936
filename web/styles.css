@@ -1691,21 +1691,22 @@ body.ui-l #app { zoom: 1.08; }
 .movecard .mc-title span { font-size: 9px; color: var(--ink-soft); }
 .movecard .btn.mc-x { padding: 0; width: 18px; min-width: 18px; height: 18px; min-height: 18px; align-self: flex-start;
   line-height: 1; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
-.movecard .mc-body { display: flex; align-items: flex-start; gap: 6px; margin-top: 3px; }
-.movecard .mc-stats, .movecard .mc-route { display: flex; gap: 5px; flex-wrap: nowrap; }
-.movecard .mc-stat { display: flex; flex-direction: column; line-height: 1.05; min-width: 28px; }
-.movecard .mc-lab { font-size: 8px; color: var(--ink-soft); letter-spacing: .3px; }
+.movecard .mc-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 5px 10px; margin-top: 4px; }
+.movecard .mc-stats { flex: 1 0 100%; display: flex; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }
+.movecard .mc-route { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+.movecard .mc-stat { display: flex; flex-direction: column; line-height: 1.1; min-width: 46px; }
+.movecard .mc-lab { font-size: 8px; color: var(--ink-soft); letter-spacing: .3px; white-space: nowrap; }
 .movecard .mc-stat b { font-size: 10px; color: var(--ink); white-space: nowrap; }
 .movecard .mc-bar { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.12); margin-top: 2px; overflow: hidden; }
 .movecard .mc-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .35s ease; }
 .movecard .mc-bar.wide { width: 100%; height: 4px; }
-.movecard .mc-dest { display: flex; align-items: center; gap: 6px; }
+.movecard .mc-dest { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
 .movecard .mc-roadline { display: flex; align-items: baseline; gap: 3px; }
 .movecard .mc-roadline b { font-size: 9px; color: #F2C879; white-space: nowrap; }
 .movecard .mc-dest b { font-size: 10px; color: #F6EEDC; max-width: 100px; line-height: 1.1; }
-.movecard .mc-coords { font-size: 8px; color: var(--ink-soft); }
+.movecard .mc-coords { font-size: 9px; color: var(--ink-soft); white-space: nowrap; }
 .movecard .mc-thumb { width: 50px; height: 30px; border: 1px solid var(--line); border-radius: 4px; background: #0B1420; }
-.movecard .mc-progress { flex: 1 1 auto; min-width: 80px; }
+.movecard .mc-progress { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .movecard .mc-why { font-size: 9px; color: #F2C879; }
 .movecard .mc-actions { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
 .movecard .mc-actions .btn { padding: 2px 7px; font-size: 10px; min-height: 20px; }
@@ -1718,7 +1719,7 @@ body.ui-l #app { zoom: 1.08; }
 /* while marching the route row has nothing the progress bar does not: a row of dashes reads as broken */
 .movecard[data-state="marching"] .mc-route { display: none; }
 /* marching: the bar takes the room the hidden route row left, with its percentage beside it */
-.movecard[data-state="marching"] .mc-progress { flex: 1 1 120px; display: flex; align-items: center; gap: 6px; }
+.movecard[data-state="marching"] .mc-progress { flex: 1 0 100%; }
 .movecard[data-state="marching"] .mc-progress .mc-bar { flex: 1 1 auto; }
 .movecard[data-state="marching"] .mc-progress .mc-lab { white-space: nowrap; }
 /* state one has nothing but the unit to say: the card is as wide as its content, not as wide as the screen */
