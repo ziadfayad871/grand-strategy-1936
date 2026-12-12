@@ -4910,6 +4910,14 @@
         '<span class="block-tabs"><span class="btab on">' + escapeHtml(L('Science')) + '</span></span></div><div class="block-body">' +
         '<div class="tiles">' + tile(L('Points'), dash(payload.points), '') + tile(L('Researched'), done, '') +
         tile(L('Researching'), running, '') + tile(L('Progress'), dash(payload.progress, '%'), '') + '</div>' +
+        // four numbers at zero with nothing running is not information: say what the next move is, in the game's numbers
+        (running === 0
+          ? '<div class="rr-note">' + (payload.points > 0
+              ? escapeHtml(L('Nothing is being researched and you have')) + ' ' + ltr(digits(payload.points)) + ' ' +
+                escapeHtml(L('points. Pick a technology from the tree and start it.'))
+              : escapeHtml(L('Nothing is being researched and no points are coming in yet. A laboratory is built from the build list.')))
+            + '</div>'
+          : '') +
         '<div class="tech-cats">' + catRows + '</div></div></div>';
 
       var center = '<div class="block wide"><div class="block-head"><span class="block-title">' + escapeHtml(L('Technology tree')) + '</span>' +

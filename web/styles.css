@@ -436,9 +436,10 @@ body.has-error #start { padding-top: 64px; }
 .dip-table td { font-size: 12.5px; padding: 5px 6px; border-bottom: 1px solid rgba(56,52,42,0.14); vertical-align: middle; }
 .dip-table td.name { font-weight: 600; }
 .dip-table td.sub { font-size: 10px; opacity: 0.7; }
-.dip-grievance { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+/* the anger number sits under its own header: packed to the end of the cell it drifted into the relation column */
+.dip-grievance { display: flex; align-items: center; gap: 6px; justify-content: flex-start; }
 .dip-grievance .num { font-size: 12.5px; font-weight: 700; min-width: 22px; text-align: left; }
-.dip-track { width: 96px; height: 6px; border-radius: 3px; background: rgba(56,52,42,0.14); overflow: hidden; direction: ltr; }
+.dip-track { flex: 1 1 auto; min-width: 48px; height: 6px; border-radius: 3px; background: rgba(56,52,42,0.14); overflow: hidden; direction: ltr; }
 .dip-track span { display: block; height: 100%; border-radius: 3px; }
 .dip-chip { font-size: 9.5px; font-weight: 700; border-radius: 5px; padding: 2px 7px; border: 1px solid; white-space: nowrap; }
 .dip-chip.war { color: #A8442F; border-color: #A8442F; }
