@@ -846,6 +846,20 @@ namespace GrandStrategy.Presentation
             };
         }
 
+        /// <summary>Supply in words: whether a line reaches this province, how far it ran, and what a base does here.
+        /// It rides on the line that used to carry a bare level number, so the card does not grow a row and scroll.</summary>
+        private static string SupplyWords(WorldState world, int provinceId, int level)
+        {
+            int reach = provinceId >= 0 && provinceId < world.SupplyDistance.Length ? world.SupplyDistance[provinceId] : -1;
+            string text;
+            if (reach < 0) text = "الإمداد مقطوع";
+            else if (reach == 0) text = "الإمداد من هنا";
+            else text = "الإمداد من " + ArabicText.Digits(reach) + " ولاية";
+            MilitaryBase site = BaseSystem.At(world, provinceId);
+            if (site != null) text += " · " + BaseKind.Name(site.Kind) + " بتمدّي";
+            return text;
+        }
+
         private static string RelationLabel(int relation)
         {
             if (relation <= -60) return "حرب باردة";
@@ -874,7 +888,7 @@ namespace GrandStrategy.Presentation
                 "Owner: " + (owner != null ? owner.Name : "Neutral"),
                 "Control: " + (controller != null ? controller.Name : "Neutral"),
                 "Population " + ArabicText.Digits(province.Population) + " k" + "   ·   " + "Wealth " + ArabicText.Digits(province.Wealth),
-                "التحصين " + ArabicText.Digits(province.Fortification) + "/10" + "   ·   " + "الإمداد " + ArabicText.Digits(province.SupplyLevel),
+                "التحصين " + ArabicText.Digits(province.Fortification) + "/10" + "   ·   " + SupplyWords(world, provinceId, province.SupplyLevel),
                 "Unrest " + ArabicText.Digits(province.Unrest) + "/100"
             };
             // population growth, and the one thing driving it this month
