@@ -725,10 +725,53 @@ namespace GrandStrategy.Presentation
                 { "atWar", atWar },
                 { "allied", allied },
                 { "stability", (int)other.Stability },
+                { "power", new Dictionary<string, object>
+                    {
+                        { "army", ArmyStrength(world, other.Id) },
+                        { "treasury", other.Treasury },
+                        { "allies", other.Allies.Count },
+                        { "bloc", world.AllianceOf(other.Id) != null ? world.AllianceOf(other.Id).NameArabic : "" },
+                        { "exhaustion", other.WarExhaustion },
+                        { "provinces", theirProvinces }
+                    } },
+                { "stance", LastStance(world, player.Id, other.Id) },
                 { "mediator", mediator != null ? mediator.Id : 0 },
                 { "actions", actions },
                 { "state", StatePayload() }
             };
+        }
+
+        /// <summary>The men a nation has under arms, in thousands: the first number a country card leads with.</summary>
+        private static int ArmyStrength(WorldState world, byte nation)
+        {
+            int strength = 0;
+            for (int i = 0; i < world.Armies.Count; i++)
+                if (world.Armies[i].Nation == nation) strength += world.Armies[i].Strength;
+            return strength;
+        }
+
+        /// <summary>The last thing that happened between the two of us, in the words the book uses, with its date.
+        /// A card that cannot say what the two countries last did to each other is a card of numbers only.</summary>
+        private static Dictionary<string, object> LastStance(WorldState world, byte mine, byte theirs)
+        {
+            Dictionary<string, object> stance = new Dictionary<string, object>();
+            List<GrandStrategy.Sim.Events.SimEvent> events = world.Events.Between(Math.Max(0, world.Tick - 24L * 30L * 24L), world.Tick);
+            for (int i = events.Count - 1; i >= 0; i--)
+            {
+                GrandStrategy.Sim.Events.SimEvent evt = events[i];
+                bool between = (evt.Actor == theirs && evt.Target == mine) || (evt.Actor == mine && evt.Target == theirs);
+                if (!between) continue;
+                string text = GrandStrategy.Sim.Narrative.EventProse.Line(world, evt);
+                if (text == null) continue;
+                stance["text"] = text;
+                stance["when"] = GrandStrategy.Sim.Narrative.ArabicText.DateAt(evt.Tick);
+                stance["type"] = evt.Type.ToString();
+                return stance;
+            }
+            stance["text"] = "";
+            stance["when"] = "";
+            stance["type"] = "";
+            return stance;
         }
 
         /// <summary>One country-level action, with the words the card shows and the reason it is greyed out.</summary>

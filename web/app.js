@@ -1778,16 +1778,33 @@
         '<span class="ca-eff' + (a.reason ? ' why' : '') + '">' + escapeHtml(a.reason || a.effect) + '</span>' +
         '</button>';
     }
+    var power = country.power || {};
+    var stance = country.stance || {};
+    // the power summary: men, money and friends, the three things a neighbour is measured by
+    var powerLine = '<div class="country-power">' +
+      '<span class="cp-cell"><span class="cp-lab">' + escapeHtml(L('Relations')) + '</span>' +
+        '<b>' + escapeHtml(country.relationLabel) + '</b>' +
+        '<span class="cp-bloc" dir="ltr">' + escapeHtml((country.relation >= 0 ? '+' : '−') + Math.abs(country.relation)) + '</span></span>' +
+      '<span class="cp-cell"><span class="cp-lab">' + escapeHtml(L('Provinces')) + '</span>' +
+        '<b>' + ltr(digits(country.provinces)) + '</b>' +
+        '<span class="cp-bloc">' + escapeHtml(L('Ours')) + ' ' + ltr(digits(country.mine)) + '</span></span>' +
+      '<span class="cp-cell"><span class="cp-lab">' + escapeHtml(L('Army')) + '</span>' +
+        '<b>' + ltr(digits(power.army || 0)) + '</b></span>' +
+      '<span class="cp-cell"><span class="cp-lab">' + escapeHtml(L('Treasury')) + '</span>' +
+        '<b>' + ltr(digits(power.treasury || 0)) + '</b></span>' +
+      '<span class="cp-cell"><span class="cp-lab">' + escapeHtml(L('Allies')) + '</span>' +
+        '<b>' + ltr(digits(power.allies || 0)) + '</b>' +
+        (power.bloc ? '<span class="cp-bloc">' + escapeHtml(power.bloc) + '</span>' : '') + '</span>' +
+      '</div>';
+    // the last thing the two countries did to each other, so the card opens with a history and not only numbers
+    var stanceLine = '<div class="country-stance">' +
+      (stance.text
+        ? '<span class="cs-lab">' + escapeHtml(L('Last between us')) + '</span> ' + escapeHtml(stance.text) +
+          (stance.when ? ' <span class="cs-when">' + escapeHtml(stance.when) + '</span>' : '')
+        : '<span class="cs-lab">' + escapeHtml(L('Nothing has happened between us yet.')) + '</span>') +
+      '</div>';
     setHtml('region-body',
-      // one line for the two facts the card leads with: how we stand, and how big they are next to us
-      '<div class="country-head">' +
-      '<span class="ch-lab">' + escapeHtml(L('Relations')) + '</span><b>' + escapeHtml(country.relationLabel) + '</b>' +
-      '<span class="ch-num" dir="ltr">' + escapeHtml((country.relation >= 0 ? '+' : '−') + Math.abs(country.relation)) + '</span>' +
-      '<span class="ch-sep">·</span>' +
-      '<span class="ch-lab">' + escapeHtml(L('Provinces')) + '</span><b>' + escapeHtml(String(country.provinces)) + '</b>' +
-      '<span class="ch-lab">' + escapeHtml(L('Ours')) + '</span><b>' + escapeHtml(String(country.mine)) + '</b>' +
-      '</div>' +
-      '<div class="country-actions">' + rows + '</div>');
+      powerLine + stanceLine + '<div class="country-actions">' + rows + '</div>');
     host.classList.add('country-card');
     var foot = host.querySelector('.region-actions');
     if (foot) foot.classList.add('hidden');
@@ -3353,7 +3370,7 @@
           '<span class="coal-name">' + escapeHtml(name) + '</span>' +
           '<span class="coal-num">' + escapeHtml(L('strength')) + ' ' + ltr(digits(a.strength)) + '</span>' +
           '<span class="coal-risk' + (a.risk >= 70 ? ' high' : '') + '">' + escapeHtml(L('leaving')) + ' ' +
-            ltr(digits(a.risk)) + '%</span>' +
+            ltr(digits(a.risk) + '%') + '</span>' +
           '<button class="btn small" data-aid="' + a.tag + '" data-cost="' + a.aidCost + '">' +
             escapeHtml(L('Support')) + ' ' + ltr(digits(a.aidCost)) + '</button>' +
           '</div>' +
@@ -3371,7 +3388,7 @@
         var name = ar ? (e.nameAr || e.name) : e.name;
         seaRows += '<div class="coal-row">' +
           '<span class="coal-name">' + escapeHtml(name) + '</span>' +
-          '<span class="coal-num">' + escapeHtml(L('cut')) + ' ' + ltr(digits(e.percent)) + '%</span>' +
+          '<span class="coal-num">' + escapeHtml(L('cut')) + ' ' + ltr(digits(e.percent) + '%') + '</span>' +
           '<span class="coal-num">' + escapeHtml(L('their escorts')) + ' ' + ltr(digits(e.escorts)) + '</span>' +
           '</div>' +
           '<div class="coal-note">' + escapeHtml(L('your fleets on their coast')) + ' ' + ltr(digits(e.blockaders)) +
@@ -3387,6 +3404,8 @@
     openSheet(L('Allies and blockade'), '<div class="dash one"><div class="war-sheet">' +
       '<div class="war-grid"><div>' + allyRows + '</div><div>' + seaRows + '</div></div></div></div>');
     document.body.classList.add('sheet-war');
+    // the card hugs what is on it: no empty half of a panel beside two short columns
+    document.body.classList.add('sheet-coal');
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-aid]'), function (button) {
       button.onclick = function () {
         GS.call('aid', { tag: button.getAttribute('data-aid'), amount: Number(button.getAttribute('data-cost')) || 40, kind: 0 })
@@ -5176,7 +5195,7 @@
   }
 
   function openSheet(title, html) {
-    document.body.classList.remove('sheet-war');
+    document.body.classList.remove('sheet-war', 'sheet-coal');
     setText('sheet-title', L(title));
     setHtml('sheet-body', html);
     if (global.GSAr && global.GSAr.pass) global.GSAr.pass($('sheet'));
@@ -5193,7 +5212,7 @@
   }
 
   function closeSheet() {
-    document.body.classList.remove('sheet-war');
+    document.body.classList.remove('sheet-war', 'sheet-coal');
     $('sheet').classList.add('hidden');
     var bar = $('actionbar');
     if (bar && bar.dataset && bar.dataset.wasOpen === '1') {

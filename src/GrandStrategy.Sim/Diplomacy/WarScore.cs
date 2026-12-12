@@ -16,6 +16,7 @@ namespace GrandStrategy.Sim.Diplomacy
     {
         public static int For(Simulation simulation, War war, byte nation)
         {
+            if (war == null) return 0;      // a war nobody recorded has no score; the old rules still answer
             int attacker = OfAttacker(simulation, war);
             return nation == war.Attacker ? attacker : 100 - attacker;
         }
