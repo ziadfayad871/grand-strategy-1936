@@ -32,7 +32,7 @@ namespace GrandStrategy.Android
         // own files: fetch, XHR and some font loads are blocked, which emptied the start screen on the phone.
         private const string AssetHost = "appassets.androidplatform.net";
         private const string PageUrl = "https://" + AssetHost + "/web/index.html";
-        private const string SaveFile = "campaign.save";
+        private const string SaveFile = "recovery-campaign.save";
 
         private WebView _web;
         private GameBridge _bridge;
