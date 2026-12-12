@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 37;
+        public const int Version = 38;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -125,6 +125,8 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteVarInt(nation.Treasury);
                 writer.WriteVarInt(nation.Manpower);
                 writer.WriteByte(nation.Stability);
+                for (int f = 0; f < GrandStrategy.Sim.Politics.FactionSystem.Count; f++) writer.WriteByte(nation.FactionMood[f]);
+                for (int f = 0; f < GrandStrategy.Sim.Politics.FactionSystem.Count; f++) writer.WriteByte(nation.FactionInfluence[f]);
                 writer.WriteByte(nation.WarExhaustion);
                 writer.WriteByte(nation.TaxRate);
                 writer.WriteByte((byte)nation.Government);
@@ -543,6 +545,11 @@ namespace GrandStrategy.Sim.Persistence
                 nation.Treasury = reader.ReadVarInt();
                 nation.Manpower = reader.ReadVarInt();
                 nation.Stability = reader.ReadByte();
+                if (version >= 38)
+                {
+                    for (int f = 0; f < GrandStrategy.Sim.Politics.FactionSystem.Count; f++) nation.FactionMood[f] = reader.ReadByte();
+                    for (int f = 0; f < GrandStrategy.Sim.Politics.FactionSystem.Count; f++) nation.FactionInfluence[f] = reader.ReadByte();
+                }
                 nation.WarExhaustion = reader.ReadByte();
                 nation.TaxRate = reader.ReadByte();
                 nation.Government = version >= 5 ? (Government)reader.ReadByte() : Government.Monarchy;
@@ -695,7 +702,7 @@ namespace GrandStrategy.Sim.Persistence
                 army.Morale = reader.ReadByte();
                 army.Supply = reader.ReadByte();
                 army.Stance = (ArmyStance)reader.ReadByte();
-                army.UseRoads = reader.ReadByte() != 0;
+                army.UseRoads = version < 37 || reader.ReadByte() != 0;
                 army.MoveTarget = reader.ReadVarInt();
                 army.MoveProgress = reader.ReadByte();
                 army.GeneralId = reader.ReadVarInt();

@@ -26,6 +26,7 @@ namespace GrandStrategy.Sim.Commands
         AssignGeneral = 24,
         SetStance = 25,
         SetRoads = 118,
+        CyberAttack = 119,
         BuyTanks = 26,
         BuyPlanes = 27,
 

@@ -99,7 +99,12 @@ namespace GrandStrategy.Sim.Engine
                 case CommandType.SetRoads:
                     return GrandStrategy.Sim.Military.MovementSystem.SetRoads(this, command, actor.Id);
                 case CommandType.SuppressUnrest:
-                    return GrandStrategy.Sim.Politics.UnrestSystem.Suppress(this, command, actor.Id);
+                {
+                    CommandResult suppressed = GrandStrategy.Sim.Politics.UnrestSystem.Suppress(this, command, actor.Id);
+                    if (suppressed.Outcome == CommandOutcome.Accepted)
+                        GrandStrategy.Sim.Politics.FactionSystem.OnUnrestSuppressed(actor);
+                    return suppressed;
+                }
                 case CommandType.SplitArmy:
                     return SplitArmy(command, actor);
                 case CommandType.MergeArmies:
@@ -124,6 +129,8 @@ namespace GrandStrategy.Sim.Engine
                     return SetStance(command, actor);
                 case CommandType.SetTaxRate:
                     if (command.Amount < 0 || command.Amount > 100) return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+                    if (actor.TaxRate != command.Amount)
+                        GrandStrategy.Sim.Politics.FactionSystem.OnTaxSet(actor, command.Amount);
                     actor.TaxRate = (byte)command.Amount;
                     return new CommandResult(CommandOutcome.Accepted, command);
                 case CommandType.BuildFortification:
@@ -163,7 +170,11 @@ namespace GrandStrategy.Sim.Engine
                 case CommandType.AppointMinister:
                     return AppointMinister(command, actor);
                 case CommandType.DeclareWar:
-                    return DiplomacySystem.DeclareWar(this, command, actor);
+                {
+                    CommandResult war = DiplomacySystem.DeclareWar(this, command, actor);
+                    if (war.Outcome == CommandOutcome.Accepted) GrandStrategy.Sim.Politics.FactionSystem.OnWarDeclared(actor);
+                    return war;
+                }
                 case CommandType.ImproveRelations:
                     return DiplomacySystem.ImproveRelations(this, command, actor);
                 case CommandType.Propaganda:
@@ -196,6 +207,8 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.Economy.Industry.Convert(this, command, actor);
                 case CommandType.AnswerCard:
                     return GrandStrategy.Sim.Narrative.DecisionCards.Answer(this, command, actor);
+                case CommandType.CyberAttack:
+                    return Diplomacy.CyberSystem.Attack(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.ClaimProvince:
@@ -786,11 +799,11 @@ namespace GrandStrategy.Sim.Engine
 
         /// <summary>Per-system timings for the perf probe: which part of a tick costs the player's frame.</summary>
         public static bool Profiling;
-        public static readonly double[] ProfileMs = new double[16];
+        public static readonly double[] ProfileMs = new double[17];
         public static readonly string[] ProfileNames =
         {
             "movement", "navy", "air", "combat", "supply", "ai", "economy", "research",
-            "diplomacy", "press", "bank", "customs", "resources", "society", "betrayal", "politics"
+            "diplomacy", "press", "bank", "customs", "resources", "society", "betrayal", "politics", "factions"
         };
 
         private static void Profiled(int slot, Action work)
@@ -822,6 +835,8 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Profiled(14, delegate { Politics.Betrayal.Monthly(this); });
             if (World.Tick % Config.EconomyTicks == 0) GrandStrategy.Sim.Diplomacy.AllyBetrayal.Monthly(this);
             if (World.Tick % Config.EconomyTicks == 0) Politics.FocusSystem.Monthly(this);
+            // the four factions get their month before the country's stability is read anywhere else
+            if (World.Tick % Config.EconomyTicks == 0) Profiled(16, delegate { Politics.FactionSystem.Tick(this); });
             if (World.Tick % Config.EconomyTicks == 0)
             {
                 Narrative.DecisionCards.Monthly(this);

@@ -262,6 +262,32 @@ internal static class Program
                     Console.WriteLine("movepreview: " + preview.Substring(0, Math.Min(160, preview.Length)));
                 }
             }
+            // a government that just raised taxes the hard way: the factions sheet then shows moods a decision
+            // actually moved, instead of four identical defaults
+            bridge.Call("tax", "{\"rate\":70}");
+            Save(outDir, "factions", bridge.Call("factions", "{}"));
+            // the covert sheet needs a nation to point at: if nobody is at war with us at this point in the run,
+            // a real war is declared through the engine so the fixture is a state the game can actually be in
+            {
+                NationState self = world.Nation((byte)playerNation);
+                bool atWar = self != null && self.AtWarWith.Count > 0;
+                if (!atWar)
+                {
+                    for (int n = 1; n < world.Nations.Length; n++)
+                    {
+                        NationState rival = world.Nations[n];
+                        if (rival == null || rival.Id == playerNation) continue;
+                        int held = 0;
+                        for (int p = 0; p < world.Provinces.Length; p++) if (world.Provinces[p].Owner == rival.Id) held++;
+                        if (held == 0) continue;
+                        string declared = bridge.Call("war", "{\"tag\":\"" + rival.Tag + "\"}");
+                        Console.WriteLine("war staged for the covert sheet: " + rival.Tag + " -> " +
+                            declared.Substring(0, Math.Min(80, declared.Length)));
+                        break;
+                    }
+                }
+            }
+            Save(outDir, "covert", bridge.Call("covert", "{}"));
             Save(outDir, "state-armed", bridge.Call("state", "{}"));
             // an army actually on the road, part way into the next province: the marching card's coordinates are
             // the engine's answer for that tick, so this fixture has to come from a real march, not a patched state

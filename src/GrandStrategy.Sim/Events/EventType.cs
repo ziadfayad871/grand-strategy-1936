@@ -92,6 +92,8 @@ namespace GrandStrategy.Sim.Events
         TruceSigned = 80,
         ProvinceRevolted = 81,
         AllianceBroken = 82,
-        FocusCompleted = 83
+        FocusCompleted = 83,
+        FactionRevolt = 95,
+        CyberAttack = 96
     }
 }

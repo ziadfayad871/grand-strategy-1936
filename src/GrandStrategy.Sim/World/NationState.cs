@@ -24,6 +24,9 @@ namespace GrandStrategy.Sim.World
         public bool AutoArmy;
         public int Manpower;          // thousands available
         public byte Stability;        // 0..100
+        // the four factions behind the government: how they feel, and how much weight each carries
+        public byte[] FactionMood = { 55, 55, 55, 55 };
+        public byte[] FactionInfluence = { 40, 40, 40, 40 };
         public byte WarExhaustion;    // 0..100
         public byte TaxRate;          // 0..100, percent
         public byte EducationSpend = GrandStrategy.Sim.World.Society.DefaultSpend;   // percent of the budget

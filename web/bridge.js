@@ -94,6 +94,11 @@
           if (a) a.fastPace = Number(args.fast) !== 0;
           return payload;
         });
+      case 'factions': return loadJson('factions');
+      case 'covert': return loadJson('covert');
+      case 'spy':
+      case 'cyber':
+        return Promise.resolve({ ok: false, accepted: false });
       case 'movepreview': return loadJson('movepreview');
       case 'state':
         if (params.get('armies') === '1') return loadJson('state-armies');

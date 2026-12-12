@@ -101,6 +101,9 @@ namespace GrandStrategy.Presentation
                 case "stop": return Json(Command(CommandType.StopArmy, 0, -1, Int(args, "army", -1)));
                 case "pace": return Json(Command(CommandType.SetPace, 0, -1, Int(args, "army", -1), Int(args, "fast", 0)));
                 case "roads": return Json(Command(CommandType.SetRoads, 0, -1, Int(args, "army", -1), Int(args, "on", 1)));
+                case "cyber": return Json(Command(CommandType.CyberAttack, NationByTag(Str(args, "tag")), -1, -1, 0, Int(args, "kind", 0)));
+                case "factions": return Json(FactionsPanel());
+                case "covert": return Json(CovertPanel(Str(args, "tag")));
                 case "setstance": return Json(Command(CommandType.SetStance, 0, -1, Int(args, "army", -1), Int(args, "stance", 0)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
                 case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
@@ -122,7 +125,7 @@ namespace GrandStrategy.Presentation
                 case "split": return Json(Command(CommandType.SplitArmy, 0, -1, Int(args, "army", -1), Int(args, "share", 50)));
                 case "peace": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1));
                 case "alliance": return Json(Command(CommandType.ProposeAlliance, NationByTag(Str(args, "tag")), -1));
-                case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, Int(args, "budget", 50)));
+                case "spy": return Json(Command(CommandType.RunSpyMission, NationByTag(Str(args, "tag")), -1, -1, 0, Int(args, "mission", 0)));
                 case "assigngeneral": return Json(Command(CommandType.AssignGeneral, 0, -1, Int(args, "army", -1), 0, Int(args, "general", -1)));
                 case "tax": return Json(Command(CommandType.SetTaxRate, 0, -1, -1, Int(args, "rate", 40)));
                 case "government": return Json(Command(CommandType.SetGovernment, 0, -1, -1, Int(args, "kind", 0)));
@@ -527,6 +530,7 @@ namespace GrandStrategy.Presentation
                         { "name", player.Name },
                         { "nameArabic", player.NameArabic },
                         { "treasury", player.Treasury },
+                        { "spyCost", EspionageSystem.MissionCost },
                         { "manpower", player.Manpower },
                         { "provinces", counts[player.Id] },
                         { "stability", player.Stability },
@@ -1117,7 +1121,7 @@ namespace GrandStrategy.Presentation
                 actions.Add(Action("war", "Declare war", !player.IsAtWarWith(owner.Id), owner.Name));
                 actions.Add(Action("peace", "Offer peace", player.IsAtWarWith(owner.Id), owner.Name));
                 actions.Add(Action("alliance", "Alliance", !player.IsAlliedWith(owner.Id), owner.Name));
-                actions.Add(Action("spy", "Spies", true, "Around " + ArabicText.Digits(50) + " from the treasury"));
+                actions.Add(Action("spy", "Spies", true, ArabicText.Digits(EspionageSystem.MissionCost) + " from the treasury"));
                 bool sanctioned = GrandStrategy.Sim.Economy.TradeSystem.IsSanctionedBy(_sim.World, owner.Id, player.Id);
                 actions.Add(Action(sanctioned ? "liftsanction" : "sanction", sanctioned ? "Lift the sanctions" : "Impose sanctions", true,
                     sanctioned ? "Trade goes back to normal" : "A fifth of their income, and a twentieth of yours"));
@@ -1290,6 +1294,123 @@ namespace GrandStrategy.Presentation
                 { "km", Math.Round(km, 1) },
                 { "hours", hours },
                 { "days", Math.Round(hours / 24.0, 1) }
+            };
+        }
+
+        /// <summary>
+        /// The four factions as the country card shows them: how each one feels, how much weight it carries, what
+        /// the government did to it lately, and whether it is close enough to turning that the player should care.
+        /// </summary>
+        private Dictionary<string, object> FactionsPanel()
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            if (player == null) return Error("no player nation");
+            GrandStrategy.Sim.Politics.FactionSystem.Recompute(_sim, player);
+
+            List<object> rows = new List<object>();
+            for (int f = 0; f < GrandStrategy.Sim.Politics.FactionSystem.Count; f++)
+            {
+                GrandStrategy.Sim.Politics.Faction faction = (GrandStrategy.Sim.Politics.Faction)f;
+                int mood = player.FactionMood[f];
+                int influence = player.FactionInfluence[f];
+                string state;
+                if (mood >= 70) state = "راضية";
+                else if (mood >= 45) state = "متضايقة شوية";
+                else if (mood >= GrandStrategy.Sim.Politics.FactionSystem.RevoltMood) state = "غاضبة";
+                else state = influence >= GrandStrategy.Sim.Politics.FactionSystem.RevoltInfluence ? "على وش انقلاب" : "غاضبة بس ضعيفة";
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "faction", f },
+                    { "name", GrandStrategy.Sim.Politics.FactionSystem.NameArabic(faction) },
+                    { "nameEnglish", GrandStrategy.Sim.Politics.FactionSystem.NameEnglish(faction) },
+                    { "mood", mood },
+                    { "influence", influence },
+                    { "state", state },
+                    { "stateEnglish", mood >= 70 ? "Pleased" : mood >= 45 ? "Uneasy" :
+                        mood >= GrandStrategy.Sim.Politics.FactionSystem.RevoltMood ? "Angry" :
+                        influence >= GrandStrategy.Sim.Politics.FactionSystem.RevoltInfluence ? "At risk of revolt" : "Angry but weak" },
+                    { "danger", mood < GrandStrategy.Sim.Politics.FactionSystem.RevoltMood &&
+                                influence >= GrandStrategy.Sim.Politics.FactionSystem.RevoltInfluence }
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "factions" },
+                { "rows", rows },
+                { "drift", GrandStrategy.Sim.Politics.FactionSystem.StabilityDrift(player) },
+                { "stability", player.Stability },
+                { "revoltMood", GrandStrategy.Sim.Politics.FactionSystem.RevoltMood },
+                { "revoltInfluence", GrandStrategy.Sim.Politics.FactionSystem.RevoltInfluence }
+            };
+        }
+
+        /// <summary>
+        /// The hybrid war in one place: what each arm costs, what it does to the target, and the nations you can
+        /// point it at. Costs and effects are the engine's constants, so the row can never promise more than the
+        /// command delivers.
+        /// </summary>
+        private Dictionary<string, object> CovertPanel(string tag)
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            if (player == null) return Error("no player nation");
+
+            List<object> targets = new List<object>();
+            NationState chosen = null;
+            for (int n = 1; n < world.Nations.Length; n++)
+            {
+                NationState other = world.Nations[n];
+                if (other == null || other.Id == player.Id) continue;
+                if (!other.IsAtWarWith(player.Id) && player.Grievances[other.Id] < 40) continue;
+                targets.Add(new Dictionary<string, object>
+                {
+                    { "tag", other.Tag }, { "name", other.NameArabic }, { "nameEnglish", other.Name }, { "atWar", other.IsAtWarWith(player.Id) }
+                });
+                if (chosen == null) chosen = other;
+                if (!string.IsNullOrEmpty(tag) && other.Tag == tag) chosen = other;
+            }
+            if (chosen == null) return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "covert" }, { "targets", targets }, { "rows", new List<object>() },
+                { "note", "مفيش دولة في حرب معاك ولا في خلاف كبير، فمفيش هدف للحرب الخفية" }
+            };
+
+            List<object> rows = new List<object>();
+            rows.Add(CovertRow("spy", "عملاء", "Agents", EspionageSystem.MissionCost,
+                "بيحاولوا يثيروا اضطرابات", "Try to stir unrest", player.Treasury >= EspionageSystem.MissionCost));
+            rows.Add(CovertRow("propaganda", "دعاية", "Propaganda", GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaCost,
+                "استقرار العدو −" + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaStabilityLoss) +
+                " والعلاقة −" + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaRelationLoss),
+                "Lowers stability and relations", player.Treasury >= GrandStrategy.Sim.Diplomacy.DiplomacySystem.PropagandaCost));
+            rows.Add(CovertRow("cyber-treasury", "سايبر: الخزينة", "Cyber: Treasury", GrandStrategy.Sim.Diplomacy.CyberSystem.Cost,
+                "بتاخد لحد " + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.CyberSystem.TreasurySteal) + " من خزينة العدو", "Steal up to " + CyberSystem.TreasurySteal,
+                player.Treasury >= GrandStrategy.Sim.Diplomacy.CyberSystem.Cost));
+            rows.Add(CovertRow("cyber-stability", "سايبر: الاستقرار", "Cyber: Stability", GrandStrategy.Sim.Diplomacy.CyberSystem.Cost,
+                "استقرار العدو −" + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.CyberSystem.StabilityHit), "Lower stability by up to " + CyberSystem.StabilityHit,
+                player.Treasury >= GrandStrategy.Sim.Diplomacy.CyberSystem.Cost));
+            rows.Add(CovertRow("cyber-exhaustion", "سايبر: إنهاك الحرب", "Cyber: War exhaustion", GrandStrategy.Sim.Diplomacy.CyberSystem.Cost,
+                "إنهاك حرب العدو +" + ArabicText.Digits(GrandStrategy.Sim.Diplomacy.CyberSystem.ExhaustionHit), "Raise exhaustion by up to " + CyberSystem.ExhaustionHit,
+                player.Treasury >= GrandStrategy.Sim.Diplomacy.CyberSystem.Cost));
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "covert" },
+                { "targets", targets },
+                { "target", chosen.Tag },
+                { "targetName", chosen.NameArabic },
+                { "treasury", player.Treasury },
+                { "rows", rows }
+            };
+        }
+
+        private static Dictionary<string, object> CovertRow(string id, string label, string labelEnglish, int cost, string effect, string effectEnglish, bool affordable)
+        {
+            return new Dictionary<string, object>
+            {
+                { "id", id }, { "label", label }, { "labelEnglish", labelEnglish }, { "cost", cost }, { "effect", effect }, { "effectEnglish", effectEnglish }, { "enabled", affordable }
             };
         }
 

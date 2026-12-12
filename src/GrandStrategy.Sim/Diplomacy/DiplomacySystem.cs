@@ -352,8 +352,8 @@ namespace GrandStrategy.Sim.Diplomacy
             WorldState world = simulation.World;
             NationState first = world.Nation(a);
             NationState second = world.Nation(b);
-            if (first != null) first.AtWarWith.Remove(b);
-            if (second != null) second.AtWarWith.Remove(a);
+            if (first != null && first.AtWarWith.Remove(b)) Politics.FactionSystem.OnPeaceMade(first);
+            if (second != null && second.AtWarWith.Remove(a)) Politics.FactionSystem.OnPeaceMade(second);
             War ended = world.FindWar(a, b);
             if (ended != null) ended.EndTick = world.Tick;
             world.Treaties.Add(new Treaty

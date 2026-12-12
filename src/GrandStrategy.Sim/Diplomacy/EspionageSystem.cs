@@ -19,6 +19,7 @@ namespace GrandStrategy.Sim.Diplomacy
     /// </summary>
     public static class EspionageSystem
     {
+        public const int MissionCost = 15;
         public static CommandResult FundRebels(Simulation simulation, SimCommand command, NationState actor)
         {
             const int cost = 25;
@@ -38,13 +39,27 @@ namespace GrandStrategy.Sim.Diplomacy
 
         public static CommandResult RunMission(Simulation simulation, SimCommand command, NationState actor)
         {
-            const int cost = 15;
             WorldState world = simulation.World;
-            if (command.ProvinceId < 0 || command.ProvinceId >= world.Provinces.Length)
+            int provinceId = command.ProvinceId;
+            if (provinceId == -1 && command.TargetNation != 0)
+            {
+                NationState target = world.Nation(command.TargetNation);
+                if (target == null || target.Id == actor.Id)
+                    return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
+                provinceId = target.CapitalProvince;
+                if (provinceId < 0 || provinceId >= world.Provinces.Length || world.Provinces[provinceId].Controller != target.Id)
+                {
+                    provinceId = -1;
+                    for (int i = 0; i < world.Provinces.Length; i++)
+                        if (world.Provinces[i].Controller == target.Id) { provinceId = i; break; }
+                }
+            }
+            if (provinceId < 0 || provinceId >= world.Provinces.Length)
                 return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
-            ProvinceState province = world.Provinces[command.ProvinceId];
-            if (actor.Treasury < cost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
-            actor.Treasury -= cost;
+            ProvinceState province = world.Provinces[provinceId];
+            if (province.Controller == actor.Id) return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+            if (actor.Treasury < MissionCost) return new CommandResult(CommandOutcome.RejectedInsufficientFunds, command);
+            actor.Treasury -= MissionCost;
 
             SpyMission mission = (SpyMission)Math.Max(0, Math.Min(2, command.TextId));
             double successChance = 0.35 + actor.Stability / 300.0;

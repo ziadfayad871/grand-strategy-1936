@@ -3199,13 +3199,14 @@
 
   // Spies are a real engine command (RunSpyMission), so the screen lists the nations you can reach and spends the
   // engine's own price. Nothing here invents a target or a cost the simulation does not have.
-  var SPY_COST = 50;
+
 
   function showIntel() {
     GS.call('diplomacy', {}).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Intelligence', '<p class="muted">Could not reach the intelligence service.</p>'); return; }
       var rows = (payload.rows || []).slice();
-      var treasury = state && state.player ? (state.player.treasury || 0) : 0;
+      var SPY_COST = state.player.spyCost;
+      var treasury = state.player.treasury;
       var html = '<p class="muted">A mission costs ' + digits(SPY_COST) + ' from the treasury, runs against the nation you pick, and can be exposed.</p>';
       if (!rows.length) {
         html += '<p class="muted">No nation within reach yet. Take a province next to someone first.</p>';
@@ -5827,6 +5828,79 @@
     }
   }
 
+  /* The four factions, read from the engine: mood, weight, and whether one of them is close enough to turning
+     that the government should do something about it. */
+  function local(en, ar) { return settings.lang === 'ar' ? ar : en; }
+
+  function showFactions() {
+    var title = local('Factions', 'الفصائل');
+    GS.call('factions', {}).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet(title, '<p class="muted">' + local('Factions unavailable.', 'مش قادر أقرا الفصائل.') + '</p>'); return; }
+      var html = '<div class="row"><span>' + local('Stability', 'الاستقرار') + '</span><span>' + payload.stability + '/100</span></div>';
+      (payload.rows || []).forEach(function (row) {
+        html += '<div class="row' + (row.danger ? ' warn' : '') + '"><span>' + escapeHtml(local(row.nameEnglish, row.name)) + ' · ' +
+          escapeHtml(local(row.stateEnglish, row.state)) + '</span><span dir="ltr"><i class="faction-meter pbar" aria-hidden="true">' +
+          '<i class="pbar-fill" style="width:' + Math.max(0, Math.min(100, row.mood)) + '%"></i></i> ' +
+          row.mood + '/100 · ' + row.influence + '%</span></div>';
+      });
+      html += '<p class="muted">' + local('Mood below ' + payload.revoltMood + ' and influence of ' + payload.revoltInfluence + '% or more can spark a revolt.',
+        'لو الرضا أقل من ' + payload.revoltMood + ' والنفوذ ' + payload.revoltInfluence + '% أو أكتر، الفصيل ممكن ينقلب.') + '</p>';
+      openSheet(title, html);
+    }).catch(showError);
+  }
+
+  /* The hybrid war: agents, propaganda and cyber, each with its real cost and its real effect, pointed at one
+     target at a time. Every row is a command the engine accepts or refuses. */
+  var covertTarget = '';
+  function showCovert(tag, notice) {
+    var title = local('Hybrid warfare', 'الحرب الخفية');
+    GS.call('covert', { tag: tag || covertTarget }).then(function (payload) {
+      if (!payload || !payload.ok) { openSheet(title, '<p class="muted">' + local('Operations unavailable.', 'مش قادر أقرا الملف.') + '</p>'); return; }
+      covertTarget = payload.target || '';
+      var html = '';
+      if (!payload.targets || !payload.targets.length) {
+        html += '<p class="muted">' + local('No eligible target right now.', 'مفيش هدف متاح دلوقتي.') + '</p>';
+      } else {
+        html += '<div class="row"><label for="covert-target">' + local('Target', 'الهدف') + '</label><select id="covert-target" class="btn">';
+        payload.targets.forEach(function (t) {
+          html += '<option value="' + escapeHtml(t.tag) + '"' + (t.tag === payload.target ? ' selected' : '') + '>' +
+            escapeHtml(local(t.nameEnglish, t.name)) + (t.atWar ? local(' · At war', ' · حرب') : '') + '</option>';
+        });
+        html += '</select></div>';
+        html += '<div class="row muted"><span>' + escapeHtml(notice || local('Treasury', 'الخزينة')) + '</span><span>' + payload.treasury + '</span></div>';
+        (payload.rows || []).forEach(function (row) {
+          html += '<button class="row covert-row' + (row.enabled ? '' : ' off') + '" data-covert="' + escapeHtml(row.id) +
+            '"' + (row.enabled ? '' : ' disabled') + '><span><b>' + escapeHtml(local(row.labelEnglish, row.label)) + ' · </b>' +
+            escapeHtml(local(row.effectEnglish, row.effect)) + '</span><span>' + row.cost + '</span></button>';
+        });
+      }
+      openSheet(title, html);
+      var selector = $('covert-target');
+      if (selector) selector.onchange = function () { showCovert(selector.value); };
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-covert]'), function (button) {
+        button.onclick = function () {
+          Array.prototype.forEach.call($('sheet-body').querySelectorAll('[data-covert]'), function (b) { b.disabled = true; });
+          runCovert(button.getAttribute('data-covert'), selector.value);
+        };
+      });
+    }).catch(showError);
+  }
+
+  function runCovert(id, tag) {
+    if (!tag) return;
+    var call;
+    if (id === 'spy') call = GS.call('spy', { tag: tag, mission: 2 });
+    else if (id === 'propaganda') call = GS.call('propaganda', { tag: tag });
+    else call = GS.call('cyber', { tag: tag, kind: id === 'cyber-treasury' ? 0 : (id === 'cyber-stability' ? 1 : 2) });
+    var submitted = $('covert-target');
+    call.then(function (payload) {
+      if (payload && payload.state) { state = payload.state; refresh(); }
+      if ($('sheet').classList.contains('hidden') || $('covert-target') !== submitted) return;
+      var accepted = payload && payload.ok && payload.accepted;
+      showCovert(tag, accepted ? local('Order accepted', 'الأمر اتقبل') : local('Order not accepted', 'الأمر اترفض'));
+    }).catch(showError);
+  }
+
   function menu() {
     var onOff = function (value) { return L(value ? 'On' : 'Off'); };
     var rows = [
@@ -5859,6 +5933,8 @@
       rows.push({ id: 'infrastructure', label: L('Infrastructure') });
       rows.push({ id: 'card', label: L('Decisions') });
       rows.push({ id: 'memory-people', label: L('What the people remember') });
+      rows.push({ id: 'factions', label: local('Factions', 'الفصائل') });
+      rows.push({ id: 'covert', label: local('Hybrid warfare', 'الحرب الخفية') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -5895,6 +5971,8 @@
     if (id === 'infrastructure') return showInfrastructure();
     if (id === 'card') return showCard();
     if (id === 'memory-people') return showPeopleMemory();
+    if (id === 'factions') return showFactions();
+    if (id === 'covert') return showCovert();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

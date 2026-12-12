@@ -1740,3 +1740,16 @@ body.ui-l #app { zoom: 1.08; }
 .movecard .mc-opt-lab { font-size: 9px; color: var(--ink-soft); }
 .movecard .mc-options .btn { padding: 2px 7px; font-size: 10px; min-height: 20px; }
 .movecard .mc-options .btn.active { border-color: var(--gold); color: var(--gold-bright); }
+
+/* rows that are also buttons: the covert-war list keeps the sheet's row rhythm instead of a browser button box */
+#sheet-body button.row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px;
+  background: transparent; border: 0; border-bottom: 1px dashed rgba(200,162,92,.22); color: var(--ink);
+  text-align: start; font: inherit; padding: 3px 2px; }
+#sheet-body button.row.off { opacity: .45; }
+#sheet-body button.row b { color: var(--gold-bright); font-weight: 600; }
+#sheet-body .row.wrap { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-start; }
+#sheet-body .row.wrap .btn.active { border-color: var(--gold); color: var(--gold-bright); }
+
+.faction-meter { display: inline-block; width: 54px; height: 5px; vertical-align: middle; }
+.faction-meter .pbar-fill { display: block; }
+#covert-target { min-height: 30px; padding: 2px 10px; background-color: #101b2c; }
