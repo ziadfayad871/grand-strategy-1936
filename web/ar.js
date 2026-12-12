@@ -54,7 +54,8 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
-    'Industry and armament': 'الصناعة والتسليح المحلي', 'Infrastructure': 'البنية التحتية', 'Roads': 'طرق',
+    'Industry and armament': 'الصناعة والتسليح المحلي', 'Infrastructure': 'البنية التحتية', 'Nothing is built yet: no finished road, railway, port or fort.': 'لسه مفيش حاجة مبنية: مفيش طريق ولا سكة ولا ميناء ولا حصن خلص.',
+    'Build a road here first': 'ابني طريق هنا الأول', 'its supply is': 'إمدادها', 'Roads': 'طرق',
     'Railways': 'سكك حديد', 'Forts': 'حصون', 'March speed': 'سرعة الزحف', 'Supply': 'الإمداد',
     'The weakest supply': 'أضعف الإمداد', 'A road costs': 'الطريق بـ', 'and a railway': 'والسكة بـ',
     'from the build list': 'من قايمة البناء', 'the army marches faster through both': 'الجيش بيزحف أسرع في الاتنين',

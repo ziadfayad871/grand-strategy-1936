@@ -258,6 +258,17 @@ internal static class Program
         // the press only runs when the state produces a story: a high tax rate is one a player can set
         bridge.Call("tax", "{\"rate\":70}");
         Save(outDir, "press", bridge.Call("press", "{}"));
+        // a road first, while the treasury is full, and early enough that the months of ticking finish it
+        var roadWorld = bridge.Simulation.World;
+        for (int p = 0; p < roadWorld.Provinces.Length; p++)
+        {
+            if (roadWorld.Provinces[p].Controller != roadWorld.PlayerNation) continue;
+            if (roadWorld.Provinces[p].Building != 0) continue;
+            string roadResult = bridge.Call("build", "{\"province\":" + p + ",\"kind\":9}");
+            Console.WriteLine("road build " + p + ": " + (roadResult.Contains("\"accepted\":true") ? "accepted" : roadResult.Substring(0, Math.Min(160, roadResult.Length))));
+            break;
+        }
+
         // ports on a few of the player's own provinces, finished at once, so the customs screen has real ports
         bridge.Call("cheat", "{\"which\":1,\"value\":3000}");
         int portsBuilt = 0;
@@ -280,15 +291,7 @@ internal static class Program
         bridge.Call("cheat", "{\"which\":4,\"value\":8}");
         Console.WriteLine("ports built " + portsBuilt);
 
-        // a road, built early enough that the months of ticking finish it: the infrastructure screen needs one
-        bridge.Call("cheat", "{\"which\":1,\"value\":2000}");
-        for (int p = 0; p < portWorld.Provinces.Length; p++)
-        {
-            if (portWorld.Provinces[p].Controller != portWorld.PlayerNation) continue;
-            if (portWorld.Provinces[p].Building != 0) continue;
-            bridge.Call("build", "{\"province\":" + p + ",\"kind\":9}");
-            break;
-        }
+
 
         // a dam on a province the player owns that has no building yet, so the water panel shows a real dam
         bridge.Call("cheat", "{\"which\":1,\"value\":3000}");

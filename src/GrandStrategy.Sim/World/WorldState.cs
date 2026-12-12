@@ -205,6 +205,11 @@ namespace GrandStrategy.Sim.World
             return null;
         }
 
+        /// <summary>The decision card on the player's desk (0 when there is none), when it landed, and when the last one did.</summary>
+        public int PendingCard;
+        public long PendingCardSince;
+        public long LastCardTick;
+
         public int CountProvincesOf(byte nation)
         {
             int count = 0;

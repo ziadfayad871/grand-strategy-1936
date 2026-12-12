@@ -3048,12 +3048,17 @@
     GS.call('infrastructure', {}).then(function (d) {
       if (!d || !d.ok) { openSheet(L('Infrastructure'), '<p class="muted">' + escapeHtml(L('Could not read the roads.')) + '</p>'); return; }
       var ar = settings.lang === 'ar';
-      var head = '<div class="rr-head">' + escapeHtml(L('Roads')) + ' ' + ltr(digits(d.roads)) +
-        ' · ' + escapeHtml(L('Railways')) + ' ' + ltr(digits(d.railways)) +
-        ' · ' + escapeHtml(L('Ports')) + ' ' + ltr(digits(d.ports)) +
-        ' · ' + escapeHtml(L('Forts')) + ' ' + ltr(digits(d.forts)) + '</div>' +
-        '<div class="rr-head">' + escapeHtml(L('March speed')) + ' ' + ltr('+' + digits(d.march) + '%') +
-        ' · ' + escapeHtml(L('Supply')) + ' ' + ltr(digits(d.supply)) + '</div>';
+      var built = (d.roads || 0) + (d.railways || 0) + (d.ports || 0) + (d.forts || 0);
+      // an empty country says so in words, and says where the first road should go, instead of a row of zeros
+      var head = built
+        ? '<div class="rr-head">' + escapeHtml(L('Roads')) + ' ' + ltr(digits(d.roads)) +
+          ' · ' + escapeHtml(L('Railways')) + ' ' + ltr(digits(d.railways)) +
+          ' · ' + escapeHtml(L('Ports')) + ' ' + ltr(digits(d.ports)) +
+          ' · ' + escapeHtml(L('Forts')) + ' ' + ltr(digits(d.forts)) + '</div>' +
+          '<div class="rr-head">' + escapeHtml(L('March speed')) + ' ' + ltr('+' + digits(d.march) + '%') +
+          ' · ' + escapeHtml(L('Supply')) + ' ' + ltr(digits(d.supply)) + '</div>'
+        : '<div class="rr-head">' + escapeHtml(L('Nothing is built yet: no finished road, railway, port or fort.')) + '</div>' +
+          '<div class="rr-head">' + escapeHtml(L('Supply')) + ' ' + ltr(digits(d.supply)) + '</div>';
       var rows = '';
       (d.weakest || []).forEach(function (w) {
         var label = ar ? (w.nameAr || w.name) : w.name;
@@ -3063,7 +3068,12 @@
           '<div class="rr-bar' + (w.supply < 60 ? ' short' : '') + '"><i style="width:' + Math.min(100, w.supply) + '%"></i></div></div>';
       });
       if (!rows) rows = '<p class="muted">' + escapeHtml(L('No province to show.')) + '</p>';
-      var note = '<div class="rr-note">' + escapeHtml(L('A road costs')) + ' ' + ltr(digits(d.roadCost)) +
+      var first = (d.weakest || [])[0];
+      var where = first ? ((settings.lang === 'ar' ? (first.nameAr || first.name) : first.name)) : '';
+      var note = (!built && where
+        ? '<div class="rr-note">' + escapeHtml(L('Build a road here first')) + ': ' + escapeHtml(where) + ' · ' +
+          escapeHtml(L('its supply is')) + ' ' + ltr(digits(first.supply)) + '</div>'
+        : '') + '<div class="rr-note">' + escapeHtml(L('A road costs')) + ' ' + ltr(digits(d.roadCost)) +
         ' ' + escapeHtml(L('and a railway')) + ' ' + ltr(digits(d.railCost)) + ' ' + escapeHtml(L('from the build list')) +
         ' · ' + escapeHtml(L('the army marches faster through both')) + '</div>';
       openSheet(L('Infrastructure'), '<div class="dash one">' +

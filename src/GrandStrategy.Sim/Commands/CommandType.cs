@@ -104,6 +104,7 @@ namespace GrandStrategy.Sim.Commands
         SetSocietySpend = 109,
         GiftCharacter = 110,
         ConvertFactory = 111,
+        AnswerCard = 112,
 
         // missiles
         BuildMissile = 85,
