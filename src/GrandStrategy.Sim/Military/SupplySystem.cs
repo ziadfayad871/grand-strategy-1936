@@ -96,32 +96,39 @@ namespace GrandStrategy.Sim.Military
             // enemy interdiction is worked out once per recalculation, not once per province: a breadth-first
             // walk from each wing marks the ground it covers, and the level loop below only reads the result
             int[] interdiction = new int[count];
+            // one marks/depth pair for every wing, stamped per wing, so a wing costs its own walk and not three
+            // passes over every province on the map
+            int[] marks = new int[count];
+            int[] depth = new int[count];
+            int generation = 0;
             for (int w = 0; w < world.AirWings.Count; w++)
             {
                 AirWing wing = world.AirWings[w];
                 if (wing.Planes <= 0 || wing.Mission != AirMission.Interdiction) continue;
                 int head = 0, tail = 0;
-                int[] marks = new int[count];
-                for (int m = 0; m < count; m++) marks[m] = -1;
+                generation++;
                 queue[tail++] = wing.ProvinceId;
-                marks[wing.ProvinceId] = 0;
+                marks[wing.ProvinceId] = generation;
+                depth[wing.ProvinceId] = 0;
                 while (head < tail)
                 {
                     int current = queue[head++];
-                    int d = marks[current];
+                    int d = depth[current];
                     if (d >= AirSystem.ReachHops) continue;
                     int aroundCount = simulation.Map.NeighborCount(current);
                     for (int n = 0; n < aroundCount; n++)
                     {
                         int next = simulation.Map.NeighborAt(current, n);
-                        if (marks[next] >= 0) continue;
-                        marks[next] = d + 1;
+                        if (marks[next] == generation) continue;
+                        marks[next] = generation;
+                        depth[next] = d + 1;
                         queue[tail++] = next;
                     }
                 }
-                for (int m = 0; m < count; m++)
+                // the walk already visited exactly the marked provinces, so the queue is the set to mark
+                for (int q = 0; q < tail; q++)
                 {
-                    if (marks[m] < 0) continue;
+                    int m = queue[q];
                     byte controller = world.Provinces[m].Controller;
                     if (controller == 0 || controller == wing.Nation) continue;
                     NationState owner = world.Nation(controller);
