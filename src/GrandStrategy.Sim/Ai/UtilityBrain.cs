@@ -25,9 +25,30 @@ namespace GrandStrategy.Sim.Ai
             public List<ScoreContribution> Factors = new List<ScoreContribution>(6);
         }
 
+        /// <summary>What one AI pass needs and should not recompute: the army total of every nation and the strength
+        /// near a province. Scoring asked for both for every candidate province of every nation, and each answer
+        /// walked the whole army list.</summary>
+        private sealed class RunContext
+        {
+            public double[] Total = new double[256];
+            public int[] Controlled = new int[256];
+            public readonly Dictionary<int, double> Near = new Dictionary<int, double>();
+        }
+
         public static void RunAll(Simulation simulation)
         {
             WorldState world = simulation.World;
+            RunContext context = new RunContext();
+            for (int a = 0; a < world.Armies.Count; a++)
+            {
+                Army army = world.Armies[a];
+                context.Total[army.Nation] += army.Strength;
+            }
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                byte holder = world.Provinces[p].Controller;
+                if (holder != 0) context.Controlled[holder]++;
+            }
             Dictionary<byte, List<int>> borders = BuildBorders(simulation);
             for (int i = 1; i < world.Nations.Length; i++)
             {
@@ -35,7 +56,7 @@ namespace GrandStrategy.Sim.Ai
                 if (nation.IsDefeated) continue;
                 if (nation.Id == world.PlayerNation) continue;
                 if (nation.IsHumanControlled && !nation.IsAway) continue;
-                Decide(simulation, nation, borders);
+                Decide(simulation, nation, borders, context);
             }
         }
 
@@ -62,7 +83,7 @@ namespace GrandStrategy.Sim.Ai
             return result;
         }
 
-        private static void Decide(Simulation simulation, NationState nation, Dictionary<byte, List<int>> borders)
+        private static void Decide(Simulation simulation, NationState nation, Dictionary<byte, List<int>> borders, RunContext context)
         {
             WorldState world = simulation.World;
             List<Candidate> candidates = new List<Candidate>(16);
@@ -83,7 +104,7 @@ namespace GrandStrategy.Sim.Ai
                     int target = neighbours[k];
                     if (world.Provinces[target].Controller == nation.Id) continue;
                     if (!considered.Add(target)) continue;
-                    Candidate attack = ScoreAttack(simulation, nation, target);
+                    Candidate attack = ScoreAttack(simulation, nation, target, context);
                     if (attack != null) candidates.Add(attack);
                 }
             }
@@ -141,7 +162,7 @@ namespace GrandStrategy.Sim.Ai
 
         // ------------------------------------------------------------------ scoring
 
-        private static Candidate ScoreAttack(Simulation simulation, NationState nation, int provinceId)
+        private static Candidate ScoreAttack(Simulation simulation, NationState nation, int provinceId, RunContext context)
         {
             WorldState world = simulation.World;
             ProvinceState province = world.Provinces[provinceId];
@@ -150,8 +171,8 @@ namespace GrandStrategy.Sim.Ai
             NationState owner = world.Nation(ownerId);
             if (owner == null) return null;
 
-            double ourStrength = StrengthNear(simulation, nation.Id, provinceId);
-            double theirStrength = StrengthNear(simulation, ownerId, provinceId) + province.Population / 200.0 + province.Fortification * 1.5;
+            double ourStrength = StrengthNearCached(simulation, nation.Id, provinceId, context);
+            double theirStrength = StrengthNearCached(simulation, ownerId, provinceId, context) + province.Population / 200.0 + province.Fortification * 1.5;
             double forceBalance = (ourStrength - theirStrength) / Math.Max(1.0, theirStrength);
             if (forceBalance < -1) forceBalance = -1;
             if (forceBalance > 2) forceBalance = 2;
@@ -160,7 +181,7 @@ namespace GrandStrategy.Sim.Ai
             double borderPressure = 1.0;
             double revenge = Math.Min(2.0, nation.Grievances[ownerId] / 60.0);
             double risk = 0.2 + province.Fortification * 0.1 + (1.0 - province.SupplyLevel / 100.0);
-            double coalitionRisk = CoalitionRisk(world, nation);
+            double coalitionRisk = CoalitionRisk(context.Controlled[nation.Id]);
 
             double aggression = nation.Weights.Aggression;
             double caution = nation.Weights.Caution;
@@ -178,7 +199,7 @@ namespace GrandStrategy.Sim.Ai
             Add(candidate, ScoreFactor.SupplyRisk, 1.0 - province.SupplyLevel / 100.0, -caution * 2, ref points);
             // a war is picked against an enemy it can plausibly beat: the whole enemy army counts, not just what
             // stands in the province being attacked
-            double odds = TotalStrength(world, nation.Id) / Math.Max(1.0, TotalStrength(world, ownerId));
+            double odds = context.Total[nation.Id] / Math.Max(1.0, context.Total[ownerId]);
             if (odds < 1.0) Add(candidate, ScoreFactor.Caution, 1.0 - odds, -caution * 8, ref points);
             candidate.Score = points;
             return candidate;
@@ -371,6 +392,16 @@ namespace GrandStrategy.Sim.Ai
             points += contribution;
         }
 
+        private static double StrengthNearCached(Simulation simulation, byte nation, int provinceId, RunContext context)
+        {
+            int key = (nation << 16) | provinceId;
+            double cached;
+            if (context.Near.TryGetValue(key, out cached)) return cached;
+            double value = StrengthNear(simulation, nation, provinceId);
+            context.Near[key] = value;
+            return value;
+        }
+
         private static double StrengthNear(Simulation simulation, byte nation, int provinceId)
         {
             WorldState world = simulation.World;
@@ -386,10 +417,11 @@ namespace GrandStrategy.Sim.Ai
             return total;
         }
 
-        private static double CoalitionRisk(WorldState world, NationState nation)
+        /// <summary>How exposed a nation is to a coalition: only its province count matters, and that is counted once
+        /// for the whole AI pass instead of once per candidate province.</summary>
+        private static double CoalitionRisk(int provincesHeld)
         {
-            int mine = world.CountControlledBy(nation.Id);
-            double risk = Math.Min(1.0, Math.Max(0.0, (mine - 25) / 60.0));
+            double risk = Math.Min(1.0, Math.Max(0.0, (provincesHeld - 25) / 60.0));
             return risk;
         }
 
