@@ -2536,6 +2536,10 @@ namespace GrandStrategy.Presentation
             result["combatPercent"] = AirSystem.CombatPercent;
             result["supplyCut"] = AirSystem.InterdictionSupplyCut;
             result["reach"] = AirSystem.ReachHops;
+            int runways = 0;
+            for (int i = 0; i < world.Bases.Count; i++)
+                if (world.Bases[i].Owner == player.Id && world.Bases[i].Kind == BaseKind.Air) runways++;
+            result["airbases"] = runways;
 
             List<object> wings = new List<object>();
             for (int i = 0; i < world.AirWings.Count; i++)
@@ -2582,6 +2586,17 @@ namespace GrandStrategy.Presentation
             result["shipsPerBuild"] = NavySystem.ShipsPerBuild;
             result["blockade"] = Math.Round((1.0 - NavySystem.BlockadeMultiplier(world, player.Id)) * 100.0, 1);
             result["seaControl"] = NavySystem.Of(world, player.Id).Count;
+            // an empty navy screen has to say what stands between the player and a fleet, in the game's own numbers
+            int navalBases = 0, coastalHeld = 0;
+            for (int i = 0; i < world.Bases.Count; i++)
+                if (world.Bases[i].Owner == player.Id && world.Bases[i].Kind == BaseKind.Naval) navalBases++;
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                if (world.Provinces[i].Controller != player.Id) continue;
+                if (_sim.Map != null && i < _sim.Map.Provinces.Length && _sim.Map.Provinces[i].IsCoastal) coastalHeld++;
+            }
+            result["navalBases"] = navalBases;
+            result["coastalHeld"] = coastalHeld;
 
             List<object> mine = new List<object>();
             for (int i = 0; i < world.Fleets.Count; i++)

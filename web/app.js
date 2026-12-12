@@ -3548,7 +3548,9 @@
     GS.call('fleets', { province: province }).then(function (payload) {
       if (!payload || !payload.ok) { openSheet('Navy', '<p class="muted">Could not read the fleets.</p>'); return; }
       var html = '';
-      html += '<div class="row"><span>Blockade on you</span><span>' + payload.blockade + '%</span></div>';
+      // a zero is a word, not a bare 0%: "no blockade" is information, "0%" is a question
+      html += '<div class="row"><span>Blockade on you</span><span>' +
+        (payload.blockade > 0 ? ltr(digits(payload.blockade) + '%') : escapeHtml(L('none'))) + '</span></div>';
       var blockaders = payload.blockaders || [];
       for (var b = 0; b < blockaders.length; b++)
         html += '<div class="muted">' + escapeHtml(blockaders[b].nation) + ' is blockading ' + escapeHtml(blockaders[b].place) + '</div>';
@@ -3561,7 +3563,22 @@
       }
       var fleets = payload.fleets || [];
       html += '<h4>Your fleets (' + fleets.length + ')</h4>';
-      if (!fleets.length) html += '<p class="muted">You have no fleet at sea.</p>';
+      if (!fleets.length) {
+        html += '<p class="muted">You have no fleet at sea.</p>';
+        // an empty screen says what stands between the player and a fleet, in the game's own numbers
+        if (!payload.navalBases) {
+          html += '<div class="rr-note">' + escapeHtml(L('A fleet sails from a naval base, and you have none yet.')) +
+            (payload.coastalHeld > 0
+              ? ' ' + escapeHtml(L('You hold')) + ' ' + ltr(digits(payload.coastalHeld)) + ' ' +
+                escapeHtml(L('coastal provinces: a port in one of them is the first step, from the build list.'))
+              : ' ' + escapeHtml(L('You hold no coast at all, so a fleet has nowhere to sail from yet.'))) + '</div>';
+        } else {
+          html += '<div class="rr-note">' + escapeHtml(L('You have')) + ' ' + ltr(digits(payload.navalBases)) + ' ' +
+            escapeHtml(L('naval bases. Pick one of their provinces on the map, then lay a fleet down for')) + ' ' +
+            ltr(digits(payload.buildCost)) + ' — ' + ltr(digits(payload.shipsPerBuild)) + ' ' +
+            escapeHtml(L('ships')) + '.</div>';
+        }
+      }
       for (var i = 0; i < fleets.length; i++) {
         var f = fleets[i];
         html += '<div class="row"><span>' + escapeHtml(f.place) + ' · ' + f.ships + ' ships' + (f.moving ? ' → ' + escapeHtml(f.target) : '') +
@@ -3621,7 +3638,16 @@
           meta: payload.runway ? payload.buildCost : L('no runway'),
           add: true, off: !payload.runway, state: payload.runway ? '' : 'locked' });
       if (!cards.length) {
-        openSheet('Air Force', '<p class="muted">Pick a province with an air base of yours, then form a wing.</p>');
+        var empty = '<p class="muted">' + escapeHtml(L('Pick a province with an air base of yours, then form a wing.')) + '</p>';
+        if (!payload.airbases) {
+          empty += '<div class="rr-note">' + escapeHtml(L('You have no air base yet. An air base is built from the build list in a province, and the wing comes after it.')) + '</div>';
+        } else {
+          empty += '<div class="rr-note">' + escapeHtml(L('You have')) + ' ' + ltr(digits(payload.airbases)) + ' ' +
+            escapeHtml(L('air bases. Pick one of their provinces on the map, then form a wing for')) + ' ' +
+            ltr(digits(payload.buildCost)) + ' — ' + ltr(digits(payload.planesPerBuild)) + ' ' +
+            escapeHtml(L('aircraft')) + '.</div>';
+        }
+        openSheet('Air Force', empty);
         return;
       }
       var known = false;
@@ -4540,6 +4566,16 @@
       button.classList.remove('on');
     });
   }
+
+  // A tap on the map closes the docked panel. The panel covers the whole screen and the small ✕ was the only way
+  // out of it, which is a trap on a phone: a tap anywhere off the panel now closes it, and the rail and the bottom
+  // bar keep working because they are their own controls.
+  document.addEventListener('pointerdown', function (event) {
+    if (!openPanelName) return;
+    var node = event.target;
+    if (node && node.closest && (node.closest('#dash') || node.closest('.rail') || node.closest('#bottom'))) return;
+    closePanel();
+  }, true);
 
   // One delegated listener for everything inside the docked panel, so a re-render never leaves a dead button.
   function wirePanelTaps() {
