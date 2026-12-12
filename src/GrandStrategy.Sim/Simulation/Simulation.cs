@@ -811,6 +811,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Profiled(12, delegate { Economy.Resources.Monthly(this); });
             if (World.Tick % Config.EconomyTicks == 0) Profiled(13, delegate { GrandStrategy.Sim.World.Society.Monthly(this); });
             if (World.Tick % Config.EconomyTicks == 0) Profiled(14, delegate { Politics.Betrayal.Monthly(this); });
+            if (World.Tick % Config.EconomyTicks == 0) GrandStrategy.Sim.Diplomacy.AllyBetrayal.Monthly(this);
             if (World.Tick % Config.EconomyTicks == 0)
             {
                 Narrative.DecisionCards.Monthly(this);

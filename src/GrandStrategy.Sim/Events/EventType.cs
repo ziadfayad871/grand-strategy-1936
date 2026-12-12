@@ -90,6 +90,7 @@ namespace GrandStrategy.Sim.Events
         TechCompleted = 77,
         ProvinceClaimed = 79,
         TruceSigned = 80,
-        ProvinceRevolted = 81
+        ProvinceRevolted = 81,
+        AllianceBroken = 82
     }
 }

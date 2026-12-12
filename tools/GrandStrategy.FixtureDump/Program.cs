@@ -265,6 +265,72 @@ internal static class Program
             GrandStrategy.Sim.Military.OccupationResistance.Daily(bridge.Simulation);
         Save(outDir, "warscreen", bridge.Call("warscreen", "{}"));
         {
+            // an ally in the bloc and a fleet on the enemy's coast, so the alliance and blockade screen has the two
+            // things it is about on it; every number under them still comes from the engine
+            var coalWorld = bridge.Simulation.World;
+            NationState me = coalWorld.Nation(coalWorld.PlayerNation);
+            var bloc = coalWorld.AllianceOf(me.Id);
+            // the strongest nation that is not already fighting us: an ally with a real army behind it
+            byte ally = 0;
+            int best = -1;
+            for (int i = 1; i < coalWorld.Nations.Length; i++)
+            {
+                NationState candidate = coalWorld.Nations[i];
+                if (candidate == null || candidate.Id == me.Id || candidate.IsDefeated) continue;
+                if (me.IsAtWarWith(candidate.Id)) continue;
+                int strength = GrandStrategy.Sim.Diplomacy.AllyBetrayal.Strength(coalWorld, candidate.Id);
+                if (strength <= best) continue;
+                best = strength;
+                ally = candidate.Id;
+            }
+            if (ally != 0)
+            {
+                if (bloc == null)
+                {
+                    bloc = new Alliance
+                    {
+                        Id = coalWorld.Alliances.Count + 900,
+                        NameArabic = "تحالف " + me.NameArabic,
+                        Emblem = "",
+                        LeadTag = "",
+                        Members = new System.Collections.Generic.List<byte> { me.Id }
+                    };
+                    coalWorld.Alliances.Add(bloc);
+                }
+                if (!bloc.Members.Contains(ally)) bloc.Members.Add(ally);
+                if (!me.Allies.Contains(ally)) me.Allies.Add(ally);
+                if (!coalWorld.Nation(ally).Allies.Contains(me.Id)) coalWorld.Nation(ally).Allies.Add(me.Id);
+                // and it is in the war with us, the way an ally is dragged in when the fighting starts
+                var coalWars = coalWorld.WarsOf(me.Id);
+                if (coalWars.Count > 0)
+                {
+                    byte foeOfWar = coalWars[0].Other(me.Id);
+                    if (!coalWorld.Nation(ally).AtWarWith.Contains(foeOfWar)) coalWorld.Nation(ally).AtWarWith.Add(foeOfWar);
+                    if (!coalWorld.Nation(foeOfWar).AtWarWith.Contains(ally)) coalWorld.Nation(foeOfWar).AtWarWith.Add(ally);
+                }
+                Console.WriteLine("coalition ally: " + coalWorld.Nation(ally).NameArabic + " strength " + best);
+            }
+            // one fleet of ours on blockade at an enemy coast, so the cut is a real number
+            var wars = coalWorld.WarsOf(me.Id);
+            if (wars.Count > 0)
+            {
+                byte foe = wars[0].Other(me.Id);
+                for (int p = 0; p < coalWorld.Provinces.Length; p++)
+                {
+                    if (coalWorld.Provinces[p].Controller != foe) continue;
+                    if (bridge.Simulation.Sea.Count(p) == 0) continue;
+                    coalWorld.Fleets.Add(new GrandStrategy.Sim.Military.Fleet
+                    {
+                        Id = 90001, Nation = me.Id, ProvinceId = p, Ships = 40,
+                        Mission = GrandStrategy.Sim.Military.FleetMission.Blockade
+                    });
+                    Console.WriteLine("blockade fleet at province " + p);
+                    break;
+                }
+            }
+        }
+        Save(outDir, "coalition", bridge.Call("coalition", "{}"));
+        {
             var claimWorld = bridge.Simulation.World;
             NationState claimPlayer = claimWorld.Nation(claimWorld.PlayerNation);
             for (int p = 0; p < claimWorld.Provinces.Length; p++)

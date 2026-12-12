@@ -3330,6 +3330,75 @@
     });
   }
 
+  // Who is with you and who is close to walking out, and what the blockade is doing to each enemy. Two columns,
+  // no scrolling, every number the engine's own.
+  function showCoalition() {
+    GS.call('coalition', {}).then(renderCoalition).catch(function (error) { showError(error); });
+  }
+
+  function renderCoalition(c) {
+    if (!c || !c.ok) { openSheet(L('Allies and blockade'), '<p class="muted">' + escapeHtml(L('Could not read the alliances.')) + '</p>'); return; }
+    var ar = settings.lang === 'ar';
+    var allies = c.allies || [];
+    var enemies = c.enemies || [];
+
+    var allyRows = '<div class="war-col-title">' + escapeHtml(L('Your allies')) + '</div>';
+    if (allies.length) {
+      allies.forEach(function (a) {
+        var name = ar ? (a.nameAr || a.name) : a.name;
+        var inWar = a.fighting > 0
+          ? escapeHtml(L('with you against')) + ' ' + escapeHtml(a.enemies.join(' · '))
+          : escapeHtml(L('not in your war'));
+        allyRows += '<div class="coal-row">' +
+          '<span class="coal-name">' + escapeHtml(name) + '</span>' +
+          '<span class="coal-num">' + escapeHtml(L('strength')) + ' ' + ltr(digits(a.strength)) + '</span>' +
+          '<span class="coal-risk' + (a.risk >= 70 ? ' high' : '') + '">' + escapeHtml(L('leaving')) + ' ' +
+            ltr(digits(a.risk)) + '%</span>' +
+          '<button class="btn small" data-aid="' + a.tag + '" data-cost="' + a.aidCost + '">' +
+            escapeHtml(L('Support')) + ' ' + ltr(digits(a.aidCost)) + '</button>' +
+          '</div>' +
+          '<div class="coal-note">' + inWar + ' · ' + escapeHtml(L('their exhaustion')) + ' ' + ltr(digits(a.exhaustion)) + '</div>';
+      });
+    } else {
+      allyRows += '<div class="coal-note">' + escapeHtml(L('You are in no alliance right now.')) + '</div>';
+    }
+
+    var seaRows = '<div class="war-col-title">' + escapeHtml(L('The blockade')) + '</div>' +
+      '<div class="coal-note">' + escapeHtml(L('Your fleets')) + ' ' + ltr(digits(c.myFleets)) + ' · ' +
+      escapeHtml(L('on blockade')) + ' ' + ltr(digits(c.myBlockaders)) + '</div>';
+    if (enemies.length) {
+      enemies.forEach(function (e) {
+        var name = ar ? (e.nameAr || e.name) : e.name;
+        seaRows += '<div class="coal-row">' +
+          '<span class="coal-name">' + escapeHtml(name) + '</span>' +
+          '<span class="coal-num">' + escapeHtml(L('cut')) + ' ' + ltr(digits(e.percent)) + '%</span>' +
+          '<span class="coal-num">' + escapeHtml(L('their escorts')) + ' ' + ltr(digits(e.escorts)) + '</span>' +
+          '</div>' +
+          '<div class="coal-note">' + escapeHtml(L('your fleets on their coast')) + ' ' + ltr(digits(e.blockaders)) +
+          ' · ' + escapeHtml(L('coastal provinces')) + ' ' + ltr(digits(e.coast)) + '</div>';
+      });
+    } else {
+      seaRows += '<div class="coal-note">' + escapeHtml(L('You are at war with nobody, so there is no coast to close.')) + '</div>';
+    }
+    if (c.myFleets === 0) {
+      seaRows += '<div class="coal-note">' + escapeHtml(L('You have no fleet. First step: build one from the navy screen.')) + '</div>';
+    }
+
+    openSheet(L('Allies and blockade'), '<div class="dash one"><div class="war-sheet">' +
+      '<div class="war-grid"><div>' + allyRows + '</div><div>' + seaRows + '</div></div></div></div>');
+    document.body.classList.add('sheet-war');
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-aid]'), function (button) {
+      button.onclick = function () {
+        GS.call('aid', { tag: button.getAttribute('data-aid'), amount: Number(button.getAttribute('data-cost')) || 40, kind: 0 })
+          .then(function (response) {
+            if (response && response.state) { state = response.state; refresh(); }
+            if (response && response.message) setText('action-message', response.message);
+            return GS.call('coalition', {});
+          }).then(renderCoalition).catch(function (error) { showError(error); });
+      };
+    });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -5142,6 +5211,7 @@
     var onOff = function (value) { return L(value ? 'On' : 'Off'); };
     var rows = [
       { id: 'war', label: L('War and peace') },
+      { id: 'coalition', label: L('Allies and blockade') },
       { id: 'diplomacy', label: L('Diplomacy') },
       { id: 'orgs', label: L('International Organizations') },
       { id: 'debts', label: L('Debt') },
@@ -5187,6 +5257,7 @@
   function menuAction(id) {
     var player = state && state.player;
     if (id === 'war') return showWar();
+    if (id === 'coalition') return showCoalition();
     if (id === 'orgs') { showOrganizations(); return; }
     if (id === 'debts') { showDebts(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });

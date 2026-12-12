@@ -1284,6 +1284,14 @@ body.sheet-war .sheet-card { max-height: 100%; }
 .war-pick { max-width: 152px; min-height: 26px; font-size: 11px; background: var(--card); color: var(--ink);
   border: 1px solid rgba(56,52,42,0.3); border-radius: 6px; padding: 0 4px; }
 .war-held { font-size: 11px; line-height: 15px; }
+/* the alliance and blockade screen: one compact row per ally or enemy */
+.coal-row { display: flex; align-items: center; gap: 8px; height: 30px; border-bottom: 1px solid rgba(56,52,42,0.16); }
+.coal-name { font-size: 12px; font-weight: 700; flex: 0 0 auto; }
+.coal-num { font-size: 10.5px; opacity: .85; flex: 0 0 auto; }
+.coal-risk { font-size: 10.5px; color: #7FBF6A; flex: 0 0 auto; }
+.coal-risk.high { color: #C97A5F; }
+.coal-note { font-size: 10.5px; line-height: 14px; opacity: .8; }
+.coal-row .btn { min-height: 22px; max-height: 22px; padding: 0 8px; font-size: 10.5px; flex: 0 0 auto; }
 .war-claims { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .war-claims .btn { min-height: 24px; max-height: 24px; padding: 0 10px; font-size: 11px; }
 

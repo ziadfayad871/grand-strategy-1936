@@ -149,6 +149,31 @@ namespace GrandStrategy.Sim.Military
             }
 
             long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
+            // a blockade at the coast is a supply problem for the whole country, not only a tax problem
+            double[] blockade = new double[world.Nations.Length];
+            int[] blockaders = new int[world.Nations.Length];
+            int[] escorts = new int[world.Nations.Length];
+            for (int f = 0; f < world.Fleets.Count; f++)
+            {
+                Fleet fleet = world.Fleets[f];
+                if (fleet.Ships <= 0) continue;
+                if (fleet.Mission == FleetMission.Escort) { escorts[fleet.Nation]++; continue; }
+                if (fleet.Mission != FleetMission.Blockade) continue;
+                if (fleet.ProvinceId < 0 || fleet.ProvinceId >= count) continue;
+                byte held = world.Provinces[fleet.ProvinceId].Controller;
+                if (held == 0 || held == fleet.Nation) continue;
+                NationState coast = world.Nation(held);
+                if (coast == null || !coast.IsAtWarWith(fleet.Nation)) continue;
+                blockaders[held]++;
+            }
+            for (int n = 1; n < world.Nations.Length; n++)
+            {
+                if (blockaders[n] == 0) { blockade[n] = 1.0; continue; }
+                int percent = blockaders[n] * NavySystem.BlockadePercentPerFleet - escorts[n] * NavySystem.EscortReliefPercent;
+                if (percent < 0) percent = 0;
+                if (percent > NavySystem.MaxBlockadePercent) percent = NavySystem.MaxBlockadePercent;
+                blockade[n] = 1.0 - percent / 100.0;
+            }
             for (int i = 0; i < count; i++)
             {
                 int distance = world.SupplyDistance[i];
@@ -162,6 +187,12 @@ namespace GrandStrategy.Sim.Military
                     level = (byte)(computed < 10 ? 10 : (computed > 100 ? 100 : computed));
                 }
                 ProvinceState province = world.Provinces[i];
+                byte heldBy = province.Controller;
+                if (heldBy != 0 && blockade[heldBy] < 1.0 && level > 10)
+                {
+                    int starved = (int)(level * blockade[heldBy]);
+                    level = (byte)(starved < 10 ? 10 : starved);
+                }
                 bool wasCut = province.SupplyLevel == 0 && province.Controller != 0;
                 province.SupplyLevel = level;
                 if (wasCut && level > 0)

@@ -105,6 +105,7 @@ namespace GrandStrategy.Presentation
                 case "truce": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1, -1,
                     (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Truce));
                 case "warscreen": return Json(WarPanel());
+                case "coalition": return Json(CoalitionPanel());
                 case "sanction": return Json(Command(CommandType.ImposeSanctions, NationByTag(Str(args, "tag")), -1));
                 case "liftsanction": return Json(Command(CommandType.LiftSanctions, NationByTag(Str(args, "tag")), -1));
                 case "tradepact": return Json(Command(CommandType.SignTradePact, NationByTag(Str(args, "tag")), -1));
@@ -1809,6 +1810,114 @@ namespace GrandStrategy.Presentation
         /// <summary>Every war the player is in, with the score, the goal, and what each term on the table would be
         /// answered right now. The numbers come from the simulation, so the screen cannot promise what the engine
         /// will refuse.</summary>
+        /// <summary>The alliances and the sea war on one screen: who is with you and how close they are to walking
+        /// out, and what your blockade is doing to each enemy's money and supply. Every number is the engine's.</summary>
+        private Dictionary<string, object> CoalitionPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "coalition";
+
+            List<object> allies = new List<object>();
+            Alliance bloc = world.AllianceOf(player.Id);
+            if (bloc != null)
+            {
+                for (int i = 0; i < bloc.Members.Count; i++)
+                {
+                    byte member = bloc.Members[i];
+                    if (member == player.Id) continue;
+                    NationState ally = world.Nation(member);
+                    if (ally == null) continue;
+                    int fighting = 0;
+                    List<string> enemies = new List<string>();
+                    for (int w = 0; w < ally.AtWarWith.Count; w++)
+                    {
+                        byte foe = ally.AtWarWith[w];
+                        if (!player.IsAtWarWith(foe)) continue;
+                        NationState other = world.Nation(foe);
+                        if (other == null) continue;
+                        fighting++;
+                        if (enemies.Count < 3) enemies.Add(other.NameArabic);
+                    }
+                    allies.Add(new Dictionary<string, object>
+                    {
+                        { "tag", member < _map.Nations.Length ? _map.Nations[member].Tag : "" },
+                        { "name", ally.Name }, { "nameAr", ally.NameArabic },
+                        { "bloc", bloc.NameArabic ?? "" },
+                        { "strength", GrandStrategy.Sim.Diplomacy.AllyBetrayal.Strength(world, member) },
+                        { "mine", GrandStrategy.Sim.Diplomacy.AllyBetrayal.Strength(world, player.Id) },
+                        { "risk", GrandStrategy.Sim.Diplomacy.AllyBetrayal.Risk(world, member, player.Id) },
+                        { "exhaustion", ally.WarExhaustion },
+                        { "fighting", fighting }, { "enemies", enemies },
+                        { "aidCost", 40 }
+                    });
+                }
+            }
+            result["allies"] = allies;
+
+            // the sea: what our fleets on blockade are doing to each enemy, and what they have to stop it with
+            int myFleets = 0, myBlockaders = 0;
+            for (int f = 0; f < world.Fleets.Count; f++)
+            {
+                Fleet fleet = world.Fleets[f];
+                if (fleet.Nation != player.Id || fleet.Ships <= 0) continue;
+                myFleets++;
+                if (fleet.Mission == FleetMission.Blockade) myBlockaders++;
+            }
+            result["myFleets"] = myFleets;
+            result["myBlockaders"] = myBlockaders;
+
+            List<object> enemies2 = new List<object>();
+            for (int w = 0; w < player.AtWarWith.Count && enemies2.Count < 6; w++)
+            {
+                byte foe = player.AtWarWith[w];
+                NationState other = world.Nation(foe);
+                if (other == null) continue;
+                int blockaders = 0, escorts = 0;
+                for (int f = 0; f < world.Fleets.Count; f++)
+                {
+                    Fleet fleet = world.Fleets[f];
+                    if (fleet.Ships <= 0) continue;
+                    if (fleet.Nation == foe)
+                    {
+                        if (fleet.Mission == FleetMission.Escort) escorts++;
+                        continue;
+                    }
+                    if (fleet.Nation != player.Id || fleet.Mission != FleetMission.Blockade) continue;
+                    if (fleet.ProvinceId < 0 || fleet.ProvinceId >= world.Provinces.Length) continue;
+                    if (world.Provinces[fleet.ProvinceId].Controller != foe) continue;
+                    blockaders++;
+                }
+                double multiplier = GrandStrategy.Sim.Military.NavySystem.BlockadeMultiplier(world, foe);
+                enemies2.Add(new Dictionary<string, object>
+                {
+                    { "tag", foe < _map.Nations.Length ? _map.Nations[foe].Tag : "" },
+                    { "name", other.Name }, { "nameAr", other.NameArabic },
+                    { "percent", (int)Math.Round((1.0 - multiplier) * 100.0) },
+                    { "blockaders", blockaders }, { "escorts", escorts },
+                    { "coast", CoastCount(foe) }
+                });
+            }
+            result["enemies"] = enemies2;
+            return result;
+        }
+
+        /// <summary>How many of a nation's provinces sit on water: the coast a blockade has to be laid on.</summary>
+        private int CoastCount(byte nation)
+        {
+            WorldState world = _sim.World;
+            int coast = 0;
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                if (world.Provinces[p].Owner != nation) continue;
+                if (_sim.Sea.Count(p) > 0) coast++;
+            }
+            return coast;
+        }
+
         private Dictionary<string, object> WarPanel()
         {
             Dictionary<string, object> result = new Dictionary<string, object>();

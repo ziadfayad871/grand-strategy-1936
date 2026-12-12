@@ -146,6 +146,8 @@ namespace GrandStrategy.Sim.Narrative
                     return actorName + " طالبت بـ" + ProvinceName(world, evt.ProvinceId) + " اللي في إيد " + targetName;
                 case EventType.TruceSigned:
                     return "وقف إطلاق نار بين " + actorName + " و" + targetName;
+                case EventType.AllianceBroken:
+                    return actorName + " خرجت من الحلف وسابت " + targetName;
                 case EventType.ProvinceRevolted:
                     return ProvinceName(world, evt.ProvinceId) + " قامت ضد " + targetName + " ورجعت لـ" + actorName;
                 case EventType.BattleFought:
