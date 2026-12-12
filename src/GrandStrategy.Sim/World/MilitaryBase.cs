@@ -311,6 +311,39 @@ namespace GrandStrategy.Sim.World
             return reached;
         }
 
+        /// <summary>How far a naval base reaches along the sea lanes: every province inside the same link budget the
+        /// supply pass walks (<see cref="NavalReachLinks"/>). This is the reach a player is shown; NavalReach above
+        /// is the narrower list of lanes already under the owner's control, which is empty in peacetime.</summary>
+        public static List<int> NavalRange(Simulation simulation, int baseProvince)
+        {
+            List<int> reached = new List<int>();
+            WorldState world = simulation.World;
+            if (baseProvince < 0 || baseProvince >= world.Provinces.Length) return reached;
+            int count = world.Provinces.Length;
+            int[] distance = new int[count];
+            for (int i = 0; i < count; i++) distance[i] = -1;
+            int[] queue = new int[count];
+            int head = 0, tail = 0;
+            queue[tail++] = baseProvince;
+            distance[baseProvince] = 0;
+            while (head < tail)
+            {
+                int current = queue[head++];
+                int d = distance[current];
+                if (d >= NavalReachLinks) continue;
+                int links = simulation.Sea.Count(current);
+                for (int i = 0; i < links; i++)
+                {
+                    int next = simulation.Sea.At(current, i);
+                    if (distance[next] >= 0) continue;
+                    distance[next] = d + 1;
+                    queue[tail++] = next;
+                    reached.Add(next);
+                }
+            }
+            return reached;
+        }
+
         /// <summary>
         /// The bases the world starts with, at their real places. A base is only placed when the nation that holds
         /// it exists in this era's map; the host is whoever owns the ground under the coordinates.

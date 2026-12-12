@@ -358,7 +358,7 @@ namespace GrandStrategy.Presentation
             List<int> reach = new List<int>();
             if (_sim == null || site == null) return reach;
             if (site.Kind != GrandStrategy.Sim.World.BaseKind.Naval) return reach;
-            List<int> lanes = GrandStrategy.Sim.World.BaseSystem.NavalReach(_sim, site.ProvinceId, site.Owner);
+            List<int> lanes = GrandStrategy.Sim.World.BaseSystem.NavalRange(_sim, site.ProvinceId);
             for (int i = 0; i < lanes.Count; i++) reach.Add(lanes[i]);
             return reach;
         }

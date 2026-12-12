@@ -16,6 +16,25 @@ namespace GrandStrategy.Sim.Tests
     /// </summary>
     public class M36_BaseTests
     {
+        [Fact]
+        public void ANavalBaseReachesAlongTheSeaLanes()
+        {
+            GrandStrategy.Sim.Map.ProvinceMap modern = GrandStrategy.Sim.Map.ProvinceMap.Load(RepoPaths.ModernMapFile);
+            Simulation simulation = Simulation.CreateNew(modern, 609, new SimulationConfig(), 1);
+            MilitaryBase naval = null;
+            for (int i = 0; i < simulation.World.Bases.Count && naval == null; i++)
+                if (simulation.World.Bases[i].Kind == BaseKind.Naval) naval = simulation.World.Bases[i];
+            Assert.NotNull(naval);
+
+            List<int> range = BaseSystem.NavalRange(simulation, naval.ProvinceId);
+            Assert.True(range.Count > 0, "a naval base reaches nothing at all");
+            // the range is the sea-lane budget, so it can only be wider than the lanes already controlled
+            List<int> controlled = BaseSystem.NavalReach(simulation, naval.ProvinceId, naval.Owner);
+            Assert.True(range.Count >= controlled.Count, "the range is narrower than the controlled lanes");
+            for (int i = 0; i < range.Count; i++)
+                Assert.True(range[i] >= 0 && range[i] < simulation.World.Provinces.Length);
+        }
+
         private static int OwnedProvince(Simulation simulation, byte nation)
         {
             WorldState world = simulation.World;
