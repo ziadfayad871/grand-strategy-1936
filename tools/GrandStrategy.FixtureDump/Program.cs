@@ -255,6 +255,9 @@ internal static class Program
         Save(outDir, "book", bridge.Call("book", "{}"));
         Save(outDir, "score", bridge.Call("score", "{}"));
         Save(outDir, "politics", bridge.Call("politics", "{}"));
+        // the press only runs when the state produces a story: a high tax rate is one a player can set
+        bridge.Call("tax", "{\"rate\":70}");
+        Save(outDir, "press", bridge.Call("press", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 

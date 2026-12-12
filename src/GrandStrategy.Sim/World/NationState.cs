@@ -103,9 +103,12 @@ namespace GrandStrategy.Sim.World
         }
 
         /// <summary>A single number the AI can weigh: how trustworthy this nation has proved to be.</summary>
+        /// <summary>How many times this government shut the papers up. Each one costs it abroad.</summary>
+        public int PressMuzzles;
+
         public double ReputationScore()
         {
-            double score = 1.0 - (TreatyBreaks * 0.18 + AllyBetrayals * 0.30);
+            double score = 1.0 - (TreatyBreaks * 0.18 + AllyBetrayals * 0.30 + PressMuzzles * 0.06);
             return score < 0 ? 0 : score;
         }
     }

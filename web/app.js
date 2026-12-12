@@ -2630,6 +2630,47 @@
 
   // The parliament screen: the government, who holds the most seats, the split, when the country next votes,
   // and the one button that calls the vote early. Every word here is Arabic, from the simulation's own tables.
+
+  // The press: what the street is running with, the number behind each story, and the two answers.
+  function showPress() {
+    GS.call('press', {}).then(function (p) {
+      if (!p || !p.ok) { openSheet(L('Press'), '<p class="muted">' + escapeHtml(L('Could not read the press.')) + '</p>'); return; }
+      var stories = p.stories || [];
+      var rows = '';
+      for (var i = 0; i < stories.length; i++) {
+        var s = stories[i];
+        rows += '<div class="press-row"><div class="pr-top"><b>' + escapeHtml(s.name) + '</b>' +
+          '<span class="pr-heat">' + ltr(digits(s.heat)) + '</span></div>' +
+          '<div class="pr-why">' + signedLtr(escapeHtml(s.why)) + '</div>' +
+          '<div class="pr-cost">' + escapeHtml(L('costs a stability a month')) + '</div></div>';
+      }
+      if (!stories.length) rows = '<p class="muted">' + escapeHtml(L('Nothing is running. The street is quiet.')) + '</p>';
+      var actions = '';
+      if (p.canAct) {
+        actions = '<div class="row-actions">' +
+          '<button class="btn tiny" id="press-address">' + escapeHtml(L('Address the country')) + ' (' + ltr(digits(p.addressCost)) + ')</button>' +
+          '<button class="btn tiny" id="press-muzzle">' + escapeHtml(L('Muzzle the papers')) + ' (' + ltr(digits(p.muzzleCost)) + ')</button></div>';
+      }
+      openSheet(L('Press'), '<div class="dash">' +
+        block(L('On the front page'), [L('Stories')], rows, true) +
+        block(L('The government'), [L('Answers')], '<div class="tiles">' +
+          tile(L('Stories'), digits(p.count), '') + tile(L('Muzzles'), digits(p.muzzles), '') +
+          tile(L('Reputation'), digits(Math.round((p.reputation || 0) * 100)) + '%', '') + '</div>' + actions, true) + '</div>');
+      var addr = $('press-address');
+      if (addr) addr.onclick = function () { pressAnswer('addresspress'); };
+      var muz = $('press-muzzle');
+      if (muz) muz.onclick = function () { pressAnswer('muzzlepress'); };
+    }).catch(function (error) { showError(error); });
+  }
+
+  function pressAnswer(verb) {
+    GS.call(verb, {}).then(function (res) {
+      if (res && res.state) { state = res.state; refresh(); }
+      if (res && res.message) setText('action-message', res.message);
+      showPress();
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4378,6 +4419,7 @@
       rows.push({ id: 'tax', label: L('Taxes') + ': ' + ltr(digits(player.taxRate == null ? 40 : player.taxRate) + '%') });
       rows.push({ id: 'autobuild', label: L('Auto-build') + ': ' + onOff(player.autoBuild) });
       // the console only exists in a world that was started with it, and the menu says so either way
+      rows.push({ id: 'press', label: L('Press') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4399,6 +4441,7 @@
     if (id === 'orgs') { showOrganizations(); return; }
     if (id === 'debts') { showDebts(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });
+    if (id === 'press') return showPress();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

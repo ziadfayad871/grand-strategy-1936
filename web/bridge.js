@@ -139,6 +139,8 @@
       case 'catchup': return loadJson('catchup');
       case 'book': return loadJson('book');
       case 'score': return loadJson('score');
+      case 'press': return loadJson('press');
+      case 'addresspress': case 'muzzlepress': return loadJson('press');
       case 'politics': return loadJson('politics');
       case 'unrest': return loadJson('unrest');
       case 'memory': return loadJson('memory');

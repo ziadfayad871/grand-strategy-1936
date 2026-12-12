@@ -32,6 +32,8 @@ namespace GrandStrategy.Sim.World
         public List<General> Generals = new List<General>();
         public List<GrandStrategy.Sim.Economy.Sanction> Sanctions = new List<GrandStrategy.Sim.Economy.Sanction>();
         public List<GrandStrategy.Sim.Economy.TradePact> TradePacts = new List<GrandStrategy.Sim.Economy.TradePact>();
+        /// <summary>What the press is running with in each country right now.</summary>
+        public List<GrandStrategy.Sim.Politics.PressItem> Press = new List<GrandStrategy.Sim.Politics.PressItem>();
         /// <summary>The embassies each nation keeps on another nation's soil. One per pair.</summary>
         public List<GrandStrategy.Sim.Diplomacy.Embassy> Embassies = new List<GrandStrategy.Sim.Diplomacy.Embassy>();
         public List<MilitaryBase> Bases = new List<MilitaryBase>();

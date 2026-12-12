@@ -95,6 +95,8 @@ namespace GrandStrategy.Sim.Commands
         CloseEmbassy = 100,
         Mediate = 101,
         CallElection = 102,
+        AddressPress = 103,
+        MuzzlePress = 104,
 
         // missiles
         BuildMissile = 85,

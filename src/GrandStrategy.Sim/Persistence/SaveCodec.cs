@@ -15,7 +15,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 26;
+        public const int Version = 27;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -298,6 +298,25 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(world.Embassies[i].Owner);
                 writer.WriteByte(world.Embassies[i].Host);
                 writer.WriteVarInt((int)world.Embassies[i].SinceTick);
+            }
+
+            // what the press is running with, and how often each government has shut it up
+            writer.WriteVarUInt((uint)world.Press.Count);
+            for (int i = 0; i < world.Press.Count; i++)
+            {
+                writer.WriteByte(world.Press[i].Nation);
+                writer.WriteByte(world.Press[i].Kind);
+                writer.WriteVarInt(world.Press[i].Heat);
+                writer.WriteVarInt((int)world.Press[i].SinceTick);
+            }
+            int muzzled = 0;
+            for (int n = 1; n < world.Nations.Length; n++) if (world.Nations[n].PressMuzzles > 0) muzzled++;
+            writer.WriteVarUInt((uint)muzzled);
+            for (int n = 1; n < world.Nations.Length; n++)
+            {
+                if (world.Nations[n].PressMuzzles <= 0) continue;
+                writer.WriteByte((byte)n);
+                writer.WriteVarInt(world.Nations[n].PressMuzzles);
             }
 
             world.Events.Write(writer);
@@ -674,6 +693,27 @@ namespace GrandStrategy.Sim.Persistence
                     byte host = reader.ReadByte();
                     long since = reader.ReadVarInt();
                     world.Embassies.Add(new GrandStrategy.Sim.Diplomacy.Embassy { Owner = owner, Host = host, SinceTick = since });
+                }
+            }
+
+            if (version >= 27)
+            {
+                int storyCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < storyCount; i++)
+                {
+                    byte nation = reader.ReadByte();
+                    byte kind = reader.ReadByte();
+                    int heat = reader.ReadVarInt();
+                    long since = reader.ReadVarInt();
+                    world.Press.Add(new GrandStrategy.Sim.Politics.PressItem { Nation = nation, Kind = kind, Heat = heat, SinceTick = since });
+                }
+                int muzzledCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < muzzledCount; i++)
+                {
+                    byte nation = reader.ReadByte();
+                    int muzzles = reader.ReadVarInt();
+                    NationState state = world.Nation(nation);
+                    if (state != null) state.PressMuzzles = muzzles;
                 }
             }
 

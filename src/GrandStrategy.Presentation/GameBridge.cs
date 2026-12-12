@@ -168,6 +168,9 @@ namespace GrandStrategy.Presentation
                 case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
                 case "why": return Json(WhyPanel());
                 case "politics": return Json(PoliticsPanel());
+                case "press": return Json(PressPanel());
+                case "addresspress": return Json(Command(CommandType.AddressPress, 0, -1));
+                case "muzzlepress": return Json(Command(CommandType.MuzzlePress, 0, -1));
                 case "missiles": return Json(MissilesPanel());
                 case "buildmissile": return Json(Command(CommandType.BuildMissile, 0, -1, -1, Int(args, "kind", 1)));
                 case "launchmissile": return Json(Command(CommandType.LaunchMissile, 0, Int(args, "province", -1)));
@@ -1305,6 +1308,67 @@ namespace GrandStrategy.Presentation
         /// The parliament screen: the form of government, who governs, the seat split, when the country next votes,
         /// and the last few things the street and the courts did. Every number is read from the running world.
         /// </summary>
+
+        /// <summary>The press: every story trending in the country, the state that raised it, and the two answers
+        /// the government has. Nothing here is invented: each story is read off a number the simulation keeps.</summary>
+        private Dictionary<string, object> PressPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "press";
+            // read the stories off the state as it is now, not as it was at the last monthly tick
+            GrandStrategy.Sim.Politics.PressSystem.Recompute(world, player);
+            List<GrandStrategy.Sim.Politics.PressItem> stories = GrandStrategy.Sim.Politics.PressSystem.For(world, player.Id);
+            List<object> rows = new List<object>();
+            for (int i = 0; i < stories.Count; i++)
+            {
+                GrandStrategy.Sim.Politics.PressItem story = stories[i];
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "kind", story.Kind },
+                    { "name", GrandStrategy.Sim.Politics.PressSystem.NameArabicOf(story.Kind) },
+                    { "heat", story.Heat },
+                    { "why", PressReason(world, player, story.Kind) },
+                    { "stabilityCost", GrandStrategy.Sim.Politics.PressSystem.MonthlyStabilityLoss }
+                });
+            }
+            result["stories"] = rows;
+            result["count"] = rows.Count;
+            result["addressCost"] = GrandStrategy.Sim.Politics.PressSystem.AddressCost;
+            result["addressGain"] = GrandStrategy.Sim.Politics.PressSystem.AddressStability;
+            result["muzzleCost"] = GrandStrategy.Sim.Politics.PressSystem.MuzzleCost;
+            result["muzzleLoss"] = GrandStrategy.Sim.Politics.PressSystem.MuzzleStability;
+            result["muzzles"] = player.PressMuzzles;
+            result["reputation"] = Math.Round(player.ReputationScore(), 2);
+            result["canAct"] = rows.Count > 0;
+            result["treasury"] = player.Treasury;
+            return result;
+        }
+
+        /// <summary>Why a story is running, in the player's words, from the numbers that raised it.</summary>
+        private static string PressReason(WorldState world, NationState player, int kind)
+        {
+            if (kind == GrandStrategy.Sim.Politics.PressSystem.Prices)
+                return "الضرايب " + ArabicText.Digits(player.TaxRate) + "%";
+            if (kind == GrandStrategy.Sim.Politics.PressSystem.War)
+                return "إجهاد الحرب " + ArabicText.Digits(player.WarExhaustion);
+            if (kind == GrandStrategy.Sim.Politics.PressSystem.Unrest)
+            {
+                int unrest = 0, held = 0;
+                for (int i = 0; i < world.Provinces.Length; i++)
+                {
+                    if (world.Provinces[i].Controller != player.Id) continue;
+                    unrest += world.Provinces[i].Unrest;
+                    held++;
+                }
+                return "متوسط الاضطراب " + ArabicText.Digits(held > 0 ? unrest / held : 0);
+            }
+            return "السمعة " + ArabicText.Digits((int)Math.Round(player.ReputationScore() * 100)) + "%";
+        }
+
         private Dictionary<string, object> PoliticsPanel()
         {
             Dictionary<string, object> result = new Dictionary<string, object>();
