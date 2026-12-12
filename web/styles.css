@@ -1580,3 +1580,9 @@ body.ui-l #app { zoom: 1.08; }
 /* one chip, two rows: the number with its icon, and the word under it */
 .hud-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .hud-stat .stat-line { display: flex; align-items: center; gap: 3px; }
+
+/* the sheet hugs its content: the body was growing inside a card that had already sized itself, which left a band
+   of empty card under every sheet's last row */
+.sheet-body { flex: 0 1 auto; padding-bottom: 6px; }
+/* the card's own bottom padding was stacking on the body's, so every sheet ended in a 46px empty band */
+.sheet-card { padding-bottom: 10px; }
