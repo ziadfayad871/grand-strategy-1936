@@ -2634,6 +2634,37 @@
   // The press: what the street is running with, the number behind each story, and the two answers.
 
   // The central bank: one lever, what prices are doing, and what they take off the money collected.
+
+  // The last twelve months of prices, with the target drawn across them: the space under the numbers, used.
+  function inflationChart(bank) {
+    var history = (bank.history || []).slice(-12);
+    var target = bank.target == null ? 6 : bank.target;
+    var width = 620, height = 74, pad = 16;
+    var top = Math.max(20, target + 8);
+    for (var i = 0; i < history.length; i++) top = Math.max(top, history[i] + 4);
+    var step = history.length > 1 ? (width - pad * 2) / (history.length - 1) : 0;
+    var y = function (value) { return height - pad - (value / top) * (height - pad * 2); };
+    var points = [];
+    for (var j = 0; j < history.length; j++) points.push((pad + j * step).toFixed(1) + ',' + y(history[j]).toFixed(1));
+    var line = points.length ? '<polyline points="' + points.join(' ') + '" fill="none" stroke="#E8C572" stroke-width="2"/>' : '';
+    var dots = '';
+    for (var k = 0; k < points.length; k++) {
+      var xy = points[k].split(',');
+      dots += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="2" fill="#E8C572"/>';
+    }
+    var targetY = y(target).toFixed(1);
+    var labels = '';
+    for (var l = 0; l < history.length; l += 3) {
+      labels += '<text x="' + (pad + l * step).toFixed(0) + '" y="' + (height - 2) + '" fill="#8b8b8b" font-size="9">' +
+        escapeHtml(digits(history[l]) + '%') + '</text>';
+    }
+    return '<div class="bank-chart"><div class="bc-head"><span>' + escapeHtml(L('Prices, last twelve months')) +
+      '</span><span class="bc-target">' + escapeHtml(L('Target')) + ' ' + escapeHtml(digits(target) + '%') + '</span></div>' +
+      '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" class="bc-svg">' +
+      '<line x1="' + pad + '" y1="' + targetY + '" x2="' + (width - pad) + '" y2="' + targetY +
+      '" stroke="#6FA8E0" stroke-width="1" stroke-dasharray="4 3"/>' + line + dots + labels + '</svg></div>';
+  }
+
   function showBank() {
     GS.call('bank', {}).then(function (b) {
       if (!b || !b.ok) { openSheet(L('Central bank'), '<p class="muted">' + escapeHtml(L('Could not read the bank.')) + '</p>'); return; }
@@ -2646,10 +2677,10 @@
       // tiles escape their value, so the numbers go in as plain text
       var body = '<div class="tiles">' + tile(L('Interest rate'), digits(b.rate) + '%', '') +
         tile(L('Inflation'), digits(b.inflation) + '%', '') +
-        tile(L('Income kept'), digits(income) + '%', '') +
-        tile(L('Heading to'), digits(b.target) + '%', '') + '</div>' +
-        '<p class="muted">' + escapeHtml(L('A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.')) + '</p>' +
-        '<div class="row-actions">' + rates + '</div>';
+        tile(L('Income kept'), digits(income) + '%', '') + '</div>' +
+        inflationChart(b) +
+        '<div class="bank-rates">' + rates + '</div>' +
+        '<p class="muted bank-note">' + escapeHtml(L('A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.')) + '</p>';
       openSheet(L('Central bank'), '<div class="dash one">' +
         block(L('The bank'), [L('Rate')], body, true) + '</div>');
       Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-rate]'), function (button) {

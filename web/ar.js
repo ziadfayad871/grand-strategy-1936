@@ -47,6 +47,7 @@
     'gold': 'ذهب', 'months': 'شهر', 'Build all': 'ابني الكل', 'Other': 'أخرى',
     'Civilian': 'مدني', 'Civic': 'خدمات', 'Military': 'عسكري', 'Infrastructure': 'بنية تحتية',
     'Economy': 'اقتصاد', 'Technology': 'التقنية',
+    'Prices, last twelve months': 'الأسعار في آخر 12 شهر', 'Target': 'الهدف',
     'Central bank': 'البنك المركزي', 'Interest rate': 'سعر الفايدة', 'Inflation': 'التضخم',
     'Income kept': 'الدخل اللي بيفضل', 'Heading to': 'رايح على', 'The bank': 'البنك', 'Rate': 'الفايدة',
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':

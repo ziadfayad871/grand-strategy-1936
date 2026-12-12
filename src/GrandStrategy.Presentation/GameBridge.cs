@@ -1331,6 +1331,7 @@ namespace GrandStrategy.Presentation
                          (player.InterestRate - GrandStrategy.Sim.Economy.CentralBank.NeutralRate);
             result["target"] = Math.Max(0, Math.Min(40, target));
             result["high"] = GrandStrategy.Sim.Economy.CentralBank.HighInflation;
+            result["history"] = player.InflationHistory;
             result["treasury"] = player.Treasury;
             result["stability"] = player.Stability;
             return result;

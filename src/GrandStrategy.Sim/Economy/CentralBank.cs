@@ -40,6 +40,8 @@ namespace GrandStrategy.Sim.Economy
                 if (target > 40) target = 40;
                 if (nation.Inflation < target) nation.Inflation = Math.Min(target, nation.Inflation + InflationStep);
                 else if (nation.Inflation > target) nation.Inflation = Math.Max(target, nation.Inflation - InflationStep);
+                nation.InflationHistory.Add(nation.Inflation);
+                while (nation.InflationHistory.Count > 12) nation.InflationHistory.RemoveAt(0);
                 // prices this high are felt on the street
                 if (nation.Inflation > HighInflation)
                     nation.Stability = (byte)Math.Max(0, nation.Stability - 1);

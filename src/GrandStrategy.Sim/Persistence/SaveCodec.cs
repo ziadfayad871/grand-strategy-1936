@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using GrandStrategy.Sim.Ai;
 using GrandStrategy.Sim.Core;
@@ -15,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 28;
+        public const int Version = 29;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -331,6 +332,8 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte((byte)n);
                 writer.WriteByte(state.InterestRate);
                 writer.WriteVarInt(state.Inflation);
+                writer.WriteVarUInt((uint)state.InflationHistory.Count);
+                for (int h = 0; h < state.InflationHistory.Count; h++) writer.WriteVarInt(state.InflationHistory[h]);
             }
 
             world.Events.Write(writer);
@@ -740,6 +743,17 @@ namespace GrandStrategy.Sim.Persistence
                     byte rate = reader.ReadByte();
                     int inflation = reader.ReadVarInt();
                     NationState state = world.Nation(nation);
+                    if (version >= 29)
+                    {
+                        int historyCount = (int)reader.ReadVarUInt();
+                        List<int> history = new List<int>();
+                        for (int h = 0; h < historyCount; h++) history.Add(reader.ReadVarInt());
+                        if (state != null)
+                        {
+                            state.InflationHistory.Clear();
+                            state.InflationHistory.AddRange(history);
+                        }
+                    }
                     if (state == null) continue;
                     state.InterestRate = rate;
                     state.Inflation = inflation;

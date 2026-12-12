@@ -28,6 +28,8 @@ namespace GrandStrategy.Sim.World
         public byte TaxRate;          // 0..100, percent
         public byte InterestRate = GrandStrategy.Sim.Economy.CentralBank.NeutralRate;  // the central bank's lever
         public int Inflation;         // 0..40, percent: what prices did over the year
+        /// <summary>The last twelve monthly inflation readings, oldest first: what the bank screen draws.</summary>
+        public List<int> InflationHistory = new List<int>();
         public Government Government;  // the form of government, see Governments for what it changes
 
         // the parliament: who holds the most seats, how the seats split, and when the next election is due
