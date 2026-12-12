@@ -178,6 +178,10 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.Economy.CentralBank.SetRate(this, command, actor);
                 case CommandType.SetTariff:
                     return GrandStrategy.Sim.Economy.Customs.SetTariff(this, command, actor);
+                case CommandType.SetProvinceOwner:
+                    return GrandStrategy.Sim.World.WorldEditor.SetOwner(this, command, actor);
+                case CommandType.SetProvinceStats:
+                    return GrandStrategy.Sim.World.WorldEditor.SetStats(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:

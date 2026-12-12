@@ -99,6 +99,8 @@ namespace GrandStrategy.Sim.Commands
         MuzzlePress = 104,
         SetInterestRate = 105,
         SetTariff = 106,
+        SetProvinceOwner = 107,
+        SetProvinceStats = 108,
 
         // missiles
         BuildMissile = 85,
