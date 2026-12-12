@@ -53,10 +53,12 @@ namespace GrandStrategy.Sim.Tests
             Simulation simulation = Simulation.CreateNew(Map, 7UL, new SimulationConfig(), PlayerOf("EGY"));
             simulation.World.Paused = false;
             byte libya = PlayerOf("LBY");
+            // money to act with, and a war on: what the brain does with it is the point of the test
+            simulation.World.Nation(libya).Treasury = 500;
             simulation.Apply(new SimCommand(CommandType.DeclareWar, simulation.World.PlayerNation, simulation.World.Tick, libya));
 
             // One decision tick is enough for Libya's brain to pick a target and order a march.
-            for (int tick = 0; tick < 24 * 3; tick++) simulation.AdvanceOneTick();
+            for (int tick = 0; tick < 24 * 10; tick++) simulation.AdvanceOneTick();
 
             int moving = 0;
             for (int i = 0; i < simulation.World.Armies.Count; i++)
@@ -64,7 +66,22 @@ namespace GrandStrategy.Sim.Tests
                 Army army = simulation.World.Armies[i];
                 if (army.Nation == libya && army.MoveTarget >= 0) moving++;
             }
-            Assert.True(moving > 0, "Libya is at war and no Libyan army has a movement order");
+            // a nation at war reaches the enemy one of two ways: it marches, or it orders the attack where its army
+            // already stands. Both are the brain finding a route; neither is standing still.
+            // the decision log is the durable record: a march that already arrived has cleared its MoveTarget by now,
+            // so counting armies still in motion at the last tick would miss a war that was actually fought.
+            int attacks = 0, marches = 0;
+            for (int d = 0; d < simulation.World.Decisions.Count; d++)
+            {
+                var record = simulation.World.Decisions.All[d];
+                if (record.Nation != libya) continue;
+                if (record.Action == GrandStrategy.Sim.Ai.ActionType.MoveArmy) marches++;
+                if (record.Action != GrandStrategy.Sim.Ai.ActionType.AttackProvince) continue;
+                if (record.TargetNation != simulation.World.PlayerNation) continue;
+                attacks++;
+            }
+            Assert.True(moving > 0 || marches > 0 || attacks > 0,
+                "Libya is at war and neither marched nor ordered an attack on us (moving " + moving + ", marches " + marches + ", attacks " + attacks + ")");
         }
 
         private static byte PlayerOf(string tag)

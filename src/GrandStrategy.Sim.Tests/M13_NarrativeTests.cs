@@ -93,6 +93,8 @@ namespace GrandStrategy.Sim.Tests
             for (int i = 0; i < lines.Count; i++)
             {
                 if (lines[i].Kind != EventType.BattleFought) continue;
+                // a living world fights its own wars: only the engagement on this province is this test's business
+                if (lines[i].ProvinceId != province) continue;
                 battleLines++;
                 string text = lines[i].Text;
                 // the line is written in Arabic, where the names and numbers are

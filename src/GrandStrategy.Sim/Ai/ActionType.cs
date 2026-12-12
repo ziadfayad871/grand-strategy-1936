@@ -16,6 +16,8 @@ namespace GrandStrategy.Sim.Ai
         LowerTaxes = 10,
         MergeArmies = 11,
         BuyEquipment = 12,
-        FundNuclear = 13
+        FundNuclear = 13,
+        BuildBuilding = 15,
+        DeclareWar = 17
     }
 }

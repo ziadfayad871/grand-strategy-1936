@@ -21,6 +21,7 @@ namespace GrandStrategy.Sim.Ai
             public ActionType Action;
             public byte TargetNation;
             public int TargetProvince = -1;
+            public int ArmyId = -1;
             public double Score;
             public List<ScoreContribution> Factors = new List<ScoreContribution>(6);
         }
@@ -131,6 +132,12 @@ namespace GrandStrategy.Sim.Ai
             if (rebels != null) candidates.Add(rebels);
             Candidate spy = ScoreSpy(simulation, nation, border, context);
             if (spy != null) candidates.Add(spy);
+            Candidate build = ScoreBuild(simulation, nation);
+            Candidate declare = ScoreDeclareWar(simulation, nation, border, context);
+            if (declare != null) candidates.Add(declare);
+            Candidate march = ScoreMarch(simulation, nation, border);
+            if (march != null) candidates.Add(march);
+            if (build != null) candidates.Add(build);
             candidates.Add(ScoreTax(simulation, nation));
             candidates.Add(new Candidate { Action = ActionType.Idle, Score = 0.0, TargetProvince = -1 });
 
@@ -323,6 +330,149 @@ namespace GrandStrategy.Sim.Ai
             return candidate;
         }
 
+        /// <summary>
+        /// Building something. A nation that never invests just piles up money and sends men at a border, which is
+        /// what the other countries looked like from the map: a treasury nobody spent. The province chosen is the
+        /// crowded one of ours with nothing on it yet.
+        /// </summary>
+        private static int CostOf(GrandStrategy.Sim.Economy.BuildingKind kind)
+        {
+            GrandStrategy.Sim.Economy.BuildingSpec spec = GrandStrategy.Sim.Economy.Buildings.Of(kind);
+            return spec != null ? spec.Cost : 999;
+        }
+
+        private static Candidate ScoreBuild(Simulation simulation, NationState nation)
+        {
+            WorldState world = simulation.World;
+            int target = -1;
+            int bestPopulation = 0;
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != nation.Id) continue;
+                if (province.Building != 0 || province.BuildProgress > 0) continue;
+                if (province.Population < 150) continue;
+                if (province.Population <= bestPopulation) continue;
+                bestPopulation = province.Population;
+                target = p;
+            }
+            if (target < 0) return null;
+            int cost = nation.Treasury >= 130 ? CostOf(GrandStrategy.Sim.Economy.BuildingKind.CivilianFactory)
+                                              : CostOf(GrandStrategy.Sim.Economy.BuildingKind.Farm);
+            // the army comes first: a nation with no money to fight does not start a factory
+            if (nation.Treasury < cost + 60) return null;
+            Candidate candidate = new Candidate { Action = ActionType.BuildBuilding, TargetProvince = target };
+            double points = 0;
+            Add(candidate, ScoreFactor.Treasury, Math.Min(2.0, nation.Treasury / 300.0), nation.Weights.Trade * 8, ref points);
+            Add(candidate, ScoreFactor.Aggression, 1.0, -nation.Weights.Aggression * 2, ref points);
+            // a war outranks a factory: a nation that builds while the enemy sits on its border loses the border
+            bool atWar = nation.AtWarWith != null && nation.AtWarWith.Count > 0;
+            candidate.Score = (points + 2.5) * (atWar ? 0.35 : 1.0);
+            return candidate;
+        }
+
+        /// <summary>
+        /// Going to war on purpose. Nothing in the action set could start one, so the other countries only ever walked
+        /// into empty ground and never fought a real neighbour. The target is the weaker one across the border that is
+        /// not a friend, and the step has to be worth it clearly before a nation takes it.
+        /// </summary>
+        private static Candidate ScoreDeclareWar(Simulation simulation, NationState nation, List<int> border, RunContext context)
+        {
+            WorldState world = simulation.World;
+            if (border == null || border.Count == 0) return null;
+            if (nation.AtWarWith.Count >= 2) return null;          // one war at a time is enough
+            if (nation.Overlord != Subjects.NoOverlord) return null; // a subject does not declare wars
+            byte target = 0;
+            double bestRatio = 0;
+            for (int b = 0; b < border.Count; b++)
+            {
+                int[] neighbours = simulation.Map.Neighbors(border[b]);
+                for (int k = 0; k < neighbours.Length; k++)
+                {
+                    ProvinceState province = world.Provinces[neighbours[k]];
+                    byte owner = province.Controller != 0 ? province.Controller : province.Owner;
+                    if (owner == 0 || owner == nation.Id) continue;
+                    if (nation.IsAtWarWith(owner)) continue;
+                    if (nation.IsAlliedWith(owner)) continue;
+                    Alliance bloc = world.AllianceOf(nation.Id);
+                    if (bloc != null && bloc.Contains(owner)) continue;
+                    double ratio = (double)context.Controlled[nation.Id] / Math.Max(1, context.Controlled[owner]);
+                    if (ratio < 1.2) continue;
+                    if (ratio <= bestRatio) continue;
+                    bestRatio = ratio;
+                    target = owner;
+                }
+            }
+            if (target == 0) return null;
+            Candidate candidate = new Candidate { Action = ActionType.DeclareWar, TargetNation = target };
+            double points = 0;
+            Add(candidate, ScoreFactor.Aggression, Math.Min(2.0, bestRatio - 1.0), nation.Weights.Aggression * 7, ref points);
+            Add(candidate, ScoreFactor.WarExhaustion, nation.WarExhaustion / 100.0, -nation.Weights.Caution * 8, ref points);
+            candidate.Score = points - 2.5;
+            return candidate;
+        }
+
+        /// <summary>
+        /// Marching the army to the front. Without this a nation only ever attacks with an army that happens to stand
+        /// next to an enemy, so a war it declared sat still: the men were somewhere in the middle of the country and
+        /// nothing told them to go. The target is our own border province that touches the enemy.
+        /// </summary>
+        private static bool CanStrikeFrom(Simulation simulation, NationState nation, int provinceId)
+        {
+            if (provinceId < 0) return false;
+            int[] neighbours = simulation.Map.Neighbors(provinceId);
+            for (int k = 0; k < neighbours.Length; k++)
+            {
+                byte held = simulation.World.Provinces[neighbours[k]].Controller;
+                if (held == 0 || held == nation.Id) continue;
+                if (nation.IsAtWarWith(held)) return true;
+            }
+            return false;
+        }
+
+        private static Candidate ScoreMarch(Simulation simulation, NationState nation, List<int> border)
+        {
+            WorldState world = simulation.World;
+            if (nation.AtWarWith.Count == 0) return null;
+            if (border == null || border.Count == 0) return null;
+
+            // the front: one of our provinces that touches ground held by someone we are fighting
+            int front = -1;
+            for (int b = 0; b < border.Count && front < 0; b++)
+            {
+                int[] neighbours = simulation.Map.Neighbors(border[b]);
+                for (int k = 0; k < neighbours.Length; k++)
+                {
+                    byte held = world.Provinces[neighbours[k]].Controller;
+                    if (held == 0 || held == nation.Id) continue;
+                    if (!nation.IsAtWarWith(held)) continue;
+                    front = border[b];
+                    break;
+                }
+            }
+            if (front < 0) return null;
+
+            // march with the army that cannot fight where it stands. An army already touching an enemy province
+            // attacks; ordering it to walk away from the enemy it is next to is how ground stops changing hands.
+            Army strongest = null;
+            for (int i = 0; i < world.Armies.Count; i++)
+            {
+                Army army = world.Armies[i];
+                if (army.Nation != nation.Id || army.Strength <= 0) continue;
+                if (CanStrikeFrom(simulation, nation, army.ProvinceId)) continue;
+                if (strongest == null || army.Strength > strongest.Strength) strongest = army;
+            }
+            if (strongest == null) return null;
+            if (strongest.ProvinceId == front) return null;     // standing on the front line with nothing in reach
+            Candidate candidate = new Candidate { Action = ActionType.MoveArmy, TargetProvince = front };
+            double points = 0;
+            Add(candidate, ScoreFactor.Aggression, 1.0, nation.Weights.Aggression * 6, ref points);
+            Add(candidate, ScoreFactor.WarExhaustion, nation.WarExhaustion / 100.0, -nation.Weights.Caution * 4, ref points);
+            candidate.Score = points + 2.0;
+            candidate.ArmyId = strongest.Id;
+            return candidate;
+        }
+
         private static Candidate ScorePeace(Simulation simulation, NationState nation, RunContext context)
         {
             WorldState world = simulation.World;
@@ -335,6 +485,11 @@ namespace GrandStrategy.Sim.Ai
             double losing = ratio < 1 ? 1.0 - ratio : 0.0;
             Add(candidate, ScoreFactor.EnemyWeakness, losing, nation.Weights.Caution * 6, ref points);
             Add(candidate, ScoreFactor.Aggression, 1.0, -nation.Weights.Aggression * 6, ref points);
+            // a nation that is spent, or losing its ground, wants out of the war more than it wants one more attack
+            if (nation.WarExhaustion >= 30) points += 5.0;
+            if (nation.WarExhaustion >= 50) points += 5.0;
+            if (ratio < 0.6) points += 4.0;
+            if (ratio < 0.3) points += 4.0;
             candidate.Score = points;
             return candidate;
         }
@@ -486,6 +641,32 @@ namespace GrandStrategy.Sim.Ai
                     if (nation.Treasury < 20 || nation.Manpower < 2) return;
                     simulation.Apply(new SimCommand(CommandType.RecruitArmy, nation.Id, tick, 0, nation.CapitalProvince, -1,
                         simulation.Config.StartingArmyStrength));
+                    return;
+                }
+                case ActionType.MoveArmy:
+                {
+                    if (choice.ArmyId < 0 || choice.TargetProvince < 0) return;
+                    simulation.Apply(new SimCommand(CommandType.MoveArmy, nation.Id, tick, 0, choice.TargetProvince, choice.ArmyId));
+                    return;
+                }
+                case ActionType.DeclareWar:
+                {
+                    if (choice.TargetNation == 0) return;
+                    simulation.Apply(new SimCommand(CommandType.DeclareWar, nation.Id, tick, choice.TargetNation,
+                        -1, -1, 0, (int)WarGoal.Conquest));
+                    return;
+                }
+                case ActionType.BuildBuilding:
+                {
+                    int cost = nation.Treasury >= 130
+                        ? CostOf(GrandStrategy.Sim.Economy.BuildingKind.CivilianFactory)
+                        : CostOf(GrandStrategy.Sim.Economy.BuildingKind.Farm);
+                    if (nation.Treasury < cost) return;
+                    int kind = (int)(nation.Treasury >= 130
+                        ? GrandStrategy.Sim.Economy.BuildingKind.CivilianFactory
+                        : GrandStrategy.Sim.Economy.BuildingKind.Farm);
+                    simulation.Apply(new SimCommand(CommandType.BuildBuilding, nation.Id, tick, 0,
+                        choice.TargetProvince, -1, kind));
                     return;
                 }
                 case ActionType.BuildFortification:
