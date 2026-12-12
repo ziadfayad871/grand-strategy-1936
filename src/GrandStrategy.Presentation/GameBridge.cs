@@ -2128,6 +2128,7 @@ namespace GrandStrategy.Presentation
                     {
                         { "tag", member.Tag },
                         { "name", member.Name },
+                        { "nameArabic", member.NameArabic ?? member.Name },
                         { "suspended", organization.IsSuspended(member.Id) },
                         { "sanctioned", organization.Sanctioned.Contains(member.Id) }
                     });

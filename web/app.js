@@ -188,13 +188,17 @@
   // Large counts read as 1.2K / 50.8M / 1.2B everywhere, so no block shows a raw scaled number like 50777k.
   function fmt(value) {
     if (value == null || value === '') return '-';
+    var ar = settings.lang === 'ar';
+    var big = ar ? '\u00a0' + 'مليار' : 'B';
+    var mid = ar ? '\u00a0' + 'مليون' : 'M';
+    var small = ar ? '\u00a0' + 'ألف' : 'K';
     var n = typeof value === 'number' ? value : Number(String(value).replace(/[^0-9.\-]/g, ''));
     if (!isFinite(n)) return String(value);
     var abs = Math.abs(n), sign = n < 0 ? '-' : '';
-    if (abs >= 1e9) return sign + (abs / 1e9).toFixed(abs >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B';
-    if (abs >= 1e6) return sign + (abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2).replace(/\.0+$/, '') + 'M';
-    if (abs >= 1e4) return sign + (abs / 1e3).toFixed(0) + 'K';
-    if (abs >= 1000) return sign + (abs / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    if (abs >= 1e9) return sign + (abs / 1e9).toFixed(abs >= 1e10 ? 0 : 1).replace(/\.0$/, '') + big;
+    if (abs >= 1e6) return sign + (abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2).replace(/\.0+$/, '') + mid;
+    if (abs >= 1e4) return sign + (abs / 1e3).toFixed(0) + small;
+    if (abs >= 1000) return sign + (abs / 1e3).toFixed(1).replace(/\.0$/, '') + small;
     return sign + Math.round(abs);
   }
 
@@ -3307,7 +3311,8 @@
     var names = [];
     for (var i = 0; i < list.length && i < (limit || 4); i++) {
       var item = list[i];
-      names.push(item && typeof item === 'object' ? (item.name || item.tag || '-') : String(item));
+      var arName = settings.lang === 'ar';
+      names.push(item && typeof item === 'object' ? (arName ? (item.nameArabic || item.name) : item.name) || item.tag || '-' : String(item));
     }
     var rest = list.length - names.length;
     return names.join(', ') + (rest > 0 ? ' +' + rest : '');
@@ -3394,8 +3399,8 @@
     var diplomacy = block('Diplomacy & Alliances', ['Alliances', 'Organisations'], [
       '<div class="tiles">' + tile('Alliance', amount(allies.name), '') +
       tile('Members', amount(allies.members), '') + tile('Power', dash(allies.power), '') +
-      tile('Invite cost', dash(allies.inviteCost), '') + '</div>' +
-      '<p class="member-line"><b>' + amount(allies.members) + ' members:</b> ' + escapeHtml(namesOf(allies.members, 6)) + '</p>' +
+      tile(L('Invite cost'), dash(allies.inviteCost), '') + '</div>' +
+      '<p class="member-line"><b>' + amount(allies.members) + ' ' + escapeHtml(L('members')) + ':</b> ' + escapeHtml(namesOf(allies.members, 6)) + '</p>' +
       (relRows ? '<div class="plist" style="margin-top:4px">' + relRows + '</div>' : ''),
       orgRows ? '<div class="plist">' + orgRows + '</div>' : '<p class="muted">-</p>']);
 
@@ -3825,7 +3830,7 @@
         '</div><div class="rel-list">' + (relRows || '<p class="muted">No neighbour known.</p>') + '</div>',
         '<div class="tiles">' + tile('Alliance', amount(d.allies.name), '') +
         tile('Members', amount(d.allies.members), '') + '</div>' +
-        '<p class="member-line"><b>' + amount(members) + ' members:</b> ' + escapeHtml(namesOf(members, 6)) + '</p>' +
+        '<p class="member-line"><b>' + amount(members) + ' ' + escapeHtml(L('members')) + ':</b> ' + escapeHtml(namesOf(members, 6)) + '</p>' +
         '<div class="plist">' + (memberList || '<p class="muted">No members.</p>') + '</div>']);
     }
     if (name === 'government') {
@@ -3871,7 +3876,7 @@
         rows += '<div class="prow"><span class="pname">' + escapeHtml(d.orgs.rows[i].name) + '</span>' +
           '<span class="pval">' + (d.orgs.rows[i].member ? 'Member' : '-') + '</span></div>';
       return panelFrame('World & Maps', ['Organisations', 'Alliances'], ['<div class="plist">' + (rows || '<p class="muted">-</p>') + '</div>',
-        '<p class="member-line"><b>' + amount(d.allies.members) + ' members:</b> ' + escapeHtml(namesOf(d.allies.members, 6)) + '</p>' +
+        '<p class="member-line"><b>' + amount(d.allies.members) + ' ' + escapeHtml(L('members')) + ':</b> ' + escapeHtml(namesOf(d.allies.members, 6)) + '</p>' +
         '<p class="muted">' + escapeHtml(amount(d.allies.name)) + ' · ' + amount(d.allies.members) + ' members</p>']);
     }
     // research: the science readout, then the technology list with a live Start button per tech
@@ -4026,7 +4031,7 @@
       if (!panel && list.length) { buildProvince = list[0].id; showBuild(); return; }
 
       var left = block('Provinces', ['All', 'Building'],  '<div class="prow-search">' +
-        '<input id="prov-search" type="search" placeholder="Search province" value="' + escapeHtml(buildQuery) + '"></div>' +
+        '<input id="prov-search" type="search" placeholder="' + escapeHtml(L('Search province')) + '" value="' + escapeHtml(buildQuery) + '"></div>' +
         '<div class="plist scroll">' + provinceRows(list) + '</div>');
 
       var details = '<p class="muted">Pick a province.</p>';
