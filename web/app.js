@@ -3044,6 +3044,33 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showInfrastructure() {
+    GS.call('infrastructure', {}).then(function (d) {
+      if (!d || !d.ok) { openSheet(L('Infrastructure'), '<p class="muted">' + escapeHtml(L('Could not read the roads.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      var head = '<div class="rr-head">' + escapeHtml(L('Roads')) + ' ' + ltr(digits(d.roads)) +
+        ' · ' + escapeHtml(L('Railways')) + ' ' + ltr(digits(d.railways)) +
+        ' · ' + escapeHtml(L('Ports')) + ' ' + ltr(digits(d.ports)) +
+        ' · ' + escapeHtml(L('Forts')) + ' ' + ltr(digits(d.forts)) + '</div>' +
+        '<div class="rr-head">' + escapeHtml(L('March speed')) + ' ' + ltr('+' + digits(d.march) + '%') +
+        ' · ' + escapeHtml(L('Supply')) + ' ' + ltr(digits(d.supply)) + '</div>';
+      var rows = '';
+      (d.weakest || []).forEach(function (w) {
+        var label = ar ? (w.nameAr || w.name) : w.name;
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
+          '<span class="rr-num">' + escapeHtml(L('Supply')) + ' ' + ltr(digits(w.supply)) +
+          ' · ' + escapeHtml(L('Population')) + ' ' + ltr(digits(w.population)) + '</span></div>' +
+          '<div class="rr-bar' + (w.supply < 60 ? ' short' : '') + '"><i style="width:' + Math.min(100, w.supply) + '%"></i></div></div>';
+      });
+      if (!rows) rows = '<p class="muted">' + escapeHtml(L('No province to show.')) + '</p>';
+      var note = '<div class="rr-note">' + escapeHtml(L('A road costs')) + ' ' + ltr(digits(d.roadCost)) +
+        ' ' + escapeHtml(L('and a railway')) + ' ' + ltr(digits(d.railCost)) + ' ' + escapeHtml(L('from the build list')) +
+        ' · ' + escapeHtml(L('the army marches faster through both')) + '</div>';
+      openSheet(L('Infrastructure'), '<div class="dash one">' +
+        block(L('The weakest supply'), [L('Supply')], head + rows + note, true) + '</div>');
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4823,6 +4850,7 @@
       rows.push({ id: 'society', label: L('Education and health') });
       rows.push({ id: 'characters', label: L('Characters') });
       rows.push({ id: 'industry', label: L('Industry and armament') });
+      rows.push({ id: 'infrastructure', label: L('Infrastructure') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4853,6 +4881,7 @@
     if (id === 'society') return showSociety();
     if (id === 'characters') return showCharacters();
     if (id === 'industry') return showIndustry();
+    if (id === 'infrastructure') return showInfrastructure();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

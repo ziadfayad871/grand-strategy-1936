@@ -177,6 +177,7 @@ namespace GrandStrategy.Presentation
                 case "society": return Json(SocietyPanel());
                 case "characters": return Json(CharactersPanel());
                 case "industry": return Json(IndustryPanel());
+                case "infrastructure": return Json(InfrastructurePanel());
                 case "convert":
                     return Json(Command(CommandType.ConvertFactory, 0, Int(args, "province", -1)));
                 case "gift":
@@ -1404,6 +1405,38 @@ namespace GrandStrategy.Presentation
                 case 2: return "Interior";
                 default: return "Foreign Affairs";
             }
+        }
+
+        /// <summary>How well the country is joined up, and where the next road should go.</summary>
+        private Dictionary<string, object> InfrastructurePanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            GrandStrategy.Sim.Economy.InfrastructureReport report = GrandStrategy.Sim.Economy.Infrastructure.Of(_sim, player);
+            result["ok"] = true;
+            result["kind"] = "infrastructure";
+            result["provinces"] = report.Provinces;
+            result["roads"] = report.Roads;
+            result["railways"] = report.Railways;
+            result["ports"] = report.Ports;
+            result["forts"] = report.Forts;
+            result["supply"] = report.AverageSupply;
+            result["march"] = report.AverageMarch;
+            BuildingSpec road = GrandStrategy.Sim.Economy.Buildings.Of(GrandStrategy.Sim.Economy.BuildingKind.Roads);
+            BuildingSpec rail = GrandStrategy.Sim.Economy.Buildings.Of(GrandStrategy.Sim.Economy.BuildingKind.Railway);
+            result["roadCost"] = road == null ? 0 : road.Cost;
+            result["railCost"] = rail == null ? 0 : rail.Cost;
+            List<object> weakest = new List<object>();
+            for (int i = 0; i < report.Weakest.Count; i++)
+                weakest.Add(new Dictionary<string, object>
+                {
+                    { "name", report.Weakest[i].Name }, { "nameAr", report.Weakest[i].NameArabic },
+                    { "supply", (int)report.Weakest[i].SupplyLevel }, { "population", report.Weakest[i].Population }
+                });
+            result["weakest"] = weakest;
+            return result;
         }
 
         /// <summary>What the factories are, what they make, and what the armies ask of them.</summary>

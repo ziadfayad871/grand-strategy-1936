@@ -280,6 +280,16 @@ internal static class Program
         bridge.Call("cheat", "{\"which\":4,\"value\":8}");
         Console.WriteLine("ports built " + portsBuilt);
 
+        // a road, built early enough that the months of ticking finish it: the infrastructure screen needs one
+        bridge.Call("cheat", "{\"which\":1,\"value\":2000}");
+        for (int p = 0; p < portWorld.Provinces.Length; p++)
+        {
+            if (portWorld.Provinces[p].Controller != portWorld.PlayerNation) continue;
+            if (portWorld.Provinces[p].Building != 0) continue;
+            bridge.Call("build", "{\"province\":" + p + ",\"kind\":9}");
+            break;
+        }
+
         // a dam on a province the player owns that has no building yet, so the water panel shows a real dam
         bridge.Call("cheat", "{\"which\":1,\"value\":3000}");
         var damWorld = bridge.Simulation.World;
@@ -313,6 +323,7 @@ internal static class Program
         }
         bridge.Call("cheat", "{\"which\":4,\"value\":1}");
         Save(outDir, "industry", bridge.Call("industry", "{}"));
+        Save(outDir, "infrastructure", bridge.Call("infrastructure", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 

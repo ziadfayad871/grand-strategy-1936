@@ -148,6 +148,7 @@
       case 'society': return loadJson('society');
       case 'characters': return loadJson('characters');
       case 'industry': return loadJson('industry');
+      case 'infrastructure': return loadJson('infrastructure');
       case 'convert': return loadJson('industry');
       case 'gift': return loadJson('characters');
       case 'spend': return loadJson('society');

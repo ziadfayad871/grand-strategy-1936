@@ -54,7 +54,11 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
-    'Industry and armament': 'الصناعة والتسليح المحلي', 'Arms plant': 'مصنع سلاح',
+    'Industry and armament': 'الصناعة والتسليح المحلي', 'Infrastructure': 'البنية التحتية', 'Roads': 'طرق',
+    'Railways': 'سكك حديد', 'Forts': 'حصون', 'March speed': 'سرعة الزحف', 'Supply': 'الإمداد',
+    'The weakest supply': 'أضعف الإمداد', 'A road costs': 'الطريق بـ', 'and a railway': 'والسكة بـ',
+    'from the build list': 'من قايمة البناء', 'the army marches faster through both': 'الجيش بيزحف أسرع في الاتنين',
+    'Could not read the roads.': 'مش قادر أقرا الطرق.', 'Arms plant': 'مصنع سلاح',
     'Without coal and iron the line makes': 'من غير فحم وحديد الخط بيطلع', 'of its weapons and': 'من أسلحته و',
     'of its goods': 'من بضاعته', 'Civilian factories': 'مصانع مدنية', 'Arms plants': 'مصانع سلاح',
     'steel': 'حديد وصلب', 'Goods a month': 'بضاعة في الشهر', 'Weapons a month': 'سلاح في الشهر', 'the armies need': 'الجيش محتاج',
