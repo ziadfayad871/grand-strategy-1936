@@ -2639,7 +2639,7 @@
   function inflationChart(bank) {
     var history = (bank.history || []).slice(-12);
     var target = bank.target == null ? 6 : bank.target;
-    var width = 620, height = 96, left = 34, right = 12, topPad = 10, bottomPad = 18;
+    var width = 620, height = 88, left = 34, right = 12, topPad = 10, bottomPad = 18;
     var peak = Math.max(10, target);
     for (var i = 0; i < history.length; i++) peak = Math.max(peak, history[i]);
     var plotW = width - left - right, plotH = height - topPad - bottomPad;
@@ -2692,7 +2692,8 @@
     GS.call('bank', {}).then(function (b) {
       if (!b || !b.ok) { openSheet(L('Central bank'), '<p class="muted">' + escapeHtml(L('Could not read the bank.')) + '</p>'); return; }
       var rates = '';
-      for (var r = 0; r <= 20; r += 2) {
+      // steps of four: eleven buttons wrapped onto two rows and pushed the chart off a phone screen
+      for (var r = 0; r <= 20; r += 4) {
         rates += '<button class="btn tiny' + (r === b.rate ? ' on' : '') + '" data-rate="' + r + '"' +
           (r === b.rate ? ' disabled' : '') + '>' + ltr(digits(r) + '%') + '</button>';
       }
