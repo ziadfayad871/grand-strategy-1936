@@ -175,6 +175,89 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
+        public void AWarIsDeclaredWithAGoalAndTheScoreCountsTheGroundTaken()
+        {
+            Simulation simulation = Start();
+            WorldState world = simulation.World;
+            byte enemy = Tag("LBY");
+            simulation.Apply(new SimCommand(CommandType.DeclareWar, world.PlayerNation, world.Tick, enemy, -1, -1, 0,
+                (int)WarGoal.Conquest));
+
+            War war = world.FindWar(world.PlayerNation, enemy);
+            Assert.NotNull(war);
+            Assert.Equal(WarGoal.Conquest, war.Goal);
+            Assert.True(war.IsRunning);
+            Assert.Equal(0, WarScore.OfAttacker(simulation, war));
+
+            // one province of theirs in your hands moves the score off zero, and the sheet can say how many
+            int taken = -1;
+            for (int p = 0; p < world.Provinces.Length && taken < 0; p++)
+                if (world.Provinces[p].Owner == enemy && world.Provinces[p].Controller == enemy) taken = p;
+            Assert.True(taken >= 0);
+            CombatSystem.Occupy(simulation, world.Provinces[taken], world.PlayerNation, enemy);
+
+            Assert.Equal(1, WarScore.Held(simulation, war));
+            Assert.True(WarScore.OfAttacker(simulation, war) > 0);
+            Assert.Contains("محافظة", WarScore.ExplainArabic(simulation, war, world.PlayerNation), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void GroundIsGivenUpOnlyWhenTheScoreIsThere()
+        {
+            Simulation simulation = Start();
+            WorldState world = simulation.World;
+            byte enemy = Tag("LBY");
+            simulation.Apply(new SimCommand(CommandType.DeclareWar, world.PlayerNation, world.Tick, enemy));
+
+            int mine = -1;
+            for (int p = 0; p < world.Provinces.Length && mine < 0; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Owner == world.PlayerNation && province.Controller == world.PlayerNation && !province.IsCapital)
+                    mine = p;
+            }
+            Assert.True(mine >= 0);
+
+            CommandResult early = simulation.Apply(new SimCommand(CommandType.OfferPeace, world.PlayerNation,
+                world.Tick, enemy, mine, -1, (int)PeaceTerm.CedeProvince));
+            Assert.False(early.Accepted);
+
+            // take their ground until the score says the war is won, then the same offer is signed
+            War war = world.FindWar(world.PlayerNation, enemy);
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                if (world.Provinces[p].Owner != enemy || world.Provinces[p].Controller != enemy) continue;
+                if (WarScore.OfAttacker(simulation, war) >= 60) break;
+                CombatSystem.Occupy(simulation, world.Provinces[p], world.PlayerNation, enemy);
+            }
+            Assert.True(WarScore.OfAttacker(simulation, war) >= WarScore.Demand(simulation, war, PeaceTerm.CedeProvince, mine));
+
+            CommandResult late = simulation.Apply(new SimCommand(CommandType.OfferPeace, world.PlayerNation,
+                world.Tick, enemy, mine, -1, (int)PeaceTerm.CedeProvince));
+            Assert.True(late.Accepted);
+            Assert.False(war.IsRunning);
+            // the province the offerer handed over changes hands: it is the enemy's ground now
+            Assert.Equal(enemy, world.Provinces[mine].Owner);
+        }
+
+        [Fact]
+        public void AWarAndItsGoalSurviveASaveAndLoad()
+        {
+            Simulation simulation = Start();
+            WorldState world = simulation.World;
+            byte enemy = Tag("LBY");
+            simulation.Apply(new SimCommand(CommandType.DeclareWar, world.PlayerNation, world.Tick, enemy, -1, -1, 0,
+                (int)WarGoal.Tribute));
+
+            byte[] bytes = GrandStrategy.Sim.Persistence.SaveCodec.Write(simulation);
+            WorldState loaded = GrandStrategy.Sim.Persistence.SaveCodec.ReadWorld(bytes, Map);
+            War war = loaded.FindWar(world.PlayerNation, enemy);
+            Assert.NotNull(war);
+            Assert.Equal(WarGoal.Tribute, war.Goal);
+            Assert.Equal(world.Tick, war.StartTick);
+        }
+
+        [Fact]
         public void AClaimSurvivesASaveAndLoad()
         {
             Simulation simulation = Start();

@@ -174,6 +174,17 @@ namespace GrandStrategy.Sim.Diplomacy
             if (!target.AtWarWith.Contains(actor.Id)) target.AtWarWith.Add(actor.Id);
             actor.WarsDeclared++;
             target.Grievances[actor.Id] = (byte)Math.Min(255, target.Grievances[actor.Id] + 60);
+            // the goal is set before the first shot, and a settlement is measured against it
+            WarGoal goal = command.TextId >= 0 && command.TextId <= (int)WarGoal.Punish ? (WarGoal)command.TextId : WarGoal.Conquest;
+            world.Wars.Add(new War
+            {
+                Id = world.Wars.Count,
+                Attacker = actor.Id,
+                Defender = targetId,
+                StartTick = world.Tick,
+                Goal = goal,
+                GoalProvince = command.ProvinceId
+            });
 
             world.Events.Append(new SimEvent(world.Tick, EventType.WarDeclared, actor.Id, targetId, -1, -1, 0, -1, Visibility.Public));
             DragAlliesIntoWar(world, actor, target);
@@ -271,6 +282,23 @@ namespace GrandStrategy.Sim.Diplomacy
             PeaceTerm term = PeaceTerms.IsValid(command.Amount) ? (PeaceTerm)command.Amount : PeaceTerm.White;
             int tribute = command.TextId;
             int cede = command.ProvinceId;
+            // the war score is the argument on the table: what the ground says, not only what the other side feels
+            War war = world.FindWar(actor.Id, targetId);
+            int score = WarScore.For(simulation, war, actor.Id);
+            int demand = WarScore.Demand(simulation, war, term, cede);
+            bool accepts;
+            if (term == PeaceTerm.Truce)
+            {
+                // a nation that thinks it is winning and is not tired will not pause; one that has lost ground will
+                accepts = PeaceTerms.WouldAccept(simulation, target, actor, term, 0, -1) || score >= 15;
+                if (100 - score >= 65 && target.WarExhaustion < 30) accepts = false;
+            }
+            else
+            {
+                // nobody hands over land or money on the first day of a war, whatever the map says about size
+                int floor = term == PeaceTerm.White ? 0 : (term == PeaceTerm.Tribute ? 10 : 15);
+                accepts = score >= demand || (score >= floor && PeaceTerms.WouldAccept(simulation, target, actor, term, tribute, cede));
+            }
             if (term == PeaceTerm.Tribute)
             {
                 if (tribute <= 0 || actor.Treasury < tribute)
@@ -286,14 +314,14 @@ namespace GrandStrategy.Sim.Diplomacy
 
             if (term == PeaceTerm.Truce)
             {
-                if (!PeaceTerms.WouldAccept(simulation, target, actor, term, 0, -1))
+                if (!accepts)
                     return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
                 SignTruce(simulation, actor.Id, targetId);
                 world.Events.Append(new SimEvent(world.Tick, EventType.TruceSigned, actor.Id, targetId, -1, -1, 0, -1, Visibility.Public));
                 return new CommandResult(CommandOutcome.Accepted, command);
             }
 
-            if (!PeaceTerms.WouldAccept(simulation, target, actor, term, tribute, cede))
+            if (!accepts)
                 return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
 
             if (term == PeaceTerm.Tribute)
@@ -341,6 +369,8 @@ namespace GrandStrategy.Sim.Diplomacy
             NationState second = world.Nation(b);
             if (first != null) first.AtWarWith.Remove(b);
             if (second != null) second.AtWarWith.Remove(a);
+            War ended = world.FindWar(a, b);
+            if (ended != null) ended.EndTick = world.Tick;
             world.Treaties.Add(new Treaty
             {
                 Id = world.NextTreatyId++,
@@ -361,6 +391,8 @@ namespace GrandStrategy.Sim.Diplomacy
             NationState second = world.Nation(b);
             if (first != null) first.AtWarWith.Remove(b);
             if (second != null) second.AtWarWith.Remove(a);
+            War ended = world.FindWar(a, b);
+            if (ended != null) ended.EndTick = world.Tick;
             world.Treaties.Add(new Treaty
             {
                 Id = world.NextTreatyId++,

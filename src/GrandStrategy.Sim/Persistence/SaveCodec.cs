@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 32;
+        public const int Version = 33;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -354,6 +354,18 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteByte(state.HealthSpend);
             }
 
+            writer.WriteVarUInt((uint)world.Wars.Count);
+            for (int i = 0; i < world.Wars.Count; i++)
+            {
+                War war = world.Wars[i];
+                writer.WriteVarInt(war.Id);
+                writer.WriteByte(war.Attacker);
+                writer.WriteByte(war.Defender);
+                writer.WriteInt64(war.StartTick);
+                writer.WriteByte((byte)war.Goal);
+                writer.WriteVarInt(war.GoalProvince);
+                writer.WriteInt64(war.EndTick);
+            }
             world.Events.Write(writer);
             world.Decisions.Write(writer);
 
@@ -793,6 +805,23 @@ namespace GrandStrategy.Sim.Persistence
                     state.Inflation = inflation;
                     if (version >= 30) state.TariffRate = tariff;
                     if (version >= 31) { state.EducationSpend = education; state.HealthSpend = health; }
+                }
+            }
+
+            if (version >= 33)
+            {
+                int warCount = (int)reader.ReadVarUInt();
+                for (int i = 0; i < warCount; i++)
+                {
+                    War war = new War();
+                    war.Id = reader.ReadVarInt();
+                    war.Attacker = reader.ReadByte();
+                    war.Defender = reader.ReadByte();
+                    war.StartTick = reader.ReadInt64();
+                    war.Goal = (WarGoal)reader.ReadByte();
+                    war.GoalProvince = reader.ReadVarInt();
+                    war.EndTick = reader.ReadInt64();
+                    world.Wars.Add(war);
                 }
             }
 

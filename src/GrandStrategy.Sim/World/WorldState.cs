@@ -26,6 +26,7 @@ namespace GrandStrategy.Sim.World
         public ProvinceState[] Provinces = Array.Empty<ProvinceState>();
         public List<Army> Armies = new List<Army>();
         public List<Treaty> Treaties = new List<Treaty>();
+        public List<War> Wars = new List<War>();
         public List<Alliance> Alliances = new List<Alliance>();
         public List<Organization> Organizations = new List<Organization>();
         public List<GrandStrategy.Sim.Economy.Loan> Loans = new List<GrandStrategy.Sim.Economy.Loan>();
@@ -192,6 +193,27 @@ namespace GrandStrategy.Sim.World
             List<Army> result = new List<Army>();
             for (int i = 0; i < Armies.Count; i++) if (Armies[i].ProvinceId == provinceId) result.Add(Armies[i]);
             return result;
+        }
+
+        /// <summary>The running war between two nations, whichever of them started it.</summary>
+        public War FindWar(byte a, byte b)
+        {
+            for (int i = Wars.Count - 1; i >= 0; i--)
+            {
+                War war = Wars[i];
+                if (!war.IsRunning) continue;
+                if ((war.Attacker == a && war.Defender == b) || (war.Attacker == b && war.Defender == a)) return war;
+            }
+            return null;
+        }
+
+        /// <summary>Every war a nation is still fighting.</summary>
+        public List<War> WarsOf(byte nation)
+        {
+            List<War> list = new List<War>();
+            for (int i = 0; i < Wars.Count; i++)
+                if (Wars[i].IsRunning && Wars[i].Involves(nation)) list.Add(Wars[i]);
+            return list;
         }
 
         public Treaty FindTreaty(TreatyKind kind, byte a, byte b)
