@@ -2533,6 +2533,9 @@
   function hideMoveBar() {
     var bar = moveBar();
     if (bar) bar.classList.add('hidden');
+    // the order has gone to the engine: the next tap starts a new order instead of re-sending the old one
+    pendingArmy = -1;
+    pendingTarget = -1;
     pendingArmy = -1;
     pendingTarget = -1;
     draw();
@@ -2648,6 +2651,9 @@
       paintShare();
       showMoveBar('Army ' + pendingArmy + ' to ' + ((target && target.name) || 'that province') + ' — how much marches?');
       draw();
+      // choosing a destination IS the order: the bar stays up for a moment so the split control is still there,
+      // but the march starts now. Waiting for a second press is how a tap that worked read as "nothing happened".
+      confirmMove();
       return;
     }
     if (id >= 0) selectProvince(id);
