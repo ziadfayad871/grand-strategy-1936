@@ -160,7 +160,8 @@ namespace GrandStrategy.Sim.Military
             province.OccupiedFrom = province.Controller;
             province.Controller = newController;
             province.OccupiedSince = world.Tick;
-            province.Unrest = (byte)Math.Min(100, province.Unrest + 20);
+            province.Unrest = (byte)Math.Min(100, province.Unrest +
+                GrandStrategy.Sim.Diplomacy.Claims.OccupationUnrestFor(province, newController));
             province.Memory.Add(new ProvinceMemoryEntry(world.Tick, ProvinceMemoryKind.Occupied, newController, oldController, province.Id));
 
             world.Events.Append(new SimEvent(world.Tick, EventType.ProvinceOccupied, newController, oldController, province.Id, -1,

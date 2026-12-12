@@ -156,6 +156,9 @@ namespace GrandStrategy.Sim.Diplomacy
             if (target == null || targetId == 0 || targetId == actor.Id)
                 return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             if (actor.IsAtWarWith(targetId)) return new CommandResult(CommandOutcome.RejectedAtWar, command);
+            Treaty truce = world.FindTreaty(TreatyKind.Truce, actor.Id, targetId);
+            if (truce != null && truce.IsActive(world.Tick))
+                return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
             // a subject does not get to start wars of its own; its overlord decides
             if (actor.Overlord != Subjects.NoOverlord)
                 return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
@@ -281,6 +284,15 @@ namespace GrandStrategy.Sim.Diplomacy
                     return new CommandResult(CommandOutcome.RejectedInvalidTarget, command);
             }
 
+            if (term == PeaceTerm.Truce)
+            {
+                if (!PeaceTerms.WouldAccept(simulation, target, actor, term, 0, -1))
+                    return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
+                SignTruce(simulation, actor.Id, targetId);
+                world.Events.Append(new SimEvent(world.Tick, EventType.TruceSigned, actor.Id, targetId, -1, -1, 0, -1, Visibility.Public));
+                return new CommandResult(CommandOutcome.Accepted, command);
+            }
+
             if (!PeaceTerms.WouldAccept(simulation, target, actor, term, tribute, cede))
                 return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
 
@@ -318,6 +330,28 @@ namespace GrandStrategy.Sim.Diplomacy
             if (mine * 3 < theirs) return true;
             if (responder.Treasury <= 0 && mine < theirs) return true;
             return false;
+        }
+
+        /// <summary>A ceasefire: the fighting stops, nobody gives up ground, and the war stays unsettled until it
+        /// lapses. It is the way out of a war that neither side can win, and it is cheaper than peace.</summary>
+        public static void SignTruce(Simulation simulation, byte a, byte b)
+        {
+            WorldState world = simulation.World;
+            NationState first = world.Nation(a);
+            NationState second = world.Nation(b);
+            if (first != null) first.AtWarWith.Remove(b);
+            if (second != null) second.AtWarWith.Remove(a);
+            world.Treaties.Add(new Treaty
+            {
+                Id = world.NextTreatyId++,
+                Kind = TreatyKind.Truce,
+                A = a,
+                B = b,
+                SinceTick = world.Tick,
+                ExpiryTick = world.Tick + SimulationConfigConstants.TruceTicks,
+                BrokenBy = 255,
+                BrokenTick = -1
+            });
         }
 
         public static void SignPeace(Simulation simulation, byte a, byte b)
@@ -509,5 +543,6 @@ namespace GrandStrategy.Sim.Diplomacy
     public static class SimulationConfigConstants
     {
         public const long PeaceTicks = 24 * 30 * 12; // a year of guaranteed peace
+        public const long TruceTicks = 24 * 30 * 6;  // six months of ceasefire, then the war can be declared again
     }
 }

@@ -192,6 +192,8 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.Narrative.DecisionCards.Answer(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
+                case CommandType.ClaimProvince:
+                    return GrandStrategy.Sim.Diplomacy.Claims.Declare(this, command, actor);
                 case CommandType.AcceptPeace:
                     if (actor.PendingPeaceFrom != Subjects.NoOverlord) return AnswerPeaceOffer(command, actor, true);
                     return DiplomacySystem.AcceptPeace(this, command, actor);

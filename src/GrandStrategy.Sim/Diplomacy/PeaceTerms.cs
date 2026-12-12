@@ -9,7 +9,8 @@ namespace GrandStrategy.Sim.Diplomacy
     {
         White = 0,          // nobody pays, nobody gives up ground
         Tribute = 1,        // the offerer pays the other side to stop
-        CedeProvince = 2    // the offerer hands over one province
+        CedeProvince = 2,   // the offerer hands over one province
+        Truce = 3           // the fighting stops for a fixed time and the war is left unsettled
     }
 
     /// <summary>
@@ -21,13 +22,14 @@ namespace GrandStrategy.Sim.Diplomacy
     {
         public const long OfferWindowTicks = 24L * 30L;
 
-        public static bool IsValid(int term) { return term >= 0 && term <= (int)PeaceTerm.CedeProvince; }
+        public static bool IsValid(int term) { return term >= 0 && term <= (int)PeaceTerm.Truce; }
 
         public static string NameArabic(PeaceTerm term)
         {
-            if (term == PeaceTerm.Tribute) return "Peace with tribute";
-            if (term == PeaceTerm.CedeProvince) return "Peace with a province";
-            return "White peace";
+            if (term == PeaceTerm.Tribute) return "سلام بفلوس";
+            if (term == PeaceTerm.CedeProvince) return "سلام بمحافظة";
+            if (term == PeaceTerm.Truce) return "وقف إطلاق نار";
+            return "سلام بدون شروط";
         }
 
         /// <summary>How much the terms are worth to the side being asked, 0 to 3. A losing nation needs little,
@@ -54,6 +56,9 @@ namespace GrandStrategy.Sim.Diplomacy
             int tribute, int provinceId)
         {
             double appeal = Appeal(simulation, responder, offerer, term, tribute, provinceId);
+            // a ceasefire is the cheapest thing on the table: it settles nothing, so even a nation that thinks it is
+            // winning will take a pause once the fighting has cost it something
+            if (term == PeaceTerm.Truce) return appeal >= 0.3;
             if (term == PeaceTerm.White) return appeal >= 0.55;
             if (term == PeaceTerm.Tribute) return appeal >= 0.4;
             return appeal >= 0.3;
@@ -66,10 +71,12 @@ namespace GrandStrategy.Sim.Diplomacy
             int mine = world.CountControlledBy(responder.Id);
             int theirs = world.CountControlledBy(offerer.Id);
             if (mine > theirs && responder.WarExhaustion < 40)
-                return "They are winning and will not accept peace without land or money";
+                return "شايفين نفسهم كسبانين ومش هيقبلوا سلام من غير أرض أو فلوس";
+            if (term == PeaceTerm.Truce)
+                return "لسه مش مستعدين يوقفوا القتال من غير مقابل";
             if (term == PeaceTerm.White)
-                return "White peace is not enough, they want tribute or a province";
-            return "The terms are not enough for them";
+                return "السلام من غير مقابل مش كفاية، عايزين جزية أو محافظة";
+            return "الشروط مش كفاية عندهم";
         }
     }
 }

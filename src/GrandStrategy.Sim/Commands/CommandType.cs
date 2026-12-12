@@ -105,6 +105,7 @@ namespace GrandStrategy.Sim.Commands
         GiftCharacter = 110,
         ConvertFactory = 111,
         AnswerCard = 112,
+        ClaimProvince = 113,
 
         // missiles
         BuildMissile = 85,

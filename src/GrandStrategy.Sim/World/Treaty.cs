@@ -6,7 +6,8 @@ namespace GrandStrategy.Sim.World
         NonAggression = 2,
         Peace = 3,
         Trade = 4,
-        Tribute = 5
+        Tribute = 5,
+        Truce = 6          // a ceasefire: the fighting stops, nobody gives up ground, and a new war waits for it to end
     }
 
     /// <summary>A standing agreement between two nations. Breaking one is recorded and remembered.</summary>

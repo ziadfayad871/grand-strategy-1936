@@ -87,6 +87,8 @@ namespace GrandStrategy.Sim.Events
         AirBattle = 76,
         GeneralDefected = 77,
         MinisterDefected = 78,
-        TechCompleted = 77
+        TechCompleted = 77,
+        ProvinceClaimed = 79,
+        TruceSigned = 80
     }
 }
