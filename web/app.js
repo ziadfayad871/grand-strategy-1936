@@ -2660,7 +2660,8 @@
     // the months along the bottom: every reading, labelled every other one so they never collide
     var months = '';
     for (var m = 0; m < history.length; m++) {
-      if (history.length > 6 && m % 2 === 1) continue;
+      var lastMonth = m === history.length - 1;
+      if (history.length > 6 && m % 2 === 1 && !lastMonth) continue;
       months += '<text x="' + x(m).toFixed(1) + '" y="' + (height - 4) + '" fill="#8b8b8b" font-size="9" text-anchor="middle">' +
         escapeHtml(digits(m + 1)) + '</text>';
     }
@@ -2678,8 +2679,10 @@
     var targetLine = '<line x1="' + left + '" y1="' + targetY + '" x2="' + (width - right) + '" y2="' + targetY +
       '" stroke="#6FA8E0" stroke-width="1.2" stroke-dasharray="5 4"/>' +
       '<text x="' + (width - right) + '" y="' + (Number(targetY) - 4).toFixed(1) +
-      '" fill="#6FA8E0" font-size="9" text-anchor="end">' + escapeHtml(L('Target')) + ' ' + escapeHtml(digits(target) + '%') + '</text>';
-    return '<div class="bank-chart"><div class="bc-head"><span>' + escapeHtml(L('Prices, last twelve months')) +
+      '" fill="#6FA8E0" font-size="9" text-anchor="end" direction="ltr">' + escapeHtml(digits(target) + '%') + ' ' + escapeHtml(L('Target')) + '</text>';
+    var span = history.length >= 12 ? L('Prices, last twelve months')
+      : L('Prices, last') + ' ' + digits(history.length) + ' ' + L('months');
+    return '<div class="bank-chart"><div class="bc-head"><span>' + escapeHtml(span) +
       '</span><span class="bc-target">' + escapeHtml(L('the line above is prices, the dashed one is the target')) + '</span></div>' +
       '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" class="bc-svg">' +
       grid + targetLine + line + dots + months + '</svg></div>';

@@ -48,7 +48,7 @@
     'Civilian': 'مدني', 'Civic': 'خدمات', 'Military': 'عسكري', 'Infrastructure': 'بنية تحتية',
     'Economy': 'اقتصاد', 'Technology': 'التقنية',
     'the line above is prices, the dashed one is the target': 'الخط الذهبي هو الأسعار، والمتقطع هو الهدف',
-    'Prices, last twelve months': 'الأسعار في آخر 12 شهر', 'Target': 'الهدف',
+    'Prices, last twelve months': 'الأسعار في آخر 12 شهر', 'Prices, last': 'الأسعار في آخر', 'months': 'شهور', 'Target': 'الهدف',
     'Central bank': 'البنك المركزي', 'Interest rate': 'سعر الفايدة', 'Inflation': 'التضخم',
     'Income kept': 'الدخل اللي بيفضل', 'Heading to': 'رايح على', 'The bank': 'البنك', 'Rate': 'الفايدة',
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
