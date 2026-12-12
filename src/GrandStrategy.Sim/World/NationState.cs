@@ -26,6 +26,8 @@ namespace GrandStrategy.Sim.World
         public byte Stability;        // 0..100
         public byte WarExhaustion;    // 0..100
         public byte TaxRate;          // 0..100, percent
+        public byte EducationSpend = GrandStrategy.Sim.World.Society.DefaultSpend;   // percent of the budget
+        public byte HealthSpend = GrandStrategy.Sim.World.Society.DefaultSpend;
         public byte InterestRate = GrandStrategy.Sim.Economy.CentralBank.NeutralRate;  // the central bank's lever
         public byte TariffRate = GrandStrategy.Sim.Economy.Customs.DefaultTariff;      // what the ports charge
         public int Inflation;         // 0..40, percent: what prices did over the year

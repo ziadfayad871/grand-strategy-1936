@@ -66,8 +66,8 @@ namespace GrandStrategy.Sim.Economy
                 int food = province.Food >= needsFood ? 2 : -6;
                 int water = province.Water >= needsWater ? 2 : -8;
 
-                // health: a steady country with a competent interior ministry keeps people alive
-                int health = -2 + (int)Math.Round(nation.Stability / 25.0) +
+                // health: the province's own hospitals, the country's calm, and how competent the interior minister is
+                int health = (province.Health - 50) / 15 - 1 + (int)Math.Round(nation.Stability / 25.0) +
                              (int)Math.Round(GrandStrategy.Sim.World.Ministries.CompetenceMultiplier(nation.Ministers[2].Competence) * 2) - 2;
 
                 int stability = nation.Stability >= 60 ? 2 : (nation.Stability >= 35 ? 0 : -4);

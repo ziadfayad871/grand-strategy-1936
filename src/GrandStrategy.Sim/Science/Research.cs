@@ -99,7 +99,9 @@ namespace GrandStrategy.Sim.Science
                 provinces++;
                 if (province.Building == (byte)GrandStrategy.Sim.Economy.BuildingKind.CivilianFactory) factories++;
             }
-            int points = BasePointsPerMonth + factories + provinces / 20 + ResearchPoints(world, nation);
+            // a literate country researches faster: at 50% literacy the schools add half again to the base rate
+            int literacy = GrandStrategy.Sim.World.Society.LiteracyOf(world, nation);
+            int points = BasePointsPerMonth + factories + provinces / 20 + ResearchPoints(world, nation) + literacy / 25;
             return points > MaxPointsPerMonth ? MaxPointsPerMonth : points;
         }
 

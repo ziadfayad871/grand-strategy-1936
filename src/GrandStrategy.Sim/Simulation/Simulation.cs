@@ -781,6 +781,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Economy.CentralBank.Monthly(World);
             if (World.Tick % Config.EconomyTicks == 0) Economy.Customs.Monthly(World, Map);
             if (World.Tick % Config.EconomyTicks == 0) Economy.Resources.Monthly(this);
+            if (World.Tick % Config.EconomyTicks == 0) GrandStrategy.Sim.World.Society.Monthly(this);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
             GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);

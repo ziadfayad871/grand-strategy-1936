@@ -18,6 +18,9 @@ namespace GrandStrategy.Sim.World
         public byte[] Religion = new byte[GrandStrategy.Sim.Map.ReligionSlot.Count];   // percent shares from the map
         public byte Building;        // GrandStrategy.Sim.Economy.BuildingKind
         public byte BuildProgress;   // 0..100 while under construction
+        /// <summary>Schools and hospitals: what the province's people can read, and how well they live. 0..100.</summary>
+        public byte Literacy;
+        public byte Health = 40;
         public int Food;             // stocks this month, before they are eaten
         public int Water;
         public int Goods;

@@ -83,6 +83,8 @@ namespace GrandStrategy.Sim.Engine
             world.NextBaseId = world.Bases.Count + 1;
             world.Organizations = Organizations.Build(map);
             world.RecalculateStateReligions();
+            // schools and hospitals start at the country's own 1936 figures
+            GrandStrategy.Sim.World.Society.Seed(world);
             for (int i = 1; i < world.Nations.Length; i++)
             {
                 NationState nation = world.Nations[i];

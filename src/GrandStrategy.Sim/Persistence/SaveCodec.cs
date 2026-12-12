@@ -16,7 +16,7 @@ namespace GrandStrategy.Sim.Persistence
     public static class SaveCodec
     {
         // 2: provinces carry their Arabic name, so a reloaded campaign still reads as places and not as numbers.
-        public const int Version = 30;
+        public const int Version = 31;
         private static readonly byte[] Magic = { (byte)'G', (byte)'S', (byte)'S', (byte)'V' };
 
         public static byte[] Write(GrandStrategy.Sim.Engine.Simulation simulation)
@@ -211,6 +211,9 @@ namespace GrandStrategy.Sim.Persistence
                 writer.WriteVarInt(province.Water);
                 writer.WriteVarInt(province.Goods);
                 writer.WriteVarInt(province.Weapons);
+                // schools and hospitals: what the people can read and how well they live
+                writer.WriteByte(province.Literacy);
+                writer.WriteByte(province.Health);
                 writer.WriteVarUInt((uint)province.Memory.Count);
                 for (int k = 0; k < province.Memory.Count; k++)
                 {
@@ -326,7 +329,9 @@ namespace GrandStrategy.Sim.Persistence
             {
                 NationState row = world.Nations[n];
                 bool moved = row.InterestRate != GrandStrategy.Sim.Economy.CentralBank.NeutralRate || row.Inflation != 0 ||
-                             row.TariffRate != GrandStrategy.Sim.Economy.Customs.DefaultTariff;
+                             row.TariffRate != GrandStrategy.Sim.Economy.Customs.DefaultTariff ||
+                             row.EducationSpend != GrandStrategy.Sim.World.Society.DefaultSpend ||
+                             row.HealthSpend != GrandStrategy.Sim.World.Society.DefaultSpend;
                 if (moved) moneyRows++;
             }
             writer.WriteVarUInt((uint)moneyRows);
@@ -334,13 +339,17 @@ namespace GrandStrategy.Sim.Persistence
             {
                 NationState state = world.Nations[n];
                 if (state.InterestRate == GrandStrategy.Sim.Economy.CentralBank.NeutralRate && state.Inflation == 0 &&
-                    state.TariffRate == GrandStrategy.Sim.Economy.Customs.DefaultTariff) continue;
+                    state.TariffRate == GrandStrategy.Sim.Economy.Customs.DefaultTariff &&
+                    state.EducationSpend == GrandStrategy.Sim.World.Society.DefaultSpend &&
+                    state.HealthSpend == GrandStrategy.Sim.World.Society.DefaultSpend) continue;
                 writer.WriteByte((byte)n);
                 writer.WriteByte(state.InterestRate);
                 writer.WriteVarInt(state.Inflation);
                 writer.WriteVarUInt((uint)state.InflationHistory.Count);
                 for (int h = 0; h < state.InflationHistory.Count; h++) writer.WriteVarInt(state.InflationHistory[h]);
                 writer.WriteByte(state.TariffRate);
+                writer.WriteByte(state.EducationSpend);
+                writer.WriteByte(state.HealthSpend);
             }
 
             world.Events.Write(writer);
@@ -625,6 +634,11 @@ namespace GrandStrategy.Sim.Persistence
                     province.Goods = reader.ReadVarInt();
                     province.Weapons = reader.ReadVarInt();
                 }
+                if (version >= 31)
+                {
+                    province.Literacy = reader.ReadByte();
+                    province.Health = reader.ReadByte();
+                }
                 int memory = (int)reader.ReadVarUInt();
                 for (int k = 0; k < memory; k++)
                 {
@@ -750,6 +764,8 @@ namespace GrandStrategy.Sim.Persistence
                     byte rate = reader.ReadByte();
                     int inflation = reader.ReadVarInt();
                     byte tariff = GrandStrategy.Sim.Economy.Customs.DefaultTariff;
+                    byte education = GrandStrategy.Sim.World.Society.DefaultSpend;
+                    byte health = GrandStrategy.Sim.World.Society.DefaultSpend;
                     NationState state = world.Nation(nation);
                     if (version >= 29)
                     {
@@ -764,10 +780,12 @@ namespace GrandStrategy.Sim.Persistence
                     }
                     // the tariff byte is read before the null check: the stream must advance either way
                     if (version >= 30) tariff = reader.ReadByte();
+                    if (version >= 31) { education = reader.ReadByte(); health = reader.ReadByte(); }
                     if (state == null) continue;
                     state.InterestRate = rate;
                     state.Inflation = inflation;
                     if (version >= 30) state.TariffRate = tariff;
+                    if (version >= 31) { state.EducationSpend = education; state.HealthSpend = health; }
                 }
             }
 
