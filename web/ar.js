@@ -54,6 +54,11 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
+    'Characters': 'الشخصيات', 'skill': 'مهارة', 'loyalty': 'ولاء', 'competence': 'كفاءة', 'may sell out': 'ممكن يبيع',
+    'may defect': 'ممكن يهرب', 'men': 'جندي', 'At risk': 'على الحافة', 'a gift': 'الهدية',
+    'buys': 'بتجيب', 'Generals': 'القادة', 'Below': 'تحت',
+    'a man starts listening to offers.': 'الراجل بيبدأ يسمع العروض.', 'The government': 'الحكومة',
+    'Loyalty': 'الولاء', 'Could not read the characters.': 'مش قادر أقرا الشخصيات.',
     'Education and health': 'التعليم والصحة', 'Schools': 'المدارس', 'Hospitals': 'المستشفيات',
     'reads': 'بيقرا', 'health': 'صحة', 'Reads and writes': 'بيعرفوا يقرا ويكتب',
     'costs a month': 'تكلفتها في الشهر', 'Where the most people live': 'أكبر المحافظات سكانًا', 'The weakest provinces': 'أضعف المحافظات', 'Literacy': 'معرفة القراءة',

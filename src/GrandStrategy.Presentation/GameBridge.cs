@@ -175,6 +175,9 @@ namespace GrandStrategy.Presentation
                 case "customs": return Json(CustomsPanel());
                 case "editor": return Json(EditorPanel(Int(args, "province", -1)));
                 case "society": return Json(SocietyPanel());
+                case "characters": return Json(CharactersPanel());
+                case "gift":
+                    return Json(Command(CommandType.GiftCharacter, 0, -1, -1, Int(args, "which", 1), Int(args, "id", 0)));
                 case "spend":
                     return Json(Command(CommandType.SetSocietySpend, 0, -1, -1, Int(args, "which", 1), Int(args, "value", 10)));
                 case "setowner":
@@ -1389,6 +1392,72 @@ namespace GrandStrategy.Presentation
 
         /// <summary>The central bank: the one lever the government holds, what prices are doing, and what that
         /// costs the treasury it actually collects.</summary>
+        private static string MinisterNameEnglish(int portfolio)
+        {
+            switch (portfolio)
+            {
+                case 0: return "Finance";
+                case 1: return "Defence";
+                case 2: return "Interior";
+                default: return "Foreign Affairs";
+            }
+        }
+
+        /// <summary>The men who run the country and command its armies, and how close each is to taking an offer.</summary>
+        private Dictionary<string, object> CharactersPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "characters";
+            List<object> ministers = new List<object>();
+            for (int m = 0; m < player.Ministers.Length; m++)
+            {
+                Minister minister = player.Ministers[m];
+                if (minister == null) continue;
+                ministers.Add(new Dictionary<string, object>
+                {
+                    { "portfolio", m },
+                    { "name", MinisterNameEnglish(m) },
+                    { "nameAr", GrandStrategy.Sim.World.Ministries.NameOf(m) },
+                    { "competence", minister.Competence },
+                    { "loyalty", minister.Loyalty },
+                    { "risk", minister.Loyalty <= GrandStrategy.Sim.Politics.Betrayal.LoyaltyToListen }
+                });
+            }
+            result["ministers"] = ministers;
+            List<object> generals = new List<object>();
+            for (int g = 0; g < world.Generals.Count; g++)
+            {
+                General general = world.Generals[g];
+                if (general.Nation != player.Id) continue;
+                int strength = 0;
+                for (int a = 0; a < world.Armies.Count; a++)
+                    if (world.Armies[a].GeneralId == general.Id) strength += world.Armies[a].Strength;
+                generals.Add(new Dictionary<string, object>
+                {
+                    { "id", general.Id }, { "name", general.NameKey },
+                    { "skill", (int)general.Skill }, { "loyalty", (int)general.Loyalty }, { "strength", strength },
+                    { "risk", general.Loyalty <= GrandStrategy.Sim.Politics.Betrayal.LoyaltyToListen }
+                });
+            }
+            generals.Sort(delegate (object a, object b)
+            {
+                int la = (int)((Dictionary<string, object>)a)["loyalty"];
+                int lb = (int)((Dictionary<string, object>)b)["loyalty"];
+                return la.CompareTo(lb);
+            });
+            result["generals"] = generals;
+            result["atRisk"] = GrandStrategy.Sim.Politics.Betrayal.AtRisk(world, player.Id);
+            result["giftCost"] = GrandStrategy.Sim.Politics.Betrayal.GiftCost;
+            result["giftLoyalty"] = GrandStrategy.Sim.Politics.Betrayal.GiftLoyalty;
+            result["listenAt"] = GrandStrategy.Sim.Politics.Betrayal.LoyaltyToListen;
+            result["treasury"] = player.Treasury;
+            return result;
+        }
+
         /// <summary>Schools and hospitals: what the country can read, how well it lives, and what that costs.</summary>
         private Dictionary<string, object> SocietyPanel()
         {

@@ -184,6 +184,8 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.World.WorldEditor.SetStats(this, command, actor);
                 case CommandType.SetSocietySpend:
                     return GrandStrategy.Sim.World.Society.SetSpend(this, command, actor);
+                case CommandType.GiftCharacter:
+                    return GrandStrategy.Sim.Politics.Betrayal.Gift(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:
@@ -784,6 +786,7 @@ namespace GrandStrategy.Sim.Engine
             if (World.Tick % Config.EconomyTicks == 0) Economy.Customs.Monthly(World, Map);
             if (World.Tick % Config.EconomyTicks == 0) Economy.Resources.Monthly(this);
             if (World.Tick % Config.EconomyTicks == 0) GrandStrategy.Sim.World.Society.Monthly(this);
+            if (World.Tick % Config.EconomyTicks == 0) Politics.Betrayal.Monthly(this);
             if (World.Tick % Config.SituationCheckTicks == 0) SituationSystem.Check(this);
             PoliticsSystem.Tick(this);
             GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);

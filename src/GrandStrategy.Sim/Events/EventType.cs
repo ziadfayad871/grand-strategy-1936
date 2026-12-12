@@ -85,6 +85,8 @@ namespace GrandStrategy.Sim.Events
         NavalBattle = 74,
         WingFormed = 75,
         AirBattle = 76,
+        GeneralDefected = 77,
+        MinisterDefected = 78,
         TechCompleted = 77
     }
 }

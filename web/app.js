@@ -2956,6 +2956,46 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showCharacters() {
+    GS.call('characters', {}).then(function (c) {
+      if (!c || !c.ok) { openSheet(L('Characters'), '<p class="muted">' + escapeHtml(L('Could not read the characters.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      var rows = '';
+      (c.ministers || []).forEach(function (m) {
+        var label = ar ? (m.nameAr || m.name) : m.name;
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) +
+          (m.risk ? ' · ' + escapeHtml(L('may sell out')) : '') + '</span>' +
+          '<span class="rr-num">' + escapeHtml(L('loyalty')) + ' ' + ltr(digits(m.loyalty)) +
+          ' · ' + escapeHtml(L('competence')) + ' ' + ltr(digits(m.competence)) + '</span></div>' +
+          '<div class="rr-bar' + (m.risk ? ' short' : '') + '"><i style="width:' + Math.min(100, m.loyalty) + '%"></i></div></div>';
+      });
+      var gens = '';
+      // one general, the closest to the edge: the sheet has to hold the government and the army without scrolling
+      (c.generals || []).slice(0, 1).forEach(function (g) {
+        gens += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(L('Generals')) + ': ' + escapeHtml(g.name) +
+          (g.risk ? ' · ' + escapeHtml(L('may defect')) : '') + '</span>' +
+          '<span class="rr-num">' + escapeHtml(L('loyalty')) + ' ' + ltr(digits(g.loyalty)) +
+          ' · ' + (g.strength > 0 ? escapeHtml(L('men')) + ' ' + ltr(digits(g.strength))
+                                 : escapeHtml(L('skill')) + ' ' + ltr(digits(g.skill))) + '</span></div>' +
+          '<div class="rr-bar' + (g.risk ? ' short' : '') + '"><i style="width:' + Math.min(100, g.loyalty) + '%"></i></div></div>';
+      });
+      var head = '<div class="rr-head">' + escapeHtml(L('At risk')) + ' ' + ltr(digits(c.atRisk)) +
+        ' · ' + escapeHtml(L('a gift')) + ' ' + ltr(digits(c.giftCost)) + ' ' + escapeHtml(L('buys')) + ' ' +
+        ltr('+' + digits(c.giftLoyalty)) + ' ' + escapeHtml(L('loyalty')) + '</div>';
+      openSheet(L('Characters'), '<div class="dash one">' +
+        block(L('The government'), [L('Loyalty')], head + rows +
+          gens +
+          '<div class="rr-note">' + escapeHtml(L('Below')) + ' ' + ltr(digits(c.listenAt)) +
+          ' ' + escapeHtml(L('a man starts listening to offers.')) + '</div>', true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-gift]'), function (button) {
+        button.onclick = function () {
+          GS.call('gift', { which: parseInt(button.getAttribute('data-gift'), 10), id: parseInt(button.getAttribute('data-id'), 10) })
+            .then(function () { showCharacters(); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4733,6 +4773,7 @@
       rows.push({ id: 'customs', label: L('Ports and customs') });
       rows.push({ id: 'editor', label: L('World editor') });
       rows.push({ id: 'society', label: L('Education and health') });
+      rows.push({ id: 'characters', label: L('Characters') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4761,6 +4802,7 @@
     if (id === 'customs') return showCustoms();
     if (id === 'editor') return showEditor();
     if (id === 'society') return showSociety();
+    if (id === 'characters') return showCharacters();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

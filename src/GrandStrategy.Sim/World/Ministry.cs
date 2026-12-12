@@ -30,7 +30,7 @@ namespace GrandStrategy.Sim.World
     {
         public const int AppointCost = 40;
 
-        public static readonly string[] Arabic = { "Finance", "Defence", "Interior", "Foreign Affairs" };
+        public static readonly string[] Arabic = { "المالية", "الدفاع", "الداخلية", "الخارجية" };
 
         public static int Count { get { return Arabic.Length; } }
 
