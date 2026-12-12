@@ -26,6 +26,7 @@ namespace GrandStrategy.Sim.Ai
         AllySupport = 17,
         BetrayalMemory = 18,
         GoalAlignment = 19,
-        Aggression = 20
+        Aggression = 20,
+        WorkerDiscontent = 21
     }
 }

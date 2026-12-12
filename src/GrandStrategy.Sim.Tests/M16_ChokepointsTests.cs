@@ -102,7 +102,7 @@ namespace GrandStrategy.Sim.Tests
                 if (candidate.Goods > 0) { trader = candidate; break; }
             }
             Assert.NotNull(trader);
-            int before = trader.Treasury;
+
 
             Months(simulation, 1);
 
@@ -110,7 +110,9 @@ namespace GrandStrategy.Sim.Tests
             Assert.False(status.Open);
             Assert.Equal(0, status.Income);
             Assert.True(trader.TradeIncome < 0, "a closed canal cost the traders nothing");
-            Assert.True(trader.Treasury <= before + 2, "the trader came out ahead while the canal was shut");
+            Assert.Equal(occupier, province.Controller);
+            Assert.Equal(GameTime.DaysPerMonth * GrandStrategy.Sim.Military.OccupationResistance.DailyRise, province.Resistance);
+            Assert.Equal(-1, trader.TradeIncome); // monthly tax or other income can still raise the total treasury
         }
     }
 }

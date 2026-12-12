@@ -3,6 +3,7 @@ using GrandStrategy.Sim.Commands;
 using GrandStrategy.Sim.Diplomacy;
 using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.Events;
+using GrandStrategy.Sim.Military;
 using GrandStrategy.Sim.World;
 using Xunit;
 
@@ -17,6 +18,20 @@ namespace GrandStrategy.Sim.Tests
             for (int i = 1; i < simulation.World.Nations.Length; i++)
                 if (i != skip && !simulation.World.Nations[i].IsDefeated) return simulation.World.Nations[i];
             throw new InvalidOperationException("no other nation");
+        }
+
+        private static void GainSettlementScore(Simulation simulation, NationState player, NationState enemy, PeaceTerm term, int province = -1)
+        {
+            var war = simulation.World.FindWar(player.Id, enemy.Id);
+            Assert.NotNull(war);
+            int demand = WarScore.Demand(simulation, war, term, province);
+            foreach (ProvinceState ground in simulation.World.Provinces)
+            {
+                if (WarScore.For(simulation, war, player.Id) >= demand) break;
+                if (ground.Owner == enemy.Id && ground.Controller == enemy.Id && !ground.IsCapital)
+                    CombatSystem.Occupy(simulation, ground, player.Id, enemy.Id);
+            }
+            Assert.True(WarScore.For(simulation, war, player.Id) >= demand);
         }
 
         [Fact]
@@ -44,7 +59,7 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
-        public void TributeBuysAPeaceAWinningNationWouldNotOtherwiseTake()
+        public void TributeTransfersMoneyOnlyWhenTheWarSupportsTheOffer()
         {
             Simulation simulation = SimFixture.NewSimulation(seed: 142);
             WorldState world = simulation.World;
@@ -55,8 +70,13 @@ namespace GrandStrategy.Sim.Tests
             enemy.WarExhaustion = 30;
             int treasuryBefore = enemy.Treasury;
 
-            CommandResult result = simulation.Apply(new SimCommand(CommandType.OfferPeace, player.Id, world.Tick,
-                enemy.Id, -1, -1, (int)PeaceTerm.Tribute, 100));
+            var offer = new SimCommand(CommandType.OfferPeace, player.Id, world.Tick,
+                enemy.Id, -1, -1, (int)PeaceTerm.Tribute, 100);
+            Assert.Equal(CommandOutcome.RejectedNotAllowed, simulation.Apply(offer).Outcome);
+            Assert.Equal(500, player.Treasury);
+            Assert.Equal(treasuryBefore, enemy.Treasury);
+            GainSettlementScore(simulation, player, enemy, PeaceTerm.Tribute);
+            CommandResult result = simulation.Apply(offer);
 
             Assert.Equal(CommandOutcome.Accepted, result.Outcome);
             Assert.Equal(400, player.Treasury);
@@ -79,8 +99,12 @@ namespace GrandStrategy.Sim.Tests
                     province = i;
             Assert.True(province >= 0);
 
-            CommandResult result = simulation.Apply(new SimCommand(CommandType.OfferPeace, player.Id, world.Tick,
-                enemy.Id, province, -1, (int)PeaceTerm.CedeProvince));
+            var offer = new SimCommand(CommandType.OfferPeace, player.Id, world.Tick,
+                enemy.Id, province, -1, (int)PeaceTerm.CedeProvince);
+            Assert.Equal(CommandOutcome.RejectedNotAllowed, simulation.Apply(offer).Outcome);
+            Assert.Equal(player.Id, world.Provinces[province].Owner);
+            GainSettlementScore(simulation, player, enemy, PeaceTerm.CedeProvince, province);
+            CommandResult result = simulation.Apply(offer);
 
             Assert.Equal(CommandOutcome.Accepted, result.Outcome);
             Assert.Equal(enemy.Id, world.Provinces[province].Owner);

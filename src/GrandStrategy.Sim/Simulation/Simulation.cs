@@ -450,8 +450,7 @@ namespace GrandStrategy.Sim.Engine
             // a sea crossing needs the water: no fleet holding that coast, no landing
             if (!Map.AreAdjacent(army.ProvinceId, target) && !NavySystem.SeaControl(this, target, actor.Id))
                 return new CommandResult(CommandOutcome.RejectedNotAllowed, command);
-            ProvinceState targetState = World.Provinces[target];
-            if (targetState.Controller != actor.Id && !actor.IsAtWarWith(targetState.Controller))
+            if (!MovementSystem.MayEnter(World, actor.Id, target))
                 return new CommandResult(CommandOutcome.RejectedNotAtWar, command);
             army.FrontTile = -1;
             army.MoveTarget = target;
@@ -871,7 +870,8 @@ namespace GrandStrategy.Sim.Engine
             {
                 PoliticsSystem.Tick(this);
                 GrandStrategy.Sim.Politics.UnrestSystem.Daily(this);
-                GrandStrategy.Sim.Military.OccupationResistance.Daily(this);
+                if (World.Tick % GrandStrategy.Sim.Core.GameTime.TicksPerDay == 0)
+                    GrandStrategy.Sim.Military.OccupationResistance.Daily(this);
                 // elections are checked every tick so a term never runs long by a day
                 for (int e = 1; e < World.Nations.Length; e++)
                     GrandStrategy.Sim.Politics.ElectionSystem.Step(this, World.Nations[e]);

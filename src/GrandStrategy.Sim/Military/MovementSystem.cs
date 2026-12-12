@@ -60,6 +60,14 @@ namespace GrandStrategy.Sim.Military
             return false;
         }
 
+        public static bool MayEnter(WorldState world, byte actor, int target)
+        {
+            NationState nation = world.Nation(actor);
+            if (nation == null || target < 0 || target >= world.Provinces.Length) return false;
+            byte controller = world.Provinces[target].Controller;
+            return controller == actor || nation.IsAtWarWith(controller);
+        }
+
         public static void Tick(Simulation simulation)
         {
             WorldState world = simulation.World;
@@ -80,8 +88,8 @@ namespace GrandStrategy.Sim.Military
                     }
                     continue;
                 }
-                // a dry army does not march: the order is dropped where the tank ran out, in the open
-                if (army.Fuel < PriceOf(army, fuelPerProvince))
+                // A march loses its permissions when the destination changes hands or a peace is signed.
+                if (!MayEnter(world, army.Nation, army.MoveTarget) || army.Fuel < PriceOf(army, fuelPerProvince))
                 {
                     army.MoveTarget = -1;
                     army.MoveProgress = 0;
@@ -100,7 +108,6 @@ namespace GrandStrategy.Sim.Military
                 int target = army.MoveTarget;
                 army.MoveTarget = -1;
                 army.MoveProgress = 0;
-                if (target < 0 || target >= world.Provinces.Length) continue;
                 army.ProvinceId = target;
                 army.Fuel = Math.Max(0, army.Fuel - PriceOf(army, fuelPerProvince));
                 ProvinceState province = world.Provinces[target];

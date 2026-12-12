@@ -149,7 +149,12 @@ namespace GrandStrategy.Sim.Politics
 
         public static void OnTaxSet(NationState nation, int rate)
         {
-            if (rate >= 50) { Shift(nation, Faction.Landowners, -6); Shift(nation, Faction.Workers, -10); }
+            if (rate < nation.TaxRate && rate > 30)
+            {
+                Shift(nation, Faction.Workers, 3);
+                Shift(nation, Faction.Landowners, 2);
+            }
+            else if (rate >= 50) { Shift(nation, Faction.Landowners, -6); Shift(nation, Faction.Workers, -10); }
             else if (rate <= 30) { Shift(nation, Faction.Landowners, 6); Shift(nation, Faction.Workers, 4); }
         }
 

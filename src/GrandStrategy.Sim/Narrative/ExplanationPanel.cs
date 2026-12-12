@@ -281,6 +281,7 @@ namespace GrandStrategy.Sim.Narrative
                 case ScoreFactor.BorderPressure: return "ضغط الحدود";
                 case ScoreFactor.Revenge: return "الانتقام";
                 case ScoreFactor.TradeValue: return "قيمة التجارة";
+                case ScoreFactor.WorkerDiscontent: return "غضب العمال";
                 case ScoreFactor.Caution: return "الحذر";
                 case ScoreFactor.SupplyRisk: return "خطر الإمداد";
                 case ScoreFactor.CoalitionRisk: return "خطر التحالفات";
@@ -340,6 +341,7 @@ namespace GrandStrategy.Sim.Narrative
                 case ScoreFactor.BorderPressure: return "Border pressure";
                 case ScoreFactor.Revenge: return "Revenge";
                 case ScoreFactor.TradeValue: return "Trade value";
+                case ScoreFactor.WorkerDiscontent: return "غضب العمال";
                 case ScoreFactor.Caution: return "Caution";
                 case ScoreFactor.SupplyRisk: return "Supply risk";
                 case ScoreFactor.CoalitionRisk: return "Coalition risk";

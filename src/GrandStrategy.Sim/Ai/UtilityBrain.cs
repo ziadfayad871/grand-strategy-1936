@@ -139,6 +139,8 @@ namespace GrandStrategy.Sim.Ai
             if (march != null) candidates.Add(march);
             if (build != null) candidates.Add(build);
             candidates.Add(ScoreTax(simulation, nation));
+            Candidate relief = ScoreTaxRelief(nation);
+            if (relief != null) candidates.Add(relief);
             candidates.Add(new Candidate { Action = ActionType.Idle, Score = 0.0, TargetProvince = -1 });
 
             Candidate best = candidates[0];
@@ -561,6 +563,19 @@ namespace GrandStrategy.Sim.Ai
             return candidate;
         }
 
+        private static Candidate ScoreTaxRelief(NationState nation)
+        {
+            int workers = nation.FactionMood[(int)Politics.Faction.Workers];
+            if (nation.TaxRate <= 30 || nation.Treasury < 75 || workers >= 45 || nation.Stability >= 55) return null;
+            var candidate = new Candidate { Action = ActionType.LowerTaxes };
+            double points = 0;
+            Add(candidate, ScoreFactor.WorkerDiscontent, (45 - workers) / 45.0, 8 + nation.Weights.Caution * 14, ref points);
+            Add(candidate, ScoreFactor.Caution, (55 - nation.Stability) / 55.0, 6 + nation.Weights.Caution * 14, ref points);
+            Add(candidate, ScoreFactor.Treasury, Math.Min(1.0, nation.Treasury / 300.0), 4 + nation.Weights.Trade * 4, ref points);
+            candidate.Score = points - 7;
+            return candidate;
+        }
+
         private static void Add(Candidate candidate, ScoreFactor factor, double raw, double weight, ref double points)
         {
             double contribution = raw * weight;
@@ -718,8 +733,9 @@ namespace GrandStrategy.Sim.Ai
                     return;
                 }
                 case ActionType.RaiseTaxes:
+                case ActionType.LowerTaxes:
                 {
-                    int next = Math.Min(100, nation.TaxRate + 5);
+                    int next = Math.Max(0, Math.Min(100, nation.TaxRate + (choice.Action == ActionType.RaiseTaxes ? 5 : -5)));
                     if (next != nation.TaxRate) simulation.Apply(new SimCommand(CommandType.SetTaxRate, nation.Id, tick, 0, -1, -1, next));
                     return;
                 }
