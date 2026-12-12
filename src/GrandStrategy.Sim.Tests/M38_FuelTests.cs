@@ -172,3 +172,39 @@ namespace GrandStrategy.Sim.Tests
         }
     }
 }
+
+namespace GrandStrategy.Sim.Tests
+{
+    /// <summary>M38c: the route the engine hands back never walks through ground held by a nation we are at war with,
+    /// except the province we are attacking. That is the "avoid enemy land" rule, and it lives in the router.</summary>
+    public class M38c_RouteAvoidsEnemyLandTests
+    {
+        [Fact]
+        public void TheRouteDoesNotCrossAnEnemysOtherProvinces()
+        {
+            Simulation simulation = SimFixture.NewSimulation();
+            WorldState world = simulation.World;
+            int from, to;
+            byte nation;
+            Assert.True(SimFixtureHelpers.TryFindInternalBorder(SimFixture.Map, world, out from, out to, out nation));
+
+            // a long route across the world: every hop must be legal for a nation at war with the neighbour
+            Army army = world.ArmiesOf(nation)[0];
+            army.ProvinceId = from;
+            int cursor = from, hops = 0;
+            for (int guard = 0; guard < 12; guard++)
+            {
+                int hop = GrandStrategy.Sim.Military.MovementSystem.NextHopToward(simulation, nation, cursor, to, 4000);
+                if (hop < 0) break;
+                ProvinceState step = world.Provinces[hop];
+                if (hop != to)
+                    Assert.False(world.Nations[nation].IsAtWarWith(step.Controller),
+                        "the route walked into " + step.Name + " held by a nation we are at war with");
+                cursor = hop;
+                hops++;
+                if (hop == to) break;
+            }
+            Assert.True(hops > 0, "no route was found at all");
+        }
+    }
+}
