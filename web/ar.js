@@ -44,7 +44,7 @@
     'No project': 'مفيش مشروع', 'Units in province': 'الوحدات في الولاية', 'No army here.': 'مفيش جيش هنا',
     'suspended': 'موقوف', 'sanctioned': 'معاقب',
     'Active': 'شغال', 'Completed': 'خلص',
-    'gold': 'ذهب', 'months': 'شهر', 'Build all': 'ابني الكل', 'Other': 'أخرى',
+    'gold': 'ذهب', 'months': 'شهر', 'Era': 'الحقبة', 'Build all': 'ابني الكل', 'Other': 'أخرى',
     'Civilian': 'مدني', 'Civic': 'خدمات', 'Military': 'عسكري', 'Infrastructure': 'بنية تحتية',
     'Economy': 'اقتصاد', 'Technology': 'التقنية',
     'the line above is prices, the dashed one is the target': 'الخط الذهبي هو الأسعار، والمتقطع هو الهدف',
@@ -460,6 +460,8 @@
     [/^Your fleets \((\d+)\)$/, 'أسطولك ($1)'],
     [/^(.+) \($/, function (whole, name) { var hit = translate(name); return (hit || name) + ' ('; }],
     [/^(\d+) nations$/, '$1 دولة'],
+    // the count trails the label so an RTL line cannot put the digits on the wrong side of the word
+    [/^Countries (\d+)$/, 'عدد الدول $1'],
     [/^(\d+)\s*k$/i, '$1 ألف'],
     [/^(\d+(?:\.\d+)?)\s*[Kk]$/, '$1 ألف'],
     [/^(\d+) ships$/, '$1 سفينة'],

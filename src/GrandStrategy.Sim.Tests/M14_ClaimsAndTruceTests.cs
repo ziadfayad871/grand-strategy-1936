@@ -199,6 +199,8 @@ namespace GrandStrategy.Sim.Tests
             Assert.Equal(1, WarScore.Held(simulation, war));
             Assert.True(WarScore.OfAttacker(simulation, war) > 0);
             Assert.Contains("محافظة", WarScore.ExplainArabic(simulation, war, world.PlayerNation), StringComparison.Ordinal);
+            // a war in its first month says so in words: "0 months" on the screen reads as a broken counter
+            Assert.Contains("بدأت الشهر ده", WarScore.ExplainArabic(simulation, war, world.PlayerNation), StringComparison.Ordinal);
         }
 
         [Fact]

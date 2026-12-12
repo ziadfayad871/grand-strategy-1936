@@ -485,6 +485,11 @@ namespace GrandStrategy.Sim.Ai
             double losing = ratio < 1 ? 1.0 - ratio : 0.0;
             Add(candidate, ScoreFactor.EnemyWeakness, losing, nation.Weights.Caution * 6, ref points);
             Add(candidate, ScoreFactor.Aggression, 1.0, -nation.Weights.Aggression * 6, ref points);
+            // peace is the way out of a bad war, not a habit: a nation that is neither worn out nor losing its ground
+            // keeps fighting. Without this gate every war ended in a truce within days and the map stopped changing.
+            bool spent = nation.WarExhaustion >= 30;
+            bool losingGround = ratio < 0.6;
+            if (!spent && !losingGround) return null;
             // a nation that is spent, or losing its ground, wants out of the war more than it wants one more attack
             if (nation.WarExhaustion >= 30) points += 5.0;
             if (nation.WarExhaustion >= 50) points += 5.0;

@@ -115,7 +115,10 @@ namespace GrandStrategy.Sim.Diplomacy
             int capital = CapitalOf(world, other);
             if (capital >= 0 && world.Provinces[capital].Controller == nation) text += " · عاصمتهم في إيدك";
             int months = (int)((world.Tick - war.StartTick) / (24L * 30L));
-            text += " · الحرب بقالها " + ArabicText.Digits(months) + " شهر";
+            // a war in its first month reads as "0 months", which looks like a broken counter: say it in words
+            text += months <= 0
+                ? " · الحرب بدأت الشهر ده"
+                : " · الحرب بقالها " + ArabicText.Digits(months) + " شهر";
             text += " · النقاط " + ArabicText.Digits(score);
             return text;
         }

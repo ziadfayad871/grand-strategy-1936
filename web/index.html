@@ -64,9 +64,17 @@
     <header class="start-head">
       <div class="brand">
         <img class="brand-logo" src="assets/logo.png" alt="IMPERIUM" width="96" height="96">
-        <div class="brand-line" data-i18n="tagline">RULE THE WORLD · SHAPE HISTORY</div>
+        <div class="brand-text">
+          <div class="brand-name">IMPERIUM</div>
+          <div class="brand-line" data-i18n="tagline">RULE THE WORLD · SHAPE HISTORY</div>
+          <div class="brand-count" id="start-count">—</div>
+        </div>
       </div>
       <div class="start-actions">
+        <div class="era-pick">
+          <span class="era-label" data-i18n="era">Era</span>
+          <div class="era-row" id="era-row"></div>
+        </div>
         <button id="start-button" class="btn wide primary" data-tip="Start|Pick your nation on the map">START</button>
         <div class="start-sub">
           <button id="lang-button" class="btn" data-tip="Language|Switch between English and Arabic">العربية</button>
@@ -88,10 +96,6 @@
           </div>
         </div>
         <div class="opt-note wide" id="opt-difficulty-note">Your income ×1.00 · AI income ×1.00 · AI aggression ×1.00</div>
-        <div class="opt-row">
-          <div class="opt-label" data-i18n="era">Era</div>
-          <div class="era-row" id="era-row"></div>
-        </div>
         <label id="cheats-toggle" class="cheats-toggle wide"><input type="checkbox" id="cheats-check"> <span data-i18n="cheats">Start with the console enabled (cheats)</span></label>
         <div class="opt-row">
           <div class="opt-label" data-i18n="language">Language</div>

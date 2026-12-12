@@ -571,6 +571,9 @@
       eraRow.appendChild(button);
     });
     setText('start-year', era === '1936' ? '1936' : '2026');
+    // the country count is the map's own: it changes with the era and is never typed in by hand
+    setText('start-count', 'Countries ' + nationList.length);
+    if (global.GSAr && global.GSAr.pass) global.GSAr.pass($('start-count'));
 
     var list = $('nation-list');
     list.innerHTML = '';
@@ -5276,6 +5279,13 @@
     // while the sheet is open and comes back the way the action bar does
     var move = $('movebar');
     if (move && !move.classList.contains('hidden')) { move.dataset.wasOpen = '1'; move.classList.add('hidden'); }
+    // the province card sits above the sheet: two panels for the same province at once reads as a broken layout,
+    // so the card steps aside for the sheet and comes back when the sheet closes
+    var region = $('region');
+    if (region && !region.classList.contains('hidden') && !region.classList.contains('country-card')) {
+      region.dataset.wasOpen = '1';
+      region.classList.add('hidden');
+    }
     var body = $('sheet-body');
     if (body) body.scrollTop = 0;
   }
@@ -5292,6 +5302,11 @@
     if (move && move.dataset && move.dataset.wasOpen === '1') {
       move.classList.remove('hidden');
       delete move.dataset.wasOpen;
+    }
+    var region = $('region');
+    if (region && region.dataset && region.dataset.wasOpen === '1') {
+      region.classList.remove('hidden');
+      delete region.dataset.wasOpen;
     }
   }
 
