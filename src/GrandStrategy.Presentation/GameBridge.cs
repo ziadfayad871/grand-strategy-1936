@@ -96,6 +96,7 @@ namespace GrandStrategy.Presentation
                 case "mediate": return Json(Command(CommandType.Mediate, NationByTag(Str(args, "tag")), -1, -1, Int(args, "by", 0)));
                 case "election": return Json(Command(CommandType.CallElection, 0, -1));
                 case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
+                case "movepreview": return Json(MovePreview(Int(args, "army", -1), Int(args, "province", -1)));
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
                 case "recruitquote": return Json(RecruitQuotePayload(Int(args, "strength", 0)));
@@ -1100,6 +1101,107 @@ namespace GrandStrategy.Presentation
                     }
                 }
             };
+        }
+
+        /// <summary>Everything the move bar shows before an order is given, and every number in it is the engine's:
+        /// the path is the engine's own route, the hours are its ticks per province, the ground is the map's
+        /// coordinates and the roads are the buildings standing on the way. Nothing here is invented, and nothing
+        /// the engine cannot answer (fuel) is filled in.</summary>
+        private Dictionary<string, object> MovePreview(int armyId, int provinceId)
+        {
+            if (_sim == null) return Error("no game running");
+            WorldState world = _sim.World;
+            Army army = world.ArmyById(armyId);
+            if (army == null) return Error("no such army");
+            NationState owner = world.Nation(army.Nation);
+            ProvinceState from = army.ProvinceId >= 0 ? world.Provinces[army.ProvinceId] : null;
+            ProvinceState to = provinceId >= 0 && provinceId < world.Provinces.Length ? world.Provinces[provinceId] : null;
+
+            int ticksPerProvince = Math.Max(1, _sim.Config.BaseMoveTicksPerProvince);
+            // the route the engine would actually walk: hop by hop, on a copy of the world so nothing moves
+            List<int> path = new List<int>();
+            int cursor = army.ProvinceId;
+            bool found = false;
+            for (int guard = 0; guard < 400; guard++)
+            {
+                int hop = MovementSystem.NextHopToward(_sim, army.Nation, cursor, provinceId, 4000);
+                if (hop < 0) break;
+                path.Add(hop);
+                cursor = hop;
+                if (hop == provinceId) { found = true; break; }
+            }
+
+            double km = 0;
+            if (from != null && to != null && found)
+            {
+                int previous = army.ProvinceId;
+                for (int i = 0; i < path.Count; i++)
+                {
+                    km += DistanceKm(_map.Provinces[previous], _map.Provinces[path[i]]);
+                    previous = path[i];
+                }
+            }
+
+            List<object> stops = new List<object>();
+            for (int i = 0; i < path.Count; i++)
+            {
+                ProvinceState stop = world.Provinces[path[i]];
+                stops.Add(new Dictionary<string, object>
+                {
+                    { "id", path[i] },
+                    { "name", stop.Name },
+                    { "lon", _map.Provinces[path[i]].CenterLon },
+                    { "lat", _map.Provinces[path[i]].CenterLat },
+                    { "building", Buildings.NameOf((BuildingKind)stop.Building) },
+                    { "roads", Buildings.MovementBonus(stop.Building) > 0 }
+                });
+            }
+
+            int hours = path.Count * ticksPerProvince;
+            Dictionary<string, object> unit = new Dictionary<string, object>
+            {
+                { "id", army.Id },
+                { "tag", owner != null ? owner.Tag : "" },
+                { "name", owner != null ? owner.Name : "Army" },
+                { "nameArabic", owner != null ? owner.NameArabic : "" },
+                { "strength", army.Strength },
+                { "morale", army.Morale },
+                { "supply", army.Supply },
+                { "tanks", army.Tanks },
+                { "planes", army.Planes },
+                { "moving", army.IsMoving },
+                { "progress", army.MoveProgress },
+                { "ticksPerProvince", ticksPerProvince }
+            };
+            Dictionary<string, object> target = to == null ? null : new Dictionary<string, object>
+            {
+                { "id", provinceId },
+                { "name", to.Name },
+                { "lon", _map.Provinces[provinceId].CenterLon },
+                { "lat", _map.Provinces[provinceId].CenterLat },
+                { "owner", world.Nation(to.Owner) != null ? world.Nation(to.Owner).Name : "Neutral" }
+            };
+            return new Dictionary<string, object>
+            {
+                { "ok", true }, { "kind", "movepreview" },
+                { "unit", unit }, { "destination", target },
+                { "reachable", found },
+                { "reason", found ? "" : (to == null ? "no destination" : "no route to " + to.Name) },
+                { "route", stops },
+                { "hops", path.Count },
+                { "km", Math.Round(km, 1) },
+                { "hours", hours },
+                { "days", Math.Round(hours / 24.0, 1) }
+            };
+        }
+
+        /// <summary>Great-circle distance between two province centres, in kilometres.</summary>
+        private static double DistanceKm(GrandStrategy.Sim.Map.ProvinceDefinition a, GrandStrategy.Sim.Map.ProvinceDefinition b)
+        {
+            double lat1 = a.CenterLat * Math.PI / 180.0, lat2 = b.CenterLat * Math.PI / 180.0;
+            double dLat = lat2 - lat1, dLon = (b.CenterLon - a.CenterLon) * Math.PI / 180.0;
+            double h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(lat1) * Math.Cos(lat2) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+            return 6371.0 * 2 * Math.Asin(Math.Min(1, Math.Sqrt(h)));
         }
 
         private Dictionary<string, object> ArmyPanel(int armyId)

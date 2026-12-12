@@ -225,6 +225,22 @@ internal static class Program
                 Console.WriteLine("base staged: province " + i + " -> " + built.Substring(0, Math.Min(90, built.Length)));
                 break;
             }
+            // the move bar's own payload: a real army, a real destination, the engine's route and hours
+            {
+                int dest = -1;
+                for (int i = 0; i < world.Provinces.Length && dest < 0; i++)
+                {
+                    if (world.Provinces[i].Controller != playerNation) continue;
+                    if (world.Provinces[i].Id == armed.ProvinceId) continue;
+                    dest = world.Provinces[i].Id;
+                }
+                if (dest >= 0)
+                {
+                    string preview = bridge.Call("movepreview", "{\"army\":" + armed.Id + ",\"province\":" + dest + "}");
+                    Save(outDir, "movepreview", preview);
+                    Console.WriteLine("movepreview: " + preview.Substring(0, Math.Min(160, preview.Length)));
+                }
+            }
             Save(outDir, "state-armed", bridge.Call("state", "{}"));
             Save(outDir, "army-armed", bridge.Call("selectarmy", "{\"id\":" + armed.Id + "}"));
             // a state that really carries armies, so the map can be driven through the tap-to-move flow
