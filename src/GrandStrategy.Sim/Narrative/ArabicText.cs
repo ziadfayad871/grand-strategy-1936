@@ -14,18 +14,18 @@ namespace GrandStrategy.Sim.Narrative
 
         private static readonly string[] MonthNames =
         {
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
+            "يناير",
+            "فبراير",
+            "مارس",
+            "أبريل",
+            "مايو",
+            "يونيو",
+            "يوليو",
+            "أغسطس",
+            "سبتمبر",
+            "أكتوبر",
+            "نوفمبر",
+            "ديسمبر",
         };
 
         /// <summary>The interface is English, so numbers stay in Latin digits: 1936, not ١٩٣٦.</summary>

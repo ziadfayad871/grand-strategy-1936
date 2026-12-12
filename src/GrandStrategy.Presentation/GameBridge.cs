@@ -740,7 +740,7 @@ namespace GrandStrategy.Presentation
                 "Owner: " + (owner != null ? owner.Name : "Neutral"),
                 "Control: " + (controller != null ? controller.Name : "Neutral"),
                 "Population " + ArabicText.Digits(province.Population) + " k" + "   ·   " + "Wealth " + ArabicText.Digits(province.Wealth),
-                "Fortification " + ArabicText.Digits(province.Fortification) + "/10" + "   ·   " + "Supply " + ArabicText.Digits(province.SupplyLevel),
+                "التحصين " + ArabicText.Digits(province.Fortification) + "/10" + "   ·   " + "الإمداد " + ArabicText.Digits(province.SupplyLevel),
                 "Unrest " + ArabicText.Digits(province.Unrest) + "/100"
             };
             // population growth, and the one thing driving it this month
@@ -827,12 +827,12 @@ namespace GrandStrategy.Presentation
             build.Add(new Dictionary<string, object>
             {
                 { "kind", -1 },
-                { "label", "Fortification" },
+                { "label", "التحصين" },
                 { "cost", 30 },
                 { "months", 0 },
-                { "effect", "Fortification +1" },
+                { "effect", "التحصين +1" },
                 { "category", (int)BuildingCategory.Civic },
-                { "categoryName", "Civic" },
+                { "categoryName", "خدمات" },
                 { "built", false },
                 { "progress", 0 },
                 { "enabled", canBuildHere && province.Fortification < 10 && player != null && player.Treasury >= 30 },

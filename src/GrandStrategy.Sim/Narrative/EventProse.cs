@@ -136,7 +136,7 @@ namespace GrandStrategy.Sim.Narrative
             string targetName = target != null ? target.NameArabic : "";
             switch (evt.Type)
             {
-                case EventType.WarDeclared: return actorName + " declared war on " + targetName;
+                case EventType.WarDeclared: return actorName + " أعلنت الحرب على " + targetName;
                 case EventType.PeaceSigned: return "سلام بين " + actorName + " و" + targetName;
                 case EventType.AllianceFormed: return "حلف بين " + actorName + " و" + targetName;
                 case EventType.TreatyBroken: return actorName + " نقض معاهدة مع " + targetName;

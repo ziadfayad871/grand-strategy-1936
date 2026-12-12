@@ -12,13 +12,13 @@ namespace GrandStrategy.Sim.World
     {
         private static readonly string[] Names =
         {
-            "Ahmed", "Mahmoud", "Youssef", "Ali", "Hassan", "Omar", "Khaled", "Saeed", "Ibrahim", "Mustafa",
-            "Farid", "Raafat", "Aziz", "Anwar", "Salah", "Taha", "Zaki", "Shoukry", "Kamal", "Lotfy"
+            "أحمد", "محمود", "يوسف", "علي", "حسن", "عمر", "خالد", "سعيد", "إبراهيم", "مصطفى",
+            "فريد", "رأفت", "عزيز", "أنور", "صلاح", "طه", "زكي", "شكري", "كمال", "لطفي"
         };
 
         private static readonly string[] Ranks =
         {
-            "General", "Lieutenant General", "Major General", "Commander"
+            "فريق أول", "لواء", "عميد", "قائد"
         };
 
         public static void CreateFor(WorldState world, NationState nation, DeterministicRandom rng, int count)

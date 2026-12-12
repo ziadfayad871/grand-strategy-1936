@@ -1932,7 +1932,7 @@
     var groups = {};
     var order = [];
     buildItems().forEach(function (item) {
-      var key = item.categoryName || 'Other';
+      var key = item.categoryName || L('Other');
       if (!groups[key]) { groups[key] = []; order.push(key); }
       groups[key].push(item);
     });
@@ -3297,10 +3297,18 @@
 
   // the command screen: every block the reference sheet shows, in its order, all fed by the simulation
   function nameOf(tag) {
+    // the Arabic screen shows the nation's Arabic name, and never a bare three-letter code
+    var ar = settings.lang === 'ar';
     if (map && map.nations) {
       for (var i = 0; i < map.nations.length; i++) {
-        if (map.nations[i].tag === tag) return map.nations[i].name;
+        if (map.nations[i].tag !== tag) continue;
+        return (ar ? (map.nations[i].nameArabic || map.nations[i].name) : map.nations[i].name) || tag;
       }
+    }
+    var list = global.GS_NATIONS || [];
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].tag !== tag) continue;
+      return (ar ? (list[j].nameArabic || list[j].name) : list[j].name) || tag;
     }
     return tag || '';
   }
@@ -3807,7 +3815,7 @@
       for (i = 0; i < rels.length && i < 10; i++) {
         var r = rels[i];
         var flag = r.atWar ? 'war' : (r.ally ? 'ally' : (r.sameAlliance ? 'bloc' : ''));
-        relRows += '<div class="rel-row ' + flag + '"><span class="rel-flag">' + escapeHtml(r.tag || '-') + '</span>' +
+        relRows += '<div class="rel-row ' + flag + '"><span class="rel-flag">' + escapeHtml(nameOf(r.tag) || r.tag || '-') + '</span>' +
           '<span class="rel-name">' + escapeHtml(nameOf(r.tag) || r.tag || '-') + '</span>' +
           '<span class="rel-tag">' + (r.atWar ? 'At war' : r.ally ? 'Ally' : r.sameAlliance ? 'Bloc' : '') + '</span>' +
           '<span class="rel-val">' + fmt(r.provinces) + '</span>' +
@@ -3820,9 +3828,14 @@
       var memberList = '';
       var members = d.allies.members || [];
       for (i = 0; i < members.length; i++) {
-        var mname = members[i] && typeof members[i] === 'object' ? (members[i].name || '-') : String(members[i]);
+        // the Arabic name when the screen is Arabic, and never a bare three-letter code in the value column
+        var arName = settings.lang === 'ar';
+        var mname = members[i] && typeof members[i] === 'object'
+          ? ((arName ? (members[i].nameArabic || members[i].name) : members[i].name) || '-') : String(members[i]);
+        var mrole = members[i] && members[i].suspended ? L('suspended')
+          : (members[i] && members[i].sanctioned ? L('sanctioned') : '');
         memberList += '<div class="prow"><span class="pname">' + escapeHtml(mname) + '</span>' +
-          '<span class="pval">' + escapeHtml(members[i] && members[i].tag ? members[i].tag : 'member') + '</span></div>';
+          '<span class="pval">' + escapeHtml(mrole) + '</span></div>';
       }
       return panelFrame('Diplomacy', ['Relations', 'Alliances'], ['<div class="tiles">' +
         tile('Alliance', amount(d.allies.name), '') + tile('Members', amount(d.allies.members), '') +
@@ -3900,8 +3913,8 @@
           ? '<button class="btn tiny tech-start" data-tech-start="' + escapeHtml(t.id) + '">Start research</button>' : '') + '</div>';
     }
     return panelFrame('Research', ['Science', 'Technology'], ['<div class="tiles">' +
-      tile('Points', dash(d.research.points), '') + tile('Active', tech || '-', '') +
-      tile('Completed', done, '') + tile('Progress', dash(d.research.progress, '%'), '') + '</div>' +
+      tile(L('Points'), dash(d.research.points), '') + tile(L('Active'), tech || '-', '') +
+      tile(L('Completed'), done, '') + tile(L('Progress'), dash(d.research.progress, '%'), '') + '</div>' +
       barRow(tech || L('No project'), dash(d.research.progress, '%'), d.research.progress || 0),
       '<div class="tech-list">' + (techRows || '<p class="muted">No technologies.</p>') + '</div>']);
   }
@@ -4053,7 +4066,7 @@
         var options = panel.build || [];
         var cats = ['All'];
         for (var c = 0; c < options.length; c++) {
-          var cn = options[c].categoryName || 'Other';
+          var cn = options[c].categoryName || L('Other');
           if (cats.indexOf(cn) < 0) cats.push(cn);
         }
         var rows = '';
@@ -4061,11 +4074,11 @@
           var o = options[b];
           if (buildCategory !== 'All' && (o.categoryName || 'Other') !== buildCategory) continue;
           rows += '<div class="prow"><span class="pname">' + escapeHtml(o.label) +
-            '<span class="muted"> · ' + o.cost + ' gold · ' + o.months + 'm · ' + escapeHtml(o.effect || '') + '</span></span>' +
+            '<span class="muted"> · ' + ltr(digits(o.cost)) + ' ' + escapeHtml(L('gold')) + ' · ' + ltr(digits(o.months)) + ' ' + escapeHtml(L('months')) + ' · ' + escapeHtml(o.effect || '') + '</span></span>' +
             '<span class="pval"><button class="btn tiny" data-build-kind="' + o.kind + '"' + (o.enabled ? '' : ' disabled') + '>Build</button></span></div>';
         }
         build = '<div class="prow"><span class="pname">' + escapeHtml(panel.title || '') + '</span>' +
-          '<span class="pval"><button class="btn tiny" id="build-all">Build all</button></span></div>' +
+          '<span class="pval"><button class="btn tiny" id="build-all">' + escapeHtml(L('Build all')) + '</button></span></div>' +
           '<div class="plist scroll">' + (rows || '<p class="muted">Nothing to build here.</p>') + '</div>';
       }
 

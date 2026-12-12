@@ -93,10 +93,10 @@ namespace GrandStrategy.Sim.Economy
         {
             switch (category)
             {
-                case BuildingCategory.Economy: return "Economy";
-                case BuildingCategory.Military: return "Military";
-                case BuildingCategory.Infrastructure: return "Infrastructure";
-                default: return "Civilian";
+                case BuildingCategory.Economy: return "اقتصاد";
+                case BuildingCategory.Military: return "عسكري";
+                case BuildingCategory.Infrastructure: return "بنية تحتية";
+                default: return "مدني";
             }
         }
 

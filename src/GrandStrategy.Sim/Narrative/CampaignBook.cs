@@ -53,10 +53,10 @@ namespace GrandStrategy.Sim.Narrative
                 biggestValue = evt.Value;
                 biggest = evt;
             }
-            if (biggestValue < 0) return "No turning point yet.";
+            if (biggestValue < 0) return "مفيش نقطة تحول لسه.";
             string line = EventProse.Line(world, biggest);
-            if (line == null) return "No turning point yet.";
-            return "Turning point: " + ArabicText.DateAt(biggest.Tick) + ", " + line + ".";
+            if (line == null) return "مفيش نقطة تحول لسه.";
+            return "نقطة التحول: " + ArabicText.DateAt(biggest.Tick) + "، " + line + ".";
         }
     }
 }
