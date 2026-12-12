@@ -25,10 +25,14 @@ internal static class Program
         bridge.Call("tick", "{\"ticks\":1}");
 
         // which part of a tick costs the frame: turn the profiler on, run a day, read the breakdown
+        Array.Clear(GrandStrategy.Sim.Military.SupplySystem.PhaseMs, 0, 5);
+        GrandStrategy.Sim.Military.SupplySystem.PhaseCalls = 0;
         bridge.Call("perf", "{\"on\":true}");
         for (int i = 0; i < 24; i++) bridge.Call("tick", "{\"ticks\":1}");
         string perfJson = bridge.Call("perf", "{\"on\":false}");
         Console.WriteLine("per system for one day of ticks: " + perfJson);
+        Console.WriteLine("supply phases (fill, nations, interdiction, levels, armies): " +
+            "calls " + GrandStrategy.Sim.Military.SupplySystem.PhaseCalls + "  " + string.Join(", ", Array.ConvertAll(GrandStrategy.Sim.Military.SupplySystem.PhaseMs, v => v.ToString("0.000"))));
 
         var tickMs = new List<double>();
         var stateMs = new List<double>();

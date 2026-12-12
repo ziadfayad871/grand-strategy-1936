@@ -13,12 +13,19 @@ namespace GrandStrategy.Sim.Military
     /// </summary>
     public static class SupplySystem
     {
+        /// <summary>Diagnostic split of the last recalculation, in milliseconds, in the order of the phases below.
+        /// Only the perf probe reads it; it is not simulation state.</summary>
+        public static readonly double[] PhaseMs = new double[5];
+        public static int PhaseCalls;
+
         public static void Recalculate(Simulation simulation)
         {
             WorldState world = simulation.World;
             int count = world.Provinces.Length;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             if (world.SupplyDistance.Length != count) world.SupplyDistance = new int[count];
-            for (int i = 0; i < count; i++) world.SupplyDistance[i] = -1;
+            Array.Fill(world.SupplyDistance, -1);
+            long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
 
             SimulationConfig config = simulation.Config;
             int[] queue = new int[count];
@@ -64,11 +71,14 @@ namespace GrandStrategy.Sim.Military
                 }
 
                 if (!hasSource) continue;
+                // the research bonus cannot change inside a recalculation, so it is read once per nation, not per
+                // province the walk reaches
+                int maxHops = config.MaxSupplyHops + GrandStrategy.Sim.Science.ResearchSystem.ExtraSupplyHops(world, (byte)nationId);
                 while (head < tail)
                 {
                     int current = queue[head++];
                     int distance = world.SupplyDistance[current];
-                    if (distance >= config.MaxSupplyHops + GrandStrategy.Sim.Science.ResearchSystem.ExtraSupplyHops(world, (byte)nationId)) continue;
+                    if (distance >= maxHops) continue;
 
                     int neighbourCount = simulation.Map.NeighborCount(current);
                     for (int i = 0; i < neighbourCount; i++)
@@ -93,6 +103,7 @@ namespace GrandStrategy.Sim.Military
                 }
             }
 
+            long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
             // enemy interdiction is worked out once per recalculation, not once per province: a breadth-first
             // walk from each wing marks the ground it covers, and the level loop below only reads the result
             int[] interdiction = new int[count];
@@ -137,6 +148,7 @@ namespace GrandStrategy.Sim.Military
                 }
             }
 
+            long t3 = System.Diagnostics.Stopwatch.GetTimestamp();
             for (int i = 0; i < count; i++)
             {
                 int distance = world.SupplyDistance[i];
@@ -158,12 +170,21 @@ namespace GrandStrategy.Sim.Military
                     world.Events.Append(new SimEvent(world.Tick, EventType.SupplyCut, province.Controller, 0, i, -1, 0, -1, Visibility.Public));
             }
 
+            long t4 = System.Diagnostics.Stopwatch.GetTimestamp();
             for (int i = 0; i < world.Armies.Count; i++)
             {
                 Army army = world.Armies[i];
                 ProvinceState province = world.Provinces[army.ProvinceId];
                 army.Supply = province.SupplyLevel;
             }
+            long t5 = System.Diagnostics.Stopwatch.GetTimestamp();
+            double scale = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            PhaseMs[0] += (t1 - t0) * scale;
+            PhaseMs[1] += (t2 - t1) * scale;
+            PhaseMs[2] += (t3 - t2) * scale;
+            PhaseMs[3] += (t4 - t3) * scale;
+            PhaseMs[4] += (t5 - t4) * scale;
+            PhaseCalls++;
         }
 
         /// <summary>True when the province has no line back to its controller's capital.</summary>
