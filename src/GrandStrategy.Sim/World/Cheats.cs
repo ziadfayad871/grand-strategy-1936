@@ -14,7 +14,8 @@ namespace GrandStrategy.Sim.World
         public const int Count = 4;
 
         public const int MaxMoney = 100000;
-        public const int MaxManpower = 10000;
+        // the player types men, not thousands: 50000 means fifty thousand men, and the ceiling is ten million
+        public const int MaxManpower = 10000000;
 
         public static readonly string[] Names =
         {
@@ -28,12 +29,12 @@ namespace GrandStrategy.Sim.World
 
         public static readonly string[] Hints =
         {
-            "Enter the amount you want", "Enter the manpower count (in thousands)", "from 0 to 100", "Enter the province count"
+            "Enter the amount you want", "Enter the number of men", "from 0 to 100", "Pick how many provinces"
         };
 
         public static readonly string[] HintArabic =
         {
-            "اكتب المبلغ اللي عايزه", "اكتب عدد الجنود (بالألف)", "من 0 لـ 100", "اكتب عدد الولايات"
+            "اكتب المبلغ اللي عايزه", "اكتب عدد الجنود", "من 0 لـ 100", "اختار عدد الولايات"
         };
 
         public static bool IsValid(int cheat) { return cheat >= 1 && cheat <= Count; }

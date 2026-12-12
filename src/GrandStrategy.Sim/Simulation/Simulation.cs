@@ -543,7 +543,8 @@ namespace GrandStrategy.Sim.Engine
                     actor.Treasury = Math.Min(Config.MaxTreasury, actor.Treasury + value);
                     break;
                 case Cheats.Manpower:
-                    actor.Manpower += value;
+                    // the console takes men; manpower is kept in thousands
+                    actor.Manpower += Math.Max(1, value / 1000);
                     break;
                 case Cheats.Stability:
                     actor.Stability = (byte)Math.Max(0, Math.Min(100, value));

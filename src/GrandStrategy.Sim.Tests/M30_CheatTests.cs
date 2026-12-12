@@ -70,7 +70,8 @@ namespace GrandStrategy.Sim.Tests
             player.Manpower = 5;
             player.Stability = 20;
 
-            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Manpower, 250));
+            // the console takes men now: 250000 men is 250 in the thousands manpower is kept in
+            simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Manpower, 250000));
             simulation.Apply(new SimCommand(CommandType.ApplyCheat, player.Id, simulation.World.Tick, 0, -1, -1, Cheats.Stability, 55));
 
             Assert.Equal(255, player.Manpower);

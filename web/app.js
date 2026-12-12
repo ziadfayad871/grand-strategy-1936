@@ -3124,16 +3124,33 @@
       if ($('console-menu')) $('console-menu').onclick = menu;
       return;
     }
-    var html = '<p class="muted">' + escapeHtml(L('Type the number you want and press Confirm. The change is written to the log.')) + '</p>';
+    var html = '<p class="muted console-intro">' + escapeHtml(L('Type the number you want and press Confirm. The change is written to the log.')) + '</p>' +
+      '<div id="console-note" class="rr-note"></div>';
     var arabicConsole = settings.lang === 'ar';
     (state.cheats || []).forEach(function (cheat) {
       var rowLabel = (arabicConsole && cheat.labelArabic) ? cheat.labelArabic : cheat.label;
       var rowHint = (arabicConsole && cheat.hintArabic) ? cheat.hintArabic : cheat.hint;
+      var field;
+      if (cheat.which === 4) {
+        // how many provinces is a choice, not a number to type: the list is the builds you actually have running
+        var choices = cheat.options || 0;
+        if (choices > 0) {
+          field = '<select id="cheat-' + cheat.which + '" class="cheat-input">';
+          for (var n = 1; n <= choices; n++) field += '<option value="' + n + '">' + ltr(digits(n)) + '</option>';
+          field += '</select>';
+        } else {
+          field = '<span class="cheat-input muted">' + escapeHtml(L('nothing is being built')) + '</span>';
+        }
+      } else {
+        // the number is typed and read exactly as typed: 50000 is fifty thousand, not fifty
+        field = '<input id="cheat-' + cheat.which + '" class="cheat-input" type="number" inputmode="numeric" min="0" max="' +
+          cheat.max + '" placeholder="' + escapeHtml(rowHint) + '" value="">';
+      }
       html += '<div class="cheat-row">' +
         '<label class="cheat-label" for="cheat-' + cheat.which + '">' + escapeHtml(rowLabel) + '</label>' +
-        '<input id="cheat-' + cheat.which + '" class="cheat-input" type="number" inputmode="numeric" min="0" max="' +
-          cheat.max + '" placeholder="' + escapeHtml(rowHint) + '" value="">' +
-        '<button class="btn small" data-cheat="' + cheat.which + '">' + escapeHtml(L('Confirm')) + '</button>' +
+        field +
+        '<button class="btn small" data-cheat="' + cheat.which + '"' + (cheat.which === 4 && !(cheat.options > 0) ? ' disabled' : '') + '>' +
+          escapeHtml(L('Confirm')) + '</button>' +
         '</div>';
     });
     openSheet('Console', html);
@@ -3151,6 +3168,11 @@
           if (payload && payload.state) { state = payload.state; refresh(); }
           if (payload && payload.message) setText('action-message', payload.message);
           showConsole();
+          // the confirmation belongs on the console itself, above the rows, not behind the sheet
+          if (payload && payload.message) {
+            var note = $('console-note');
+            if (note) note.textContent = payload.message;
+          }
         });
       };
     });

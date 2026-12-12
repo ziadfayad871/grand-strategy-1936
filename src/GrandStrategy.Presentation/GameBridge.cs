@@ -162,7 +162,7 @@ namespace GrandStrategy.Presentation
                 case "nukestrike": return Json(Command(CommandType.NuclearStrike, 0, Int(args, "province", -1)));
                 case "acceptsubmission": return Json(Command(CommandType.AcceptSubmission, 0, -1));
                 case "refusepeace": return Json(Command(CommandType.RefusePeace, 0, -1));
-                case "cheat": return Json(Command(CommandType.ApplyCheat, 0, -1, -1, Int(args, "which", 0), Int(args, "value", 0)));
+                case "cheat": return Json(Cheat(Int(args, "which", 0), Int(args, "value", 0)));
                 case "peacetribute": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), -1, -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Tribute, Int(args, "amount", 100)));
                 case "peacecede": return Json(Command(CommandType.OfferPeace, NationByTag(Str(args, "tag")), Int(args, "province", -1), -1, (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.CedeProvince));
                 case "refusesubmission": return Json(Command(CommandType.RefuseSubmission, 0, -1));
@@ -439,7 +439,7 @@ namespace GrandStrategy.Presentation
                 { "cheatsEnabled", world.CheatsEnabled },
                 { "difficulty", world.DifficultyLevel },
                 { "difficultyName", Difficulty.Name(world.DifficultyLevel) },
-                { "cheats", CheatRows() },
+                { "cheats", CheatRows(world) },
                 { "player", player == null ? null : new Dictionary<string, object>
                     {
                         { "tag", player.Tag },
@@ -1126,8 +1126,9 @@ namespace GrandStrategy.Presentation
         }
 
         /// <summary>The console's buttons, with the world's cheat flag in front of them.</summary>
-        private static List<object> CheatRows()
+        private static List<object> CheatRows(WorldState world)
         {
+            int underConstruction = ProvincesUnderConstruction(world);
             List<object> rows = new List<object>();
             for (int cheat = 1; cheat <= Cheats.Count; cheat++)
                 rows.Add(new Dictionary<string, object>
@@ -1137,9 +1138,70 @@ namespace GrandStrategy.Presentation
                     { "labelArabic", Cheats.NameArabicOf(cheat) },
                     { "hint", Cheats.HintOf(cheat) },
                     { "hintArabic", Cheats.HintArabicOf(cheat) },
-                    { "max", cheat == Cheats.Money ? Cheats.MaxMoney : (cheat == Cheats.Manpower ? Cheats.MaxManpower : 100) }
+                    { "max", cheat == Cheats.Money ? Cheats.MaxMoney : (cheat == Cheats.Manpower ? Cheats.MaxManpower : 100) },
+                    // the last cheat is a choice, not a typed number: how many of your own builds are running
+                    { "options", cheat == Cheats.FinishBuilds ? Math.Max(underConstruction, ProvincesHeld(world)) : 0 }
                 });
             return rows;
+        }
+
+        /// <summary>How many provinces the player holds at all: the console offers that many for the build cheat.</summary>
+        private static int ProvincesHeld(WorldState world)
+        {
+            if (world == null) return 0;
+            int count = 0;
+            for (int p = 0; p < world.Provinces.Length; p++)
+                if (world.Provinces[p].Controller == world.PlayerNation) count++;
+            return count;
+        }
+
+        /// <summary>How many provinces the player holds that have a building still going up.</summary>
+        private static int ProvincesUnderConstruction(WorldState world)
+        {
+            if (world == null) return 0;
+            int count = 0;
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != world.PlayerNation) continue;
+                if (province.Building == 0 || province.BuildProgress >= 100) continue;
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>Runs a console cheat and says back, in the player's words, what it did with the number he typed.</summary>
+        private Dictionary<string, object> Cheat(int which, int value)
+        {
+            int before = ProvincesUnderConstruction(_sim == null ? null : _sim.World);
+            Dictionary<string, object> response = Command(CommandType.ApplyCheat, 0, -1, -1, which, value);
+            bool accepted = response.ContainsKey("accepted") && response["accepted"] is bool && (bool)response["accepted"];
+            if (!accepted) return response;
+            int after = ProvincesUnderConstruction(_sim == null ? null : _sim.World);
+            string message;
+            switch (which)
+            {
+                case Cheats.Money:
+                    message = "أضفنا " + GrandStrategy.Sim.Narrative.ArabicText.Digits(value) + " للخزانة";
+                    break;
+                case Cheats.Manpower:
+                    message = "أضفنا " + GrandStrategy.Sim.Narrative.ArabicText.Digits(value) + " جندي";
+                    break;
+                case Cheats.Stability:
+                    message = "الاستقرار بقى " + GrandStrategy.Sim.Narrative.ArabicText.Digits(value);
+                    break;
+                case Cheats.FinishBuilds:
+                    message = before - after > 0
+                        ? "خلصنا البناء في " + GrandStrategy.Sim.Narrative.ArabicText.Digits(before - after) + " ولاية"
+                        : "مفيش بناء شغال عندك دلوقتي";
+                    break;
+                default:
+                    message = "";
+                    break;
+            }
+            _lastMessage = message;
+            response["message"] = message;
+            return response;
         }
 
         /// <summary>A peace offer waiting for the player's answer.</summary>
