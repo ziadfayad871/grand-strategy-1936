@@ -182,6 +182,8 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.World.WorldEditor.SetOwner(this, command, actor);
                 case CommandType.SetProvinceStats:
                     return GrandStrategy.Sim.World.WorldEditor.SetStats(this, command, actor);
+                case CommandType.SetSocietySpend:
+                    return GrandStrategy.Sim.World.Society.SetSpend(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:

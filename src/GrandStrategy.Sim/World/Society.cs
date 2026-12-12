@@ -22,16 +22,34 @@ namespace GrandStrategy.Sim.World
         /// <summary>tag: literacy percent, life-quality index, 1936 country figures.</summary>
         private static readonly Dictionary<string, int[]> Baseline = Build();
 
-        /// <summary>Copies the country's figures onto its provinces at world creation.</summary>
+        /// <summary>
+        /// Copies the country's figures onto its provinces at world creation. A province is not the country average:
+        /// a rich province reads more and lives better than a poor one, so the country figure is scaled by how rich
+        /// the province is against the average of its own country. The rule is stated here so the number on the
+        /// province screen can be explained, and no figure is invented per province.
+        /// </summary>
         public static void Seed(WorldState world)
         {
+            double[] wealthSum = new double[world.Nations.Length];
+            int[] provinceCount = new int[world.Nations.Length];
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Owner >= world.Nations.Length) continue;
+                wealthSum[province.Owner] += province.Wealth;
+                provinceCount[province.Owner]++;
+            }
             for (int p = 0; p < world.Provinces.Length; p++)
             {
                 ProvinceState province = world.Provinces[p];
                 int[] figures;
                 if (!Baseline.TryGetValue(TagOf(world, province.Owner), out figures)) { province.Literacy = 30; province.Health = 40; continue; }
-                province.Literacy = (byte)figures[0];
-                province.Health = (byte)figures[1];
+                double average = provinceCount[province.Owner] == 0 ? 0 : wealthSum[province.Owner] / provinceCount[province.Owner];
+                double factor = average <= 0 ? 1.0 : province.Wealth / average;
+                if (factor < 0.4) factor = 0.4;
+                if (factor > 1.6) factor = 1.6;
+                province.Literacy = (byte)Math.Max(1, Math.Min(MaxLiteracy, Math.Round(figures[0] * (0.55 + 0.45 * factor))));
+                province.Health = (byte)Math.Max(1, Math.Min(MaxLiteracy, Math.Round(figures[1] * (0.70 + 0.30 * factor))));
             }
         }
 
@@ -102,6 +120,19 @@ namespace GrandStrategy.Sim.World
                     province.Health = (byte)Math.Max(0, Math.Min(MaxLiteracy, province.Health + healthStep));
                 }
             }
+        }
+
+        /// <summary>The player's lever: how much of the budget goes to schools, and how much to hospitals.</summary>
+        public static GrandStrategy.Sim.Commands.CommandResult SetSpend(Simulation simulation, GrandStrategy.Sim.Commands.SimCommand command, NationState actor)
+        {
+            if (actor == null) return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.RejectedInvalidActor, command);
+            if (command.Amount != 1 && command.Amount != 2)
+                return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.RejectedInvalidTarget, command);
+            if (command.TextId < MinSpend || command.TextId > MaxSpend)
+                return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.RejectedInvalidTarget, command);
+            if (command.Amount == 1) actor.EducationSpend = (byte)command.TextId;
+            else actor.HealthSpend = (byte)command.TextId;
+            return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.Accepted, command);
         }
 
         private static int Step(int spend)

@@ -54,6 +54,11 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
+    'Education and health': 'التعليم والصحة', 'Schools': 'المدارس', 'Hospitals': 'المستشفيات',
+    'reads': 'بيقرا', 'health': 'صحة', 'Reads and writes': 'بيعرفوا يقرا ويكتب',
+    'costs a month': 'تكلفتها في الشهر', 'Where the most people live': 'أكبر المحافظات سكانًا', 'The weakest provinces': 'أضعف المحافظات', 'Literacy': 'معرفة القراءة',
+    'they gain every month; below it they lose ground.': 'بيكسبوا كل شهر، وتحتها بيخسروا.',
+    'Could not read the schools.': 'مش قادر أقرا بيانات التعليم.', 'No province to show.': 'مفيش محافظة تتعرض.',
     'World editor': 'محرر العالم', 'nothing is being built': 'مفيش بناء شغال دلوقتي', 'Makes a month': 'بيعمل في الشهر', 'water': 'مية', 'food': 'أكل', 'goods': 'بضاعة', 'Next to it': 'اللي جنبه', 'Owner': 'صاحبها', 'Population': 'سكان', 'Wealth': 'ثروة',
     'People +10%': 'سكان +١٠٪', 'People -10%': 'سكان -١٠٪', 'Wealth +10': 'ثروة +١٠',
     'Take the province': 'ضم المحافظة', 'The province': 'المحافظة', 'Value': 'القيمة',

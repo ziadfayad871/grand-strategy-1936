@@ -174,6 +174,9 @@ namespace GrandStrategy.Presentation
                 case "water": return Json(WaterPanel());
                 case "customs": return Json(CustomsPanel());
                 case "editor": return Json(EditorPanel(Int(args, "province", -1)));
+                case "society": return Json(SocietyPanel());
+                case "spend":
+                    return Json(Command(CommandType.SetSocietySpend, 0, -1, -1, Int(args, "which", 1), Int(args, "value", 10)));
                 case "setowner":
                     return Json(Command(CommandType.SetProvinceOwner, 0, Int(args, "province", -1), -1, Int(args, "nation", 0)));
                 case "setstats":
@@ -1386,6 +1389,49 @@ namespace GrandStrategy.Presentation
 
         /// <summary>The central bank: the one lever the government holds, what prices are doing, and what that
         /// costs the treasury it actually collects.</summary>
+        /// <summary>Schools and hospitals: what the country can read, how well it lives, and what that costs.</summary>
+        private Dictionary<string, object> SocietyPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "society";
+            result["literacy"] = GrandStrategy.Sim.World.Society.LiteracyOf(world, player.Id);
+            result["health"] = GrandStrategy.Sim.World.Society.HealthOf(world, player.Id);
+            result["educationSpend"] = player.EducationSpend;
+            result["healthSpend"] = player.HealthSpend;
+            result["maxSpend"] = GrandStrategy.Sim.World.Society.MaxSpend;
+            result["growAt"] = GrandStrategy.Sim.World.Society.SpendToGrow;
+            result["cost"] = GrandStrategy.Sim.World.Society.MonthlyCost(world, player);
+            result["treasury"] = player.Treasury;
+            result["research"] = GrandStrategy.Sim.Science.ResearchSystem.PointsPerMonth(world, player.Id);
+            List<object> worst = new List<object>();
+            List<KeyValuePair<int, ProvinceState>> ranked = new List<KeyValuePair<int, ProvinceState>>();
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != player.Id) continue;
+                // the provinces where the number reaches the most people come first
+                ranked.Add(new KeyValuePair<int, ProvinceState>(province.Population, province));
+            }
+            ranked.Sort(delegate (KeyValuePair<int, ProvinceState> a, KeyValuePair<int, ProvinceState> b)
+            {
+                int byValue = b.Key.CompareTo(a.Key);
+                return byValue != 0 ? byValue : a.Value.Id.CompareTo(b.Value.Id);
+            });
+            for (int i = 0; i < ranked.Count && i < 3; i++)
+                worst.Add(new Dictionary<string, object>
+                {
+                    { "name", ranked[i].Value.Name }, { "nameAr", ranked[i].Value.NameArabic },
+                    { "literacy", ranked[i].Value.Literacy }, { "health", ranked[i].Value.Health },
+                    { "population", ranked[i].Value.Population }
+                });
+            result["worst"] = worst;
+            return result;
+        }
+
         /// <summary>The world editor: the province in front of the player and what it is worth right now.</summary>
         private Dictionary<string, object> EditorPanel(int provinceId)
         {

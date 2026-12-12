@@ -101,6 +101,7 @@ namespace GrandStrategy.Sim.Commands
         SetTariff = 106,
         SetProvinceOwner = 107,
         SetProvinceStats = 108,
+        SetSocietySpend = 109,
 
         // missiles
         BuildMissile = 85,

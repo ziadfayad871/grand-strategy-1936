@@ -145,6 +145,8 @@
       case 'water': return loadJson('water');
       case 'customs': return loadJson('customs');
       case 'editor': return loadJson('editor');
+      case 'society': return loadJson('society');
+      case 'spend': return loadJson('society');
       case 'setowner': return loadJson('editor');
       case 'setstats': return loadJson('editor');
       case 'tariff': return loadJson('customs');

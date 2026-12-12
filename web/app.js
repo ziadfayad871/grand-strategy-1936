@@ -2913,6 +2913,48 @@
     return 0;
   }
 
+  function showSociety() {
+    GS.call('society', {}).then(function (s) {
+      if (!s || !s.ok) { openSheet(L('Education and health'), '<p class="muted">' + escapeHtml(L('Could not read the schools.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      var rows = '';
+      (s.worst || []).forEach(function (row) {
+        var label = ar ? (row.nameAr || row.name) : row.name;
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
+          '<span class="rr-num">' + escapeHtml(L('reads')) + ' ' + ltr(digits(row.literacy) + '%') +
+          ' · ' + escapeHtml(L('Population')) + ' ' + ltr(digits(row.population)) + '</span></div>' +
+          '<div class="rr-bar' + (row.literacy < 50 ? ' short' : '') + '"><i style="width:' + Math.min(100, row.literacy) + '%"></i></div></div>';
+      });
+      if (!rows) rows = '<p class="muted">' + escapeHtml(L('No province to show.')) + '</p>';
+      // the two levers share one line each: the label sits beside its buttons so the whole sheet fits a phone
+      var levers = '';
+      [['edu', L('Schools'), s.educationSpend], ['health', L('Hospitals'), s.healthSpend]].forEach(function (pair) {
+        levers += '<div class="bank-rates"><span class="lever-name">' + escapeHtml(pair[1]) + ' ' + ltr(digits(pair[2]) + '%') + '</span>';
+        for (var v = 0; v <= s.maxSpend; v += 10) {
+          levers += '<button class="btn tiny' + (v === pair[2] ? ' on' : '') + '" data-spend="' + pair[0] + '" data-value="' + v + '"' +
+            (v === pair[2] ? ' disabled' : '') + '>' + ltr(digits(v) + '%') + '</button>';
+        }
+        levers += '</div>';
+      });
+      var head = '<div class="rr-head">' + escapeHtml(L('Reads and writes')) + ' ' + ltr(digits(s.literacy) + '%') +
+        ' · ' + escapeHtml(L('health')) + ' ' + ltr(digits(s.health)) +
+        ' · ' + escapeHtml(L('costs a month')) + ' ' + ltr(digits(s.cost)) + '</div>' +
+        '<div class="rr-note">' + escapeHtml(L('Above')) + ' ' + ltr(digits(s.growAt) + '%') + ' ' +
+        escapeHtml(L('they gain every month; below it they lose ground.')) + '</div>';
+      openSheet(L('Education and health'), '<div class="dash one">' +
+        block(L('Where the most people live'), [L('Literacy')], head + rows + levers, true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-spend]'), function (button) {
+        button.onclick = function () {
+          var which = button.getAttribute('data-spend') === 'edu' ? 1 : 2;
+          GS.call('spend', { which: which, value: parseInt(button.getAttribute('data-value'), 10) }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            showSociety();
+          }).catch(function (error) { showError(error); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4689,6 +4731,7 @@
       rows.push({ id: 'water', label: L('Water and dams') });
       rows.push({ id: 'customs', label: L('Ports and customs') });
       rows.push({ id: 'editor', label: L('World editor') });
+      rows.push({ id: 'society', label: L('Education and health') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4716,6 +4759,7 @@
     if (id === 'water') return showWater();
     if (id === 'customs') return showCustoms();
     if (id === 'editor') return showEditor();
+    if (id === 'society') return showSociety();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {
