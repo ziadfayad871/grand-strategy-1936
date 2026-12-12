@@ -28,6 +28,11 @@ namespace GrandStrategy.Sim.Ai
         /// <summary>What one AI pass needs and should not recompute: the army total of every nation and the strength
         /// near a province. Scoring asked for both for every candidate province of every nation, and each answer
         /// walked the whole army list.</summary>
+        /// <summary>Diagnostic split of the last pass, in milliseconds: build, attack scoring, the other scores,
+        /// record and execute. Only the perf probe reads it.</summary>
+        public static readonly double[] PhaseMs = new double[4];
+        public static int PhaseCalls;
+
         private sealed class RunContext
         {
             public double[] Total = new double[256];
@@ -49,7 +54,9 @@ namespace GrandStrategy.Sim.Ai
                 byte holder = world.Provinces[p].Controller;
                 if (holder != 0) context.Controlled[holder]++;
             }
+            long a0 = System.Diagnostics.Stopwatch.GetTimestamp();
             Dictionary<byte, List<int>> borders = BuildBorders(simulation);
+            PhaseMs[3] += (System.Diagnostics.Stopwatch.GetTimestamp() - a0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             for (int i = 1; i < world.Nations.Length; i++)
             {
                 NationState nation = world.Nations[i];
@@ -85,6 +92,7 @@ namespace GrandStrategy.Sim.Ai
 
         private static void Decide(Simulation simulation, NationState nation, Dictionary<byte, List<int>> borders, RunContext context)
         {
+            long a0 = System.Diagnostics.Stopwatch.GetTimestamp();
             WorldState world = simulation.World;
             List<Candidate> candidates = new List<Candidate>(16);
 
@@ -93,6 +101,7 @@ namespace GrandStrategy.Sim.Ai
             // The ground worth attacking is across the border, not the nation's own border provinces. Scoring only
             // its own provinces meant a nation at war scored no attack at all unless an enemy had already walked
             // into it, so wars were declared and never fought.
+            long a1 = System.Diagnostics.Stopwatch.GetTimestamp();
             int sample = Math.Min(simulation.Config.BorderProvinceSample, border.Count);
             HashSet<int> considered = new HashSet<int>();
             for (int s = 0; s < sample; s++)
@@ -109,17 +118,18 @@ namespace GrandStrategy.Sim.Ai
                 }
             }
 
-            candidates.Add(ScoreRecruit(simulation, nation));
+            long a2 = System.Diagnostics.Stopwatch.GetTimestamp();
+            candidates.Add(ScoreRecruit(simulation, nation, context));
             candidates.Add(ScoreFortify(simulation, nation, border));
             candidates.Add(ScoreEquipment(simulation, nation));
             candidates.Add(ScoreNuclear(simulation, nation));
-            Candidate peace = ScorePeace(simulation, nation);
+            Candidate peace = ScorePeace(simulation, nation, context);
             if (peace != null) candidates.Add(peace);
-            Candidate alliance = ScoreAlliance(simulation, nation, border);
+            Candidate alliance = ScoreAlliance(simulation, nation, border, context);
             if (alliance != null) candidates.Add(alliance);
             Candidate rebels = ScoreRebels(simulation, nation, border);
             if (rebels != null) candidates.Add(rebels);
-            Candidate spy = ScoreSpy(simulation, nation, border);
+            Candidate spy = ScoreSpy(simulation, nation, border, context);
             if (spy != null) candidates.Add(spy);
             candidates.Add(ScoreTax(simulation, nation));
             candidates.Add(new Candidate { Action = ActionType.Idle, Score = 0.0, TargetProvince = -1 });
@@ -158,6 +168,12 @@ namespace GrandStrategy.Sim.Ai
             world.Decisions.Add(record);
 
             Execute(simulation, nation, best, record);
+            long a3 = System.Diagnostics.Stopwatch.GetTimestamp();
+            double ms = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            PhaseMs[0] += (a1 - a0) * ms;
+            PhaseMs[1] += (a2 - a1) * ms;
+            PhaseMs[2] += (a3 - a2) * ms;
+            PhaseCalls++;
         }
 
         // ------------------------------------------------------------------ scoring
@@ -205,7 +221,7 @@ namespace GrandStrategy.Sim.Ai
             return candidate;
         }
 
-        private static Candidate ScoreRecruit(Simulation simulation, NationState nation)
+        private static Candidate ScoreRecruit(Simulation simulation, NationState nation, RunContext context)
         {
             WorldState world = simulation.World;
             Candidate candidate = new Candidate { Action = ActionType.RecruitArmy };
@@ -213,7 +229,7 @@ namespace GrandStrategy.Sim.Ai
             double need = nation.AtWarWith.Count > 0 ? 1.0 : 0.45;
             // A nation that already fields as many armies as its ground needs does not keep recruiting forever:
             // without this the army bonus outbids every attack and the war never moves.
-            int wanted = Math.Max(2, world.CountControlledBy(nation.Id) / 6);
+            int wanted = Math.Max(2, context.Controlled[nation.Id] / 6);
             if (CountArmies(world, nation.Id) >= wanted) need *= 0.2;
             double affordability = Math.Min(2.0, nation.Treasury / 60.0);
             double manpower = Math.Min(1.0, nation.Manpower / 40.0);
@@ -307,7 +323,7 @@ namespace GrandStrategy.Sim.Ai
             return candidate;
         }
 
-        private static Candidate ScorePeace(Simulation simulation, NationState nation)
+        private static Candidate ScorePeace(Simulation simulation, NationState nation, RunContext context)
         {
             WorldState world = simulation.World;
             if (nation.AtWarWith.Count == 0) return null;
@@ -315,7 +331,7 @@ namespace GrandStrategy.Sim.Ai
             Candidate candidate = new Candidate { Action = ActionType.OfferPeace, TargetNation = enemy };
             double points = 0;
             Add(candidate, ScoreFactor.WarExhaustion, nation.WarExhaustion / 100.0, nation.Weights.Caution * 8, ref points);
-            double ratio = (double)world.CountControlledBy(nation.Id) / Math.Max(1, world.CountControlledBy(enemy));
+            double ratio = (double)context.Controlled[nation.Id] / Math.Max(1, context.Controlled[enemy]);
             double losing = ratio < 1 ? 1.0 - ratio : 0.0;
             Add(candidate, ScoreFactor.EnemyWeakness, losing, nation.Weights.Caution * 6, ref points);
             Add(candidate, ScoreFactor.Aggression, 1.0, -nation.Weights.Aggression * 6, ref points);
@@ -323,7 +339,7 @@ namespace GrandStrategy.Sim.Ai
             return candidate;
         }
 
-        private static Candidate ScoreAlliance(Simulation simulation, NationState nation, List<int> border)
+        private static Candidate ScoreAlliance(Simulation simulation, NationState nation, List<int> border, RunContext context)
         {
             WorldState world = simulation.World;
             if (border == null || border.Count == 0) return null;
@@ -334,7 +350,7 @@ namespace GrandStrategy.Sim.Ai
             if (nation.Allies.Count >= 3) return null;
             Candidate candidate = new Candidate { Action = ActionType.ProposeAlliance, TargetNation = neighbour, TargetProvince = provinceId };
             double points = 0;
-            double weakness = Math.Min(1.5, 1.0 / Math.Max(0.5, world.CountControlledBy(nation.Id) / 8.0));
+            double weakness = Math.Min(1.5, 1.0 / Math.Max(0.5, context.Controlled[nation.Id] / 8.0));
             Add(candidate, ScoreFactor.AllySupport, weakness, nation.Weights.Caution * 5, ref points);
             Add(candidate, ScoreFactor.Reputation, world.Nation(neighbour).ReputationScore(), nation.Weights.Trade * 3, ref points);
             Add(candidate, ScoreFactor.Aggression, 1.0, -nation.Weights.Aggression * 3, ref points);
@@ -358,7 +374,7 @@ namespace GrandStrategy.Sim.Ai
             return candidate;
         }
 
-        private static Candidate ScoreSpy(Simulation simulation, NationState nation, List<int> border)
+        private static Candidate ScoreSpy(Simulation simulation, NationState nation, List<int> border, RunContext context)
         {
             WorldState world = simulation.World;
             if (border == null || border.Count == 0 || nation.Treasury < 40) return null;
@@ -368,7 +384,7 @@ namespace GrandStrategy.Sim.Ai
             Candidate candidate = new Candidate { Action = ActionType.RunSpyMission, TargetNation = owner, TargetProvince = provinceId };
             double points = 0;
             Add(candidate, ScoreFactor.Caution, 1.0, -nation.Weights.Caution * 4, ref points);
-            Add(candidate, ScoreFactor.EnemyWeakness, Math.Min(1.5, 1.0 / Math.Max(0.5, world.CountControlledBy(owner) / 8.0)), nation.Weights.Aggression * 3, ref points);
+            Add(candidate, ScoreFactor.EnemyWeakness, Math.Min(1.5, 1.0 / Math.Max(0.5, context.Controlled[owner] / 8.0)), nation.Weights.Aggression * 3, ref points);
             candidate.Score = points - 7.0;
             return candidate;
         }

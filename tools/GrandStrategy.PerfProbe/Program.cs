@@ -25,6 +25,8 @@ internal static class Program
         bridge.Call("tick", "{\"ticks\":1}");
 
         // which part of a tick costs the frame: turn the profiler on, run a day, read the breakdown
+        Array.Clear(GrandStrategy.Sim.Ai.UtilityBrain.PhaseMs, 0, 4);
+        GrandStrategy.Sim.Ai.UtilityBrain.PhaseCalls = 0;
         Array.Clear(GrandStrategy.Sim.Military.SupplySystem.PhaseMs, 0, 5);
         GrandStrategy.Sim.Military.SupplySystem.PhaseCalls = 0;
         bridge.Call("perf", "{\"on\":true}");
@@ -50,6 +52,7 @@ internal static class Program
             sizes.Add(state.Length);
         }
 
+        Console.WriteLine("ai phases (build, attack, rest) ms: " + string.Join(", ", Array.ConvertAll(GrandStrategy.Sim.Ai.UtilityBrain.PhaseMs, v => v.ToString("0.000"))) + "  calls " + GrandStrategy.Sim.Ai.UtilityBrain.PhaseCalls);
         Console.WriteLine("map " + mapPath + "  nation " + tag + "  rounds " + rounds);
         Report("tick (sim + full state json)", tickMs);
         Report("state only (json build)", stateMs);
