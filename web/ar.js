@@ -54,7 +54,11 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
-    'Industry and armament': 'الصناعة والتسليح المحلي', 'Infrastructure': 'البنية التحتية', 'Nothing is built yet: no finished road, railway, port or fort.': 'لسه مفيش حاجة مبنية: مفيش طريق ولا سكة ولا ميناء ولا حصن خلص.',
+    'Industry and armament': 'الصناعة والتسليح المحلي', 'Infrastructure': 'البنية التحتية', 'Decisions': 'كروت القرارات', 'On the desk': 'على المكتب',
+    'The question': 'السؤال', 'Choose': 'اختار', 'stability': 'استقرار', 'unrest': 'غضب',
+    'literacy': 'قراءة', 'treasury': 'الخزنة', 'the desk waits': 'المكتب مستني',
+    'No card is waiting. One lands every few months.': 'مفيش كارت مستني. واحد بييجي كل كام شهر.',
+    'The desk': 'المكتب', 'Waiting': 'مستني', 'Could not read the desk.': 'مش قادر أقرا المكتب.', 'Nothing is built yet: no finished road, railway, port or fort.': 'لسه مفيش حاجة مبنية: مفيش طريق ولا سكة ولا ميناء ولا حصن خلص.',
     'Build a road here first': 'ابني طريق هنا الأول', 'Weakest': 'الأضعف',
     'against a country average of': 'ومتوسط البلد', 'a road here is worth more than anywhere else': 'طريق هنا بيفرق أكتر من أي مكان تاني', 'its supply is': 'إمدادها', 'Roads': 'طرق',
     'Railways': 'سكك', 'Forts': 'حصون', 'March speed': 'سرعة الزحف', 'Supply': 'الإمداد',

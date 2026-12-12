@@ -178,6 +178,9 @@ namespace GrandStrategy.Presentation
                 case "characters": return Json(CharactersPanel());
                 case "industry": return Json(IndustryPanel());
                 case "infrastructure": return Json(InfrastructurePanel());
+                case "card": return Json(CardPanel());
+                case "answercard":
+                    return Json(Command(CommandType.AnswerCard, 0, -1, -1, Int(args, "option", 0)));
                 case "convert":
                     return Json(Command(CommandType.ConvertFactory, 0, Int(args, "province", -1)));
                 case "gift":
@@ -1405,6 +1408,46 @@ namespace GrandStrategy.Presentation
                 case 2: return "Interior";
                 default: return "Foreign Affairs";
             }
+        }
+
+        /// <summary>The decision card on the player's desk, with its real answers.</summary>
+        private Dictionary<string, object> CardPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            GrandStrategy.Sim.Narrative.Card card = GrandStrategy.Sim.Narrative.DecisionCards.ById(world.PendingCard);
+            result["ok"] = true;
+            result["kind"] = "card";
+            result["pending"] = card != null;
+            result["treasury"] = world.Nation(world.PlayerNation).Treasury;
+            if (card == null) return result;
+            result["id"] = card.Id;
+            result["title"] = card.TitleEnglish;
+            result["titleAr"] = card.TitleArabic;
+            result["body"] = card.BodyEnglish;
+            result["bodyAr"] = card.BodyArabic;
+            List<object> options = new List<object>();
+            for (int i = 0; i < card.Options.Length; i++)
+            {
+                GrandStrategy.Sim.Narrative.CardOption option = card.Options[i];
+                options.Add(new Dictionary<string, object>
+                {
+                    { "index", i },
+                    { "text", option.TextEnglish },
+                    { "textAr", option.TextArabic },
+                    { "result", option.ResultArabic },
+                    { "treasury", option.Treasury },
+                    { "stability", option.Stability },
+                    { "unrest", option.Unrest },
+                    { "literacy", option.Literacy },
+                    { "health", option.Health }
+                });
+            }
+            result["options"] = options;
+            result["expiresIn"] = Math.Max(0, GrandStrategy.Sim.Narrative.DecisionCards.ExpiryMonths -
+                (int)((world.Tick - world.PendingCardSince) / Math.Max(1, _sim.Config.EconomyTicks)));
+            return result;
         }
 
         /// <summary>How well the country is joined up, and where the next road should go.</summary>

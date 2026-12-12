@@ -3088,6 +3088,47 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showCard() {
+    GS.call('card', {}).then(function (c) {
+      if (!c || !c.ok) { openSheet(L('Decisions'), '<p class="muted">' + escapeHtml(L('Could not read the desk.')) + '</p>'); return; }
+      if (!c.pending) {
+        openSheet(L('Decisions'), '<div class="dash one">' + block(L('The desk'), [L('Waiting')],
+          '<p class="muted">' + escapeHtml(L('No card is waiting. One lands every few months.')) + '</p>', true) + '</div>');
+        return;
+      }
+      var ar = settings.lang === 'ar';
+      var title = ar ? (c.titleAr || c.title) : c.title;
+      var body = ar ? (c.bodyAr || c.body) : c.body;
+      var rows = '';
+      (c.options || []).forEach(function (o) {
+        var label = ar ? (o.textAr || o.text) : o.text;
+        // what the answer costs and does, in the same numbers the simulation applies
+        var bits = [];
+        if (o.treasury) bits.push(signedLtr(String(o.treasury)));
+        if (o.stability) bits.push(escapeHtml(L('stability')) + ' ' + signedLtr(String(o.stability)));
+        if (o.unrest) bits.push(escapeHtml(L('unrest')) + ' ' + signedLtr(String(o.unrest)));
+        if (o.literacy) bits.push(escapeHtml(L('literacy')) + ' ' + signedLtr(String(o.literacy)));
+        if (o.health) bits.push(escapeHtml(L('health')) + ' ' + signedLtr(String(o.health)));
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
+          '<span class="rr-num">' + bits.join(' · ') + '</span></div>' +
+          '<div class="row-actions"><button class="btn tiny" data-answer="' + o.index + '">' + escapeHtml(L('Choose')) + '</button></div></div>';
+      });
+      openSheet(L('Decisions'), '<div class="dash one">' +
+        block(L('On the desk'), [L('The question')], '<div class="rr-head">' + escapeHtml(title) + '</div>' +
+          '<div class="rr-note">' + escapeHtml(body) + '</div>' +
+          '<div class="rr-head">' + escapeHtml(L('the desk waits')) + ' ' + ltr(digits(c.expiresIn)) + ' ' +
+          escapeHtml(L('months')) + ' · ' + escapeHtml(L('treasury')) + ' ' + ltr(digits(c.treasury)) + '</div>' + rows, true) + '</div>');
+      Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-answer]'), function (button) {
+        button.onclick = function () {
+          GS.call('answercard', { option: parseInt(button.getAttribute('data-answer'), 10) }).then(function (res) {
+            if (res && res.state) { state = res.state; refresh(); }
+            showCard();
+          }).catch(function (error) { showError(error); });
+        };
+      });
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4868,6 +4909,7 @@
       rows.push({ id: 'characters', label: L('Characters') });
       rows.push({ id: 'industry', label: L('Industry and armament') });
       rows.push({ id: 'infrastructure', label: L('Infrastructure') });
+      rows.push({ id: 'card', label: L('Decisions') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4899,6 +4941,7 @@
     if (id === 'characters') return showCharacters();
     if (id === 'industry') return showIndustry();
     if (id === 'infrastructure') return showInfrastructure();
+    if (id === 'card') return showCard();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

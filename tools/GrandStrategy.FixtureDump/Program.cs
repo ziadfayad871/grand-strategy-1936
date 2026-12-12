@@ -327,6 +327,7 @@ internal static class Program
         bridge.Call("cheat", "{\"which\":4,\"value\":1}");
         Save(outDir, "industry", bridge.Call("industry", "{}"));
         Save(outDir, "infrastructure", bridge.Call("infrastructure", "{}"));
+        Save(outDir, "card", bridge.Call("card", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 
