@@ -3440,6 +3440,53 @@
     });
   }
 
+  // The national focus tree: three paths side by side, one row per focus, with the state the engine reports.
+  function showFocus() {
+    GS.call('focus', {}).then(renderFocus).catch(function (error) { showError(error); });
+  }
+
+  function renderFocus(f) {
+    if (!f || !f.ok) { openSheet(L('National focus'), '<p class="muted">' + escapeHtml(L('Could not read the focus tree.')) + '</p>'); return; }
+    var running = f.currentId
+      ? '<div class="coal-note">' + escapeHtml(L('Working on')) + ' ' + escapeHtml(f.currentName) + ' · ' +
+        ltr(digits(f.currentProgress) + '%') + '</div>'
+      : '<div class="coal-note">' + escapeHtml(L('Nothing is running. Pick a focus.')) + '</div>';
+    var cols = '';
+    (f.paths || []).forEach(function (p) {
+      var rows = '<div class="war-col-title">' + escapeHtml(p.name) + '</div>';
+      (p.rows || []).forEach(function (r) {
+        var chip, action = '';
+        if (r.state === 'done') chip = '<span class="fx-chip done">' + escapeHtml(L('done')) + '</span>';
+        else if (r.state === 'running') {
+          chip = '<span class="fx-chip run">' + ltr(digits(r.progress) + '%') + '</span>';
+        } else if (r.state === 'available') {
+          chip = '<span class="fx-chip ok">' + escapeHtml(L('available')) + '</span>';
+          action = '<button class="btn small" data-focus="' + r.id + '">' + escapeHtml(L('Start')) + '</button>';
+        } else {
+          // the chip stays short and the reason for the lock goes on the line under it, where it fits
+          chip = '<span class="fx-chip off">' + escapeHtml(L('locked')) + '</span>';
+        }
+        var note = r.effect + (r.state === 'locked' && r.reason ? ' · ' + r.reason : '');
+        rows += '<div class="fx-row"><span class="fx-name">' + escapeHtml(r.name) + '</span>' +
+          '<span class="fx-months">' + ltr(digits(r.months)) + ' ' + escapeHtml(L('months')) + '</span>' + chip + action + '</div>' +
+          '<div class="coal-note">' + escapeHtml(note) + '</div>';
+      });
+      cols += '<div>' + rows + '</div>';
+    });
+    openSheet(L('National focus'), '<div class="dash one"><div class="war-sheet">' + running +
+      '<div class="fx-grid">' + cols + '</div></div></div>');
+    document.body.classList.add('sheet-war');
+    Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-focus]'), function (button) {
+      button.onclick = function () {
+        GS.call('startfocus', { focus: Number(button.getAttribute('data-focus')) }).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          if (response && response.message) setText('action-message', response.message);
+          return GS.call('focus', {});
+        }).then(renderFocus).catch(function (error) { showError(error); });
+      };
+    });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -5253,6 +5300,7 @@
     var rows = [
       { id: 'war', label: L('War and peace') },
       { id: 'coalition', label: L('Allies and blockade') },
+      { id: 'focus', label: L('National focus') },
       { id: 'diplomacy', label: L('Diplomacy') },
       { id: 'orgs', label: L('International Organizations') },
       { id: 'debts', label: L('Debt') },
@@ -5299,6 +5347,7 @@
     var player = state && state.player;
     if (id === 'war') return showWar();
     if (id === 'coalition') return showCoalition();
+    if (id === 'focus') return showFocus();
     if (id === 'orgs') { showOrganizations(); return; }
     if (id === 'debts') { showDebts(); return; }
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });

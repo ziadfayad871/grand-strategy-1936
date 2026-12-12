@@ -106,6 +106,8 @@ namespace GrandStrategy.Presentation
                     (int)GrandStrategy.Sim.Diplomacy.PeaceTerm.Truce));
                 case "warscreen": return Json(WarPanel());
                 case "coalition": return Json(CoalitionPanel());
+                case "focus": return Json(FocusPanel());
+                case "startfocus": return Json(Command(CommandType.StartFocus, 0, -1, -1, 0, Int(args, "focus", 0)));
                 case "sanction": return Json(Command(CommandType.ImposeSanctions, NationByTag(Str(args, "tag")), -1));
                 case "liftsanction": return Json(Command(CommandType.LiftSanctions, NationByTag(Str(args, "tag")), -1));
                 case "tradepact": return Json(Command(CommandType.SignTradePact, NationByTag(Str(args, "tag")), -1));
@@ -1855,6 +1857,63 @@ namespace GrandStrategy.Presentation
         /// will refuse.</summary>
         /// <summary>The alliances and the sea war on one screen: who is with you and how close they are to walking
         /// out, and what your blockade is doing to each enemy's money and supply. Every number is the engine's.</summary>
+        /// <summary>The national focus tree: the three paths, what each focus costs in months and pays, and which
+        /// ones are open now. The state of every row is the engine's answer, not the screen's guess.</summary>
+        private Dictionary<string, object> FocusPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "focus";
+            Focus running = FocusTree.ById(player.FocusId);
+            result["currentId"] = player.FocusId;
+            result["currentName"] = running != null ? running.NameAr : "";
+            result["currentProgress"] = player.FocusProgress;
+
+            List<object> paths = new List<object>();
+            for (byte path = 0; path < 3; path++)
+            {
+                List<object> rows = new List<object>();
+                for (int i = 0; i < FocusTree.All.Length; i++)
+                {
+                    Focus focus = FocusTree.All[i];
+                    if (focus.Path != path) continue;
+                    string state;
+                    string reason = "";
+                    if (GrandStrategy.Sim.Politics.FocusSystem.IsDone(player, focus.Id)) state = "done";
+                    else if (player.FocusId == focus.Id) state = "running";
+                    else
+                    {
+                        // the row says whether the path is open to it, not whether a focus is already running:
+                        // pressing one now answers that with the engine's own words
+                        bool prereq = focus.Requires == 0 || GrandStrategy.Sim.Politics.FocusSystem.IsDone(player, focus.Requires);
+                        state = prereq ? "available" : "locked";
+                        if (!prereq)
+                        {
+                            Focus before = FocusTree.ById(focus.Requires);
+                            reason = "لازم " + (before != null ? before.NameAr : "اللي قبله") + " الأول";
+                        }
+                    }
+                    rows.Add(new Dictionary<string, object>
+                    {
+                        { "id", focus.Id }, { "name", focus.NameAr }, { "months", focus.Months },
+                        { "effect", focus.EffectAr }, { "state", state }, { "reason", reason },
+                        { "progress", player.FocusId == focus.Id ? (int)player.FocusProgress : 0 }
+                    });
+                }
+                paths.Add(new Dictionary<string, object>
+                {
+                    { "path", (int)path },
+                    { "name", FocusTree.PathName(path) },
+                    { "rows", rows }
+                });
+            }
+            result["paths"] = paths;
+            return result;
+        }
+
         private Dictionary<string, object> CoalitionPanel()
         {
             Dictionary<string, object> result = new Dictionary<string, object>();

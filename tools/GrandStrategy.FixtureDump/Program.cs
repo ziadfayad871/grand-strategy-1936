@@ -330,6 +330,10 @@ internal static class Program
             }
         }
         Save(outDir, "coalition", bridge.Call("coalition", "{}"));
+        // a focus halfway through, so the tree shows every state on one screen: done, running, available, locked
+        bridge.Call("startfocus", "{\"focus\":1}");
+        bridge.Call("tick", "{\"ticks\":720}");
+        Save(outDir, "focus", bridge.Call("focus", "{}"));
         {
             var claimWorld = bridge.Simulation.World;
             NationState claimPlayer = claimWorld.Nation(claimWorld.PlayerNation);

@@ -159,6 +159,8 @@
       case 'water': return loadJson('water');
       // the war screen: the real payload the simulation produced, both sides of the same war recorded
       case 'coalition': return loadJson('coalition');
+      case 'focus': return loadJson('focus');
+      case 'startfocus': return withState({ accepted: true, message: '' });
       case 'warscreen':
         return loadJson(params.get('war') === 'losing' ? 'warscreen-losing' : 'warscreen');
       case 'truce':
