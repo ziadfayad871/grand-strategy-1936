@@ -39,7 +39,7 @@ namespace GrandStrategy.Android
         private TextView _startup;
         private bool _ready;
         private string _provider = "WebView: provider not yet available";
-        private string DiagnosticTitle => _provider + " | Android " + Build.VERSION.Release + " | IMPERIUM 1.128.0\n";
+        private string DiagnosticTitle => _provider + " | Android " + Build.VERSION.Release + " | IMPERIUM 1.129.0\n";
         private string _stage = "Android activity";
 
         private void StartupFailure(string message)
@@ -69,6 +69,7 @@ namespace GrandStrategy.Android
                 _startup.SetBackgroundColor(Color.ParseColor("#182334"));
                 _startup.SetPadding(30, 24, 30, 20);
                 _startup.LayoutDirection = global::Android.Views.LayoutDirection.Ltr;
+                _startup.Visibility = global::Android.Views.ViewStates.Invisible;
                 root.AddView(_startup, new FrameLayout.LayoutParams(-1, -2));
                 SetContentView(root);
                 _stage = "Reading bundled maps";
@@ -246,7 +247,8 @@ namespace GrandStrategy.Android
                 _activity.RunOnUiThread(() =>
                 {
                     _activity._ready = true;
-                    _activity.StartupFailure(status?.Substring(0, Math.Min(status.Length, 2000)) ?? "Unknown startup problem");
+                    if (!string.Equals(status, "ready", StringComparison.Ordinal))
+                        _activity.StartupFailure(status?.Substring(0, Math.Min(status.Length, 500)) ?? "Unknown startup problem");
                 });
             }
 

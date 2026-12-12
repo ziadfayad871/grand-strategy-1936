@@ -7,58 +7,42 @@
 <script>
 (function (w, d) {
   var files = ['nations-data.js', 'map.js', 'bridge.js', 'ar.js', 'app.js'];
-  var minimumChromium = 85; // Compatibility target, not a launch gate.
-  var outcomes = [], errors = [], features = [], active = '', game = 'waiting for scripts';
-  var css = 'position:fixed;top:0;right:0;left:0;max-height:75%;pointer-events:none;z-index:2147483647;background:#182334;color:white;margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:break-word;overflow:auto;font:16px/1.2 sans-serif;';
-  function draw() {
-    if (!d.body) return;
-    var panel = d.getElementById('boot-failure');
-    if (!panel) { panel = d.createElement('pre'); panel.id = 'boot-failure'; panel.style.cssText = css; d.body.appendChild(panel); }
-    var engine = /Chrome\/(\d+)/.exec(navigator.userAgent);
-    var compatibility = engine && Number(engine[1]) < minimumChromium ? 'Below Chrome ' + minimumChromium + ' target\n' : '';
-    var text = navigator.userAgent + '\n' + compatibility + '\n' + features.join('  ') + '\n\nScripts: ' + outcomes.join('  ') +
-      (active ? '  Loading ' + active : '') + '\nStart: ' + game + (errors.length ? '\n' + errors.slice(0, 3).join('\n') : '');
-    panel.textContent = text;
-    try { if (w.GSAndroid && typeof w.GSAndroid.startupStatus === 'function') w.GSAndroid.startupStatus(text); } catch (ignored) {}
+  var firstError = '';
+  function report(status) {
+    try {
+      if (w.GSAndroid && typeof w.GSAndroid.startupStatus === 'function') w.GSAndroid.startupStatus(status);
+    } catch (ignored) {}
   }
-  function error(text) { errors.push(String(text)); draw(); }
-  w.onerror = function (message, source, line, column) {
-    error((active || (source || '').split('/').pop() || 'JS') + ':' + line + ':' + column + ' ' + message);
+  function fail(text) {
+    if (firstError) return;
+    firstError = text;
+    report(text);
+  }
+  w.onerror = function (message, source, line) {
+    if (!w.__ready) fail((source || '').split('/').pop() + ':' + line + ' ' + message);
     return false;
   };
-  w.addEventListener('unhandledrejection', function (event) { error('Rejected promise: ' + event.reason); });
+  w.addEventListener('unhandledrejection', function (event) {
+    if (!w.__ready) fail('Startup error: ' + event.reason);
+  });
   w.addEventListener('error', function (event) {
-    if (event.target && event.target.tagName === 'LINK') error('Asset load failed: ' + event.target.getAttribute('href'));
+    if (!w.__ready && event.target && event.target.tagName === 'LINK')
+      fail('Asset load failed: ' + event.target.getAttribute('href'));
   }, true);
-  w.GSStartup = function (status) { game = status; draw(); };
-  function probe(label, expression) {
-    var pass = false;
-    try { pass = !!new Function('return (' + expression + ');')(); } catch (ignored) {}
-    features.push(label + (pass ? ': OK' : ': NO'));
-  }
-  probe('?.', '({a:1})?.a === 1');
-  probe('??', '(null ?? 1) === 1');
-  probe('Arrow', '(() => 1)() === 1');
-  probe('Template', '`x${1}` === "x1"');
-  probe('Async/await', 'typeof (async function () { return await 1; }) === "function"');
-  probe('Class fields', '(new (class { x = 1; })()).x === 1');
-  probe('Array.at', '[1].at(-1) === 1');
-  probe('Object.hasOwn', 'Object.hasOwn({x:1}, "x")');
-  probe('structuredClone', 'structuredClone({x:1}).x === 1');
-  probe('CSS :has()', 'CSS.supports("selector(:has(*))")');
+  w.GSStartup = function (status) {
+    if (status !== 'ready') { fail(status); return; }
+    if (!firstError) report('ready');
+  };
   function load(i) {
-    active = files[i] || '';
-    draw();
-    if (!active) return;
+    if (i === files.length) return;
     var script = d.createElement('script');
-    var name = active, failures = errors.length;
-    script.src = name;
+    script.src = files[i];
     script.async = false;
-    script.onload = function () { outcomes.push(name + (failures < errors.length ? ' ERROR' : ' OK')); load(i + 1); };
-    script.onerror = function () { outcomes.push(name + ' FAILED'); error('Asset load failed: ' + name); load(i + 1); };
+    script.onload = function () { load(i + 1); };
+    script.onerror = function () { fail('Asset load failed: ' + files[i]); load(i + 1); };
     d.head.appendChild(script);
   }
-  d.addEventListener('DOMContentLoaded', function () { draw(); load(0); });
+  d.addEventListener('DOMContentLoaded', function () { load(0); });
 })(window, document);
 </script>
 
