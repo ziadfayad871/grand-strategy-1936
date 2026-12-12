@@ -215,6 +215,16 @@ internal static class Program
             }
             for (int i = 0; i < 6; i++) bridge.Call("tanks", "{\"army\":" + armed.Id + "}");
             for (int i = 0; i < 3; i++) bridge.Call("planes", "{\"army\":" + armed.Id + "}");
+            // a real base on our own ground, built by the engine, so the map render has one to draw
+            for (int i = 0; i < world.Provinces.Length; i++)
+            {
+                if (world.Provinces[i].Owner != playerNation || world.Provinces[i].IsCapital) continue;
+                if (GrandStrategy.Sim.World.BaseSystem.At(world, (byte)i) != null) continue;
+                world.Nation((byte)playerNation).Treasury += GrandStrategy.Sim.World.BaseSystem.BuildCost;
+                string built = bridge.Call("buildbase", "{\"province\":" + i + ",\"kind\":1}");
+                Console.WriteLine("base staged: province " + i + " -> " + built.Substring(0, Math.Min(90, built.Length)));
+                break;
+            }
             Save(outDir, "state-armed", bridge.Call("state", "{}"));
             Save(outDir, "army-armed", bridge.Call("selectarmy", "{\"id\":" + armed.Id + "}"));
             // a state that really carries armies, so the map can be driven through the tap-to-move flow
