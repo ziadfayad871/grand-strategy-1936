@@ -147,6 +147,8 @@
       case 'editor': return loadJson('editor');
       case 'society': return loadJson('society');
       case 'characters': return loadJson('characters');
+      case 'industry': return loadJson('industry');
+      case 'convert': return loadJson('industry');
       case 'gift': return loadJson('characters');
       case 'spend': return loadJson('society');
       case 'setowner': return loadJson('editor');

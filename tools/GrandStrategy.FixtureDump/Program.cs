@@ -301,6 +301,18 @@ internal static class Program
         if (editorAt >= 0) Save(outDir, "editor", bridge.Call("editor", "{\"province\":" + editorAt + "}"));
         Save(outDir, "society", bridge.Call("society", "{}"));
         Save(outDir, "characters", bridge.Call("characters", "{}"));
+        // a finished civilian factory so the industry screen has something to convert
+        bridge.Call("cheat", "{\"which\":1,\"value\":2000}");
+        var industryWorld = bridge.Simulation.World;
+        for (int p = 0; p < industryWorld.Provinces.Length; p++)
+        {
+            if (industryWorld.Provinces[p].Controller != industryWorld.PlayerNation) continue;
+            if (industryWorld.Provinces[p].Building != 0) continue;
+            bridge.Call("build", "{\"province\":" + p + ",\"kind\":3}");
+            break;
+        }
+        bridge.Call("cheat", "{\"which\":4,\"value\":1}");
+        Save(outDir, "industry", bridge.Call("industry", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 

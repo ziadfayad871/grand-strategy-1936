@@ -176,6 +176,9 @@ namespace GrandStrategy.Presentation
                 case "editor": return Json(EditorPanel(Int(args, "province", -1)));
                 case "society": return Json(SocietyPanel());
                 case "characters": return Json(CharactersPanel());
+                case "industry": return Json(IndustryPanel());
+                case "convert":
+                    return Json(Command(CommandType.ConvertFactory, 0, Int(args, "province", -1)));
                 case "gift":
                     return Json(Command(CommandType.GiftCharacter, 0, -1, -1, Int(args, "which", 1), Int(args, "id", 0)));
                 case "spend":
@@ -1401,6 +1404,61 @@ namespace GrandStrategy.Presentation
                 case 2: return "Interior";
                 default: return "Foreign Affairs";
             }
+        }
+
+        /// <summary>What the factories are, what they make, and what the armies ask of them.</summary>
+        private Dictionary<string, object> IndustryPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            GrandStrategy.Sim.Economy.IndustryReport report = GrandStrategy.Sim.Economy.Industry.Of(_sim, player);
+            result["ok"] = true;
+            result["kind"] = "industry";
+            result["civilian"] = report.CivilianFactories;
+            result["military"] = report.MilitaryFactories;
+            result["goods"] = report.Goods;
+            result["weapons"] = report.Weapons;
+            result["steel"] = Math.Round(report.SteelRatio * 100);
+            result["needed"] = report.WeaponsNeeded;
+            result["stock"] = player.Weapons;
+            result["convertCost"] = report.ConvertCost;
+            result["convertMonths"] = report.ConvertMonths;
+            result["treasury"] = player.Treasury;
+            // the first finished civilian factory, which is what the convert button would use
+            int candidate = -1;
+            for (int p = 0; p < world.Provinces.Length; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != player.Id) continue;
+                if (province.Building != (byte)GrandStrategy.Sim.Economy.BuildingKind.CivilianFactory) continue;
+                if (province.BuildProgress < 100) continue;
+                candidate = p;
+                break;
+            }
+            result["candidate"] = candidate;
+            result["candidateName"] = candidate >= 0 ? world.Provinces[candidate].Name : "";
+            result["candidateNameAr"] = candidate >= 0 ? world.Provinces[candidate].NameArabic : "";
+            result["canConvert"] = candidate >= 0 && player.Treasury >= report.ConvertCost;
+            // what the missing coal and iron cost the line, in the same numbers the monthly run uses
+            GrandStrategy.Sim.Economy.ResourceLine[] resources = GrandStrategy.Sim.Economy.Resources.Compute(world, player);
+            result["weaponsPercent"] = Math.Round(GrandStrategy.Sim.Economy.Resources.WeaponsMultiplier(resources) * 100);
+            result["goodsPercent"] = Math.Round(GrandStrategy.Sim.Economy.Resources.GoodsMultiplier(resources) * 100);
+            List<object> plants = new List<object>();
+            for (int p = 0; p < world.Provinces.Length && plants.Count < 2; p++)
+            {
+                ProvinceState province = world.Provinces[p];
+                if (province.Controller != player.Id) continue;
+                if (province.Building != (byte)GrandStrategy.Sim.Economy.BuildingKind.MilitaryIndustry) continue;
+                plants.Add(new Dictionary<string, object>
+                {
+                    { "name", province.Name }, { "nameAr", province.NameArabic },
+                    { "weapons", province.Weapons }, { "done", province.BuildProgress >= 100 }
+                });
+            }
+            result["plants"] = plants;
+            return result;
         }
 
         /// <summary>The men who run the country and command its armies, and how close each is to taking an offer.</summary>

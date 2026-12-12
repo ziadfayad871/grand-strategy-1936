@@ -103,6 +103,7 @@ namespace GrandStrategy.Sim.Commands
         SetProvinceStats = 108,
         SetSocietySpend = 109,
         GiftCharacter = 110,
+        ConvertFactory = 111,
 
         // missiles
         BuildMissile = 85,

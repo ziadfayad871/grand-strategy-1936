@@ -186,6 +186,8 @@ namespace GrandStrategy.Sim.Engine
                     return GrandStrategy.Sim.World.Society.SetSpend(this, command, actor);
                 case CommandType.GiftCharacter:
                     return GrandStrategy.Sim.Politics.Betrayal.Gift(this, command, actor);
+                case CommandType.ConvertFactory:
+                    return GrandStrategy.Sim.Economy.Industry.Convert(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:

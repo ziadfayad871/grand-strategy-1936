@@ -2996,6 +2996,54 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showIndustry() {
+    GS.call('industry', {}).then(function (d) {
+      if (!d || !d.ok) { openSheet(L('Industry and armament'), '<p class="muted">' + escapeHtml(L('Could not read the factories.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      var head = '<div class="rr-head">' + escapeHtml(L('Civilian factories')) + ' ' + ltr(digits(d.civilian)) +
+        ' · ' + escapeHtml(L('Arms plants')) + ' ' + ltr(digits(d.military)) +
+        ' · ' + escapeHtml(L('steel')) + ' ' + ltr(digits(d.steel) + '%') + '</div>';
+      var rows = '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(L('Goods a month')) + '</span>' +
+        '<span class="rr-num">' + ltr(digits(d.goods)) + '</span></div>' +
+        '<div class="rr-bar"><i style="width:' + Math.min(100, d.goods) + '%"></i></div></div>' +
+        '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(L('Weapons a month')) + '</span>' +
+        '<span class="rr-num">' + ltr(digits(d.weapons)) + ' · ' + escapeHtml(L('the armies need')) + ' ' + ltr(digits(d.needed)) + '</span></div>' +
+        '<div class="rr-bar' + (d.weapons < d.needed ? ' short' : '') + '"><i style="width:' +
+        Math.round(Math.min(100, d.needed ? d.weapons * 100 / d.needed : 100)) + '%"></i></div></div>' +
+        '<div class="rr-head">' + escapeHtml(L('Weapons in store')) + ' ' + ltr(digits(d.stock)) + '</div>';
+      var convert = '';
+      if (d.candidate >= 0) {
+        var place = ar ? (d.candidateNameAr || d.candidateName) : d.candidateName;
+        convert = '<div class="rr-note">' + escapeHtml(L('Turn the civilian factory in')) + ' ' + escapeHtml(place) +
+          ' ' + escapeHtml(L('into an arms plant')) + ' · ' + ltr(digits(d.convertCost)) + ' · ' +
+          ltr(digits(d.convertMonths)) + ' ' + escapeHtml(L('months')) + '</div>' +
+          '<div class="row-actions"><button class="btn tiny" id="convert-plant"' + (d.canConvert ? '' : ' disabled') + '>' +
+          escapeHtml(L('Convert')) + '</button></div>';
+      } else {
+        convert = '<div class="rr-note">' + escapeHtml(L('No finished civilian factory to convert yet.')) + '</div>';
+      }
+      // what the country does not dig up, it does not make: the line's real ceiling
+      convert += '<div class="rr-note">' + escapeHtml(L('Without coal and iron the line makes')) + ' ' +
+        ltr(digits(d.weaponsPercent) + '%') + ' ' + escapeHtml(L('of its weapons and')) + ' ' +
+        ltr(digits(d.goodsPercent) + '%') + ' ' + escapeHtml(L('of its goods')) + '</div>';
+      (d.plants || []).forEach(function (plant) {
+        var plantName = ar ? (plant.nameAr || plant.name) : plant.name;
+        convert += '<div class="rr-head">' + escapeHtml(L('Arms plant')) + ': ' + escapeHtml(plantName) + ' · ' +
+          ltr(digits(plant.weapons)) + ' ' + escapeHtml(L('Weapons a month')) +
+          (plant.done ? '' : ' · ' + escapeHtml(L('building'))) + '</div>';
+      });
+      openSheet(L('Industry and armament'), '<div class="dash one">' +
+        block(L('The factories'), [L('Output')], head + rows + convert, true) + '</div>');
+      var button = $('convert-plant');
+      if (button) button.onclick = function () {
+        GS.call('convert', { province: d.candidate }).then(function (res) {
+          if (res && res.state) { state = res.state; refresh(); }
+          showIndustry();
+        }).catch(function (error) { showError(error); });
+      };
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4774,6 +4822,7 @@
       rows.push({ id: 'editor', label: L('World editor') });
       rows.push({ id: 'society', label: L('Education and health') });
       rows.push({ id: 'characters', label: L('Characters') });
+      rows.push({ id: 'industry', label: L('Industry and armament') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4803,6 +4852,7 @@
     if (id === 'editor') return showEditor();
     if (id === 'society') return showSociety();
     if (id === 'characters') return showCharacters();
+    if (id === 'industry') return showIndustry();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {
