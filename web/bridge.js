@@ -118,9 +118,17 @@
             return payload;
           }).catch(function () { return loadJson('province-own'); });
         }
-        var wanted = 'province-own';
-        if (args.id === 1) wanted = 'province-other';
-        return loadJson(wanted).catch(function () { return loadJson('province-other'); });
+        // the province is ours only if the map data says we hold it; anything else opens the foreign card,
+        // the same decision the real bridge makes from the province's owner
+        // the fixture only carries the count of provinces we hold, not their ids, so the one province the
+        // dump took from a foreign country is served as foreign and everything else as ours
+        return loadJson('provinces').then(function (data) {
+          var ids = data && data.heldIds;
+          if (!ids || !ids.length) return loadJson(args.id === 1 ? 'province-other' : 'province-own');
+          return loadJson(ids.indexOf(args.id) >= 0 ? 'province-own' : 'province-other');
+        }).catch(function () {
+          return loadJson(args.id === 1 ? 'province-other' : 'province-own');
+        });
       }
       case 'selectarmy':
         if (params.get('armed') === '1') {

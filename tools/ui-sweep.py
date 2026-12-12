@@ -47,6 +47,14 @@ SCAN = """() => {
   }
 
   // empty cells: a label or a value that is drawn but holds nothing at all
+  // a flag or any other image that failed to load: naturalWidth 0 means the browser drew nothing
+  for (const img of document.querySelectorAll('img')) {
+    if (!visible(img)) continue;
+    if (img.getAttribute('src') && (img.naturalWidth === 0 || img.complete === false)) {
+      out.empty.push({cls: 'broken-image', text: (img.getAttribute('src') || '').slice(-28)});
+    }
+  }
+
   const CELLS = '.stat-value, .pval, .ri-val, .rb b, .hud-stat b, .tile-val, .tech-row-meta, .tp-eff, .gauge-lab';
   for (const c of document.querySelectorAll(CELLS)) {
     if (!visible(c)) continue;
