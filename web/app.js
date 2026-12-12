@@ -2755,6 +2755,39 @@
     }).catch(function (error) { showError(error); });
   }
 
+  function showResources() {
+    GS.call('resources', {}).then(function (r) {
+      if (!r || !r.ok) { openSheet(L('Natural resources'), '<p class="muted">' + escapeHtml(L('Could not read the resources.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
+      var rows = '';
+      (r.rows || []).forEach(function (row) {
+        var pct = Math.round(Math.min(1, row.ratio) * 100);
+        var label = ar ? (row.nameAr || row.name) : row.name;
+          // the resource, whether it is short, and its numbers sit on one line so all four fit without scrolling
+        rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(L(label)) + ' · ' +
+          escapeHtml(row.ratio >= 1 ? L('enough') : L('short')) + '</span>' +
+          '<span class="rr-num">' + ltr(digits(Math.round(row.output))) + ' ' + escapeHtml(L('of')) + ' ' +
+            ltr(digits(Math.round(row.need))) + '</span></div>' +
+          '<div class="rr-bar' + (row.ratio < 1 ? ' short' : '') + '"><i style="width:' + pct + '%"></i></div></div>';
+      });
+      if (!rows) rows = '<p class="muted">' + escapeHtml(L('Nothing is coming out of the ground.')) + '</p>';
+      // the worst gap is the one the player has to fix first, so it gets the third tile by name
+      var worst = null;
+      (r.rows || []).forEach(function (row) {
+        if (!worst || row.ratio < worst.ratio) worst = row;
+      });
+      var worstName = worst ? (ar ? (worst.nameAr || worst.name) : worst.name) : '';
+      // one line of consequence instead of three tiles: the sheet has to show all four resources without scrolling
+      var head = '<div class="rr-head">' + escapeHtml(L('Weapons from the factories')) + ' ' + ltr(digits(Math.round(r.weapons)) + '%') +
+        ' · ' + escapeHtml(L('Goods from the factories')) + ' ' + ltr(digits(Math.round(r.goods)) + '%') +
+        ' · ' + escapeHtml(L('Worst gap')) + ': ' + escapeHtml(worstName ? L(worstName) : '-') + '</div>';
+      openSheet(L('Natural resources'), '<div class="dash one">' +
+        block(L('What the country digs up'), [L('Output'), L('Need')], head + rows +
+          '<div class="rr-note">' + escapeHtml(L('A province carries its share of the country figure, by population.')) +
+          '</div>', true) + '</div>');
+    }).catch(function (error) { showError(error); });
+  }
+
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
@@ -4505,6 +4538,7 @@
       // the console only exists in a world that was started with it, and the menu says so either way
       rows.push({ id: 'press', label: L('Press') });
       rows.push({ id: 'bank', label: L('Central bank') });
+      rows.push({ id: 'resources', label: L('Natural resources') });
       rows.push({ id: 'console', label: L('Console') });
       rows.push({ id: 'cheats', label: L('Cheats') + ': ' + onOff(state.cheatsEnabled) });
       rows.push({ id: 'autoarmy', label: L('Auto-recruit') + ': ' + onOff(player.autoArmy) });
@@ -4528,6 +4562,7 @@
     if (id === 'autobuild') return simpleCall('automation', { which: 1 });
     if (id === 'press') return showPress();
     if (id === 'bank') return showBank();
+    if (id === 'resources') return showResources();
     if (id === 'console') return showConsole();
     if (id === 'cheats') {
       return GS.call('setcheats', { on: !(state && state.cheatsEnabled) }).then(function (payload) {

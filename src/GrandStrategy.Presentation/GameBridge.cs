@@ -170,6 +170,7 @@ namespace GrandStrategy.Presentation
                 case "politics": return Json(PoliticsPanel());
                 case "press": return Json(PressPanel());
                 case "bank": return Json(BankPanel());
+                case "resources": return Json(ResourcesPanel());
                 case "interest": return Json(Command(CommandType.SetInterestRate, 0, -1, -1, Int(args, "rate", 8)));
                 case "addresspress": return Json(Command(CommandType.AddressPress, 0, -1));
                 case "muzzlepress": return Json(Command(CommandType.MuzzlePress, 0, -1));
@@ -1314,6 +1315,42 @@ namespace GrandStrategy.Presentation
 
         /// <summary>The central bank: the one lever the government holds, what prices are doing, and what that
         /// costs the treasury it actually collects.</summary>
+        /// <summary>What the country digs up against what it needs, in thousand tonnes a month.</summary>
+        private Dictionary<string, object> ResourcesPanel()
+        {
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            if (_sim == null) { result["ok"] = false; return result; }
+            WorldState world = _sim.World;
+            NationState player = world.Nation(world.PlayerNation);
+            result["ok"] = true;
+            result["kind"] = "resources";
+            GrandStrategy.Sim.Economy.ResourceLine[] lines = GrandStrategy.Sim.Economy.Resources.Compute(world, player);
+            List<object> rows = new List<object>();
+            for (int k = 0; k < GrandStrategy.Sim.Economy.Resources.KindCount; k++)
+            {
+                Dictionary<string, object> row = new Dictionary<string, object>();
+                row["name"] = GrandStrategy.Sim.Economy.Resources.NamesEn[k];
+                row["nameAr"] = GrandStrategy.Sim.Economy.Resources.NamesAr[k];
+                row["output"] = Math.Round(lines[k].Output, 1);
+                row["need"] = Math.Round(lines[k].Need, 1);
+                row["ratio"] = Math.Round(lines[k].Ratio, 3);
+                int biggest = GrandStrategy.Sim.Economy.Resources.BiggestProducer(world, player,
+                    (GrandStrategy.Sim.Economy.ResourceKind)k);
+                row["top"] = biggest >= 0 ? world.Provinces[biggest].Name : "";
+                row["topAr"] = biggest >= 0 ? world.Provinces[biggest].NameArabic : "";
+                rows.Add(row);
+            }
+            result["rows"] = rows;
+            result["weapons"] = Math.Round(GrandStrategy.Sim.Economy.Resources.WeaponsMultiplier(lines) * 100);
+            result["goods"] = Math.Round(GrandStrategy.Sim.Economy.Resources.GoodsMultiplier(lines) * 100);
+            double income = 0;
+            for (int k = 0; k < GrandStrategy.Sim.Economy.Resources.KindCount; k++)
+                if (lines[k].Output > lines[k].Need) income += lines[k].Output - lines[k].Need;
+            result["surplus"] = Math.Round(income, 1);
+            result["tag"] = player.Tag;
+            return result;
+        }
+
         private Dictionary<string, object> BankPanel()
         {
             Dictionary<string, object> result = new Dictionary<string, object>();

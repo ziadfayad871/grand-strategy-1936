@@ -54,6 +54,13 @@
     'A higher rate pulls prices down and slows the country; a lower one lets prices run and eats what the treasury collects.':
       'فايدة أعلى بتنزّل الأسعار وبتّهدي البلد، وفايدة أقل بتسيب الأسعار تجري وبتاكل من اللي الخزانة بتحصّله',
     'Could not read the bank.': 'مش قادر أقرا البنك',
+    'Natural resources': 'الموارد الطبيعية', 'What the country digs up': 'اللي البلد بتطلعه من الأرض',
+    'Output': 'إنتاج', 'Need': 'احتياج', 'of': 'من', 'enough': 'كفاية', 'short': 'نقص',
+    'A province carries its share of the country figure, by population.': 'كل محافظة واخدة نصيبها من رقم البلد على قد سكانها.', 'Weapons from the factories': 'الأسلحة من المصانع',
+    'Goods from the factories': 'البضاعة من المصانع', 'Worst gap': 'أكبر نقص',
+    'Could not read the resources.': 'مش قادر أقرا الموارد.',
+    'Nothing is coming out of the ground.': 'مفيش حاجة بتطلع من الأرض.',
+    'rioting': 'بيتظاهروا', 'Oil': 'بترول', 'Coal': 'فحم', 'Iron': 'حديد', 'Rubber': 'مطاط',
     'Press': 'الصحافة', 'On the front page': 'على الصفحة الأولى', 'Stories': 'الأخبار',
     'The government': 'الحكومة', 'Answers': 'الردود', 'Muzzles': 'مرات كتم الصحافة',
     'Address the country': 'كلّم البلد', 'Muzzle the papers': 'اكمم الصحافة',

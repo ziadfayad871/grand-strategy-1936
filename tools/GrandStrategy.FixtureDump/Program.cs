@@ -261,6 +261,7 @@ internal static class Program
         // twelve months of prices so the bank chart is drawn from real readings, not an empty line
         for (int month = 0; month < 12; month++) bridge.Call("tick", "{\"ticks\":720}");
         Save(outDir, "bank", bridge.Call("bank", "{}"));
+        Save(outDir, "resources", bridge.Call("resources", "{}"));
         Save(outDir, "unrest", bridge.Call("unrest", "{}"));
         Save(outDir, "state-later", bridge.Call("state", "{}"));
 

@@ -31,6 +31,11 @@ namespace GrandStrategy.Sim.Economy
                 armyWeaponsNeeded += Math.Max(1, army.Strength / 40);
             }
 
+            // one resource reading per nation for the whole month, not one per province
+            ResourceLine[][] resourceLines = new ResourceLine[world.Nations.Length][];
+            for (int i = 1; i < world.Nations.Length; i++)
+                if (world.Nations[i] != null) resourceLines[i] = Resources.Compute(world, world.Nations[i]);
+
             for (int p = 0; p < world.Provinces.Length; p++)
             {
                 ProvinceState province = world.Provinces[p];
@@ -59,6 +64,10 @@ namespace GrandStrategy.Sim.Economy
                     trade += spec.Trade;
                     tax += spec.Tax;
                 }
+
+                // what the country digs up caps what its factories can make: coal and iron for weapons, coal for goods
+                weapons *= Resources.WeaponsMultiplier(resourceLines[nation.Id]);
+                goods *= Resources.GoodsMultiplier(resourceLines[nation.Id]);
 
                 int madeFood = (int)Math.Ceiling(food);
                 int madeWater = (int)Math.Ceiling(water);
