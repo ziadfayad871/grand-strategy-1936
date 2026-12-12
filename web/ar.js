@@ -71,6 +71,8 @@
     'Terms': 'الشروط',
     'Claims': 'المطالبات',
     'resistance': 'المقاومة',
+    'The ground you hold': 'الأرض اللي ماسكها',
+    'None of their ground is in your hands.': 'مفيش أرض منهم في إيدك.',
     'an army is holding it': 'فيه جيش ماسكها',
     'needs an army in it': 'محتاجة جيش فيها',
     'Claimed': 'اللي طالب بيه',

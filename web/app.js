@@ -3224,78 +3224,81 @@
     GS.call('warscreen', {}).then(renderWar).catch(function (error) { showError(error); });
   }
 
+  // One war fills the screen: the terms in a compact column of 40px rows, the ground you hold and the claims
+  // beside them. Nothing scrolls: the whole sheet is built to fit the phone's 360px height.
   function renderWar(w) {
     if (!w || !w.ok) { openSheet(L('War and peace'), '<p class="muted">' + escapeHtml(L('Could not read the wars.')) + '</p>'); return; }
     var wars = w.wars || [];
     if (!wars.length) {
-      openSheet(L('War and peace'), '<div class="dash one">' + block(L('The war'), [L('Terms')],
+      openSheet(L('War and peace'), '<div class="dash one">' + block(L('The war'), [],
         '<div class="rr-note">' + escapeHtml(L('You are not at war with anyone right now.')) + '</div>' +
         '<div class="rr-note">' + escapeHtml(L('A war starts from a country card, and its goal is chosen there.')) + '</div>', true) + '</div>');
       return;
     }
-    var html = '';
-    wars.forEach(function (war) {
-      var name = settings.lang === 'ar' ? (war.nameAr || war.name) : war.name;
-      // the ground you are holding: each province and whether an army is standing in it
-      var heldLines = '';
+    var ar = settings.lang === 'ar';
+    var war = wars[0];
+    var name = ar ? (war.nameAr || war.name) : war.name;
+    var top = '<div class="war-top"><span class="war-name">' + escapeHtml(name) + '</span>' +
+      '<span class="war-goal">' + escapeHtml(L('Goal')) + ' ' + escapeHtml(war.goal) + '</span>' +
+      (wars.length > 1 ? '<span class="war-goal">+' + ltr(digits(wars.length - 1)) + '</span>' : '') + '</div>' +
+      '<div class="war-line">' + escapeHtml(war.explain) + ' · ' +
+      escapeHtml(L('Their score')) + ' ' + ltr(digits(war.enemyScore)) + ' · ' +
+      escapeHtml(L('Their exhaustion')) + ' ' + ltr(digits(war.theirExhaustion)) + '</div>' +
+      '<div class="rr-bar"><i style="width:' + Math.max(0, Math.min(100, war.score)) + '%"></i></div>';
+
+    // the terms: the condition on the right, its answer beside it, the button on the left, one row each
+    var terms = '<div class="war-col-title">' + escapeHtml(L('Terms')) + '</div>';
+    (war.terms || []).forEach(function (term) {
+      var control = '';
+      if (term.accepts) {
+        if (term.id === 'peacecede') {
+          var opts = '';
+          (war.cede || []).forEach(function (c) {
+            opts += '<option value="' + c.id + '">' + escapeHtml(ar ? (c.nameAr || c.name) : c.name) + '</option>';
+          });
+          control = '<span class="war-ask"><select class="war-pick" data-tag="' + war.tag + '">' + opts + '</select>' +
+            '<button class="btn small" data-war-term="' + term.id + '" data-tag="' + war.tag + '">' +
+            escapeHtml(L('Offer')) + '</button></span>';
+        } else {
+          var label = escapeHtml(L('Offer'));
+          if (term.id === 'peacetribute') label += ' ' + ltr(digits(term.tribute));
+          control = '<button class="btn small" data-war-term="' + term.id + '" data-tag="' + war.tag +
+            '" data-amount="' + (term.tribute || 0) + '">' + label + '</button>';
+        }
+      } else {
+        control = '<span class="t-need">' + escapeHtml(L('needs')) + ' ' + ltr(digits(term.need)) + '</span>';
+      }
+      terms += '<div class="war-term"><span class="t-label">' + escapeHtml(term.label) + '</span>' +
+        '<span class="t-verdict ' + (term.accepts ? 'yes' : 'no') + '">' +
+        escapeHtml(term.accepts ? L('They will sign') : L('They will refuse')) + '</span>' + control + '</div>';
+    });
+
+    // the ground held, one short line each, then the claims on their land
+    var held = '<div class="war-col-title">' + escapeHtml(L('The ground you hold')) + '</div>';
+    if ((war.heldProvinces || []).length) {
       (war.heldProvinces || []).forEach(function (h) {
-        heldLines += '<div class="rr-note">' + escapeHtml(settings.lang === 'ar' ? (h.nameAr || h.name) : h.name) +
-          ' · ' + escapeHtml(L('resistance')) + ' ' + ltr(digits(h.resistance)) + ' · ' +
+        held += '<div class="war-held">' + escapeHtml(ar ? (h.nameAr || h.name) : h.name) + ' · ' +
+          escapeHtml(L('resistance')) + ' ' + ltr(digits(h.resistance)) + ' · ' +
           escapeHtml(h.garrison ? L('an army is holding it') : L('needs an army in it')) + '</div>';
       });
-      var head = '<div class="rr-head">' + escapeHtml(name) + ' · ' + escapeHtml(L('Goal')) + ' ' + escapeHtml(war.goal) + '</div>' +
-        '<div class="rr-note">' + escapeHtml(war.explain) + '</div>' +
-        '<div class="rr-bar"><i style="width:' + Math.max(0, Math.min(100, war.score)) + '%"></i></div>' +
-        heldLines +
-        '<div class="rr-note">' + escapeHtml(L('Your score')) + ' ' + ltr(digits(war.score)) + ' · ' +
-        escapeHtml(L('Their score')) + ' ' + ltr(digits(war.enemyScore)) + ' · ' +
-        escapeHtml(L('Their exhaustion')) + ' ' + ltr(digits(war.theirExhaustion)) + '</div>';
-      var terms = '<div class="war-terms">';
-      (war.terms || []).forEach(function (term) {
-        terms += '<div class="war-term">' +
-          '<div class="rr-top"><span>' + escapeHtml(term.label) + '</span>' +
-          '<span class="rr-num">' + escapeHtml(term.accepts ? L('They will sign') : L('They will refuse')) + '</span></div>';
-        if (term.accepts) {
-          if (term.id === 'peacecede') {
-            var opts = '';
-            (war.cede || []).forEach(function (c) {
-              opts += '<option value="' + c.id + '">' +
-                escapeHtml(settings.lang === 'ar' ? (c.nameAr || c.name) : c.name) + '</option>';
-            });
-            terms += '<div class="war-ask"><select class="war-pick" data-tag="' + war.tag + '">' + opts + '</select>' +
-              '<button class="btn small" data-war-term="' + term.id + '" data-tag="' + war.tag + '">' +
-              escapeHtml(L('Offer')) + '</button></div>';
-          } else {
-            // the amount is its own run: escaped label, then the number in its own direction
-            var label = escapeHtml(L('Offer'));
-            if (term.id === 'peacetribute') label += ' ' + ltr(digits(term.tribute));
-            terms += '<div class="war-ask"><button class="btn small" data-war-term="' + term.id + '" data-tag="' +
-              war.tag + '" data-amount="' + (term.tribute || 0) + '">' + label + '</button></div>';
-          }
-        } else if (term.reason) {
-          terms += '<div class="rr-note">' + escapeHtml(term.reason) + ' · ' + escapeHtml(L('needs')) + ' ' +
-            ltr(digits(term.need)) + ' ' + escapeHtml(L('points')) + '</div>';
-        }
-        terms += '</div>';
-      });
-      terms += '</div>';
-      // the claims: what the player already says is theirs, and the provinces it could claim from this enemy now
-      var claims = '';
-      (war.myClaims || []).forEach(function (c) {
-        claims += '<div class="rr-note">' + escapeHtml(L('You claim')) + ' ' +
-          escapeHtml(settings.lang === 'ar' ? (c.nameAr || c.name) : c.name) + '</div>';
-      });
-      var picks = '';
-      (war.claimable || []).forEach(function (c) {
-        picks += '<button class="btn small" data-claim="' + c.id + '">' +
-          escapeHtml(settings.lang === 'ar' ? (c.nameAr || c.name) : c.name) + '</button>';
-      });
-      if (picks) claims += '<div class="war-claims">' + picks + '</div>';
-      if (!claims) claims = '<div class="rr-note">' + escapeHtml(L('No claim on their land yet.')) + '</div>';
-      html += block(L('The war'), [L('Score'), L('Terms')], head + terms, true) +
-        block(L('Claims'), [L('Claimed')], claims, true);
+    } else {
+      held += '<div class="war-held muted">' + escapeHtml(L('None of their ground is in your hands.')) + '</div>';
+    }
+    var claims = '<div class="war-col-title">' + escapeHtml(L('Claims')) + '</div>';
+    var picks = '';
+    (war.claimable || []).forEach(function (c) {
+      picks += '<button class="btn small" data-claim="' + c.id + '">' +
+        escapeHtml(ar ? (c.nameAr || c.name) : c.name) + '</button>';
     });
-    openSheet(L('War and peace'), '<div class="dash one">' + html + '</div>');
+    (war.myClaims || []).forEach(function (c) {
+      claims += '<div class="war-held">' + escapeHtml(L('You claim')) + ' ' +
+        escapeHtml(ar ? (c.nameAr || c.name) : c.name) + '</div>';
+    });
+    claims += picks ? '<div class="war-claims">' + picks + '</div>' :
+      '<div class="war-held muted">' + escapeHtml(L('No claim on their land yet.')) + '</div>';
+
+    openSheet(L('War and peace'), '<div class="dash one"><div class="war-sheet">' +
+      top + '<div class="war-grid"><div>' + terms + '</div><div>' + held + claims + '</div></div></div></div>');
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-claim]'), function (button) {
       button.onclick = function () {
         GS.call('claim', { province: Number(button.getAttribute('data-claim')) }).then(function (response) {
