@@ -1747,6 +1747,7 @@
     setText('sheet-title', (player.name || player.nameArabic) + ' · ' + state.date);
     setHtml('sheet-body', html);
     $('sheet').classList.remove('hidden');
+    document.body.classList.add('sheet-visible');
     Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-peace]'), function (button) {
       button.onclick = function () {
         var method = button.getAttribute('data-peace') === 'accept' ? 'acceptpeace' : 'refusepeace';
@@ -5814,6 +5815,7 @@
     if (global.GSAr && global.GSAr.pass) global.GSAr.pass($('sheet'));
     wireSheetTaps();
     $('sheet').classList.remove('hidden');
+    document.body.classList.add('sheet-visible');
     var bar = $('actionbar');
     if (bar && !bar.classList.contains('hidden')) { bar.dataset.wasOpen = '1'; bar.classList.add('hidden'); }
     // the move bar sits beside the rail, so with a sheet over the map it would peek out at the edge: it goes away
@@ -5834,6 +5836,7 @@
   function closeSheet() {
     document.body.classList.remove('sheet-war', 'sheet-coal');
     $('sheet').classList.add('hidden');
+    document.body.classList.remove('sheet-visible');
     var bar = $('actionbar');
     if (bar && bar.dataset && bar.dataset.wasOpen === '1') {
       bar.classList.remove('hidden');
@@ -5956,7 +5959,7 @@
         ? local('Point added. Tap the next border province.', 'النقطة اتضافت. اختار الولاية الحدودية اللي بعدها.')
         : local('Pick one of your adjacent border provinces.', 'اختار ولاية حدودية جنب آخر نقطة وتحت سيطرتك.'));
       else showFront(accepted ? '' : local('Order unavailable.', 'الأمر مش متاح.'));
-    }).catch(showError).finally(function () { frontBusy = false; });
+    }).then(function () { frontBusy = false; }, function (error) { frontBusy = false; showError(error); });
   }
   function showFront(notice) {
     var p = state && state.player;
@@ -6212,7 +6215,7 @@
     });
   }
 
-  global.addEventListener('DOMContentLoaded', function () {
+  function wireGame() {
     wire('clock-button', function () { setRunning(!running); });
     wire('speed-button', function () {
       speed = speed % 5 + 1;
@@ -6263,7 +6266,9 @@
       openSheet('Shared world', '<p class="muted">The shared world runs on a server you host. Details are in the repo.</p>');
     });
     boot();
-  });
+  }
+  if (document.readyState === 'loading') global.addEventListener('DOMContentLoaded', wireGame);
+  else wireGame();
 
   // hooks the screenshot harness drives
   global.GSApp = {

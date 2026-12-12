@@ -38,6 +38,8 @@ namespace GrandStrategy.Android
         private GameBridge _bridge;
         private TextView _startup;
         private bool _ready;
+        private string _provider = "WebView: provider not yet available";
+        private string DiagnosticTitle => _provider + " | Android " + Build.VERSION.Release + " | IMPERIUM 1.128.0\n";
         private string _stage = "Android activity";
 
         private void StartupFailure(string message)
@@ -45,7 +47,7 @@ namespace GrandStrategy.Android
             RunOnUiThread(() =>
             {
                 if (IsFinishing || _startup == null) return;
-                _startup.Text = "IMPERIUM • 1.126.0 diagnostic\nمشكلة في فتح اللعبة. صوّر الشاشة وابعتها.\n\n" + message;
+                _startup.Text = DiagnosticTitle + "\n" + message;
                 _startup.Visibility = global::Android.Views.ViewStates.Visible;
                 _startup.BringToFront();
             });
@@ -62,12 +64,12 @@ namespace GrandStrategy.Android
             try
             {
                 var root = new FrameLayout(this);
-                _startup = new TextView(this) { Text = "IMPERIUM • 1.126.0 diagnostic\nجاري فتح اللعبة…", TextSize = 18 };
+                _startup = new TextView(this) { Text = DiagnosticTitle + "جاري فتح اللعبة…", TextSize = 16 };
                 _startup.SetTextColor(Color.White);
                 _startup.SetBackgroundColor(Color.ParseColor("#182334"));
                 _startup.SetPadding(30, 24, 30, 20);
-                _startup.SetTextIsSelectable(true);
-                root.AddView(_startup, new FrameLayout.LayoutParams(-1, -1));
+                _startup.LayoutDirection = global::Android.Views.LayoutDirection.Ltr;
+                root.AddView(_startup, new FrameLayout.LayoutParams(-1, -2));
                 SetContentView(root);
                 _stage = "Reading bundled maps";
                 Dictionary<string, byte[]> maps = new Dictionary<string, byte[]>();
@@ -84,6 +86,13 @@ namespace GrandStrategy.Android
 
                 _stage = "Creating WebView";
                 _web = new WebView(this);
+                if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+                {
+                    var provider = WebView.CurrentWebViewPackage;
+                    if (provider != null) _provider = "WebView: " + provider.PackageName + " " + provider.VersionName;
+                }
+                else _provider = "WebView: see browser identifier below";
+                _startup.Text = DiagnosticTitle + "Waiting for WebView page…";
                 WebSettings settings = _web.Settings;
                 settings.JavaScriptEnabled = true;
                 settings.DomStorageEnabled = true;
@@ -100,13 +109,14 @@ namespace GrandStrategy.Android
                 _web.LoadUrl(PageUrl);
                 new Handler(Looper.MainLooper).PostDelayed(() =>
                 {
-                    if (!_ready && !IsFinishing && _startup != null && !_startup.Text.StartsWith("IMPERIUM • 1.126.0 diagnostic\nمشكلة"))
+                    if (!_ready && !IsFinishing && _startup != null)
                         StartupFailure("Timeout: " + _stage);
                 }, 12000);
             }
             catch (Exception ex)
             {
-                ShowError("OnCreate", ex);
+                if (_startup != null) StartupFailure(_stage + ": " + ex.GetType().Name + ": " + ex.Message);
+                else ShowError("OnCreate", ex);
             }
         }
 
@@ -233,13 +243,11 @@ namespace GrandStrategy.Android
             [Java.Interop.Export("startupStatus")]
             public void startupStatus(string status)
             {
-                if (string.Equals(status, "ready", StringComparison.Ordinal))
-                    _activity.RunOnUiThread(() =>
-                    {
-                        _activity._ready = true;
-                        if (_activity._startup != null) _activity._startup.Visibility = global::Android.Views.ViewStates.Gone;
-                    });
-                else _activity.StartupFailure(status?.Substring(0, Math.Min(status.Length, 500)) ?? "Unknown startup problem");
+                _activity.RunOnUiThread(() =>
+                {
+                    _activity._ready = true;
+                    _activity.StartupFailure(status?.Substring(0, Math.Min(status.Length, 2000)) ?? "Unknown startup problem");
+                });
             }
 
             [JavascriptInterface]

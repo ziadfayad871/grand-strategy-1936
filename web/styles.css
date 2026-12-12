@@ -77,7 +77,7 @@ html, body {
   overflow: hidden;
 }
 
-#app, .screen { position: absolute; inset: 0; }
+#app, .screen { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
 .hidden { display: none !important; }
 
 .btn {
@@ -128,7 +128,7 @@ html, body {
 /* ---------------- game ---------------- */
 
 #game { background: var(--sea); }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#map { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; touch-action: none; }
 
 .hud {
   position: absolute;
@@ -209,7 +209,7 @@ html, body {
 
 .sheet {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 20;
   background: rgba(12, 16, 20, 0.55);
   display: flex;
@@ -237,7 +237,7 @@ html, body {
 .sheet-body .muted { opacity: 0.7; }
 
 .error-banner {
-  position: fixed; inset-inline: 0; top: 0; z-index: 60;
+  position: fixed; left: 0; right: 0; top: 0; z-index: 60;
   padding: 10px 14px; background: #A8442F; color: #F6EEDC;
   font: 13px/1.5 Cairo, sans-serif; direction: rtl;
   box-shadow: 0 2px 8px rgba(56,52,42,0.35);
@@ -427,7 +427,7 @@ body.has-error #start { padding-top: 64px; }
 .drawer-sub { font-size: 10px; opacity: 0.7; }
 .drawer-close { flex: 0 0 auto; width: 26px; height: 26px; min-height: 0; padding: 0; font-size: 12px; }
 .drawer-body { flex: 1 1 auto; overflow-y: auto; padding-top: 6px; }
-.scrim { position: absolute; inset: 0; background: rgba(56,52,42,0.18); z-index: 4; }
+.scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(56,52,42,0.18); z-index: 4; }
 
 /* diplomacy: a full-width table with a real header row */
 .dip-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
@@ -929,7 +929,7 @@ body.has-error #start { padding-top: 64px; }
 /* research: available nodes breathe, running nodes sweep, locked nodes stay flat */
 .tech-node.avail { animation: nodePulse 2.4s ease-in-out infinite; }
 .tech-node.running { position: absolute; overflow: hidden; }
-.tech-node.running::after { content: ''; position: absolute; inset: 0; border-radius: 6px;
+.tech-node.running::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 6px;
   background: linear-gradient(90deg, transparent 0%, rgba(201,162,75,.38) 50%, transparent 100%);
   background-size: 200% 100%; animation: sweep 1.7s linear infinite; }
 .tech-node.locked { animation: none; }
@@ -941,7 +941,7 @@ body.has-error #start { padding-top: 64px; }
 #ring { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
   border: 2px solid rgba(232,197,114,.9); box-shadow: 0 0 14px rgba(232,197,114,.55); z-index: 2;
   pointer-events: none; animation: breathe 2.3s ease-in-out infinite; }
-#game::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+#game::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; pointer-events: none;
   background: radial-gradient(120% 85% at 28% 18%, rgba(255,214,140,.07), transparent 62%),
               radial-gradient(90% 70% at 78% 82%, rgba(120,180,255,.05), transparent 60%);
   animation: drift 20s ease-in-out infinite alternate; }
@@ -1022,9 +1022,9 @@ body.has-error #start { padding-top: 64px; }
 .hud-spark .spark { width: 46px; height: 16px; }
 
 /* finish: the map sits inside a lit frame, with a vignette and gold rules under the chrome */
-body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+body::after { content: ''; position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 2;
   background: radial-gradient(125% 95% at 50% 46%, rgba(0,0,0,0) 52%, rgba(3,6,11,.5) 100%); }
-body:has(#sheet:not(.hidden))::after { opacity: 0; }
+body.sheet-visible::after { opacity: 0; }
 .hud { box-shadow: 0 1px 0 rgba(201,162,75,.35), 0 8px 22px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07); }
 .bottom-bar { box-shadow: 0 -1px 0 rgba(201,162,75,.4), 0 -8px 22px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05); }
 
@@ -1161,7 +1161,7 @@ body.has-region .actionbar { bottom: calc(max(5px, env(safe-area-inset-bottom)) 
 .tr-track { fill: none; stroke: rgba(255,255,255,.10); stroke-width: 3; }
 .tr-fill { fill: none; stroke: #E8C572; stroke-width: 3; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 12px 12px;
   transition: stroke-dashoffset 240ms ease; }
-.tr-lab { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 6px; color: #C9D4E2; }
+.tr-lab { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; font-size: 6px; color: #C9D4E2; }
 .hud-turn-ring { width: 18px; height: 18px; margin-left: 3px; }
 .hud-turn-ring svg { width: 18px; height: 18px; }
 .hud-turn-ring .tr-lab { display: none; }
@@ -1279,7 +1279,7 @@ body.sheet-coal .sheet-card { width: max-content; max-width: 100%; }
 .war-score { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .war-score-num { font-size: 10.5px; font-weight: 700; color: var(--gold-bright); flex: 0 0 auto; }
 .war-bar { position: relative; flex: 1 1 auto; display: block; height: 7px; }
-.war-bar .war-tick { position: absolute; top: -1px; bottom: -1px; inset-inline-start: 50%; width: 1px;
+.war-bar .war-tick { position: absolute; top: -1px; bottom: -1px; left: 50%; width: 1px;
   background: rgba(255,255,255,.35); }
 .war-grid { display: grid; grid-template-columns: max-content max-content; gap: 22px; align-items: start;
   justify-content: start; margin-top: 4px; }
@@ -1479,7 +1479,7 @@ body.ui-l #app { zoom: 1.08; }
 
 /* the diagnosis overlay: readable rows over the game, closed by its own button */
 .diag {
-  position: fixed; inset: 8px; z-index: 60; background: rgba(8, 13, 22, 0.96);
+  position: fixed; top: 8px; right: 8px; bottom: 8px; left: 8px; z-index: 60; background: rgba(8, 13, 22, 0.96);
   border: 2px solid var(--gold); border-radius: var(--radius); padding: 8px 10px;
   display: flex; flex-direction: column; overflow: hidden;
 }
@@ -1551,7 +1551,7 @@ body.ui-l #app { zoom: 1.08; }
   left: 0; right: 0; margin-inline: auto; top: 56px; width: min(560px, 94%); z-index: 21;
   max-height: calc(100vh - 84px);
 }
-.country-veil { position: absolute; inset: 0; background: rgba(8, 10, 14, 0.62); z-index: 20; }
+.country-veil { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(8, 10, 14, 0.62); z-index: 20; }
 .region-panel.country-card .region-body { display: block; }
 .country-actions { display: grid; grid-template-columns: 1fr 1fr; }
 /* the country card: relation, weight, and one row per country-level move */
@@ -1666,7 +1666,7 @@ body.ui-l #app { zoom: 1.08; }
 .sheet-card { padding-bottom: 10px; }
 
 /* a failure the player can read: the whole screen, the message in large type, nothing to scroll */
-.fatal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+.fatal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
   background: #1A0E0E; padding: 14px; }
 .fatal.hidden { display: none !important; }
 .fatal-box { width: 100%; max-width: 640px; border: 2px solid #E0B04A; border-radius: 10px; background: #241414;
@@ -1759,11 +1759,11 @@ body.ui-l #app { zoom: 1.08; }
 .timeline-nav .active { border-color: var(--gold); color: var(--gold-bright); }
 .timeline-entry time { flex: none; }
 .timeline-entry { gap: 10px; }
-#front-editor { position: fixed; z-index: 30; bottom: 10px; inset-inline: 12%; padding: 8px 12px; border: 1px solid #b49452;
+#front-editor { position: fixed; z-index: 30; bottom: 10px; left: 12%; right: 12%; padding: 8px 12px; border: 1px solid #b49452;
   border-radius: 12px; background: #101b2c; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #front-editor.hidden { display: none; }
 
 /* Keep the war notice away from the right-side rail and let a sheet take the foreground. */
 .hud-war:not(:empty) { left: 18px; right: auto; max-width: 55vw; padding: 3px 8px;
   border-radius: 5px; color: #ffd0b6; background: #34202a; z-index: 8; }
-body:has(#sheet:not(.hidden)) #movecard { visibility: hidden; }
+body.sheet-visible #movecard { visibility: hidden; }
