@@ -2558,6 +2558,14 @@
     var move = function (armyId) {
       return GS.call('move', { army: armyId, province: target }).then(function (payload) {
         if (payload && payload.state) { state = payload.state; refresh(); }
+        if (payload && payload.accepted === false) {
+          // the engine refused the march: say so where the player is looking, not in a bar that is already gone
+          var why = payload.message || 'The army cannot march there';
+          setText('movebar-text', why);
+          setText('action-message', why);
+          draw();
+          return;
+        }
         if (payload && payload.message) setText('action-message', payload.message);
         hideMoveBar();
       });
