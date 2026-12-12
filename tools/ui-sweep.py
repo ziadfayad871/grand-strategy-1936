@@ -186,14 +186,35 @@ def run_world(pg, cheats, report):
     for name in rail:
         if not name:
             continue
+        # close the way the app closes first: a sheet hidden behind its back can leave its own backdrop in place,
+        # and a late response from the previous screen can put a panel back after the clean, so the press is retried
+        close_sheet(pg)
+        clean_all(pg)
+        path = 'pointer'
         try:
-            clean_all(pg)
             pg.click('[data-rail="' + name + '"]', timeout=3000)
-            pg.wait_for_timeout(500)
-            scan(pg, tag + '/rail ' + name, report)
+        except Exception:
             close_sheet(pg)
-        except Exception as error:
-            print('rail failed:', name, type(error).__name__, file=sys.stderr)
+            clean_all(pg)
+            pg.wait_for_timeout(300)
+            try:
+                pg.click('[data-rail="' + name + '"]', timeout=2000)
+            except Exception as again:
+                # the rail item is still covered: press it with a real click event so the screen behind it is
+                # still scanned, and say out loud that the pointer never landed there
+                path = 'dom-click'
+                blocked = pg.evaluate("""(n)=>{const e=document.querySelector('[data-rail="'+n+'"]');
+                    if(!e) return 'missing'; const r=e.getBoundingClientRect();
+                    const t=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2);
+                    return t? t.tagName+'#'+t.id+'.'+(t.className||'') : 'none';}""", name)
+                print('rail pointer blocked:', name, type(again).__name__, 'top=', blocked, file=sys.stderr)
+                pg.evaluate("(n)=>{const e=document.querySelector('[data-rail=\"'+n+'\"]'); if(e) e.click();}", name)
+        pg.wait_for_timeout(600)
+        if path != 'pointer':
+            print('rail opened by DOM click:', name, 'title=',
+                  pg.evaluate("()=>(document.getElementById('sheet-title')||{}).innerText||''"), file=sys.stderr)
+        scan(pg, tag + '/rail ' + name, report)
+        close_sheet(pg)
 
     # the nation drawer and the top-bar sheets
     for sel in ['#hud-nation', '#hud-build']:

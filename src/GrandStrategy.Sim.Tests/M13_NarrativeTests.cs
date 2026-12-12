@@ -104,6 +104,27 @@ namespace GrandStrategy.Sim.Tests
         }
 
         [Fact]
+        public void TheOccupationLineAgreesWithTheNationThatTookTheProvince()
+        {
+            Simulation simulation = War(4);
+            WorldState world = simulation.World;
+            int province = -1;
+            for (int i = 0; i < world.Provinces.Length && province < 0; i++)
+                if (world.Provinces[i].Controller == world.PlayerNation) province = i;
+            byte attacker = 0;
+            for (int i = 1; i < world.Nations.Length && attacker == 0; i++)
+                if (i != world.PlayerNation && !world.Nations[i].IsDefeated) attacker = (byte)i;
+
+            string text = EventProse.Line(world, new SimEvent(world.Tick, EventType.ProvinceOccupied, attacker,
+                world.PlayerNation, province, -1, 100, -1, Visibility.Public));
+
+            // a nation is a feminine subject in Arabic: "مصر احتلت المحافظة", never "مصر احتل المحافظة"
+            Assert.StartsWith(world.Nations[attacker].NameArabic, text, StringComparison.Ordinal);
+            Assert.Contains("احتلت", text, StringComparison.Ordinal);
+            Assert.DoesNotContain(" احتل ", text, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void TheCatchUpCountersAddUpToTheLinesUnderThem()
         {
             Simulation simulation = War(2);

@@ -139,9 +139,9 @@ namespace GrandStrategy.Sim.Narrative
                 case EventType.WarDeclared: return actorName + " أعلنت الحرب على " + targetName;
                 case EventType.PeaceSigned: return "سلام بين " + actorName + " و" + targetName;
                 case EventType.AllianceFormed: return "حلف بين " + actorName + " و" + targetName;
-                case EventType.TreatyBroken: return actorName + " نقض معاهدة مع " + targetName;
+                case EventType.TreatyBroken: return actorName + " نقضت معاهدة مع " + targetName;
                 case EventType.ProvinceOccupied:
-                    return actorName + " احتل " + ProvinceName(world, evt.ProvinceId) + " من " + targetName;
+                    return actorName + " احتلت " + ProvinceName(world, evt.ProvinceId) + " من " + targetName;
                 case EventType.BattleFought:
                     return "معركة في " + ProvinceName(world, evt.ProvinceId) + ": " + actorName + " بتهجم على " + targetName;
                 case EventType.NationDefeated: return "عاصمة " + targetName + " وقعت في إيد " + actorName;
