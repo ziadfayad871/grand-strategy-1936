@@ -89,7 +89,7 @@
     'they gain every month; below it they lose ground.': 'بيكسبوا كل شهر، وتحتها بيخسروا.',
     'Could not read the schools.': 'مش قادر أقرا بيانات التعليم.', 'No province to show.': 'مفيش محافظة تتعرض.',
     'World editor': 'محرر العالم', 'nothing is being built': 'مفيش بناء شغال دلوقتي', 'Makes a month': 'بيعمل في الشهر', 'water': 'مية', 'food': 'أكل', 'goods': 'بضاعة', 'Next to it': 'اللي جنبه', 'Owner': 'صاحبها', 'Population': 'سكان', 'Wealth': 'ثروة',
-    'People +10%': 'سكان +١٠٪', 'People -10%': 'سكان -١٠٪', 'Wealth +10': 'ثروة +١٠',
+    'People +10%': 'سكان +10%', 'People -10%': 'سكان -10%', 'Wealth +10': 'ثروة +10',
     'Take the province': 'ضم المحافظة', 'The province': 'المحافظة', 'Value': 'القيمة',
     'Pick a province on the map first.': 'اختار محافظة على الخريطة الأول.',
     'Ports and customs': 'الموانئ والجمارك', 'The tariff': 'الجمارك', 'The tariff now': 'الجمارك دلوقتي', 'Rate': 'النسبة',

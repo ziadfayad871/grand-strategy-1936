@@ -2876,7 +2876,8 @@
         var p = ports[i];
         var label = (settings.lang === 'ar' ? (p.nameAr || p.name) : p.name);
         rows += '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(label) + '</span>' +
-          '<span class="rr-num">' + escapeHtml(L('unrest')) + ' ' + ltr(digits(p.unrest)) + '</span></div>' +
+          '<span class="rr-num">' + escapeHtml(L('unrest')) + ' ' + ltr(digits(p.unrest)) +
+          (p.wealth != null ? ' · ' + escapeHtml(L('Wealth')) + ' ' + ltr(digits(p.wealth)) : '') + '</span></div>' +
           '<div class="rr-bar' + (p.unrest > 25 ? ' short' : '') + '"><i style="width:' + Math.min(100, p.unrest) + '%"></i></div></div>';
       }
       if (!ports.length) rows = '<p class="muted">' + escapeHtml(L('No port yet. A port is in the build list.')) + '</p>';
