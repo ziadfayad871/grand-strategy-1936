@@ -1807,6 +1807,12 @@ namespace GrandStrategy.Presentation
             }
             result["provinces"] = rows;
             result["held"] = held;
+            // the ids we hold, not only how many: a client that only gets a count cannot tell an own province
+            // from a foreign one, which is exactly what the map tap needs to know
+            List<object> heldIds = new List<object>();
+            for (int i = 0; i < world.Provinces.Length; i++)
+                if (world.Provinces[i].Controller == player.Id) heldIds.Add(i);
+            result["heldIds"] = heldIds;
             result["population"] = population;
             result["unrest"] = held > 0 ? unrest / held : 0;
             result["supply"] = held > 0 ? supply / held : 0;
