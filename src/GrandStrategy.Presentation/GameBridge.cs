@@ -1546,6 +1546,7 @@ namespace GrandStrategy.Presentation
             result["civilian"] = report.CivilianFactories;
             result["military"] = report.MilitaryFactories;
             result["goods"] = report.Goods;
+            result["demand"] = report.GoodsDemand;
             result["weapons"] = report.Weapons;
             result["steel"] = Math.Round(report.SteelRatio * 100);
             result["needed"] = report.WeaponsNeeded;

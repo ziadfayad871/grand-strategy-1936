@@ -32,6 +32,9 @@ namespace GrandStrategy.Sim.Engine
         public double WeaponsPerThousandPeople = 0.05;
         public int PeoplePerFoodUnit = 900;
         public int PeoplePerWaterUnit = 1200;
+        /// <summary>How many people one unit of goods a month serves. The same ration the water system uses, set
+        /// tighter because clothes and tools are wanted more often than a dam's water.</summary>
+        public int PeoplePerGoodsUnit = 600;
         public int ShortageUnrest = 4;
         public double GoodsValuePerUnit = 1.2;
         public int BuildMonthsToComplete = 100;

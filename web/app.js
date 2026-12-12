@@ -3053,8 +3053,10 @@
         ' · ' + escapeHtml(L('Arms plants')) + ' ' + ltr(digits(d.military)) +
         ' · ' + escapeHtml(L('steel')) + ' ' + ltr(digits(d.steel) + '%') + '</div>';
       var rows = '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(L('Goods a month')) + '</span>' +
-        '<span class="rr-num">' + ltr(digits(d.goods)) + '</span></div>' +
-        '<div class="rr-bar"><i style="width:' + Math.min(100, d.goods) + '%"></i></div></div>' +
+        '<span class="rr-num">' + ltr(digits(d.goods)) +
+        (d.demand ? ' · ' + escapeHtml(L('the country wants')) + ' ' + ltr(digits(d.demand)) : '') + '</span></div>' +
+        '<div class="rr-bar' + (d.demand && d.goods < d.demand ? ' short' : '') + '"><i style="width:' +
+        Math.round(Math.min(100, d.demand ? d.goods * 100 / d.demand : d.goods)) + '%"></i></div></div>' +
         '<div class="res-row"><div class="rr-top"><span>' + escapeHtml(L('Weapons a month')) + '</span>' +
         '<span class="rr-num">' + ltr(digits(d.weapons)) + ' · ' + escapeHtml(L('the armies need')) + ' ' + ltr(digits(d.needed)) + '</span></div>' +
         '<div class="rr-bar' + (d.weapons < d.needed ? ' short' : '') + '"><i style="width:' +

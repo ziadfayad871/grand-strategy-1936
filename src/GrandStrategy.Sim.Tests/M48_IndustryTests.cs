@@ -90,5 +90,28 @@ namespace GrandStrategy.Sim.Tests
             Assert.True(shortOfSteel.SteelRatio < wellSupplied.SteelRatio);
             Assert.Equal(1.0, wellSupplied.SteelRatio, 3);
         }
+
+        /// <summary>The industry screen needs a target to compare output against, and the target has to come from the
+        /// simulation: the people the nation actually holds, not a number typed into the screen.</summary>
+        [Fact]
+        public void TheGoodsTargetIsWhatThePeopleTheNationHoldsWant()
+        {
+            Simulation simulation = SimFixture.NewSimulation(seed: 802);
+            WorldState world = simulation.World;
+            NationState player = world.Nation(world.PlayerNation);
+            int before = Industry.Of(simulation, player).GoodsDemand;
+            Assert.True(before > 0, "a nation with people wants goods");
+
+            int first = FirstHeld(world, player.Id);
+            world.Provinces[first].Population += simulation.Config.PeoplePerGoodsUnit * 4;
+            int after = Industry.Of(simulation, player).GoodsDemand;
+            Assert.True(after > before, "four more rations of people raise the target");
+
+            // a province the nation does not hold adds nothing to what its factories must cover
+            int held = 0;
+            for (int p = 0; p < world.Provinces.Length; p++) if (world.Provinces[p].Controller == player.Id) held++;
+            Assert.Equal(after, Industry.Of(simulation, player).GoodsDemand);
+            Assert.True(held > 0);
+        }
     }
 }

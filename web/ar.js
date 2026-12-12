@@ -313,6 +313,7 @@
     'Wings, missions and air defence': 'الأسراب والمهام والدفاع الجوي',
     'short by': 'ناقص',
     'heat': 'سخونة',
+    'the country wants': 'البلد محتاج',
     'moveHint': 'دوس على الوجهة على الخريطة',
     'tagline': 'احكم العالم · غيّر التاريخ',
     'selected at': 'مختار في',

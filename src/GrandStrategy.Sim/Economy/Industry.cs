@@ -15,6 +15,7 @@ namespace GrandStrategy.Sim.Economy
         public int Weapons;
         public double SteelRatio;      // what coal and iron leave of the factories' output, 0..1
         public int WeaponsNeeded;      // what the armies ask for a month
+        public int GoodsDemand;        // what the country's people want a month
         public int ConvertCost;
         public int ConvertMonths;
     }
@@ -47,6 +48,12 @@ namespace GrandStrategy.Sim.Economy
             }
             for (int a = 0; a < world.Armies.Count; a++)
                 if (world.Armies[a].Nation == nation.Id) report.WeaponsNeeded += Math.Max(1, world.Armies[a].Strength / 40);
+            // the target the factories are measured against: what the people in the provinces the nation holds want
+            long people = 0;
+            for (int p = 0; p < world.Provinces.Length; p++)
+                if (world.Provinces[p].Controller == nation.Id) people += world.Provinces[p].Population;
+            int perUnit = simulation.Config.PeoplePerGoodsUnit > 0 ? simulation.Config.PeoplePerGoodsUnit : 600;
+            report.GoodsDemand = (int)Math.Max(1, people / perUnit);
             report.ConvertCost = ConvertCost;
             report.ConvertMonths = ConvertMonths;
             return report;
