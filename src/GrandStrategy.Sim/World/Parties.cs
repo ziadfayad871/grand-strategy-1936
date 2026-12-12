@@ -7,8 +7,15 @@ namespace GrandStrategy.Sim.World
     public static class Parties
     {
         public static readonly string[] Names = { "Unity", "Reform", "Order", "Labour" };
+        /// <summary>The same four blocs in Arabic: the parliament screen is read in Arabic.</summary>
+        public static readonly string[] Arabic = { "الوحدة", "الإصلاح", "النظام", "العمال" };
 
         public static int Count { get { return Names.Length; } }
+
+        public static string NameArabicOf(int index)
+        {
+            return index >= 0 && index < Arabic.Length ? Arabic[index] : "-";
+        }
 
         public static string NameOf(int index)
         {

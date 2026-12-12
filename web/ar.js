@@ -154,7 +154,7 @@
     'If someone attacks a member, the rest of the alliance joins the war':
       'لو حد هجم على عضو، باقي التحالف بيدخل الحرب',
     'and you cannot declare war on your own member': 'ومش تقدر تعلن حرب على عضو معاك',
-    'and others': 'وغيرهم', 'governing': 'الحاكمة', 'Labour': 'العمال',
+    'and others': 'وغيرهم', 'governing': 'الحزب الحاكم', 'Labour': 'العمال',
     'The change per month of game time: + means it is rising,': 'التغيير في الشهر: + معناه بيزيد،',
     'means it is falling.': 'معناه بيقل.', 'of': 'من',
     // ---- tooltips

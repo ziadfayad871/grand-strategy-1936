@@ -22,6 +22,19 @@ namespace GrandStrategy.Sim.World
 
         public static int Count { get { return Arabic.Length; } }
 
+        /// <summary>The form of government in Arabic, for the Arabic screen.</summary>
+        public static string NameArabicOf(Government kind)
+        {
+            switch (kind)
+            {
+                case Government.Monarchy: return "ملكية";
+                case Government.Republic: return "جمهورية";
+                case Government.Dictatorship: return "ديكتاتورية";
+                case Government.Theocracy: return "دينية";
+                default: return "ملكية";
+            }
+        }
+
         public static bool IsValid(int kind)
         {
             return kind >= 0 && kind < Count;

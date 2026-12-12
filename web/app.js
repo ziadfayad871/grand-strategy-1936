@@ -2624,35 +2624,44 @@
     }).catch(function (error) { showError(error); });
   }
 
-  // The parliament screen: the government, who holds the most seats, the split, and when the country next votes.
+  // The parliament screen: the government, who holds the most seats, the split, when the country next votes,
+  // and the one button that calls the vote early. Every word here is Arabic, from the simulation's own tables.
   function showPolitics() {
     Promise.all([GS.call('politics', {}), GS.call('unrest', {})]).then(function (both) {
       var payload = both[0] || {}, unrest = both[1] || {};
-      if (!payload || !payload.ok) { openSheet('Politics', '<p class="muted">Could not read the government.</p>'); return; }
+      if (!payload || !payload.ok) { openSheet(L('Politics'), '<p class="muted">' + escapeHtml(L('Could not read the government.')) + '</p>'); return; }
+      var ar = settings.lang === 'ar';
       var parties = payload.parties || [];
-      var head = '<div class="tiles">' + tile('Government', escapeHtml(payload.government || '-'), '') +
-        tile('Stability', dash(payload.stability), '') + tile('War exhaustion', dash(payload.exhaustion), '') +
-        tile('Reputation', dash(payload.reputation), '') + '</div>';
+      var govName = ar ? (payload.governmentArabic || payload.government) : payload.government;
+      var head = '<div class="tiles">' + tile(L('Government'), escapeHtml(govName || '-'), '') +
+        tile(L('Stability'), dash(payload.stability), '') + tile(L('War exhaustion'), dash(payload.exhaustion), '') +
+        tile(L('Reputation'), dash(payload.reputation), '') + '</div>';
       var parliament = '<div class="plist">';
       for (var i = 0; i < parties.length; i++) {
         var party = parties[i];
-        parliament += '<div class="prow"><span class="pname">' + escapeHtml(party.name) +
-          (party.ruling ? ' <span class="muted">governing</span>' : '') + '</span>' +
-          '<span class="pval">' + digits(party.share) + '%</span></div>' +
+        var pname = ar ? (party.nameArabic || party.name) : party.name;
+        parliament += '<div class="prow"><span class="pname">' + escapeHtml(pname) +
+          (party.ruling ? ' · <span class="muted">' + escapeHtml(L('governing')) + '</span>' : '') + '</span>' +
+          '<span class="pval">' + ltr(digits(party.share) + '%') + '</span></div>' +
           '<div class="prow"><span class="pname">' + barRow('', '', party.share) + '</span><span class="pval"></span></div>';
       }
-      parliament += '<div class="prow"><span class="pname">Next election</span><span class="pval">' +
-        (payload.holdsElections ? escapeHtml(payload.nextElection || '-') : 'This government holds no elections') +
-        '</span></div></div>';
+      parliament += '<div class="prow"><span class="pname">' + escapeHtml(L('Next election')) + '</span><span class="pval">' +
+        (payload.holdsElections ? escapeHtml(payload.nextElection || '-') : escapeHtml(L('This government holds no elections'))) +
+        '</span></div>';
+      if (payload.canCallElection) {
+        parliament += '<div class="row-actions"><button class="btn tiny" id="call-election">' +
+          escapeHtml(L('Call an election now')) + ' (' + ltr(digits(payload.electionCost || 0)) + ')</button></div>';
+      }
+      parliament += '</div>';
       var restless = unrest.rows || [];
       var streetRows = '';
       for (var u = 0; u < restless.length; u++) {
         var row = restless[u];
         var hot = row.unrest >= (unrest.threshold || 70);
         streetRows += '<div class="prow"><span class="pname">' + escapeHtml(row.name) +
-          '<div class="muted">Unrest ' + digits(row.unrest) + (hot ? ' · rioting' : '') + '</div></span>' +
-          '<span class="pval"><button class="btn tiny" data-suppress="' + row.province + '">Police (' +
-          digits(unrest.cost || 0) + ')</button></span></div>';
+          '<div class="muted">' + escapeHtml(L('Unrest')) + ' ' + ltr(digits(row.unrest)) + (hot ? ' · ' + escapeHtml(L('rioting')) : '') + '</div></span>' +
+          '<span class="pval"><button class="btn tiny" data-suppress="' + row.province + '">' + escapeHtml(L('Police')) + ' (' +
+          ltr(digits(unrest.cost || 0)) + ')</button></span></div>';
       }
       var recent = payload.recent || [];
       var news = '';
@@ -2665,22 +2674,31 @@
       var cabinet = '';
       for (var m = 0; m < mins.length; m++) {
         cabinet += '<div class="prow"><span class="pname">' + escapeHtml(mins[m].name) + '</span>' +
-          '<span class="pval">' + digits(mins[m].competence) + '</span></div>' +
+          '<span class="pval">' + ltr(digits(mins[m].competence)) + '</span></div>' +
           '<div class="prow"><span class="pname">' + barRow('', '', mins[m].competence) + '</span><span class="pval"></span></div>';
       }
-      var forms = ['Monarchy', 'Republic', 'Dictatorship', 'Theocracy'];
+      var forms = ['ملكية', 'جمهورية', 'ديكتاتورية', 'دينية'];
       var formButtons = '';
       for (var f = 0; f < forms.length; f++) {
         formButtons += '<button class="btn tiny" data-gov="' + f + '"' +
-          (forms[f] === payload.government ? ' disabled' : '') + '>' + forms[f] + '</button>';
+          (forms[f] === govName ? ' disabled' : '') + '>' + forms[f] + '</button>';
       }
-      openSheet('Politics', '<div class="dash">' +
-        block('The state', ['Now'], head) +
-        block('Parliament', ['Seats'], parliament, true) +
-        block('Cabinet', ['Ministers'], cabinet || '<p class="muted">No ministers appointed.</p>', true) +
-        block('Form of government', ['Change'], '<div class="row-actions">' + formButtons + '</div>', true) +
-        block('The street', ['Recent'], news || '<p class="muted">Nothing on the street.</p>', true) +
-        block('Restless provinces', ['Police'], streetRows || '<p class="muted">No province is restless.</p>', true) + '</div>');
+      openSheet(L('Politics'), '<div class="dash">' +
+        block(L('The state'), [L('Now')], head) +
+        block(L('Parliament'), [L('Seats')], parliament, true) +
+        block(L('Cabinet'), [L('Ministers')], cabinet || '<p class="muted">' + escapeHtml(L('No ministers appointed.')) + '</p>', true) +
+        block(L('Form of government'), [L('Change')], '<div class="row-actions">' + formButtons + '</div>', true) +
+        block(L('The street'), [L('Recent')], news || '<p class="muted">' + escapeHtml(L('Nothing on the street.')) + '</p>', true) +
+        block(L('Restless provinces'), [L('Police')], streetRows || '<p class="muted">' + escapeHtml(L('No province is restless.')) + '</p>', true) + '</div>');
+      var callNow = $('call-election');
+      if (callNow) callNow.onclick = function () {
+        callNow.disabled = true;
+        GS.call('election', {}).then(function (response) {
+          if (response && response.state) { state = response.state; refresh(); }
+          if (response && response.message) setText('action-message', response.message);
+          showPolitics();
+        }).catch(function (error) { showError(error); });
+      };
       Array.prototype.forEach.call($('sheet-body').querySelectorAll('button[data-suppress]'), function (button) {
         button.onclick = function () {
           button.disabled = true;

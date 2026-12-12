@@ -84,6 +84,23 @@ namespace GrandStrategy.Sim.Politics
             world.Events.Append(new SimEvent(world.Tick, EventType.ElectionHeld, nation.Id, nation.Id, -1, -1, largest, changed ? 1 : 0, Visibility.Public));
         }
 
+        /// <summary>Calling the vote early: it costs the turnout money, it unsettles the country, and then the
+        /// country votes. A government with no elections cannot call one.</summary>
+        public static GrandStrategy.Sim.Commands.CommandResult CallEarly(GrandStrategy.Sim.Engine.Simulation simulation,
+            GrandStrategy.Sim.Commands.SimCommand command, GrandStrategy.Sim.World.NationState nation)
+        {
+            if (nation == null) return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.RejectedInvalidActor, command);
+            if (nation.Government != GrandStrategy.Sim.World.Government.Republic)
+                return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.RejectedNotAllowed, command);
+            if (nation.Treasury < TurnoutCost)
+                return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.RejectedInsufficientFunds, command);
+            nation.Treasury -= TurnoutCost;
+            // calling it early is itself a campaign issue: the country does not like being asked twice
+            nation.Stability = (byte)Math.Max(0, nation.Stability - 2);
+            Hold(simulation, nation);
+            return new GrandStrategy.Sim.Commands.CommandResult(GrandStrategy.Sim.Commands.CommandOutcome.Accepted, command);
+        }
+
         /// <summary>Called once a day from the politics pass: a due election is held, nothing else.</summary>
         public static void Step(GrandStrategy.Sim.Engine.Simulation simulation, NationState nation)
         {

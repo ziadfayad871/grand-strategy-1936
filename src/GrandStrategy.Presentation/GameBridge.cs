@@ -94,6 +94,7 @@ namespace GrandStrategy.Presentation
                 case "embassy": return Json(Command(CommandType.OpenEmbassy, NationByTag(Str(args, "tag")), -1));
                 case "closeembassy": return Json(Command(CommandType.CloseEmbassy, NationByTag(Str(args, "tag")), -1));
                 case "mediate": return Json(Command(CommandType.Mediate, NationByTag(Str(args, "tag")), -1, -1, Int(args, "by", 0)));
+                case "election": return Json(Command(CommandType.CallElection, 0, -1));
                 case "selectarmy": return Json(ArmyPanel(Int(args, "id", -1)));
                 case "move": return Json(Command(CommandType.MoveArmy, 0, Int(args, "province", -1), Int(args, "army", -1)));
                 case "recruit": return Json(Command(CommandType.RecruitArmy, 0, Int(args, "province", -1), -1, Int(args, "strength", 0), Int(args, "general", 0)));
@@ -1312,11 +1313,15 @@ namespace GrandStrategy.Presentation
             result["ok"] = true;
             result["kind"] = "politics";
             result["government"] = GrandStrategy.Sim.World.Governments.NameOf(player.Government);
+            result["governmentArabic"] = GrandStrategy.Sim.World.Governments.NameArabicOf(player.Government);
+            result["electionCost"] = GrandStrategy.Sim.Politics.ElectionSystem.TurnoutCost;
+            result["canCallElection"] = player.Government == GrandStrategy.Sim.World.Government.Republic;
             result["stability"] = player.Stability;
             result["exhaustion"] = player.WarExhaustion;
             result["reputation"] = Math.Round(player.ReputationScore(), 1);
             result["holdsElections"] = player.Government == GrandStrategy.Sim.World.Government.Republic;
             result["rulingParty"] = GrandStrategy.Sim.World.Parties.NameOf(player.RulingParty);
+            result["rulingPartyArabic"] = GrandStrategy.Sim.World.Parties.NameArabicOf(player.RulingParty);
             result["nextElection"] = player.Government == GrandStrategy.Sim.World.Government.Republic && player.NextElectionTick != long.MaxValue
                 ? GrandStrategy.Sim.Narrative.ArabicText.DateAt(player.NextElectionTick)
                 : "";
@@ -1326,6 +1331,7 @@ namespace GrandStrategy.Presentation
                 parties.Add(new Dictionary<string, object>
                 {
                     { "name", GrandStrategy.Sim.World.Parties.NameOf(i) },
+                    { "nameArabic", GrandStrategy.Sim.World.Parties.NameArabicOf(i) },
                     { "share", player.PartyShare[i] },
                     { "ruling", i == player.RulingParty }
                 });
@@ -1339,15 +1345,15 @@ namespace GrandStrategy.Presentation
                 if (record.Type != GrandStrategy.Sim.Events.EventType.Strike &&
                     record.Type != GrandStrategy.Sim.Events.EventType.Coup &&
                     record.Type != GrandStrategy.Sim.Events.EventType.ElectionHeld) continue;
-                string label = record.Type == GrandStrategy.Sim.Events.EventType.Strike ? "General strike"
-                    : record.Type == GrandStrategy.Sim.Events.EventType.Coup ? "Coup"
-                    : "Election held";
+                string label = record.Type == GrandStrategy.Sim.Events.EventType.Strike ? "إضراب عام"
+                    : record.Type == GrandStrategy.Sim.Events.EventType.Coup ? "انقلاب"
+                    : "انتخابات";
                 recent.Add(new Dictionary<string, object>
                 {
                     { "what", label },
                     { "when", GrandStrategy.Sim.Narrative.ArabicText.DateAt(record.Tick) },
                     { "detail", record.Type == GrandStrategy.Sim.Events.EventType.ElectionHeld
-                        ? GrandStrategy.Sim.World.Parties.NameOf(record.ArmyId >= 0 ? record.ArmyId : 0) : "" }
+                        ? GrandStrategy.Sim.World.Parties.NameArabicOf(record.ArmyId >= 0 ? record.ArmyId : 0) : "" }
                 });
             }
             result["recent"] = recent;

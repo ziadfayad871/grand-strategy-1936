@@ -150,6 +150,19 @@ def run_world(pg, cheats, report):
         scan(pg, tag + '/tab ' + sel, report)
         close_sheet(pg)
 
+    # the rail sections, which open their own sheets: politics, intelligence, and whatever else the rail carries
+    rail = pg.evaluate("()=>[...document.querySelectorAll('.rail-item')].map(e=>e.getAttribute('data-rail'))")
+    for name in rail:
+        if not name:
+            continue
+        try:
+            pg.click('[data-rail="' + name + '"]', timeout=3000)
+            pg.wait_for_timeout(500)
+            scan(pg, tag + '/rail ' + name, report)
+            close_sheet(pg)
+        except Exception as error:
+            print('rail failed:', name, type(error).__name__, file=sys.stderr)
+
     # the nation drawer and the top-bar sheets
     for sel in ['#hud-nation', '#hud-build']:
         pg.evaluate("(s)=>{const e=document.querySelector(s); if(e&&e.onclick) e.onclick({target:e});}", sel)

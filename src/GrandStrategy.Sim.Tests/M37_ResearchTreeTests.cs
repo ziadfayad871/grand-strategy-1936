@@ -92,3 +92,49 @@ namespace GrandStrategy.Sim.Tests
         }
     }
 }
+
+namespace GrandStrategy.Sim.Tests
+{
+    using GrandStrategy.Sim.Commands;
+    using GrandStrategy.Sim.Politics;
+
+    /// <summary>M39: the vote can be called early. It costs the turnout money, it unsettles the country, and a
+    /// government with no elections cannot call one at all.</summary>
+    public class M39_ElectionTests
+    {
+        [Fact]
+        public void ARepublicCanCallTheVoteEarlyAndPaysForIt()
+        {
+            Simulation simulation = SimFixture.NewSimulation(seed: 81);
+            WorldState world = simulation.World;
+            NationState player = world.Nation(world.PlayerNation);
+            player.Government = Government.Republic;
+            player.Treasury = 500;
+            player.Stability = 70;
+            long before = player.NextElectionTick;
+
+            CommandResult result = simulation.Apply(new SimCommand(CommandType.CallElection, player.Id, 0, 0, -1, -1, 0, 0));
+
+            Assert.True(result.Accepted);
+            Assert.Equal(500 - ElectionSystem.TurnoutCost, player.Treasury);
+            Assert.NotEqual(before, player.NextElectionTick);
+            // the early call costs 2 of stability, then the vote itself moves it: the ruling party kept its place
+            Assert.Equal(71, player.Stability);
+        }
+
+        [Fact]
+        public void AMonarchyCannotCallAnElection()
+        {
+            Simulation simulation = SimFixture.NewSimulation(seed: 82);
+            WorldState world = simulation.World;
+            NationState player = world.Nation(world.PlayerNation);
+            player.Government = Government.Monarchy;
+            player.Treasury = 500;
+
+            CommandResult result = simulation.Apply(new SimCommand(CommandType.CallElection, player.Id, 0, 0, -1, -1, 0, 0));
+
+            Assert.False(result.Accepted);
+            Assert.Equal(500, player.Treasury);
+        }
+    }
+}

@@ -168,6 +168,8 @@ namespace GrandStrategy.Sim.Engine
                     return DiplomacySystem.CloseEmbassy(this, command, actor);
                 case CommandType.Mediate:
                     return DiplomacySystem.Mediate(this, command, actor);
+                case CommandType.CallElection:
+                    return GrandStrategy.Sim.Politics.ElectionSystem.CallEarly(this, command, actor);
                 case CommandType.OfferPeace:
                     return DiplomacySystem.OfferPeace(this, command, actor);
                 case CommandType.AcceptPeace:
