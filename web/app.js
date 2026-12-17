@@ -6102,7 +6102,7 @@
     box.id = 'coach';
     box.innerHTML =
       '<div id="coach-ring"></div><div id="coach-arrow" class="up"></div>' +
-      '<div id="coach-card"><div class="step"></div><div class="title"></div><p class="body"></p>' +
+      '<div id="coach-card"><div class="step" dir="ltr"></div><div class="title"></div><p class="body"></p>' +
       '<div class="row"><button class="btn tiny" id="coach-skip"></button>' +
       '<button class="btn tiny" id="coach-next"></button></div></div>';
     document.body.appendChild(box);
@@ -6134,6 +6134,7 @@
     if (coach.index >= steps.length) { coachFinish(); return; }
     var step = steps[coach.index];
     coachBuild().classList.add('on');
+    // the counter is digits and a slash: its own element runs left-to-right so RTL never turns 2 / 5 into 5 / 2
     coach.card.querySelector('.step').textContent = (coach.index + 1) + ' / ' + steps.length;
     coach.card.querySelector('.title').textContent = step.title;
     coach.card.querySelector('.body').textContent = step.body;
