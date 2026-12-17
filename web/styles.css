@@ -1767,3 +1767,23 @@ body.ui-l #app { zoom: 1.08; }
 .hud-war:not(:empty) { left: 18px; right: auto; max-width: 55vw; padding: 3px 8px;
   border-radius: 5px; color: #ffd0b6; background: #34202a; z-index: 8; }
 body.sheet-visible #movecard { visibility: hidden; }
+
+
+/* the first-campaign coach: one card, one ring, five steps. No scrim, no dimming, nothing to dismiss twice. */
+#coach { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 60; pointer-events: none; display: none; }
+#coach.on { display: block; }
+#coach-ring { position: absolute; border: 2px solid var(--gold-bright, #E8C877); border-radius: 12px;
+  box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.14), 0 0 18px rgba(201, 162, 75, 0.30);
+  transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
+#coach-arrow { position: absolute; width: 0; height: 0; }
+#coach-arrow.up { border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 9px solid var(--gold-bright, #E8C877); }
+#coach-arrow.down { border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid var(--gold-bright, #E8C877); }
+#coach-arrow.left { border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-right: 9px solid var(--gold-bright, #E8C877); }
+#coach-arrow.right { border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 9px solid var(--gold-bright, #E8C877); }
+#coach-card { position: absolute; pointer-events: auto; width: 252px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 9px 11px 10px; }
+#coach-card .step { font-size: var(--fs-label); letter-spacing: .5px; color: var(--gold); }
+#coach-card .title { font-size: 14px; font-weight: 700; margin: 1px 0 3px; }
+#coach-card .body { font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); margin: 0 0 8px; }
+#coach-card .row { display: flex; justify-content: flex-end; }
+#coach-card .row .btn { margin-inline-start: 6px; }

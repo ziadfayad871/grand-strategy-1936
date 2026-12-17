@@ -288,6 +288,7 @@
     loadNations(era).then(function (data) {
       buildStart(data.nations);
       $('start').classList.remove('hidden');
+      coachStart(false);
       window.__ready = true;
       if (global.GSStartup) global.GSStartup('ready');
     }).catch(function (error) {
@@ -423,6 +424,7 @@
     setText('pick-meta', (info && info.provinces != null ? digits(info.provinces) + ' provinces' : '') +
       (info && info.capital ? ' · capital ' + info.capital : ''));
     $('pick-card').classList.remove('hidden');
+    if (coach.on) coachPlace();
   }
 
   // ---- settings: what the player chooses before the world starts, remembered between runs -----------------
@@ -571,6 +573,7 @@
       foot[1].textContent = settings.lang === 'ar' ? 'العالم كله على خريطة واحدة' : 'THE WHOLE WORLD ON ONE MAP';
       foot[2].textContent = settings.lang === 'ar' ? 'لاعب فردي · بدون إنترنت' : 'SINGLE PLAYER · OFFLINE';
     }
+    if (coach.on) coachPaint();
   }
 
   function applySettings() {
@@ -732,6 +735,7 @@
       view.y = rectNow.height / 2 - (rectNow.height / 2 - targetY) * (fromScale / targetScale);
       draw();
       animateView(targetScale, targetX, targetY, 900);
+      coachReach('pick');
       // the vector paths are only needed once the player zooms in; build them while the first frame settles
       global.setTimeout(function () { if (renderer) renderer.warmPaths(); }, 600);
       campaignOpening = false;
@@ -2578,6 +2582,7 @@
         if (payload.message) setText('action-message', payload.message);
         closeSheet();
         if (selectedProvince >= 0) return GS.call('selectprovince', { id: selectedProvince });
+        coachReach('army');
       }).then(function (panel) { if (panel) showPanel(panel); });
   }
 
@@ -2612,6 +2617,7 @@
       if (foreign) { selectCountry(payload.panel.ownerTag); return; }
       showPanel(payload);
       refresh();
+      coachReach('province');
     });
   }
 
@@ -3072,6 +3078,7 @@
         }
         if (payload && payload.message) setText('action-message', payload.message);
         hideMoveBar();
+        coachReach('army');
       });
     };
     if (share >= 100) { move(army); return; }
@@ -3849,6 +3856,7 @@
   // Every war the player is in, with the score the simulation works out and the terms on the table. The screen
   // asks the engine what it would answer rather than promising anything: a refused term says what it needs.
   function showWar() {
+    coachReach('war');
     GS.call('warscreen', {}).then(renderWar).catch(function (error) { showError(error); });
   }
 
@@ -6057,6 +6065,161 @@
     }).catch(showError);
   }
 
+  // ---- the first-campaign coach ---------------------------------------------------------------
+  // Five steps, one card, no scrim and no dimming: the map and the buttons stay under the player's thumb and the
+  // card only says what to press next. It runs once on a fresh install; the menu can bring it back.
+  var COACH_KEY = 'gs.coach.v1';
+  var coach = { el: null, ring: null, arrow: null, card: null, index: 0, on: false, tries: 0 };
+
+  function coachSteps() {
+    return [
+      { key: 'pick', at: ['#pick-card', '#start-button'],
+        title: local('Pick your country', 'اختار دولتك'),
+        body: local('Press Start, then tap your country on the map, then Play. It is your nation for the whole campaign.',
+          'دوس ابدأ، وبعدها دوس على دولتك على الخريطة، وبعدها العب. دي دولتك للحملة كلها.') },
+      { key: 'province', at: '#map',
+        title: local('One province', 'ولاية واحدة'),
+        body: local('Tap any province you own: population, buildings, supply and the ground it sits on, in one card.',
+          'دوس على أي ولاية بتاعتك: السكان والمباني والإمداد والأرض، كلها في كارت واحد.') },
+      { key: 'army', at: ['#tab-army', '#rail'],
+        title: local('Recruit, then march', 'جنّد وبعدها حرّك'),
+        body: local('Recruit from here. Then open Army and march a unit into the next province: the route, the fuel and the hours all come from the engine.',
+          'جنّد من هنا. وبعدها من الجيش حرّك وحدة للولاية اللي بعدها: المسار والوقود والساعات كلها من المحرك.') },
+      { key: 'war', at: ['#tab-diplomacy', '#tab-menu'],
+        title: local('War and peace', 'الحرب والسلام'),
+        body: local('Open War for the score, the goal and every peace term with its number. Any nation can be asked why it attacked you.',
+          'افتح الحرب تشوف النقاط والهدف وكل شرط صلح برقمه. وأي دولة تقدر تسألها ليه هجمت عليك.') },
+      { key: 'save', at: ['#tab-menu', '#rail'],
+        title: local('Save and come back', 'احفظ وارجع'),
+        body: local('Save lives in this menu. The world keeps moving while you are away and reports what happened.',
+          'الحفظ جوه القايمة دي. والعالم بيكمل وانت مش موجود ويرجّعلك تقرير بكل اللي حصل.') }
+    ];
+  }
+
+  function coachBuild() {
+    if (coach.el) return coach.el;
+    var box = document.createElement('div');
+    box.id = 'coach';
+    box.innerHTML =
+      '<div id="coach-ring"></div><div id="coach-arrow" class="up"></div>' +
+      '<div id="coach-card"><div class="step"></div><div class="title"></div><p class="body"></p>' +
+      '<div class="row"><button class="btn tiny" id="coach-skip"></button>' +
+      '<button class="btn tiny" id="coach-next"></button></div></div>';
+    document.body.appendChild(box);
+    coach.el = box;
+    coach.ring = box.querySelector('#coach-ring');
+    coach.arrow = box.querySelector('#coach-arrow');
+    coach.card = box.querySelector('#coach-card');
+    box.querySelector('#coach-skip').onclick = function () { coachFinish(); };
+    box.querySelector('#coach-next').onclick = function () { coachAdvance(); };
+    return box;
+  }
+
+  function coachDone() {
+    try { return global.localStorage.getItem(COACH_KEY) === 'done'; } catch (error) { return true; }
+  }
+
+  function coachStart(force) {
+    if (!force && coachDone()) return;
+    coach.index = 0;
+    coach.tries = 0;
+    coach.on = true;
+    coachBuild().classList.add('on');
+    coachPaint();
+  }
+
+  function coachPaint() {
+    if (!coach.on) return;
+    var steps = coachSteps();
+    if (coach.index >= steps.length) { coachFinish(); return; }
+    var step = steps[coach.index];
+    coachBuild().classList.add('on');
+    coach.card.querySelector('.step').textContent = (coach.index + 1) + ' / ' + steps.length;
+    coach.card.querySelector('.title').textContent = step.title;
+    coach.card.querySelector('.body').textContent = step.body;
+    coach.card.querySelector('#coach-skip').textContent = local('Skip', 'تخطّي');
+    coach.card.querySelector('#coach-next').textContent =
+      coach.index === steps.length - 1 ? local('Done', 'تم') : local('Next', 'التالي');
+    coachPlace();
+  }
+
+  function coachTarget(step) {
+    var list = step.at instanceof Array ? step.at : [step.at];
+    for (var i = 0; i < list.length; i++) {
+      var node = document.querySelector(list[i]);
+      if (!node) continue;
+      var box = node.getBoundingClientRect();
+      if (box.width >= 2 || box.height >= 2) return node;
+    }
+    return null;
+  }
+
+  // the ring sits on the control the step is about, and the card goes wherever there is room: below, above,
+  // or beside it. The arrow always points back at the ring.
+  function coachPlace() {
+    if (!coach.on) return;
+    var steps = coachSteps();
+    var step = steps[coach.index];
+    if (!step) return;
+    var target = coachTarget(step);
+    var rect = target ? target.getBoundingClientRect() : null;
+    if (!rect || (rect.width < 2 && rect.height < 2)) {
+      coach.tries += 1;
+      if (coach.tries < 20) global.setTimeout(coachPlace, 120);
+      return;
+    }
+    coach.tries = 0;
+    var W = global.innerWidth || 800, H = global.innerHeight || 360, pad = 6;
+    coach.ring.style.left = Math.max(2, rect.left - pad) + 'px';
+    coach.ring.style.top = Math.max(2, rect.top - pad) + 'px';
+    coach.ring.style.width = Math.min(W - 4, rect.width + pad * 2) + 'px';
+    coach.ring.style.height = Math.min(H - 4, rect.height + pad * 2) + 'px';
+
+    var full = rect.width >= W * 0.7 && rect.height >= H * 0.7;
+    coach.ring.style.display = full ? 'none' : 'block';
+
+    var cw = coach.card.offsetWidth || 252, ch = coach.card.offsetHeight || 110, gap = 12;
+    var x, y, side;
+    if (full) { side = 'left'; x = W - cw - 14; y = H / 2 - ch / 2; }
+    else if (rect.bottom + gap + ch + 6 <= H) { side = 'up'; x = rect.left + rect.width / 2 - cw / 2; y = rect.bottom + gap; }
+    else if (rect.top - gap - ch - 6 >= 0) { side = 'down'; x = rect.left + rect.width / 2 - cw / 2; y = rect.top - gap - ch; }
+    else if (rect.left - gap - cw - 6 >= 0) { side = 'left'; x = rect.left - gap - cw; y = rect.top + rect.height / 2 - ch / 2; }
+    else { side = 'right'; x = rect.right + gap; y = rect.top + rect.height / 2 - ch / 2; }
+    x = Math.max(6, Math.min(W - cw - 6, x));
+    y = Math.max(6, Math.min(H - ch - 6, y));
+    coach.card.style.left = x + 'px';
+    coach.card.style.top = y + 'px';
+    coach.card.style.right = 'auto';
+    coach.card.style.bottom = 'auto';
+
+    coach.arrow.className = { up: 'up', down: 'down', left: 'right', right: 'left' }[side] || side;
+    if (side === 'up') { coach.arrow.style.left = (x + cw / 2 - 7) + 'px'; coach.arrow.style.top = (y - 9) + 'px'; }
+    if (side === 'down') { coach.arrow.style.left = (x + cw / 2 - 7) + 'px'; coach.arrow.style.top = (y + ch) + 'px'; }
+    if (side === 'left') { coach.arrow.style.left = (x + cw) + 'px'; coach.arrow.style.top = (y + ch / 2 - 7) + 'px'; }
+    if (side === 'right') { coach.arrow.style.left = (x - 9) + 'px'; coach.arrow.style.top = (y + ch / 2 - 7) + 'px'; }
+  }
+
+  function coachAdvance() {
+    coach.index += 1;
+    var steps = coachSteps();
+    if (coach.index >= steps.length) { coachFinish(); return; }
+    coachPaint();
+  }
+
+  // a step ends by itself the moment the player does the thing the card asked for
+  function coachReach(key) {
+    if (!coach.on) return;
+    var steps = coachSteps();
+    var step = steps[coach.index];
+    if (step && step.key === key) coachAdvance();
+  }
+
+  function coachFinish() {
+    coach.on = false;
+    if (coach.el) coach.el.classList.remove('on');
+    try { global.localStorage.setItem(COACH_KEY, 'done'); } catch (error) {}
+  }
+
   function menu() {
     var onOff = function (value) { return L(value ? 'On' : 'Off'); };
     var rows = [
@@ -6070,7 +6233,8 @@
       { id: 'why', label: L('Why did they attack me?') },
       { id: 'book', label: L('Campaign book') },
       { id: 'score', label: L('Campaign score') },
-      { id: 'save', label: L('Save campaign') }
+      { id: 'save', label: L('Save campaign') },
+      { id: 'coach', label: local('Show the tutorial again', 'شوف التعليم تاني') }
     ];
     var player = state && state.player;
     if (player) {
@@ -6110,7 +6274,8 @@
   }
 
   function menuAction(id) {
-    var player = state && state.player;
+    var player = state && state.player;    if (id === 'coach') { closeSheet(); coachStart(true); return; }
+
     if (id === 'war') return showWar();
     if (id === 'coalition') return showCoalition();
     if (id === 'focus') return showFocus();
@@ -6154,6 +6319,7 @@
       if (id === 'why') return showWhy(payload);
       if (id === 'book') return openSheet('Campaign book', bookLines(payload.text));
       if (id === 'score') return showScore(payload);
+      if (id === 'save') coachReach('save');
       if (id === 'save') return openSheet('Save', '<p>' + (payload.message || 'Saved') + '</p>');
       openSheet('—', '<p class="muted">—</p>');
     });
@@ -6271,6 +6437,7 @@
     });
     if ($('menu-button')) $('menu-button').onclick = menu;   // the menu tab is the only entry point now
     $('hud-help').onclick = showLegend;
+    global.addEventListener('resize', function () { if (coach.on) coachPlace(); });
     wire('tab-menu', function () { setTab('tab-menu'); menu(); });
     Array.prototype.forEach.call(document.querySelectorAll('.drawer-close'), function (button) {
       button.onclick = closeDrawers;
