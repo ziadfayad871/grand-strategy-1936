@@ -538,7 +538,13 @@ class MapPainter extends CustomPainter {
           // it on screen
           // even a middle-sized country gets a name: Egypt at world zoom is only
           // about 40 pixels wide, and it is not a label to drop
-          if (label.bounds.width * scale < 26 || label.bounds.height * scale < 12) continue;
+          final double screenW = label.bounds.width * scale;
+          final double screenH = label.bounds.height * scale;
+          if (screenW < 26 || screenH < 12) continue;
+          // a country too small on screen does not get a name at all: those are
+          // the ones that turned Central Africa and the Gulf into one long string
+          final bool big = screenW >= 150 && screenH >= 55;
+          if (!big && screenW * screenH < 1400) continue;
           final TextPainter painter = cache.painter(name, country: true);
           // spread: fill most of the width the country has, and never more than
           // half its height
@@ -550,7 +556,9 @@ class MapPainter extends CustomPainter {
           double stretch = sx < sy ? sx : sy;
           // a short name in a wide country would otherwise be blown up until it
           // filled the box: hold the height to a readable band on screen
-          final double maxHeightWorld = 18 / scale;
+          // the biggest names stay big; the smaller ones take a step down so
+          // neighbours are not written into each other
+          final double maxHeightWorld = (big ? 20 : 13) / scale;
           final double minHeightWorld = 7 / scale;
           final double height = painter.height * stretch;
           if (height > maxHeightWorld) stretch = maxHeightWorld / painter.height;
@@ -571,8 +579,7 @@ class MapPainter extends CustomPainter {
           );
           // a country this big on screen always gets its name; only the smaller
           // ones give way when they would land on another name
-          final bool alwaysShown =
-              label.bounds.width * scale >= 150 && label.bounds.height * scale >= 55;
+          final bool alwaysShown = big;
           // the test box is the text box plus a little air: two names that touch
           // read as one word, which is what turned النيجر and مالي into one
           if (!alwaysShown &&
