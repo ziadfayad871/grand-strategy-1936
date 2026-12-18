@@ -1,0 +1,52 @@
+// A picture of the map screen with a real font, so the layout can be looked at
+// instead of guessed. Run with: flutter test --update-goldens test/golden_test.dart
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:imperium/src/bridge/game_bridge.dart';
+import 'package:imperium/src/ui/game_controller.dart';
+import 'package:imperium/src/ui/screens.dart';
+
+Future<void> loadArabicFont() async {
+  final Uint8List bytes = File('assets/fonts/Cairo.ttf').readAsBytesSync();
+  for (final String family in <String>['Cairo', 'Roboto']) {
+    final FontLoader loader = FontLoader(family)
+      ..addFont(Future<ByteData>.value(ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
+}
+
+void main() {
+  testWidgets('map screen with a province card, in Arabic', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await loadArabicFont();
+
+    final ByteData mapBytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+    final GameController controller = GameController(GameBridge(mapBytes.buffer.asUint8List()));
+    await controller.loadEra('2026');
+    controller.startCampaign('EGY');
+
+    // A governorate near the middle of the map, so the card has real content.
+    controller.tapProvince(2115);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ImperiumTheme.build(),
+      debugShowCheckedModeBanner: false,
+      home: MapScreen(controller: controller),
+    ));
+    await tester.pump();
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    await expectLater(
+      find.byType(MapScreen),
+      matchesGoldenFile('goldens/map_screen_ar.png'),
+    );
+  });
+}

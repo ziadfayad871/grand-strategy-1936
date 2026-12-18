@@ -29,6 +29,7 @@ class ImperiumTheme {
   static ThemeData build() => ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
+        fontFamily: 'Cairo',
         scaffoldBackgroundColor: kBg,
         colorScheme: const ColorScheme.dark(
           primary: kAccent,
