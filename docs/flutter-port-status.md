@@ -179,6 +179,16 @@ per thing you select, and the map is the screen.
   56), so the map gets the room back. The coach card is 300 wide (from 360) with one
   step smaller type, and it still stays off the cards it points at.
 
+## The month report and country moves
+
+A manual turn answers with the lines the player saw during it: battles, ground taken
+or lost, a building finished, at most six, from the same digest the campaign record
+uses. The map shows the first three over it with a close link.
+
+Country moves were already pressable; the card now rebuilds from the world after one
+lands, so the relation, the costs and the greyed-out reasons are the ones that apply
+now instead of the ones it opened with.
+
 ## The province economy line
 
 The province card carries one line: monthly goods, the one-off factory price, and

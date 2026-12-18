@@ -255,6 +255,7 @@ class GameController extends ChangeNotifier {
   }
 
   void openCountry(String tag) {
+    countryTag = tag;
     countryCard = _call('countrypanel', <String, dynamic>{'tag': tag});
     provinceCard = null;
     notifyListeners();
@@ -324,7 +325,14 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The tag of the country card on screen, so an order taken from it refreshes
+  /// the same country instead of leaving stale costs and reasons on screen.
+  String countryTag = '';
+
   void _refreshOpenCards() {
+    if (countryCard != null && countryTag.isNotEmpty) {
+      countryCard = _call('countrypanel', <String, dynamic>{'tag': countryTag});
+    }
     if (provinceCard != null && selectedProvince >= 0) {
       provinceCard = _call('selectprovince', <String, dynamic>{
         'id': selectedProvince,
