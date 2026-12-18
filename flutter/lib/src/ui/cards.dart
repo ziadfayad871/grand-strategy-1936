@@ -9,6 +9,39 @@ import 'strings.dart';
 
 Json _asJson(Object? value) => value is Json ? value : <String, dynamic>{};
 
+/// The engine names religions in English (`ReligionSlot.NameArabic` holds English
+/// words in the C# reference), so the card says the known ones in Arabic and lets
+/// anything it does not know through as it came.
+const Map<String, String> kReligionArabic = <String, String>{
+  'Muslims': 'مسلمون',
+  'Christians': 'مسيحيون',
+  'Jews': 'يهود',
+  'Hindus': 'هندوس',
+  'Buddhists': 'بوذيون',
+  'Folk religions': 'ديانات شعبية',
+  'No religion': 'بلا دين',
+  'Others': 'أخرى',
+};
+
+/// "Muslims 90% · Christians 10%" -> "مسلمون 90% · مسيحيون 10%", with each
+/// figure embedded left-to-right so Arabic does not push the % in front of it.
+String religionLineArabic(String raw, bool arabic) {
+  if (!arabic) return raw;
+  final List<String> parts = <String>[];
+  for (final String segment in raw.split('·')) {
+    final String trimmed = segment.trim();
+    if (trimmed.isEmpty) continue;
+    final RegExpMatch? match = RegExp(r'^(.*?)\s+(\d+)%$').firstMatch(trimmed);
+    if (match == null) {
+      parts.add(kReligionArabic[trimmed] ?? trimmed);
+      continue;
+    }
+    final String name = match.group(1)!;
+    parts.add('${kReligionArabic[name] ?? name} \u202A${match.group(2)}%\u202C');
+  }
+  return parts.join(' · ');
+}
+
 class _Sheet extends StatelessWidget {
   const _Sheet({required this.child, required this.onClose, required this.closeLabel});
   final Widget child;
@@ -54,6 +87,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final TextStyle style = ink(13, weight: FontWeight.w600, color: accent ? kAccent : kInk);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -61,8 +95,7 @@ class _Row extends StatelessWidget {
         children: <Widget>[
           SizedBox(width: 110, child: Text(label, style: ink(12, color: kInkDim))),
           Expanded(
-            child: Text(value,
-                style: ink(13, weight: FontWeight.w600, color: accent ? kAccent : kInk)),
+            child: Text(value, style: style),
           ),
         ],
       ),
@@ -141,7 +174,10 @@ class ProvinceCard extends StatelessWidget {
           _Row(label: text.supply, value: '${card['supplyInfo'] ?? ''}'),
           _Row(label: text.unrest, value: '${card['unrest'] ?? 0}'),
           _Row(label: text.building, value: '${card['building'] == 'Nothing' ? '—' : card['building']}'),
-          _Row(label: text.religion, value: '${card['religionLine'] ?? ''}'),
+          _Row(
+            label: text.religion,
+            value: religionLineArabic('${card['religionLine'] ?? ''}', text.arabic),
+          ),
           const SizedBox(height: 10),
           Text(text.armies, style: ink(12, color: kInkDim)),
           const SizedBox(height: 4),
