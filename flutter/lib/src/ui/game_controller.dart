@@ -257,6 +257,30 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  Future<void>? _monthInProgress;
+  bool get resolvingTurn => _monthInProgress != null;
+
+  Future<void> nextMonth() async {
+    if (resolvingTurn || phase != Phase.playing) return;
+    Future<void> resolve() async {
+      final Json answer = await bridge.advanceMonth();
+      if (answer['ok'] != true) throw StateError('month could not advance');
+      _absorbState(answer);
+      _refreshOpenCards();
+    }
+    final Future<void> turn = Future<void>.microtask(resolve);
+    _monthInProgress = turn;
+    notifyListeners();
+    try {
+      await turn;
+    } catch (_) {
+      message = arabic ? 'الشهر ما اتقدّمش. جرّب تاني.' : 'Could not advance the month. Try again.';
+    } finally {
+      _monthInProgress = null;
+      notifyListeners();
+    }
+  }
+
   void tick(int ticks) {
     final Json answer = _call('tick', <String, dynamic>{'ticks': ticks});
     _absorbState(answer);
@@ -290,6 +314,11 @@ class GameController extends ChangeNotifier {
   /// The same save, written to the device so closing the app does not lose the
   /// campaign. Returns false when the engine had no world to hand over.
   Future<bool> saveToDevice(SaveStore store) async {
+    try {
+      await _monthInProgress;
+    } catch (_) {
+      // Keep the last completed world if the turn could not finish.
+    }
     final Json answer = _call('save', <String, dynamic>{});
     final Object? encoded = answer['base64'];
     if (answer['ok'] != true || encoded is! String) return false;

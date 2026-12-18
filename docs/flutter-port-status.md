@@ -179,6 +179,20 @@ per thing you select, and the map is the screen.
   56), so the map gets the room back. The coach card is 300 wide (from 360) with one
   step smaller type, and it still stays off the cards it points at.
 
+## Manual month turns
+
+The Month button now advances 720 game ticks (30 days) in one turn. The legacy
+live-clock command still caps work at 240 ticks and can stop for auto-pause events.
+Manual turns finish the requested month, preserve the play/pause setting, and keep
+all events in the log. The old snapshot stays on screen until the result is ready.
+
+On the 4,558-province 2026 map with Egypt, six desktop AOT samples measured a full
+month at roughly 0.99–1.03 s before the combat indexing change and 0.63–0.69 s after
+it. The new background turn returned control in 10–14 ms and finished in 0.69–0.74 s.
+This is desktop timing, not a phone measurement. The save hash for the synchronous
+benchmark was identical before and after the combat change. Re-run with
+`dart compile exe tool/benchmark_turn.dart` from `flutter/`.
+
 ## Decisions taken where the spec was silent
 
 1. **The bridge is one class with the same verbs and payload keys as `GameBridge.cs`.**

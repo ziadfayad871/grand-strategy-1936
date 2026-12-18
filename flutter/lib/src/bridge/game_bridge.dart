@@ -2,6 +2,7 @@
 // as src/GrandStrategy.Presentation/GameBridge.cs. Screens ask here and render the
 // answer; nothing in the UI computes a game number of its own.
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -652,6 +653,20 @@ class GameBridge {
     final int simulated = sim.advanceTo(sim.world.tick + count, true);
     final Json response = stateResponse();
     (response['state'] as Json)['simulated'] = simulated;
+    return response;
+  }
+
+  /// Manual turns use an isolated copy of the simulation. The live world stays
+  /// unchanged until the full month is ready, unlike the capped live-clock tick.
+  Future<Json> advanceMonth() async {
+    final Simulation? original = _sim;
+    if (original == null) return _error('no game running');
+    final Simulation resolved = await _resolveMonth(original);
+    if (!identical(_sim, original)) return _error('campaign changed');
+    _sim = resolved;
+    GameTime.useEra(_map.era);
+    final Json response = stateResponse();
+    (response['state'] as Json)['simulated'] = GameTime.ticksPerMonth;
     return response;
   }
 
@@ -3498,3 +3513,10 @@ class GameBridge {
     return best;
   }
 }
+
+// Kept outside GameBridge so the isolate closure captures only the simulation.
+Future<Simulation> _resolveMonth(Simulation simulation) => Isolate.run(() {
+      GameTime.useEra(simulation.map.era);
+      simulation.advanceTo(simulation.world.tick + GameTime.ticksPerMonth, false);
+      return simulation;
+    });

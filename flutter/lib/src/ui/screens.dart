@@ -356,7 +356,7 @@ class _MapScreenState extends State<MapScreen> {
       textDirection: t.direction,
       child: Scaffold(
         backgroundColor: kBg,
-        body: SafeArea(
+        body: _blockDuringTurn(SafeArea(
           child: Column(
             children: <Widget>[
               _TopBar(controller: c, text: t),
@@ -512,10 +512,13 @@ class _MapScreenState extends State<MapScreen> {
               _BottomBar(controller: c, text: t),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
+
+  Widget _blockDuringTurn(Widget child) =>
+      AbsorbPointer(absorbing: c.resolvingTurn, child: child);
 }
 
 Offset worldPoint(dynamic map, double lon, double lat) {
@@ -738,9 +741,11 @@ class _BottomBar extends StatelessWidget {
             onTap: controller.openWarScreen,
           ),
           _BarButton(
-            label: text.nextMonth,
-            enabled: true,
-            onTap: () => controller.tick(720),
+            label: controller.resolvingTurn
+                ? text.pick('جاري حساب الشهر…', 'Resolving turn…')
+                : text.nextMonth,
+            enabled: !controller.resolvingTurn,
+            onTap: controller.nextMonth,
           ),
                 ],
               ),

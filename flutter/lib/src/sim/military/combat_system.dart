@@ -11,29 +11,24 @@ import 'air_force.dart';
 import 'stance_system.dart';
 
 class CombatSystem {
-  static final List<Army> _buffer = [];
-  static final List<int> _busyProvinces = [];
-
   static void tick(Simulation simulation) {
     final WorldState world = simulation.world;
-    _busyProvinces.clear();
-    for (int a = 0; a < world.armies.length; a++) {
-      final int id = world.armies[a].provinceId;
+    // Build the same groups in one pass. Keep province order and world army
+    // order so the same battles consume the same random rolls.
+    final Map<int, List<Army>> byProvince = <int, List<Army>>{};
+    for (final Army army in world.armies) {
+      final int id = army.provinceId;
       if (id < 0 || id >= world.provinces.length) continue;
-      if (!_busyProvinces.contains(id)) _busyProvinces.add(id);
+      (byProvince[id] ??= <Army>[]).add(army);
     }
-    _busyProvinces.sort();
-    for (int b = 0; b < _busyProvinces.length; b++) {
-      final int provinceId = _busyProvinces[b];
-      _buffer.clear();
-      for (int a = 0; a < world.armies.length; a++) {
-        if (world.armies[a].provinceId == provinceId) _buffer.add(world.armies[a]);
+    final List<int> provinces = byProvince.keys.toList()..sort();
+    for (final int provinceId in provinces) {
+      final List<Army> armies = byProvince[provinceId]!;
+      if (armies.length == 1) {
+        _tryUnopposedOccupation(simulation, provinceId, armies.single);
+      } else {
+        _resolveProvince(simulation, provinceId, armies);
       }
-      if (_buffer.length == 1) {
-        _tryUnopposedOccupation(simulation, provinceId, _buffer[0]);
-        continue;
-      }
-      _resolveProvince(simulation, provinceId, _buffer);
     }
     _removeDestroyedArmies(world);
   }
