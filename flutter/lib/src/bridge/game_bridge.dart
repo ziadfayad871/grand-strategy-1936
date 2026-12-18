@@ -20,6 +20,7 @@ import '../sim/diplomacy/war_score.dart';
 import '../sim/narrative/event_prose.dart';
 import '../sim/narrative/explanation_panel.dart';
 import '../sim/narrative/campaign_timeline.dart';
+import '../sim/narrative/decision_cards.dart';
 import '../sim/ai/utility_brain.dart';
 import '../sim/diplomacy/ally_betrayal.dart';
 import '../sim/military/navy.dart';
@@ -195,6 +196,10 @@ class GameBridge {
         return _json(airPanel(_int(args, 'province', -1)));
       case 'fleets':
         return _json(fleetsPanel(_int(args, 'province', -1)));
+      case 'card':
+        return _json(cardPanel());
+      case 'catchup':
+        return _json(catchUp(_int(args, 'hours', 9)));
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -3054,6 +3059,60 @@ class GameBridge {
     result['blockaders'] = blockading;
     return result;
   }
+
+  /// CardPanel: the decision card waiting for an answer, with every option and
+  /// what it does, and how many months are left to answer it.
+  Json cardPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    final Card? card = DecisionCards.byId(world.pendingCard);
+    final Json result = <String, dynamic>{
+      'ok': true,
+      'kind': 'card',
+      'pending': card != null,
+      'treasury': player?.treasury ?? 0,
+    };
+    if (card == null) return result;
+    final List<Json> options = <Json>[];
+    for (int i = 0; i < card.options.length; i++) {
+      final CardOption option = card.options[i];
+      options.add(<String, dynamic>{
+        'index': i,
+        'text': option.textEnglish,
+        'textAr': option.textArabic,
+        'result': option.resultArabic,
+        'treasury': option.treasury,
+        'stability': option.stability,
+        'unrest': option.unrest,
+        'literacy': option.literacy,
+        'health': option.health,
+      });
+    }
+    final int months =
+        (world.tick - world.pendingCardSince) ~/ math.max(1, sim.config.economyTicks);
+    result['id'] = card.id;
+    result['title'] = card.titleEnglish;
+    result['titleAr'] = card.titleArabic;
+    result['body'] = card.bodyEnglish;
+    result['bodyAr'] = card.bodyArabic;
+    result['options'] = options;
+    result['expiry'] = DecisionCards.expiryMonths;
+    result['expiresIn'] = math.max(0, DecisionCards.expiryMonths - months);
+    return result;
+  }
+
+  /// CatchUp: the away report. The port has no CatchUp module yet, so this says
+  /// that plainly instead of returning an empty report that looks like a quiet
+  /// nine hours.
+  Json catchUp(int hours) => <String, dynamic>{
+        'ok': false,
+        'kind': 'catchup',
+        'message': 'the port has no catch-up module yet: CatchUpRunner was not ported, '
+            'so an away report cannot be produced',
+        'hours': hours,
+      };
 
   // ------------------------------------------------------------------ internals
 
