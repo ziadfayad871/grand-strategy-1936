@@ -37,6 +37,8 @@ import '../sim/politics/betrayal.dart';
 import '../sim/economy/water_system.dart';
 import '../sim/economy/production_system.dart';
 import '../sim/politics/press_system.dart';
+import '../sim/politics/focus_system.dart';
+import '../sim/world/focus_tree.dart';
 import '../sim/sim_systems/election_system.dart';
 import '../sim/world/parties.dart';
 import '../sim/simulation.dart';
@@ -173,6 +175,8 @@ class GameBridge {
         return _json(debtPanel());
       case 'organizations':
         return _json(organizationPanel());
+      case 'focus':
+        return _json(focusPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2572,6 +2576,60 @@ class GameBridge {
       'rows': rows,
       'sanctioned': player != null && world.isSanctioned(player.id),
       'incomeMultiplier': player == null ? 1.0 : OrganizationSystem.incomeMultiplier(world, player.id),
+    };
+  }
+
+  /// FocusPanel: the three paths, what each focus costs in months and pays, and
+  /// which ones are open now.
+  Json focusPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final Focus? running = FocusTree.byId(player.focusId);
+    final List<Json> paths = <Json>[];
+    for (int path = 0; path < 3; path++) {
+      final List<Json> rows = <Json>[];
+      for (final Focus focus in FocusTree.all) {
+        if (focus.path != path) continue;
+        String state;
+        String reason = '';
+        if (FocusSystem.isDone(player, focus.id)) {
+          state = 'done';
+        } else if (player.focusId == focus.id) {
+          state = 'running';
+        } else {
+          final bool prereq = focus.requires == 0 || FocusSystem.isDone(player, focus.requires);
+          state = prereq ? 'available' : 'locked';
+          if (!prereq) {
+            final Focus? before = FocusTree.byId(focus.requires);
+            reason = 'لازم ${before?.nameAr ?? 'اللي قبله'} الأول';
+          }
+        }
+        rows.add(<String, dynamic>{
+          'id': focus.id,
+          'name': focus.nameAr,
+          'months': focus.months,
+          'effect': focus.effectAr,
+          'state': state,
+          'reason': reason,
+          'progress': player.focusId == focus.id ? player.focusProgress : 0,
+        });
+      }
+      paths.add(<String, dynamic>{
+        'path': path,
+        'name': FocusTree.pathName(path),
+        'rows': rows,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'focus',
+      'currentId': player.focusId,
+      'currentName': running?.nameAr ?? '',
+      'currentProgress': player.focusProgress,
+      'paths': paths,
     };
   }
 
