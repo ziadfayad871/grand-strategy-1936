@@ -21,6 +21,8 @@ import '../sim/narrative/event_prose.dart';
 import '../sim/narrative/explanation_panel.dart';
 import '../sim/narrative/campaign_timeline.dart';
 import '../sim/narrative/decision_cards.dart';
+import '../sim/narrative/campaign_book.dart';
+import '../sim/world/province_memory_service.dart';
 import '../sim/ai/utility_brain.dart';
 import '../sim/diplomacy/ally_betrayal.dart';
 import '../sim/military/navy.dart';
@@ -200,6 +202,12 @@ class GameBridge {
         return _json(cardPanel());
       case 'catchup':
         return _json(catchUp(_int(args, 'hours', 9)));
+      case 'book':
+        return _json(book());
+      case 'score':
+        return _json(score());
+      case 'memory':
+        return _json(memory(_int(args, 'province', -1)));
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -3113,6 +3121,62 @@ class GameBridge {
             'so an away report cannot be produced',
         'hours': hours,
       };
+
+  /// Book: the campaign book the player can read end to end.
+  Json book() {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'book',
+      'text': CampaignBook.build(sim.world, sim.world.playerNation),
+    };
+  }
+
+  /// Score: the campaign score as the player reads it, every number in digits.
+  Json score() {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    final List<Json> rows = <Json>[];
+    if (player != null) {
+      rows.add(_scoreRow('Provinces', ArabicText.digits(world.countProvincesOf(player.id))));
+      rows.add(_scoreRow('Treasury', ArabicText.digits(player.treasury)));
+      rows.add(_scoreRow('Manpower', ArabicText.digits(player.manpower)));
+      rows.add(_scoreRow('Reputation',
+          '${ArabicText.digits((player.reputationScore() * 100).round())}%'));
+      rows.add(_scoreRow('Wars declared', ArabicText.digits(player.warsDeclared)));
+      rows.add(_scoreRow('Provinces taken', ArabicText.digits(player.provincesTaken)));
+      rows.add(_scoreRow('Treaties broken', ArabicText.digits(player.treatyBreaks)));
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'score',
+      'rows': rows,
+      'title': 'Campaign score',
+    };
+  }
+
+  Json _scoreRow(String label, String value) => <String, dynamic>{'label': label, 'value': value};
+
+  /// Memory: what the province remembers, in the game's own words.
+  Json memory(int provinceId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final List<String> lines = <String>[];
+    if (provinceId >= 0) {
+      for (final ProvinceHistoryLine line in ProvinceMemoryService.history(sim.world, provinceId)) {
+        lines.add(line.text);
+      }
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'memory',
+      'title': 'Province memory',
+      'lines': lines,
+    };
+  }
 
   // ------------------------------------------------------------------ internals
 
