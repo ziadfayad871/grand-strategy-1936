@@ -43,8 +43,9 @@ void main() {
 
     // The map screen: the clock, the treasury and the order bar are on screen.
     expect(find.text('الخزانة'), findsOneWidget);
-    expect(find.text('جنّد جيش'), findsWidgets);
+    // the strip under the map keeps only what the province box does not carry
     expect(find.text('الحرب'), findsWidgets);
+    expect(find.text('جنّد جيش'), findsNothing);
     expect(find.text('1 يناير 2026'), findsOneWidget);
   });
 

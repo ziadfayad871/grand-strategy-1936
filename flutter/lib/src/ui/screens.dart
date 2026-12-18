@@ -712,7 +712,7 @@ class _BottomBar extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 220),
             child: Text(name,
-                style: ink(15, weight: FontWeight.w700),
+                style: ink(13, weight: FontWeight.w700),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
           ),
@@ -724,34 +724,13 @@ class _BottomBar extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: <Widget>[
-          _BarButton(
-            label: text.recruit,
-            enabled: card != null,
-            onTap: () => controller.order('recruit', <String, dynamic>{
-              'province': controller.selectedProvince,
-              'strength': 10,
-            }),
-          ),
-          _BarButton(
-            label: text.build,
-            enabled: card != null,
-            onTap: () => controller.order('build', <String, dynamic>{
-              'province': controller.selectedProvince,
-              'kind': 3,
-            }),
-          ),
+          // The province box already carries recruit, build and country. The
+          // strip keeps only what it does not: the army's move, the war, and the
+          // next month - which is how little chrome AoC puts under the map.
           _BarButton(
             label: text.move,
             enabled: controller.selectedArmy >= 0 && card != null,
             onTap: () => controller.previewMove(controller.selectedProvince),
-          ),
-          _BarButton(
-            label: text.country,
-            enabled: card != null,
-            onTap: () {
-              final Object? tag = card?['ownerTag'];
-              if (tag is String && tag.isNotEmpty) controller.openCountry(tag);
-            },
           ),
           _BarButton(
             label: text.war,
@@ -786,7 +765,7 @@ class _BarButton extends StatelessWidget {
       child: GestureDetector(
         onTap: enabled ? onTap : null,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
             color: enabled ? kPanelHigh : const Color(0xFF191510),
             borderRadius: BorderRadius.circular(7),

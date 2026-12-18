@@ -30,6 +30,10 @@ void main() {
     expect(find.byType(ProvinceCard), findsOneWidget);
     expect(find.textContaining('مسلمون'), findsOneWidget);
     expect(find.textContaining('Muslims'), findsNothing);
+    // the box carries the actions now that the bottom strip does not repeat them
+    expect(find.text('جنّد جيش'), findsOneWidget);
+    expect(find.text('ابنِ'), findsOneWidget);
+    expect(find.text('البلد'), findsOneWidget);
 
     // Every word on the card is Arabic, bar the nation tags, which are tags.
     final List<String> latin = <String>[];
