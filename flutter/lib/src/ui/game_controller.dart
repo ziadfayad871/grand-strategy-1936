@@ -32,6 +32,10 @@ class GameController extends ChangeNotifier {
   Json? recruitQuote;
   String message = '';
 
+  Json? panel;
+  String panelTitle = '';
+  bool menuOpen = false;
+
   int selectedProvince = -1;
   int selectedArmy = -1;
   bool running = false;
@@ -154,7 +158,33 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Opens one panel from the menu: the same verb the WebView menu calls.
+  void openPanel(String verb, String title) {
+    panel = _call(verb, <String, dynamic>{});
+    panelTitle = title;
+    menuOpen = false;
+    provinceCard = null;
+    countryCard = null;
+    armyCard = null;
+    warScreen = null;
+    notifyListeners();
+  }
+
+  void toggleMenu() {
+    menuOpen = !menuOpen;
+    if (menuOpen) {
+      provinceCard = null;
+      countryCard = null;
+      armyCard = null;
+      warScreen = null;
+      panel = null;
+    }
+    notifyListeners();
+  }
+
   void closeCards() {
+    panel = null;
+    menuOpen = false;
     provinceCard = null;
     countryCard = null;
     armyCard = null;

@@ -11,6 +11,7 @@ import '../map/map_canvas.dart';
 import '../map/map_view.dart';
 import '../map/palette.dart';
 import 'cards.dart';
+import 'menu.dart';
 import 'game_controller.dart';
 import 'strings.dart';
 
@@ -401,6 +402,30 @@ class _MapScreenState extends State<MapScreen> {
                         bottom: 12,
                         child: WarSheet(controller: c, text: t),
                       ),
+                    if (c.menuOpen)
+                      PositionedDirectional(
+                        start: 12,
+                        top: 12,
+                        width: 420,
+                        child: MenuSheet(
+                          controller: c,
+                          text: t,
+                          onPick: (String verb) => c.openPanel(verb, _panelTitle(verb, t)),
+                        ),
+                      ),
+                    if (c.panel != null)
+                      PositionedDirectional(
+                        start: 12,
+                        end: 12,
+                        top: 12,
+                        bottom: 12,
+                        child: PanelSheet(
+                          controller: c,
+                          text: t,
+                          title: c.panelTitle,
+                          payload: c.panel,
+                        ),
+                      ),
                     if (c.message.isNotEmpty)
                       PositionedDirectional(
                         start: 12,
@@ -436,6 +461,15 @@ Offset worldPoint(dynamic map, double lon, double lat) {
   final double x = (lon - map.minLon) / spanLon * MapViewport.mapWidth;
   final double y = (map.maxLat - lat) / spanLat * MapViewport.mapHeight;
   return Offset(x, y);
+}
+
+String _panelTitle(String verb, L text) {
+  for (final Section section in kSections) {
+    for (final List<String> row in section.verbs) {
+      if (row[0] == verb) return text.arabic ? row[1] : row[2];
+    }
+  }
+  return verb;
 }
 
 class _TopBar extends StatelessWidget {
@@ -486,6 +520,11 @@ class _TopBar extends StatelessWidget {
           TextButton(
             onPressed: () => controller.tick(24),
             child: Text(text.nextDay, style: ink(12, color: kAccent)),
+          ),
+          IconButton(
+            onPressed: controller.toggleMenu,
+            icon: const Icon(Icons.menu, color: kInkDim, size: 20),
+            tooltip: text.menu,
           ),
           IconButton(
             onPressed: controller.openWarScreen,
