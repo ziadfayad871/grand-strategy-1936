@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'hit_test.dart';
 import 'map_view.dart';
 import 'palette.dart';
 import 'province_definition.dart';
@@ -82,6 +83,7 @@ class MapPainter extends CustomPainter {
   final int selectedProvince;
   final List<int>? owners;
   final List<int>? controllers;
+  final List<ArmyToken> armyTokens;
   final Path Function(int index) pathOf;
 
   MapPainter({
@@ -93,6 +95,7 @@ class MapPainter extends CustomPainter {
     required this.pathOf,
     this.owners,
     this.controllers,
+    this.armyTokens = const <ArmyToken>[],
   });
 
   int _ownerOf(int i) => owners != null ? owners![i] : map.provinces[i].nationId;
@@ -120,6 +123,28 @@ class MapPainter extends CustomPainter {
       _paintVectors(canvas, size);
     }
     _paintSelection(canvas, scale);
+    _paintArmies(canvas, scale);
+  }
+
+  /// Army markers: a dot per army at the point the engine says it stands on, in
+  /// the colour of the nation that owns it, one screen size at every zoom.
+  void _paintArmies(Canvas canvas, double scale) {
+    if (armyTokens.isEmpty) return;
+    final Paint fill = Paint()..style = PaintingStyle.fill;
+    final Paint ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5 / scale
+      ..color = const Color(0xCC1A1712);
+    canvas.save();
+    canvas.translate(view.x, view.y);
+    canvas.scale(scale);
+    for (final ArmyToken token in armyTokens) {
+      final double radius = 5 / scale;
+      fill.color = Color(palette.colorForOwner(token.nation));
+      canvas.drawCircle(token.worldPoint, radius, fill);
+      canvas.drawCircle(token.worldPoint, radius, ring);
+    }
+    canvas.restore();
   }
 
   void _paintVectors(Canvas canvas, Size size) {

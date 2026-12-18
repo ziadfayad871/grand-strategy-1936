@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imperium/main.dart';
+import 'package:imperium/src/ui/app.dart';
 
 void main() {
   testWidgets('MapHomeScreen loads the bundled map and shows the map', (WidgetTester tester) async {

@@ -258,7 +258,8 @@ class ArmyToken {
   final int id;
   final int province;
   final Offset worldPoint;
-  const ArmyToken(this.id, this.province, this.worldPoint);
+  final int nation;
+  const ArmyToken(this.id, this.province, this.worldPoint, {this.nation = 0});
 }
 
 /// A resolved tap: which province is under the finger and which army token,

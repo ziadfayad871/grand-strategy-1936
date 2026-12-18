@@ -129,6 +129,7 @@ class MapCanvasState extends State<MapCanvas> {
               selectedProvince: _selected,
               owners: widget.owners,
               controllers: widget.controllers,
+              armyTokens: widget.armyTokens,
               pathOf: _paths.pathOf,
             ),
           ),

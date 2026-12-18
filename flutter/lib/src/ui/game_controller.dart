@@ -1,0 +1,212 @@
+// The one place the screens talk to the simulation. Every number a screen shows
+// comes back from the bridge; nothing here computes a game value of its own.
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show ByteData, rootBundle;
+
+import '../bridge/game_bridge.dart';
+import '../map/province_map.dart';
+
+enum Phase { loading, start, pick, playing, failed }
+
+class GameController extends ChangeNotifier {
+  GameController(this.bridge);
+
+  final GameBridge bridge;
+  Phase phase = Phase.loading;
+  String? failure;
+
+  String era = '2026';
+  bool arabic = true;
+  bool cheats = false;
+  int difficulty = 1;
+
+  Json? boot;
+  Json? state;
+  Json? provinceCard;
+  Json? armyCard;
+  Json? countryCard;
+  Json? warScreen;
+  Json? recruitQuote;
+  String message = '';
+
+  int selectedProvince = -1;
+  int selectedArmy = -1;
+  bool running = false;
+  int speed = 2;
+
+  ProvinceMap get map => bridge.map;
+
+  /// Loads a scenario map and its nation list: the start screen needs the nations
+  /// before any campaign exists.
+  Future<void> loadEra(String eraName) async {
+    era = eraName;
+    final ByteData data = await rootBundle.load('assets/maps/world-$eraName.gsmap');
+    bridge.useMap(data.buffer.asUint8List());
+    boot = _call('boot', <String, dynamic>{});
+    state = null;
+    phase = Phase.start;
+    notifyListeners();
+  }
+
+  Json _call(String verb, Json args) {
+    final String raw = bridge.call(verb, jsonEncode(args));
+    final Object? decoded = jsonDecode(raw);
+    return decoded is Json ? decoded : <String, dynamic>{'ok': false};
+  }
+
+  /// Moves between the pre-game screens; the root rebuilds on the change.
+  void goTo(Phase next) {
+    phase = next;
+    notifyListeners();
+  }
+
+  void setLanguage(bool toArabic) {
+    arabic = toArabic;
+    notifyListeners();
+  }
+
+  void setDifficulty(int level) {
+    difficulty = level;
+    notifyListeners();
+  }
+
+  void setCheats(bool on) {
+    cheats = on;
+    notifyListeners();
+  }
+
+  /// Starts a campaign and moves to the map.
+  void startCampaign(String tag) {
+    final Json answer = _call('newgame', <String, dynamic>{
+      'tag': tag,
+      'cheats': cheats,
+      'difficulty': difficulty,
+    });
+    if (answer['ok'] != true) {
+      message = '${answer['message'] ?? 'could not start'}';
+      notifyListeners();
+      return;
+    }
+    _absorbState(answer);
+    phase = Phase.playing;
+    notifyListeners();
+  }
+
+  void _absorbState(Json answer) {
+    final Object? next = answer['state'];
+    if (next is Json) {
+      state = next;
+      running = next['running'] == true;
+      speed = (next['speed'] as int?) ?? speed;
+    }
+    if (answer['message'] is String) message = answer['message'] as String;
+  }
+
+  /// One order: the same verb the WebView bridge takes.
+  void order(String verb, [Json args = const <String, dynamic>{}]) {
+    final Json answer = _call(verb, args);
+    _absorbState(answer);
+    if (answer['accepted'] == false || answer['ok'] == false) {
+      final Object? text = answer['message'];
+      if (text is String && text.isNotEmpty) message = text;
+    }
+    _refreshOpenCards();
+    notifyListeners();
+  }
+
+  void tapProvince(int id) {
+    selectedProvince = id;
+    selectedArmy = -1;
+    provinceCard = _call('selectprovince', <String, dynamic>{'id': id});
+    countryCard = null;
+    notifyListeners();
+  }
+
+  void openCountry(String tag) {
+    countryCard = _call('countrypanel', <String, dynamic>{'tag': tag});
+    provinceCard = null;
+    notifyListeners();
+  }
+
+  void selectArmy(int id) {
+    selectedArmy = id;
+    armyCard = _call('selectarmy', <String, dynamic>{'id': id});
+    notifyListeners();
+  }
+
+  void previewMove(int province) {
+    if (selectedArmy < 0) return;
+    order('move', <String, dynamic>{'army': selectedArmy, 'province': province});
+  }
+
+  void openWarScreen() {
+    warScreen = _call('warscreen', <String, dynamic>{});
+    provinceCard = null;
+    countryCard = null;
+    notifyListeners();
+  }
+
+  void quoteRecruit(int strength) {
+    recruitQuote = _call('recruitquote', <String, dynamic>{'strength': strength});
+    notifyListeners();
+  }
+
+  void closeCards() {
+    provinceCard = null;
+    countryCard = null;
+    armyCard = null;
+    warScreen = null;
+    selectedProvince = -1;
+    selectedArmy = -1;
+    notifyListeners();
+  }
+
+  void _refreshOpenCards() {
+    if (provinceCard != null && selectedProvince >= 0) {
+      provinceCard = _call('selectprovince', <String, dynamic>{'id': selectedProvince});
+    }
+    if (armyCard != null && selectedArmy >= 0) {
+      armyCard = _call('selectarmy', <String, dynamic>{'id': selectedArmy});
+    }
+  }
+
+  void tick(int ticks) {
+    final Json answer = _call('tick', <String, dynamic>{'ticks': ticks});
+    _absorbState(answer);
+    _refreshOpenCards();
+    notifyListeners();
+  }
+
+  void togglePause() {
+    final Json answer = _call(running ? 'pause' : 'resume', <String, dynamic>{});
+    _absorbState(answer);
+    notifyListeners();
+  }
+
+  void setSpeed(int value) {
+    final Json answer = _call('speed', <String, dynamic>{'speed': value});
+    _absorbState(answer);
+    notifyListeners();
+  }
+
+  void save() {
+    final Json answer = _call('save', <String, dynamic>{});
+    if (answer['ok'] == true) {
+      message = arabic ? 'اتحفظت اللعبة' : 'Game saved';
+    }
+    notifyListeners();
+  }
+
+  void load(String base64Save) {
+    final Json answer = _call('load', <String, dynamic>{'data': base64Save});
+    _absorbState(answer);
+    _refreshOpenCards();
+    notifyListeners();
+  }
+
+  Json? get player => state?['player'] as Json?;
+  List<Json> get armies => ((state?['armies'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+}

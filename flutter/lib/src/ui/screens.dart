@@ -1,0 +1,621 @@
+// The screens, in the order a player meets them. Content and order follow the
+// WebView build; the look is the same parchment-on-dark the map already uses.
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../bridge/game_bridge.dart' show Json;
+import '../map/hit_test.dart';
+import '../map/map_canvas.dart';
+import '../map/map_view.dart';
+import '../map/palette.dart';
+import 'cards.dart';
+import 'game_controller.dart';
+import 'strings.dart';
+
+const Color kBg = Color(0xFF14110D);
+const Color kPanel = Color(0xFF1E1A15);
+const Color kPanelHigh = Color(0xFF2A241C);
+const Color kInk = Color(0xFFEDE3CE);
+const Color kInkDim = Color(0xFFA99B85);
+const Color kAccent = Color(0xFFD9A33C);
+const Color kDanger = Color(0xFFCA5634);
+
+TextStyle ink(double size, {FontWeight weight = FontWeight.w500, Color color = kInk}) =>
+    TextStyle(fontSize: size, fontWeight: weight, color: color, height: 1.25);
+
+class ImperiumTheme {
+  static ThemeData build() => ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: kBg,
+        colorScheme: const ColorScheme.dark(
+          primary: kAccent,
+          secondary: kAccent,
+          surface: kPanel,
+          onSurface: kInk,
+        ),
+        textTheme: const TextTheme(
+          bodyMedium: TextStyle(fontSize: 14, color: kInk),
+        ),
+        sliderTheme: const SliderThemeData(activeTrackColor: kAccent, thumbColor: kAccent),
+      );
+}
+
+/// The start screen: which world, how hard, and whether the console is open.
+class StartScreen extends StatelessWidget {
+  const StartScreen({super.key, required this.controller});
+  final GameController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final L t = L(controller.arabic);
+    return Directionality(
+      textDirection: t.direction,
+      child: Scaffold(
+        backgroundColor: kBg,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Text('IMPERIUM', style: ink(30, weight: FontWeight.w700, color: kAccent)),
+                    const SizedBox(width: 12),
+                    Text(t.pick('لعبة استراتيجية كبرى', 'a grand strategy game'),
+                        style: ink(14, color: kInkDim)),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => controller.setLanguage(!controller.arabic),
+                      child: Text(t.language, style: ink(14, color: kAccent)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                Text(t.pick('العالم', 'The world'), style: ink(12, color: kInkDim)),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    _EraChip(
+                      label: t.era2026,
+                      selected: controller.era == '2026',
+                      onTap: () => controller.loadEra('2026'),
+                    ),
+                    const SizedBox(width: 10),
+                    _EraChip(
+                      label: t.era1936,
+                      selected: controller.era == '1936',
+                      onTap: () => controller.loadEra('1936'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Text(t.difficulty, style: ink(12, color: kInkDim)),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    _EraChip(
+                        label: t.easy,
+                        selected: controller.difficulty == 0,
+                        onTap: () => controller.setDifficulty(0)),
+                    const SizedBox(width: 10),
+                    _EraChip(
+                        label: t.normal,
+                        selected: controller.difficulty == 1,
+                        onTap: () => controller.setDifficulty(1)),
+                    const SizedBox(width: 10),
+                    _EraChip(
+                        label: t.hard,
+                        selected: controller.difficulty == 2,
+                        onTap: () => controller.setDifficulty(2)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: <Widget>[
+                    Text(t.cheats, style: ink(14)),
+                    const SizedBox(width: 10),
+                    Switch(
+                      value: controller.cheats,
+                      onChanged: controller.setCheats,
+                      activeThumbColor: kAccent,
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: 260,
+                  height: 52,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: kAccent, foregroundColor: kBg),
+                    onPressed: () => controller.goTo(Phase.pick),
+                    child: Text(t.chooseCountry, style: ink(16, weight: FontWeight.w700, color: kBg)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EraChip extends StatelessWidget {
+  const _EraChip({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? kAccent : kPanelHigh,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: selected ? kAccent : const Color(0xFF3A3226)),
+        ),
+        child: Text(label,
+            style: ink(14, weight: FontWeight.w600, color: selected ? kBg : kInk)),
+      ),
+    );
+  }
+}
+
+/// The country picker: every nation that holds ground, heaviest first.
+class CountryPickScreen extends StatefulWidget {
+  const CountryPickScreen({super.key, required this.controller});
+  final GameController controller;
+
+  @override
+  State<CountryPickScreen> createState() => _CountryPickScreenState();
+}
+
+class _CountryPickScreenState extends State<CountryPickScreen> {
+  String query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final L t = L(widget.controller.arabic);
+    final List<Json> nations = ((widget.controller.boot?['nations'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>()
+        .where((Json n) {
+      if (query.isEmpty) return true;
+      final String q = query.toLowerCase();
+      return '${n['name']}'.toLowerCase().contains(q) ||
+          '${n['nameArabic']}'.contains(query) ||
+          '${n['tag']}'.toLowerCase().contains(q);
+    }).toList();
+    return Directionality(
+      textDirection: t.direction,
+      child: Scaffold(
+        backgroundColor: kBg,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Text(t.chooseCountry, style: ink(20, weight: FontWeight.w700)),
+                    const SizedBox(width: 16),
+                    SizedBox(
+                      width: 260,
+                      height: 40,
+                      child: TextField(
+                        style: ink(14),
+                        decoration: InputDecoration(
+                          hintText: t.search,
+                          hintStyle: ink(13, color: kInkDim),
+                          filled: true,
+                          fillColor: kPanel,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onChanged: (String value) => setState(() => query = value),
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => widget.controller.goTo(Phase.start),
+                      child: Text(t.cancel, style: ink(14, color: kInkDim)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: GridView.builder(
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisExtent: 64,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                    ),
+                    itemCount: nations.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      final Json nation = nations[index];
+                      final Color colour = _parseColor('${nation['color']}');
+                      return InkWell(
+                        onTap: () => widget.controller.startCampaign('${nation['tag']}'),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: kPanel,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFF332C22)),
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Container(
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  color: colour,
+                                  borderRadius: BorderRadius.circular(3),
+                                  border: Border.all(color: const Color(0x55FFFFFF)),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  widget.controller.arabic
+                                      ? '${nation['nameArabic']}'
+                                      : '${nation['name']}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ink(14, weight: FontWeight.w600),
+                                ),
+                              ),
+                              Text('${nation['provinces']}', style: ink(12, color: kInkDim)),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Color _parseColor(String hex) {
+  final String clean = hex.replaceAll('#', '');
+  final int value = int.tryParse(clean, radix: 16) ?? 0x888888;
+  return Color(0xFF000000 | value);
+}
+
+/// The map screen: the clock and the numbers on top, the map in the middle, the
+/// orders under it, and one card at a time over the map.
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key, required this.controller});
+  final GameController controller;
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  MapPalette? palette;
+  Uint8List? owners;
+  Uint8List? controllers;
+
+  GameController get c => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncFromState();
+  }
+
+  void _syncFromState() {
+    palette ??= MapPalette(c.map);
+    final Json? state = c.state;
+    if (state == null) return;
+    owners = base64Decode('${state['owners']}');
+    controllers = base64Decode('${state['controllers']}');
+  }
+
+  List<ArmyToken> _tokens() {
+    final List<ArmyToken> tokens = <ArmyToken>[];
+    for (final Json army in c.armies) {
+      final double lon = (army['lon'] as num?)?.toDouble() ?? 0;
+      final double lat = (army['lat'] as num?)?.toDouble() ?? 0;
+      if (lon == 0 && lat == 0) continue;
+      tokens.add(ArmyToken(
+        (army['id'] as num).toInt(),
+        (army['province'] as num).toInt(),
+        worldPoint(c.map, lon, lat),
+        nation: (army['nation'] as num?)?.toInt() ?? 0,
+      ));
+    }
+    return tokens;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _syncFromState();
+    final L t = L(c.arabic);
+    final Json? player = c.player;
+    return Directionality(
+      textDirection: t.direction,
+      child: Scaffold(
+        backgroundColor: kBg,
+        body: SafeArea(
+          child: Column(
+            children: <Widget>[
+              _TopBar(controller: c, text: t),
+              Expanded(
+                child: Stack(
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: MapCanvas(
+                        map: c.map,
+                        palette: palette ?? MapPalette(c.map),
+                        playerNation: (player?['tag'] != null) ? c.bridge.simulation?.world.playerNation : null,
+                        owners: owners,
+                        controllers: controllers,
+                        armyTokens: _tokens(),
+                        onProvinceTap: c.tapProvince,
+                      ),
+                    ),
+                    if (c.provinceCard != null)
+                      PositionedDirectional(
+                        start: 12,
+                        top: 12,
+                        bottom: 12,
+                        width: 330,
+                        child: ProvinceCard(controller: c, text: t),
+                      ),
+                    if (c.armyCard != null)
+                      PositionedDirectional(
+                        end: 12,
+                        top: 12,
+                        width: 300,
+                        child: ArmyCard(controller: c, text: t),
+                      ),
+                    if (c.countryCard != null)
+                      PositionedDirectional(
+                        start: 12,
+                        top: 12,
+                        bottom: 12,
+                        width: 340,
+                        child: CountryCard(controller: c, text: t),
+                      ),
+                    if (c.warScreen != null)
+                      PositionedDirectional(
+                        start: 12,
+                        end: 12,
+                        top: 12,
+                        bottom: 12,
+                        child: WarSheet(controller: c, text: t),
+                      ),
+                    if (c.message.isNotEmpty)
+                      PositionedDirectional(
+                        start: 12,
+                        end: 12,
+                        bottom: 12,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: kPanelHigh,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFF3A3226)),
+                            ),
+                            child: Text(c.message, style: ink(13, color: kInk)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              _BottomBar(controller: c, text: t),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Offset worldPoint(dynamic map, double lon, double lat) {
+  final double spanLon = (map.maxLon - map.minLon) as double;
+  final double spanLat = (map.maxLat - map.minLat) as double;
+  final double x = (lon - map.minLon) / spanLon * MapViewport.mapWidth;
+  final double y = (map.maxLat - lat) / spanLat * MapViewport.mapHeight;
+  return Offset(x, y);
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.controller, required this.text});
+  final GameController controller;
+  final L text;
+
+  @override
+  Widget build(BuildContext context) {
+    final Json? player = controller.player;
+    final Json? state = controller.state;
+    return Container(
+      height: 52,
+      color: kPanel,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: <Widget>[
+          Text('${state?['date'] ?? ''}', style: ink(14, weight: FontWeight.w700)),
+          const SizedBox(width: 14),
+          _Num(label: text.treasury, value: '${player?['treasury'] ?? 0}'),
+          _Num(label: text.manpower, value: '${player?['manpower'] ?? 0}'),
+          _Num(label: text.provinces, value: '${player?['provinces'] ?? 0}'),
+          _Num(label: text.stability, value: '${player?['stability'] ?? 0}'),
+          _Num(label: text.exhaustion, value: '${player?['exhaustion'] ?? 0}'),
+          const Spacer(),
+          IconButton(
+            onPressed: controller.togglePause,
+            icon: Icon(controller.running ? Icons.pause : Icons.play_arrow,
+                color: kAccent, size: 22),
+            tooltip: controller.running ? text.pause : text.resume,
+          ),
+          for (int speed = 1; speed <= 5; speed++)
+            GestureDetector(
+              onTap: () => controller.setSpeed(speed),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: controller.speed == speed ? kAccent : kPanelHigh,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text('$speed',
+                    style: ink(12,
+                        weight: FontWeight.w700, color: controller.speed == speed ? kBg : kInk)),
+              ),
+            ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () => controller.tick(24),
+            child: Text(text.nextDay, style: ink(12, color: kAccent)),
+          ),
+          IconButton(
+            onPressed: controller.openWarScreen,
+            icon: const Icon(Icons.local_fire_department, color: kDanger, size: 20),
+            tooltip: text.war,
+          ),
+          IconButton(
+            onPressed: controller.save,
+            icon: const Icon(Icons.save_outlined, color: kInkDim, size: 20),
+            tooltip: text.save,
+          ),
+          IconButton(
+            onPressed: () => controller.setLanguage(!controller.arabic),
+            icon: const Icon(Icons.translate, color: kInkDim, size: 20),
+            tooltip: text.language,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Num extends StatelessWidget {
+  const _Num({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: <Widget>[
+          Text(label, style: ink(11, color: kInkDim)),
+          const SizedBox(width: 5),
+          Text(value, style: ink(13, weight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.controller, required this.text});
+  final GameController controller;
+  final L text;
+
+  @override
+  Widget build(BuildContext context) {
+    final Json? card = controller.provinceCard;
+    final String name = card == null ? text.selectProvinceFirst : '${card['title'] ?? ''}';
+    final String owner = card == null ? '' : '${card['ownerTag'] ?? ''}';
+    return Container(
+      height: 56,
+      color: kPanel,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: <Widget>[
+          Text(name, style: ink(15, weight: FontWeight.w700)),
+          const SizedBox(width: 10),
+          if (owner.isNotEmpty) Text(owner, style: ink(12, color: kInkDim)),
+          const SizedBox(width: 18),
+          _BarButton(
+            label: text.recruit,
+            enabled: card != null,
+            onTap: () => controller.order('recruit', <String, dynamic>{
+              'province': controller.selectedProvince,
+              'strength': 10,
+            }),
+          ),
+          _BarButton(
+            label: text.build,
+            enabled: card != null,
+            onTap: () => controller.order('build', <String, dynamic>{
+              'province': controller.selectedProvince,
+              'kind': 3,
+            }),
+          ),
+          _BarButton(
+            label: text.move,
+            enabled: controller.selectedArmy >= 0 && card != null,
+            onTap: () => controller.previewMove(controller.selectedProvince),
+          ),
+          _BarButton(
+            label: text.country,
+            enabled: card != null,
+            onTap: () {
+              final Object? tag = card?['ownerTag'];
+              if (tag is String && tag.isNotEmpty) controller.openCountry(tag);
+            },
+          ),
+          const Spacer(),
+          _BarButton(
+            label: text.war,
+            enabled: true,
+            onTap: controller.openWarScreen,
+          ),
+          _BarButton(
+            label: text.nextMonth,
+            enabled: true,
+            onTap: () => controller.tick(720),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarButton extends StatelessWidget {
+  const _BarButton({required this.label, required this.enabled, required this.onTap});
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: enabled ? kPanelHigh : const Color(0xFF191510),
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18)),
+          ),
+          child: Text(label,
+              style: ink(13, weight: FontWeight.w600, color: enabled ? kInk : kInkDim)),
+        ),
+      ),
+    );
+  }
+}
