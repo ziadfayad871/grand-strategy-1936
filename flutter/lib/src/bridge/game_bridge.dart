@@ -23,6 +23,7 @@ import '../sim/narrative/campaign_timeline.dart';
 import '../sim/ai/utility_brain.dart';
 import '../sim/diplomacy/ally_betrayal.dart';
 import '../sim/military/navy.dart';
+import '../sim/military/air_force.dart';
 import '../sim/military/movement_system.dart';
 import '../sim/military/stance_system.dart';
 import '../sim/narrative/arabic_text.dart';
@@ -190,6 +191,10 @@ class GameBridge {
         return _json(timeline(_int(args, 'category', 0), _int(args, 'before', -1)));
       case 'log':
         return _json(campaignLog(_int(args, 'limit', 40)));
+      case 'air':
+        return _json(airPanel(_int(args, 'province', -1)));
+      case 'fleets':
+        return _json(fleetsPanel(_int(args, 'province', -1)));
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2932,6 +2937,122 @@ class GameBridge {
       });
     }
     return <String, dynamic>{'ok': true, 'kind': 'log', 'items': items, 'count': items.length};
+  }
+
+  /// AirPanel: the wings, the runways they fly from, the mission each one flies,
+  /// and what stands between the player and a new wing.
+  Json airPanel(int provinceId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    int runways = 0;
+    for (final MilitaryBase site in world.bases) {
+      if (site.owner == player.id && site.kind == BaseKind.air) runways++;
+    }
+    final List<Json> wings = <Json>[];
+    for (final AirWing wing in world.airWings) {
+      if (wing.nation != player.id) continue;
+      final MilitaryBase? runway = BaseSystem.at(world, wing.provinceId);
+      wings.add(<String, dynamic>{
+        'id': wing.id,
+        'place': world.provinces[wing.provinceId].name,
+        'planes': wing.planes,
+        'mission': AirMission.name(wing.mission),
+        'base': runway?.name ?? '',
+      });
+    }
+    final Json result = <String, dynamic>{
+      'ok': true,
+      'kind': 'air',
+      'buildCost': AirSystem.planeCost * AirSystem.planesPerBuild,
+      'planesPerBuild': AirSystem.planesPerBuild,
+      'combatPercent': AirSystem.combatPercent,
+      'supplyCut': AirSystem.interdictionSupplyCut,
+      'reach': AirSystem.reachHops,
+      'airbases': runways,
+      'wings': wings,
+    };
+    if (provinceId >= 0 && provinceId < world.provinces.length) {
+      result['place'] = world.provinces[provinceId].name;
+      result['runway'] = AirSystem.hasRunway(world, provinceId, player.id);
+      result['affordable'] = player.treasury >= AirSystem.planeCost * AirSystem.planesPerBuild;
+      for (final AirWing wing in world.airWings) {
+        if (wing.provinceId == provinceId && wing.nation == player.id) result['wingHere'] = wing.id;
+      }
+    }
+    return result;
+  }
+
+  /// FleetsPanel: the navy, what each fleet is doing, who is blockading whom, and
+  /// where a new fleet could be laid down.
+  Json fleetsPanel(int provinceId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    int navalBases = 0;
+    for (final MilitaryBase site in world.bases) {
+      if (site.owner == player.id && site.kind == BaseKind.naval) navalBases++;
+    }
+    int coastalHeld = 0;
+    for (int i = 0; i < world.provinces.length; i++) {
+      if (world.provinces[i].controller != player.id) continue;
+      if (i < _map.provinces.length && _map.provinces[i].isCoastal) coastalHeld++;
+    }
+    final List<Json> mine = <Json>[];
+    for (final Fleet fleet in world.fleets) {
+      if (fleet.nation != player.id) continue;
+      mine.add(<String, dynamic>{
+        'id': fleet.id,
+        'province': fleet.provinceId,
+        'place': world.provinces[fleet.provinceId].name,
+        'ships': fleet.ships,
+        'strength': fleet.strength,
+        'mission': FleetMission.name(fleet.mission),
+        'moving': fleet.moveTarget >= 0,
+        'target': fleet.moveTarget >= 0 ? world.provinces[fleet.moveTarget].name : '',
+      });
+    }
+    final List<Json> targets = <Json>[];
+    final Json result = <String, dynamic>{
+      'ok': true,
+      'kind': 'fleets',
+      'buildCost': NavySystem.shipCost * NavySystem.shipsPerBuild,
+      'shipsPerBuild': NavySystem.shipsPerBuild,
+      'blockade': double.parse(
+          ((1.0 - NavySystem.blockadeMultiplier(world, player.id)) * 100.0).toStringAsFixed(1)),
+      'seaControl': NavySystem.of(world, player.id).length,
+      'navalBases': navalBases,
+      'coastalHeld': coastalHeld,
+      'fleets': mine,
+    };
+    if (provinceId >= 0 && provinceId < world.provinces.length) {
+      for (final int reachable in NavySystem.reachable(sim, provinceId)) {
+        if (targets.length >= 8) break;
+        targets.add(<String, dynamic>{
+          'province': reachable,
+          'place': world.provinces[reachable].name,
+        });
+      }
+      result['coastal'] = provinceId < _map.provinces.length && _map.provinces[provinceId].isCoastal;
+      result['mine'] = world.provinces[provinceId].controller == player.id;
+    }
+    result['targets'] = targets;
+    final List<Json> blockading = <Json>[];
+    for (final Fleet fleet in world.fleets) {
+      if (fleet.nation == player.id || fleet.mission != FleetMission.blockade) continue;
+      if (!player.isAtWarWith(fleet.nation)) continue;
+      if (world.provinces[fleet.provinceId].controller != player.id) continue;
+      blockading.add(<String, dynamic>{
+        'place': world.provinces[fleet.provinceId].name,
+        'nation': world.nation(fleet.nation)?.name ?? '',
+      });
+    }
+    result['blockaders'] = blockading;
+    return result;
   }
 
   // ------------------------------------------------------------------ internals
