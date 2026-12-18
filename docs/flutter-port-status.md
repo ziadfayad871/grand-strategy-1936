@@ -27,10 +27,12 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M3 | App runs: start, country pick, map screen, four cards | done, fed31af |
 | M3b | Cairo font bundled and pinned | done, d2607b8 |
 | M3c | Supply in Arabic words, unbuilt province shows a dash | done, 08837b4 |
-| M2h | Panels left: focus, coalition, unrest, organizations, alliances, debts, bases, fleets, air, research, why, card, book, timeline, log, score, catchup, memory, missiles, perf | next |
-| M4 | Screens for those panels | |
-| M5 | The five-step coach | |
-| M6 | Tests to parity: 68 -> 354 | |
+| M2h..M2q | Every remaining panel: unrest, research, bases, debts, organizations, focus, coalition, why, timeline, log, air, fleets, card, alliances, missiles, people memory, book, score, memory | done |
+| M6a | CatchUpRunner ported - the away report is real | done, c59c4ec |
+| M4d | The diplomacy screen gets its own layout | done, 2c703f4 |
+| M4 | Screens: province, army, country, war, menu, coach and diplomacy are bespoke; economy and politics still render through the generic sheet | in progress |
+| M5 | The five-step coach | done, d2f8467 |
+| M6 | Tests to parity: 71 -> 354 | next |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Decisions taken where the spec was silent
@@ -48,7 +50,12 @@ untouched; this branch carries the port. Everything here is measured, not estima
 4. **Trade routes** (Ziad's last commit) have no C# counterpart and no event ids; the
    two ids were added (`95`, `96`) so the feature compiles. Main's call: keep the
    feature, keep it isolated, and count parity on C# behaviour only.
-5. **Arabic where the WebView card is Arabic.** Supply words, equipment, formation
+5. **Profiling is deliberately out.** `Simulation.Profiling` was not ported: it is a
+   developer diagnostic, nothing in the game reads it, and the `perf` verb answers that
+   it is not ported rather than reporting zeros that look like a measurement.
+6. **The bridge is complete.** All 139 verbs in `GameBridge.cs` have a Dart
+   implementation with the same payload keys.
+7. **Arabic where the WebView card is Arabic.** Supply words, equipment, formation
    type and the province card's dashes follow `GameBridge.cs` exactly rather than being
    re-worded.
 
