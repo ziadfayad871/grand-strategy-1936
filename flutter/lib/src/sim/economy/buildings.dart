@@ -75,7 +75,7 @@ class Buildings {
     BuildingSpec(kind: BuildingKind.railway, nameArabic: 'سكة حديد', nameEn: 'Railway', cost: 80, months: 8, movement: 1.0, needsPopulation: 500, category: BuildingCategory.infrastructure, categoryEn: 'Infrastructure'),
     BuildingSpec(kind: BuildingKind.dam, nameArabic: 'سد', nameEn: 'Dam', cost: 130, months: 10, goods: 0.5, needsPopulation: 300, category: BuildingCategory.infrastructure, categoryEn: 'Infrastructure'),
     BuildingSpec(kind: BuildingKind.walls, nameArabic: 'أسوار', nameEn: 'Walls', cost: 65, months: 6, defense: 5, category: BuildingCategory.civic, categoryEn: 'Civic'),
-    BuildingSpec(kind: BuildingKind.administration, nameArabic: 'Local Administration', nameEn: 'Local Administration', cost: 50, months: 5, tax: 0.25, category: BuildingCategory.civic, categoryEn: 'Civic'),
+    BuildingSpec(kind: BuildingKind.administration, nameArabic: 'إدارة محلية', nameEn: 'Local Administration', cost: 50, months: 5, tax: 0.25, category: BuildingCategory.civic, categoryEn: 'Civic'),
   ];
 
   static BuildingSpec? of(int kind) {
