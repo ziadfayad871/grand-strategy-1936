@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../bridge/game_bridge.dart' show Json;
+import 'army_arabic.dart';
 import 'game_controller.dart';
 import 'screens.dart';
 import 'strings.dart';
@@ -60,6 +61,7 @@ class _Sheet extends StatelessWidget {
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
@@ -225,31 +227,73 @@ class ArmyCard extends StatelessWidget {
   final GameController controller;
   final L text;
 
+  /// The map's own Arabic name for a province, so no English place name lands
+  /// inside an Arabic sentence.
+  String? _provinceArabic(int id) {
+    if (id < 0 || id >= controller.map.provinces.length) return null;
+    final String name = controller.map.provinces[id].nameArabic;
+    return name.isEmpty ? null : name;
+  }
+
+  /// The nation's Arabic name, from the boot list the country picker uses.
+  String? _nationArabic(String tag) {
+    final List<dynamic> nations =
+        (controller.boot?['nations'] as List<dynamic>?) ?? <dynamic>[];
+    for (final dynamic nation in nations) {
+      if (nation is Json && '${nation['tag']}' == tag) return '${nation['nameArabic']}';
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final Json panel = _asJson((controller.armyCard ?? <String, dynamic>{})['panel']);
     final List<dynamic> lines = (panel['lines'] as List<dynamic>?) ?? <dynamic>[];
     final List<Json> actions =
         ((panel['actions'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+
+    final int armyId = (panel['army'] as num?)?.toInt() ?? -1;
+    final Json stateArmy = controller.armies.firstWhere(
+      (Json army) => army['id'] == armyId,
+      orElse: () => <String, dynamic>{},
+    );
+    final String? here = _provinceArabic((stateArmy['province'] as num?)?.toInt() ?? -1);
+    final String? movingTo = _provinceArabic((stateArmy['moveTarget'] as num?)?.toInt() ?? -1);
+    final String? owner = _nationArabic('${panel['ownerTag'] ?? ''}');
+
     return _Sheet(
       closeLabel: text.close,
       onClose: () => controller.closeCards(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('${panel['title'] ?? ''}', style: ink(16, weight: FontWeight.w700)),
+          Text(
+            text.arabic
+                ? armyTitleArabic('${panel['title'] ?? ''}', owner)
+                : '${panel['title'] ?? ''}',
+            style: ink(16, weight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           for (final dynamic line in lines)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text('$line', style: ink(12)),
+              child: Text(
+                text.arabic
+                    ? armyLineArabic('$line', provinceArabic: here, moveToArabic: movingTo)
+                    : '$line',
+                style: ink(12),
+              ),
             ),
           const SizedBox(height: 10),
           for (final Json action in actions)
             _CardButton(
-              label: '${action['label'] ?? ''}',
+              label: text.arabic
+                  ? (kArmyLabels['${action['label']}'] ?? '${action['label']}')
+                  : '${action['label']}',
               enabled: action['enabled'] == true,
-              hint: '${action['hint'] ?? ''}',
+              hint: text.arabic
+                  ? armyHintArabic('${action['hint'] ?? ''}')
+                  : '${action['hint'] ?? ''}',
               onTap: () => controller.order('${action['verb']}', <String, dynamic>{
                 'army': panel['army'],
                 if ((action['into'] as num?) != null) 'into': action['into'],

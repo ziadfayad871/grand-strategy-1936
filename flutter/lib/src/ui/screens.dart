@@ -379,23 +379,39 @@ class _MapScreenState extends State<MapScreen> {
                         start: 12,
                         top: 12,
                         bottom: 12,
-                        width: 330,
-                        child: ProvinceCard(controller: c, text: t),
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          child: SizedBox(
+                            width: 330,
+                            child: ProvinceCard(controller: c, text: t),
+                          ),
+                        ),
                       ),
                     if (c.armyCard != null)
                       PositionedDirectional(
                         end: 12,
                         top: 12,
-                        width: 300,
-                        child: ArmyCard(controller: c, text: t),
+                        bottom: 12,
+                        child: Align(
+                          alignment: AlignmentDirectional.topEnd,
+                          child: SizedBox(
+                            width: 300,
+                            child: ArmyCard(controller: c, text: t),
+                          ),
+                        ),
                       ),
                     if (c.countryCard != null)
                       PositionedDirectional(
                         start: 12,
                         top: 12,
                         bottom: 12,
-                        width: 340,
-                        child: CountryCard(controller: c, text: t),
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          child: SizedBox(
+                            width: 340,
+                            child: CountryCard(controller: c, text: t),
+                          ),
+                        ),
                       ),
                     if (c.warScreen != null)
                       PositionedDirectional(
