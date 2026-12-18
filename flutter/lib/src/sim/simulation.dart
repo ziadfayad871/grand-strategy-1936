@@ -680,7 +680,7 @@ class Simulation {
     for (int n = 1; n < world.nations.length; n++) {
       final NationState nation = world.nations[n];
       int routeIncome = 0;
-      for (int targetNation : nation.tradeRoutes) {
+      for (final int targetNation in nation.tradeRoutes) {
         if (targetNation >= world.nations.length) continue;
         final NationState target = world.nations[targetNation];
         if (target.isDefeated) continue;

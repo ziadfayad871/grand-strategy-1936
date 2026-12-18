@@ -44,6 +44,8 @@ class EventType {
   static const int sanctionsImposed = 88;
   static const int sanctionsLifted = 89;
   static const int tradePactSigned = 90;
+  static const int tradeRouteEstablished = 95;
+  static const int tradeRouteDissolved = 96;
   static const int courtRuling = 91;
   static const int riot = 92;
   static const int revolution = 93;

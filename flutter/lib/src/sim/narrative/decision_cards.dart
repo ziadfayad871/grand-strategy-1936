@@ -1,5 +1,5 @@
 // Port of src/GrandStrategy.Sim/Narrative/DecisionCards.cs.
-import 'dart:max' as math;
+import 'dart:math' as math;
 
 import '../commands.dart';
 import '../sim_model.dart';
