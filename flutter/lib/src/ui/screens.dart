@@ -11,6 +11,7 @@ import '../map/map_canvas.dart';
 import '../map/map_view.dart';
 import '../map/palette.dart';
 import 'cards.dart';
+import 'coach.dart';
 import 'menu.dart';
 import 'game_controller.dart';
 import 'strings.dart';
@@ -423,6 +424,16 @@ class _MapScreenState extends State<MapScreen> {
                           text: t,
                           title: c.panelTitle,
                           payload: c.panel,
+                        ),
+                      ),
+                    if (c.coach.running)
+                      PositionedDirectional(
+                        start: 12,
+                        end: 12,
+                        bottom: 12,
+                        child: Align(
+                          alignment: AlignmentDirectional.center,
+                          child: CoachCard(controller: c, text: t, coach: c.coach),
                         ),
                       ),
                     if (c.message.isNotEmpty)

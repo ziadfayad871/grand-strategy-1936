@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show ByteData, rootBundle;
 
 import '../bridge/game_bridge.dart';
 import '../map/province_map.dart';
+import 'coach.dart';
 
 enum Phase { loading, start, pick, playing, failed }
 
@@ -35,6 +36,11 @@ class GameController extends ChangeNotifier {
   Json? panel;
   String panelTitle = '';
   bool menuOpen = false;
+
+  /// The five-step coach. It advances when the player actually does the thing,
+  /// which is why the steps are hooked into the actions below rather than driven
+  /// by a Next button.
+  final CoachState coach = CoachState();
 
   int selectedProvince = -1;
   int selectedArmy = -1;
@@ -96,6 +102,7 @@ class GameController extends ChangeNotifier {
     }
     _absorbState(answer);
     phase = Phase.playing;
+    if (!coach.finished) coach.start();
     notifyListeners();
   }
 
@@ -122,6 +129,7 @@ class GameController extends ChangeNotifier {
   }
 
   void tapProvince(int id) {
+    coach.advanceTo(1);
     selectedProvince = id;
     selectedArmy = -1;
     provinceCard = _call('selectprovince', <String, dynamic>{'id': id});
@@ -136,6 +144,7 @@ class GameController extends ChangeNotifier {
   }
 
   void selectArmy(int id) {
+    coach.advanceTo(2);
     selectedArmy = id;
     armyCard = _call('selectarmy', <String, dynamic>{'id': id});
     notifyListeners();
@@ -147,6 +156,7 @@ class GameController extends ChangeNotifier {
   }
 
   void openWarScreen() {
+    coach.advanceTo(3);
     warScreen = _call('warscreen', <String, dynamic>{});
     provinceCard = null;
     countryCard = null;
@@ -223,6 +233,7 @@ class GameController extends ChangeNotifier {
   }
 
   void save() {
+    coach.advanceTo(4);
     final Json answer = _call('save', <String, dynamic>{});
     if (answer['ok'] == true) {
       message = arabic ? 'اتحفظت اللعبة' : 'Game saved';
