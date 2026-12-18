@@ -69,6 +69,11 @@ void main() {
         matching: find.text(text),
       );
       final L ar = L(true);
+      expect(find.textContaining('مصنع 70'), findsOneWidget);
+      await expectLater(
+        find.byType(MapScreen),
+        matchesGoldenFile('goldens/phone_province_economy_ar.png'),
+      );
       final int before = sim.world.armies.length;
       await tester.tap(button(ar.recruit));
       await tester.pump();

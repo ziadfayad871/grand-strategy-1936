@@ -828,6 +828,7 @@ class GameBridge {
       'food': province.food,
       'water': province.water,
       'goods': province.goods,
+      'goodsForecast': _goodsForecast(sim, province, controller),
       'weapons': province.weapons,
       'literacy': province.literacy,
       'health': province.health,
@@ -838,6 +839,26 @@ class GameBridge {
       'inSelection': world.selectedProvinces.contains(province.id),
       'actions': <Json>[],
       'build': <Json>[],
+    };
+  }
+
+  Json? _goodsForecast(Simulation sim, ProvinceState province, NationState? controller) {
+    if (controller == null || controller.id == 0 || controller.isDefeated) return null;
+    final BuildingSpec? building = Buildings.of(province.building);
+    final List<ResourceLine> resources = Resources.compute(sim.world, controller);
+    final int goods = ProductionSystem.goodsOutput(sim.config, province, building, resources);
+    final int revenue = ProductionSystem.goodsRevenue(sim.config, goods, building?.trade ?? 0);
+    final BuildingSpec factory = Buildings.of(BuildingKind.civilianFactory)!;
+    final bool offerFactory = controller.id == sim.world.playerNation && building == null;
+    return <String, dynamic>{
+      'goods': goods,
+      'revenue': revenue,
+      if (offerFactory) ...<String, dynamic>{
+        'factoryCost': factory.cost,
+        'factoryMonths': factory.months,
+        'factoryGoodsGain': ProductionSystem.goodsOutput(sim.config, province, factory, resources) - goods,
+        'canAffordFactory': controller.treasury >= factory.cost,
+      },
     };
   }
 

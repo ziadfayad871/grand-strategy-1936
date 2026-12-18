@@ -38,13 +38,19 @@ String religionLineArabic(String raw, bool arabic) {
       continue;
     }
     final String name = match.group(1)!;
-    parts.add('${kReligionArabic[name] ?? name} \u202A${match.group(2)}%\u202C');
+    parts.add(
+      '${kReligionArabic[name] ?? name} \u202A${match.group(2)}%\u202C',
+    );
   }
   return parts.join(' · ');
 }
 
 class _Sheet extends StatelessWidget {
-  const _Sheet({required this.child, required this.onClose, required this.closeLabel});
+  const _Sheet({
+    required this.child,
+    required this.onClose,
+    required this.closeLabel,
+  });
   final Widget child;
   final VoidCallback onClose;
   final String closeLabel;
@@ -57,7 +63,11 @@ class _Sheet extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFF3A3226)),
         boxShadow: const <BoxShadow>[
-          BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 6)),
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
         ],
       ),
       child: Column(
@@ -74,7 +84,12 @@ class _Sheet extends StatelessWidget {
               ),
             ],
           ),
-          Flexible(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: child)),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: child,
+            ),
+          ),
         ],
       ),
     );
@@ -89,16 +104,21 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle style = ink(13, weight: FontWeight.w600, color: accent ? kAccent : kInk);
+    final TextStyle style = ink(
+      13,
+      weight: FontWeight.w600,
+      color: accent ? kAccent : kInk,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          SizedBox(width: 110, child: Text(label, style: ink(12, color: kInkDim))),
-          Expanded(
-            child: Text(value, style: style),
+          SizedBox(
+            width: 110,
+            child: Text(label, style: ink(12, color: kInkDim)),
           ),
+          Expanded(child: Text(value, style: style)),
         ],
       ),
     );
@@ -130,13 +150,23 @@ class _CardButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: enabled ? kPanelHigh : const Color(0xFF191510),
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18)),
+            border: Border.all(
+              color: enabled
+                  ? const Color(0xFF3E3527)
+                  : const Color(0xFF241F18),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(label,
-                  style: ink(13, weight: FontWeight.w600, color: enabled ? kInk : kInkDim)),
+              Text(
+                label,
+                style: ink(
+                  13,
+                  weight: FontWeight.w600,
+                  color: enabled ? kInk : kInkDim,
+                ),
+              ),
               if (effect.isNotEmpty)
                 Text(effect, style: ink(11, color: kInkDim)),
               if (!enabled && hint.isNotEmpty)
@@ -163,6 +193,7 @@ class ProvinceCard extends StatelessWidget {
     final String title = '${card['title'] ?? ''}';
     final String owner = '${card['ownerTag'] ?? ''}';
     final String building = '${card['building'] ?? ''}';
+    final Json forecast = _asJson(card['goodsForecast']);
     final List<Json> armiesHere = controller.armies
         .where((Json army) => army['province'] == card['province'])
         .toList();
@@ -172,10 +203,12 @@ class ProvinceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(title,
-              style: ink(15, weight: FontWeight.w700),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+          Text(
+            title,
+            style: ink(15, weight: FontWeight.w700),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 6),
           // one line of figures, the way the old game shows them: no labels, the
           // order is the same every time
@@ -185,14 +218,23 @@ class ProvinceCard extends StatelessWidget {
             children: <Widget>[
               _Figure(icon: Icons.flag, value: owner),
               _Figure(icon: Icons.people, value: '${card['population'] ?? 0}'),
-              _Figure(icon: Icons.local_shipping, value: '${card['supplyInfo'] ?? ''}'),
+              _Figure(
+                icon: Icons.local_shipping,
+                value: '${card['supplyInfo'] ?? ''}',
+              ),
               _Figure(
                 icon: Icons.warning_amber,
                 value: '${card['unrest'] ?? 0}',
-                warn: (card['unrest'] as num?) != null && (card['unrest'] as num) > 30,
+                warn:
+                    (card['unrest'] as num?) != null &&
+                    (card['unrest'] as num) > 30,
               ),
               if (card['occupied'] == true)
-                _Figure(icon: Icons.gavel, value: '${card['controllerTag'] ?? ''}', warn: true),
+                _Figure(
+                  icon: Icons.gavel,
+                  value: '${card['controllerTag'] ?? ''}',
+                  warn: true,
+                ),
             ],
           ),
           if (building.isNotEmpty && building != 'Nothing') ...<Widget>[
@@ -203,6 +245,10 @@ class ProvinceCard extends StatelessWidget {
                   ? '$building · ${card['buildProgress']}%'
                   : building,
             ),
+          ],
+          if (forecast['goods'] != null) ...<Widget>[
+            const SizedBox(height: 4),
+            _ProvinceEconomyLine(forecast: forecast, text: text),
           ],
           // the religion line the WebView card carries, kept as one dim line so the
           // box stays one small box
@@ -223,8 +269,10 @@ class ProvinceCard extends StatelessWidget {
               children: <Widget>[
                 for (final Json army in armiesHere)
                   _SmallButton(
-                    label: '${army['strength']} · ${army['stanceArabic'] ?? ''}',
-                    onTap: () => controller.selectArmy((army['id'] as num).toInt()),
+                    label:
+                        '${army['strength']} · ${army['stanceArabic'] ?? ''}',
+                    onTap: () =>
+                        controller.selectArmy((army['id'] as num).toInt()),
                   ),
               ],
             ),
@@ -236,7 +284,9 @@ class ProvinceCard extends StatelessWidget {
             children: <Widget>[
               _SmallButton(
                 label: text.recruit,
-                onTap: controller.canRecruitHere ? controller.recruitHere : null,
+                onTap: controller.canRecruitHere
+                    ? controller.recruitHere
+                    : null,
               ),
               _SmallButton(
                 label: text.build,
@@ -246,11 +296,62 @@ class ProvinceCard extends StatelessWidget {
                 _SmallButton(label: text.move, onTap: controller.moveHere),
               _SmallButton(
                 label: text.country,
-                onTap: owner.isEmpty ? null : () => controller.openCountry(owner),
+                onTap: owner.isEmpty
+                    ? null
+                    : () => controller.openCountry(owner),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProvinceEconomyLine extends StatelessWidget {
+  const _ProvinceEconomyLine({required this.forecast, required this.text});
+  final Json forecast;
+  final L text;
+
+  @override
+  Widget build(BuildContext context) {
+    final String goods = text.pick(
+      'سلع ${forecast['goods']}/شهر',
+      '${forecast['goods']} goods/mo',
+    );
+    final String unit = text.pick('سلع/شهر', 'goods/mo');
+    final Object? cost = forecast['factoryCost'];
+    final String gain = '\u2066+${forecast['factoryGoodsGain']}\u2069 $unit';
+    final String line = cost == null
+        ? text.pick(
+            '$goods · دخل السلع ${forecast['revenue']}',
+            '$goods · ${forecast['revenue']} goods revenue',
+          )
+        : text.pick(
+            '$goods · مصنع $cost · $gain',
+            '$goods · Factory $cost · $gain',
+          );
+    return Tooltip(
+      message: cost == null
+          ? text.pick(
+              'تقدير شهري حسب الإنتاج الحالي',
+              'Monthly estimate at current output',
+            )
+          : text.pick(
+              'تكلفة المصنع مرة واحدة. العائد الشهري تقديري؛ مدة البناء ${forecast['factoryMonths']} شهور.',
+              'Factory cost is paid once. Monthly gain is estimated; build time: ${forecast['factoryMonths']} months.',
+            ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          line,
+          maxLines: 1,
+          style: ink(
+            12,
+            color: forecast['canAffordFactory'] == false ? kDanger : kInk,
+          ),
+        ),
       ),
     );
   }
@@ -271,7 +372,10 @@ class _Figure extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 13, color: warn ? kDanger : kInkDim),
         const SizedBox(width: 3),
-        Text(value, style: ink(12, weight: FontWeight.w600, color: warn ? kDanger : kInk)),
+        Text(
+          value,
+          style: ink(12, weight: FontWeight.w600, color: warn ? kDanger : kInk),
+        ),
       ],
     );
   }
@@ -293,9 +397,18 @@ class _SmallButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: enabled ? kPanelHigh : const Color(0xFF191510),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18)),
+          border: Border.all(
+            color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18),
+          ),
         ),
-        child: Text(label, style: ink(12, weight: FontWeight.w600, color: enabled ? kInk : kInkDim)),
+        child: Text(
+          label,
+          style: ink(
+            12,
+            weight: FontWeight.w600,
+            color: enabled ? kInk : kInkDim,
+          ),
+        ),
       ),
     );
   }
@@ -319,15 +432,19 @@ class ArmyCard extends StatelessWidget {
     final List<dynamic> nations =
         (controller.boot?['nations'] as List<dynamic>?) ?? <dynamic>[];
     for (final dynamic nation in nations) {
-      if (nation is Json && '${nation['tag']}' == tag) return '${nation['nameArabic']}';
+      if (nation is Json && '${nation['tag']}' == tag)
+        return '${nation['nameArabic']}';
     }
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final Json panel = _asJson((controller.armyCard ?? <String, dynamic>{})['panel']);
-    final List<dynamic> lines = (panel['lines'] as List<dynamic>?) ?? <dynamic>[];
+    final Json panel = _asJson(
+      (controller.armyCard ?? <String, dynamic>{})['panel'],
+    );
+    final List<dynamic> lines =
+        (panel['lines'] as List<dynamic>?) ?? <dynamic>[];
     final List<Json> actions =
         ((panel['actions'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
 
@@ -336,8 +453,12 @@ class ArmyCard extends StatelessWidget {
       (Json army) => army['id'] == armyId,
       orElse: () => <String, dynamic>{},
     );
-    final String? here = _provinceArabic((stateArmy['province'] as num?)?.toInt() ?? -1);
-    final String? movingTo = _provinceArabic((stateArmy['moveTarget'] as num?)?.toInt() ?? -1);
+    final String? here = _provinceArabic(
+      (stateArmy['province'] as num?)?.toInt() ?? -1,
+    );
+    final String? movingTo = _provinceArabic(
+      (stateArmy['moveTarget'] as num?)?.toInt() ?? -1,
+    );
     final String? owner = _nationArabic('${panel['ownerTag'] ?? ''}');
 
     return _Sheet(
@@ -358,7 +479,11 @@ class ArmyCard extends StatelessWidget {
           for (final dynamic line in lines)
             Text(
               text.arabic
-                  ? armyLineArabic('$line', provinceArabic: here, moveToArabic: movingTo)
+                  ? armyLineArabic(
+                      '$line',
+                      provinceArabic: here,
+                      moveToArabic: movingTo,
+                    )
                   : '$line',
               style: ink(12),
             ),
@@ -370,17 +495,20 @@ class ArmyCard extends StatelessWidget {
               for (final Json action in actions)
                 _ActionChip(
                   label: text.arabic
-                      ? (kArmyLabels['${action['label']}'] ?? '${action['label']}')
+                      ? (kArmyLabels['${action['label']}'] ??
+                            '${action['label']}')
                       : '${action['label']}',
                   effect: '',
                   hint: text.arabic
                       ? armyHintArabic('${action['hint'] ?? ''}')
                       : '${action['hint'] ?? ''}',
                   enabled: action['enabled'] == true,
-                  onTap: () => controller.order('${action['verb']}', <String, dynamic>{
-                    'army': panel['army'],
-                    if ((action['into'] as num?) != null) 'into': action['into'],
-                  }),
+                  onTap: () =>
+                      controller.order('${action['verb']}', <String, dynamic>{
+                        'army': panel['army'],
+                        if ((action['into'] as num?) != null)
+                          'into': action['into'],
+                      }),
                 ),
             ],
           ),
@@ -402,7 +530,8 @@ class CountryCard extends StatelessWidget {
     final Json card = controller.countryCard ?? <String, dynamic>{};
     final Json power = _asJson(card['power']);
     final Json stance = _asJson(card['stance']);
-    final List<Json> actions = ((card['actions'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> actions =
+        ((card['actions'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
     final String tag = '${card['tag'] ?? ''}';
     final String stanceText = '${stance['text'] ?? ''}';
     return _Sheet(
@@ -411,28 +540,41 @@ class CountryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('${card['nameArabic'] ?? card['name'] ?? ''}',
-              style: ink(15, weight: FontWeight.w700),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+          Text(
+            '${card['nameArabic'] ?? card['name'] ?? ''}',
+            style: ink(15, weight: FontWeight.w700),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           const SizedBox(height: 6),
           Wrap(
             spacing: 10,
             runSpacing: 4,
             children: <Widget>[
-              _Figure(icon: Icons.handshake, value: '${card['relationLabel'] ?? ''}'),
+              _Figure(
+                icon: Icons.handshake,
+                value: '${card['relationLabel'] ?? ''}',
+              ),
               _Figure(
                 icon: Icons.map,
-                value: '${card['provinces'] ?? 0} · ${text.pick('عندنا', 'ours')} ${card['mine'] ?? 0}',
+                value:
+                    '${card['provinces'] ?? 0} · ${text.pick('عندنا', 'ours')} ${card['mine'] ?? 0}',
               ),
               _Figure(icon: Icons.shield, value: '${power['army'] ?? 0}'),
-              _Figure(icon: Icons.account_balance, value: '${power['treasury'] ?? 0}'),
+              _Figure(
+                icon: Icons.account_balance,
+                value: '${power['treasury'] ?? 0}',
+              ),
             ],
           ),
           if (stanceText.isNotEmpty) ...<Widget>[
             const SizedBox(height: 4),
-            Text(stanceText,
-                style: ink(11, color: kInkDim), maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              stanceText,
+              style: ink(11, color: kInkDim),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
           const SizedBox(height: 8),
           Wrap(
@@ -445,7 +587,10 @@ class CountryCard extends StatelessWidget {
                   effect: '${action['effect'] ?? ''}',
                   hint: '${action['reason'] ?? ''}',
                   enabled: action['enabled'] == true,
-                  onTap: () => controller.order('${action['verb']}', <String, dynamic>{'tag': tag}),
+                  onTap: () => controller.order(
+                    '${action['verb']}',
+                    <String, dynamic>{'tag': tag},
+                  ),
                 ),
             ],
           ),
@@ -482,19 +627,31 @@ class _ActionChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: enabled ? kPanelHigh : const Color(0xFF191510),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18)),
+          border: Border.all(
+            color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(shown,
-                style: ink(12, weight: FontWeight.w600, color: enabled ? kInk : kInkDim),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            Text(
+              shown,
+              style: ink(
+                12,
+                weight: FontWeight.w600,
+                color: enabled ? kInk : kInkDim,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             if (blocked.isNotEmpty)
-              Text(blocked,
-                  style: ink(10, color: kDanger), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(
+                blocked,
+                style: ink(10, color: kDanger),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
           ],
         ),
       ),
@@ -510,7 +667,8 @@ class WarSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Json sheet = controller.warScreen ?? <String, dynamic>{};
-    final List<Json> wars = ((sheet['wars'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> wars = ((sheet['wars'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Sheet(
       closeLabel: text.close,
       onClose: controller.closeCards,
@@ -524,32 +682,44 @@ class WarSheet extends StatelessWidget {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: Text('${war['nameAr'] ?? war['name'] ?? ''}',
-                      style: ink(15, weight: FontWeight.w700)),
+                  child: Text(
+                    '${war['nameAr'] ?? war['name'] ?? ''}',
+                    style: ink(15, weight: FontWeight.w700),
+                  ),
                 ),
-                Text('${war['score'] ?? 0} / ${war['enemyScore'] ?? 0}',
-                    style: ink(13, color: kAccent)),
+                Text(
+                  '${war['score'] ?? 0} / ${war['enemyScore'] ?? 0}',
+                  style: ink(13, color: kAccent),
+                ),
               ],
             ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text('${war['explain'] ?? ''}', style: ink(12, color: kInkDim)),
+              child: Text(
+                '${war['explain'] ?? ''}',
+                style: ink(12, color: kInkDim),
+              ),
             ),
             _Row(label: text.held, value: '${war['held'] ?? 0}'),
             _Row(label: text.months, value: '${war['months'] ?? 0}'),
             const SizedBox(height: 6),
             Text(text.terms, style: ink(12, color: kInkDim)),
             const SizedBox(height: 4),
-            for (final Json term in ((war['terms'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>())
+            for (final Json term
+                in ((war['terms'] as List<dynamic>?) ?? <dynamic>[])
+                    .cast<Json>())
               _CardButton(
                 label: '${term['label'] ?? ''}',
                 enabled: term['accepts'] == true,
                 hint: '${term['reason'] ?? ''}',
-                onTap: () => controller.order('${term['id']}', <String, dynamic>{
-                  'tag': war['tag'],
-                  if (term['id'] == 'peacetribute') 'amount': term['tribute'],
-                  if (term['id'] == 'peacecede') 'province': term['province'],
-                }),
+                onTap: () => controller.order(
+                  '${term['id']}',
+                  <String, dynamic>{
+                    'tag': war['tag'],
+                    if (term['id'] == 'peacetribute') 'amount': term['tribute'],
+                    if (term['id'] == 'peacecede') 'province': term['province'],
+                  },
+                ),
               ),
             const SizedBox(height: 10),
           ],

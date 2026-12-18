@@ -45,13 +45,11 @@ class ProductionSystem {
           math.max(1.0, province.population / config.peoplePerWaterUnit.toDouble());
       double food = eatsRations * config.foodSelfSufficiency;
       double water = waterOutput(simulation, province);
-      double goods = math.max(1.0, province.wealth * config.goodsPerWealth);
       double weapons = math.max(1.0, province.population / config.peoplePerWeaponsUnit.toDouble());
       double trade = 0, tax = 0;
       if (spec != null) {
         food *= 1.0 + spec.food;
         water *= 1.0 + spec.water;
-        goods *= 1.0 + spec.goods;
         weapons *= 1.0 + spec.weapons;
         trade += spec.trade;
         tax += spec.tax;
@@ -59,11 +57,11 @@ class ProductionSystem {
 
       final List<ResourceLine> lines = resourceLines[nation.id]!;
       weapons *= Resources.weaponsMultiplier(lines);
-      goods *= Resources.goodsMultiplier(lines);
+
 
       final int madeFood = food.ceil();
       final int madeWater = water.ceil();
-      final int madeGoods = goods.ceil();
+      final int madeGoods = goodsOutput(config, province, spec, lines);
       final int madeWeapons = weapons.ceil();
 
       final int eats = eatsRations.ceil();
@@ -102,8 +100,7 @@ class ProductionSystem {
       nation.goods += madeGoods;
       nation.weapons += madeWeapons;
 
-      final double revenue = madeGoods * config.goodsValuePerUnit * (1.0 + trade);
-      nation.treasury += _roundHalfEven(revenue);
+      nation.treasury += goodsRevenue(config, madeGoods, trade);
       if (tax > 0) nation.treasury += _roundHalfEven(province.wealth * tax);
     }
 
@@ -129,6 +126,19 @@ class ProductionSystem {
       nation.weapons = 0;
     }
   }
+
+  /// Monthly goods at today's wealth, building and access to coal. The card
+  /// uses the same calculation as the monthly production step.
+  static int goodsOutput(SimulationConfig config, ProvinceState province,
+      BuildingSpec? building, List<ResourceLine> lines) {
+    double goods = math.max(1.0, province.wealth * config.goodsPerWealth);
+    if (building != null) goods *= 1.0 + building.goods;
+    goods *= Resources.goodsMultiplier(lines);
+    return goods.ceil();
+  }
+
+  static int goodsRevenue(SimulationConfig config, int goods, double trade) =>
+      _roundHalfEven(goods * config.goodsValuePerUnit * (1.0 + trade));
 
   static double waterOutput(Simulation simulation, ProvinceState province) {
     final SimulationConfig config = simulation.config;

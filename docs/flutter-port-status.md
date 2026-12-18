@@ -179,6 +179,16 @@ per thing you select, and the map is the screen.
   56), so the map gets the room back. The coach card is 300 wide (from 360) with one
   step smaller type, and it still stays off the cards it points at.
 
+## The province economy line
+
+The province card carries one line: monthly goods, the one-off factory price, and
+the goods per month that factory adds. It is not a profit figure. Production is
+computed by `ProductionSystem.goodsOutput`, the same helper the monthly step uses,
+so the numbers include the province's wealth, its current building, and the coal
+multiplier; general tax, upkeep, trade and difficulty stay in the economy screen.
+A test builds the factory through the bridge, runs a real production month on both
+worlds and checks the quoted gain against the difference in `province.goods`.
+
 ## Manual month turns
 
 The Month button now advances 720 game ticks (30 days) in one turn. The legacy
