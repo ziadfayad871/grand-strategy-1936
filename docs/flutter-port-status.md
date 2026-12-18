@@ -30,9 +30,14 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M2h..M2q | Every remaining panel: unrest, research, bases, debts, organizations, focus, coalition, why, timeline, log, air, fleets, card, alliances, missiles, people memory, book, score, memory | done |
 | M6a | CatchUpRunner ported - the away report is real | done, c59c4ec |
 | M4d | The diplomacy screen gets its own layout | done, 2c703f4 |
-| M4 | Screens: province, army, country, war, menu, coach and diplomacy are bespoke; economy and politics still render through the generic sheet | in progress |
+| M4a | Menu and the generic panel sheet, so every panel is reachable | done, a9eb4ba |
+| M4b | Arabic flags, translated column headers above their columns | done, e112836 |
+| M4c | Panels hug their content instead of the window | done, d478fc9 |
+| M4d | The diplomacy screen gets its own layout | done, 2c703f4 |
+| M4e | Economy, politics and campaign-record screens with their own layouts | done, this commit |
+| M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity: 71 -> 354 | next |
+| M6 | Tests to parity: 75 -> 354, with the C# suite as the specification | next |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Decisions taken where the spec was silent
@@ -58,13 +63,28 @@ untouched; this branch carries the port. Everything here is measured, not estima
 7. **Arabic where the WebView card is Arabic.** Supply words, equipment, formation
    type and the province card's dashes follow `GameBridge.cs` exactly rather than being
    re-worded.
+8. **A group screen fetches its panels once.** Economy, politics and the record each
+   ask the bridge for all their verbs in one go when the screen opens, so the figures on
+   screen are one snapshot of the world rather than several moments. The verbs and their
+   payload keys are the C# ones; only the layout is the screen's.
+9. **The score panel's row labels are translated in the screen.** `Score()` in
+   `GameBridge.cs` labels its rows in English ("Provinces", "Treasury", "Wars declared");
+   an Arabic-first screen would show seven English words. The seven known labels are
+   said in Arabic by the screen and any label it does not know passes through untouched.
+10. **The campaign book's scaffolding is translated in the screen.** `CampaignBook.Build`
+    emits four fixed English lines around Arabic prose and Arabic dates. The four shapes
+    are re-said in Arabic (`كتاب الحملة:`, `من … إلى …`, the tally line, and the empty
+    period sentence); the bullet lines, the dates and the turning point pass through
+    verbatim, and the English build of the book is unchanged for anyone reading the C#.
+11. **Blank figures read as a dash.** A field the engine left empty (the next election
+    for a monarchy, for one) shows `—`, never an empty line.
 
 ## How to run it
 
 ```
 export PATH=$HOME/flutter/bin:$PATH
 cd flutter
-flutter test          # 68 tests
+flutter test          # 75 tests
 flutter analyze lib
 ```
 

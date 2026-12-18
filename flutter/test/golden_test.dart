@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imperium/src/bridge/game_bridge.dart';
 import 'package:imperium/src/ui/game_controller.dart';
+import 'package:imperium/src/ui/menu.dart';
 import 'package:imperium/src/ui/screens.dart';
 
 Future<void> loadArabicFont() async {
@@ -15,6 +16,16 @@ Future<void> loadArabicFont() async {
   for (final String family in <String>['Cairo', 'Roboto']) {
     final FontLoader loader = FontLoader(family)
       ..addFont(Future<ByteData>.value(ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
+  // The icon font the app actually ships, so the goldens show real icons
+  // instead of the empty boxes the test host draws without it.
+  final String root = Platform.environment['FLUTTER_ROOT'] ?? '';
+  final File icons = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (icons.existsSync()) {
+    final Uint8List iconBytes = icons.readAsBytesSync();
+    final FontLoader loader = FontLoader('MaterialIcons')
+      ..addFont(Future<ByteData>.value(ByteData.view(iconBytes.buffer)));
     await loader.load();
   }
 }
@@ -104,6 +115,91 @@ void main() {
     await expectLater(
       find.byType(MapScreen),
       matchesGoldenFile('goldens/diplomacy_ar.png'),
+    );
+  });
+
+  testWidgets('the economy screen, in Arabic', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await loadArabicFont();
+
+    final ByteData mapBytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+    final GameController controller = GameController(GameBridge(mapBytes.buffer.asUint8List()));
+    await controller.loadEra('2026');
+    controller.startCampaign('EGY');
+    controller.openGroup('economy', kGroups['economy']!);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ImperiumTheme.build(),
+      debugShowCheckedModeBanner: false,
+      home: MapScreen(controller: controller),
+    ));
+    await tester.pump();
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    await expectLater(
+      find.byType(MapScreen),
+      matchesGoldenFile('goldens/group_economy_ar.png'),
+    );
+  });
+
+  testWidgets('the politics screen, in Arabic', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await loadArabicFont();
+
+    final ByteData mapBytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+    final GameController controller = GameController(GameBridge(mapBytes.buffer.asUint8List()));
+    await controller.loadEra('2026');
+    controller.startCampaign('EGY');
+    controller.openGroup('politics', kGroups['politics']!);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ImperiumTheme.build(),
+      debugShowCheckedModeBanner: false,
+      home: MapScreen(controller: controller),
+    ));
+    await tester.pump();
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    await expectLater(
+      find.byType(MapScreen),
+      matchesGoldenFile('goldens/group_politics_ar.png'),
+    );
+  });
+
+
+  testWidgets('the campaign record screen, in Arabic', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await loadArabicFont();
+
+    final ByteData mapBytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+    final GameController controller = GameController(GameBridge(mapBytes.buffer.asUint8List()));
+    await controller.loadEra('2026');
+    controller.startCampaign('EGY');
+    controller.openGroup('record', kGroups['record']!);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ImperiumTheme.build(),
+      debugShowCheckedModeBanner: false,
+      home: MapScreen(controller: controller),
+    ));
+    await tester.pump();
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    await expectLater(
+      find.byType(MapScreen),
+      matchesGoldenFile('goldens/group_record_ar.png'),
     );
   });
 }

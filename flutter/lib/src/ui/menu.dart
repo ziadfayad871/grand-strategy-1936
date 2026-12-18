@@ -15,22 +15,22 @@ class Section {
   final List<List<String>> verbs; // [verb, Arabic label, English label]
 }
 
+/// The three screens that hold a group of panels, and the verbs each one needs.
+const Map<String, List<String>> kGroups = <String, List<String>>{
+  'economy': <String>['bank', 'resources', 'water', 'customs', 'industry', 'infrastructure', 'society'],
+  'politics': <String>['politics', 'press', 'factions', 'unrest', 'characters'],
+  'record': <String>['log', 'timeline', 'score', 'book'],
+};
+
 const List<Section> kSections = <Section>[
   Section('الاقتصاد', <List<String>>[
-    <String>['bank', 'البنك', 'Bank'],
-    <String>['resources', 'الموارد', 'Resources'],
-    <String>['water', 'المياه', 'Water'],
-    <String>['customs', 'الجمارك', 'Customs'],
-    <String>['industry', 'الصناعة', 'Industry'],
-    <String>['infrastructure', 'البنية', 'Infrastructure'],
-    <String>['society', 'المجتمع', 'Society'],
+    <String>['economy', 'الاقتصاد', 'Economy'],
   ]),
   Section('السياسة', <List<String>>[
-    <String>['politics', 'الحكم', 'Politics'],
-    <String>['press', 'الصحافة', 'Press'],
-    <String>['factions', 'الطوائف', 'Factions'],
-    <String>['unrest', 'الاضطراب', 'Unrest'],
-    <String>['characters', 'الشخصيات', 'Characters'],
+    <String>['politics', 'السياسة', 'Politics'],
+  ]),
+  Section('السجل', <List<String>>[
+    <String>['record', 'سجل الحملة', 'Campaign record'],
   ]),
   Section('الدبلوماسية', <List<String>>[
     <String>['diplomacy', 'العلاقات', 'Diplomacy'],

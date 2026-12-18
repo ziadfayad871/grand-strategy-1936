@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imperium/src/ui/app.dart';
+import 'package:imperium/src/ui/group_screen.dart';
 
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
@@ -45,5 +46,34 @@ void main() {
     expect(find.text('جنّد جيش'), findsWidgets);
     expect(find.text('الحرب'), findsWidgets);
     expect(find.text('1 يناير 2026'), findsOneWidget);
+  });
+
+  testWidgets('the menu opens the economy screen with the engine figures', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const ImperiumApp());
+    await settle(tester);
+    await tester.tap(find.text('اختار بلدك'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'Egypt');
+    await tester.pump();
+    await tester.tap(find.text('مصر').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pump();
+    // The section heading and its button share a name; the button is the last.
+    await tester.tap(find.text('الاقتصاد').last);
+    await tester.pump();
+
+    expect(find.byType(GroupScreen), findsOneWidget);
+    expect(find.text('البنك'), findsOneWidget);
+    expect(find.text('الموارد'), findsOneWidget);
+    expect(find.text('المياه'), findsOneWidget);
+    // Nothing the engine sent shows up as a bare null.
+    expect(find.textContaining('null'), findsNothing);
   });
 }

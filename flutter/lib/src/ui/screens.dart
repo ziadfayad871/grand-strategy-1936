@@ -13,6 +13,7 @@ import '../map/palette.dart';
 import 'cards.dart';
 import 'coach.dart';
 import 'diplomacy_screen.dart';
+import 'group_screen.dart';
 import 'menu.dart';
 import 'game_controller.dart';
 import 'strings.dart';
@@ -412,8 +413,22 @@ class _MapScreenState extends State<MapScreen> {
                         child: MenuSheet(
                           controller: c,
                           text: t,
-                          onPick: (String verb) => c.openPanel(verb, _panelTitle(verb, t)),
+                          onPick: (String verb) {
+                            final List<String>? group = kGroups[verb];
+                            if (group != null) {
+                              c.openGroup(verb, group);
+                            } else {
+                              c.openPanel(verb, _panelTitle(verb, t));
+                            }
+                          },
                         ),
+                      ),
+                    if (c.groupName.isNotEmpty)
+                      PositionedDirectional(
+                        start: 12,
+                        top: 12,
+                        bottom: 12,
+                        child: GroupScreen(controller: c, text: t),
                       ),
                     if (c.panel != null && c.panelKind == 'diplomacy')
                       PositionedDirectional(

@@ -36,6 +36,33 @@ class GameController extends ChangeNotifier {
   Json? panel;
   String panelTitle = '';
   String panelKind = '';
+
+  /// A group of panels fetched together for one screen, keyed by verb.
+  final Map<String, Json> group = <String, Json>{};
+  String groupName = '';
+
+  /// Loads one screen's worth of panels in one go, so the screen renders a single
+  /// consistent snapshot of the world rather than a mix of moments.
+  void openGroup(String name, List<String> verbs) {
+    groupName = name;
+    group.clear();
+    for (final String verb in verbs) {
+      group[verb] = _call(verb, <String, dynamic>{});
+    }
+    panel = null;
+    menuOpen = false;
+    provinceCard = null;
+    countryCard = null;
+    armyCard = null;
+    warScreen = null;
+    notifyListeners();
+  }
+
+  void closeGroup() {
+    group.clear();
+    groupName = '';
+    notifyListeners();
+  }
   bool menuOpen = false;
 
   /// The five-step coach. It advances when the player actually does the thing,
