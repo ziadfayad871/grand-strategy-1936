@@ -7,16 +7,13 @@ class DeterministicRandom {
   // 0x9E3779B97F4A7C15 unsigned, written signed because Dart has no unsigned 64-bit literals.
   static const int gamma = -7046029254386353131;
 
-  int _state;
+  int state;
 
-  DeterministicRandom(this._state);
-
-  int get state => _state;
-  set state(int value) => _state = value;
+  DeterministicRandom(this.state);
 
   int nextULong() {
-    _state = _state + gamma;
-    int z = _state;
+    state = state + gamma;
+    int z = state;
     z = (z ^ (z >>> 30)) * -4658895280553007687;
     z = (z ^ (z >>> 27)) * -7723592293110705685;
     return z ^ (z >>> 31);
