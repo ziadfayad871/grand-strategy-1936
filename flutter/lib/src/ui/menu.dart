@@ -253,6 +253,15 @@ class PanelSheet extends StatelessWidget {
     'strength': 'القوة',
     'skill': 'المهارة',
     'id': 'الرقم',
+    'currentName': 'اسم البحث الحالي',
+    'currentCost': 'تكلفة البحث الحالي',
+    'done': 'خلص',
+    'running': 'شغال',
+    'available': 'متاح',
+    'needs': 'محتاج',
+    'short': 'الاختصار',
+    'category': 'الفرع',
+    'note': 'ملاحظة',
   };
 
   static const Set<String> _skip = <String>{
@@ -289,16 +298,17 @@ class PanelSheet extends StatelessWidget {
     ];
     for (final MapEntry<String, dynamic> entry in data.entries) {
       if (_skip.contains(entry.key)) continue;
+      if (_hasArabicTwin(data, entry.key)) continue;
       final Object? value = entry.value;
       if (value == null) continue;
       if (value is bool) {
         children.add(_row(_label(entry.key), value ? 'نعم' : 'لا'));
       } else if (value is num || value is String) {
-        children.add(_row(_label(entry.key), _value(value)));
+        children.add(_row(_label(entry.key), _value(_twin(data, entry.key))));
       } else if (value is List) {
         final List<Json> rows = value.whereType<Json>().toList();
         if (rows.isEmpty) {
-          children.add(_row(entry.key, '—'));
+          children.add(_row(_label(entry.key), '—'));
           continue;
         }
         children.add(const SizedBox(height: 8));
@@ -306,9 +316,9 @@ class PanelSheet extends StatelessWidget {
         final List<String> columns = rows.first.keys
             .where(
               (String k) =>
-                  rows.first[k] is num ||
-                  rows.first[k] is String ||
-                  rows.first[k] is bool,
+                  (rows.first[k] is num || rows.first[k] is String || rows.first[k] is bool) &&
+                  !_hasArabicTwin(rows.first, k) &&
+                  !_abbreviationColumns.contains(k),
             )
             .take(5)
             .toList();
@@ -333,7 +343,7 @@ class PanelSheet extends StatelessWidget {
                   for (final String column in columns)
                     Expanded(
                       child: Text(
-                        _value(row[column]),
+                        _value(_twin(row, column)),
                         overflow: TextOverflow.ellipsis,
                         style: ink(12),
                       ),
@@ -348,12 +358,34 @@ class PanelSheet extends StatelessWidget {
     return _frame(children);
   }
 
-  String _label(String key) => _labels[key] ?? key;
+  String _label(String key) {
+    final String? known = _labels[key];
+    if (known != null) return known;
+    if (key.endsWith('Arabic')) {
+      final String? base = _labels[key.substring(0, key.length - 'Arabic'.length)];
+      if (base != null) return base;
+    }
+    return key;
+  }
+
+  /// Where the payload carries an Arabic twin of a field, that is the field the
+  /// screen shows: `nameArabic` instead of `name`, `effectArabic` instead of
+  /// `effect`. A field with no twin is shown as it came.
+  /// Columns that only abbreviate a name already in the row, in English and with
+  /// no Arabic twin in the payload. They are left out rather than shown in English.
+  static const Set<String> _abbreviationColumns = <String>{'short'};
+
+  static bool _hasArabicTwin(Map<String, dynamic> map, String key) =>
+      !key.endsWith('Arabic') && map.containsKey('${key}Arabic');
+
+  static Object? _twin(Map<String, dynamic> map, String key) =>
+      map.containsKey('${key}Arabic') ? map['${key}Arabic'] : map[key];
 
   /// A cell as it should read: a flag as نعم/لا, a null as a dash, a number as
   /// its own digits. Never the word "true" on an Arabic screen.
   String _value(Object? value) {
     if (value == null) return '—';
+    if (value is String && value.trim().isEmpty) return '—';
     if (value is bool) return value ? 'نعم' : 'لا';
     if (value is double)
       return value == value.roundToDouble() ? '${value.round()}' : '$value';

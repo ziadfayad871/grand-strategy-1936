@@ -260,4 +260,32 @@ void main() {
       matchesGoldenFile('goldens/phone_province_coach_ar.png'),
     );
   });
+
+  testWidgets('the research panel on a phone, in Arabic', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await loadArabicFont();
+
+    final ByteData mapBytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+    final GameController controller = GameController(GameBridge(mapBytes.buffer.asUint8List()));
+    await controller.loadEra('2026');
+    controller.startCampaign('EGY');
+    controller.openPanel('research', 'البحث');
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ImperiumTheme.build(),
+      debugShowCheckedModeBanner: false,
+      home: MapScreen(controller: controller),
+    ));
+    await tester.pump();
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    await expectLater(
+      find.byType(MapScreen),
+      matchesGoldenFile('goldens/phone_research_ar.png'),
+    );
+  });
 }
