@@ -6547,6 +6547,7 @@
     showArmy: showArmy,
     showProvinces: showProvinces,
     state: function () { return state; },
+    selected: function () { return selectedProvince; },
     map: function () { return map; },
     renderer: function () { return renderer; },
     screenOf: function (lon, lat) {

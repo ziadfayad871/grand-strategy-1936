@@ -471,6 +471,64 @@
     return best;
   };
 
+  // distance from a point to one province's outline, in renderer pixels: the fallback for a province so small that
+  // the finger cannot land inside it
+  MapRenderer.prototype.distanceTo = function (index, worldX, worldY) {
+    var province = this.map.provinces[index];
+    var width = this.width, height = this.height;
+    var best = Infinity;
+    for (var r = 0; r < province.rings.length; r++) {
+      var ring = province.rings[r];
+      var px = 0, py = 0;
+      for (var q = 0; q < ring.length; q += 2) {
+        var point = this.project(ring[q], ring[q + 1], width, height);
+        if (q === 0) { px = point[0]; py = point[1]; continue; }
+        var dx = point[0] - px, dy = point[1] - py;
+        var lengthSquared = dx * dx + dy * dy;
+        var t = lengthSquared > 0 ? ((worldX - px) * dx + (worldY - py) * dy) / lengthSquared : 0;
+        t = Math.max(0, Math.min(1, t));
+        var cx = px + dx * t - worldX, cy = py + dy * t - worldY;
+        var distance = cx * cx + cy * cy;
+        if (distance < best) best = distance;
+        px = point[0]; py = point[1];
+      }
+      // close the ring back to its first point
+      var first = this.project(ring[0], ring[1], width, height);
+      var lx = first[0] - px, ly = first[1] - py;
+      var ls = lx * lx + ly * ly;
+      var tt = ls > 0 ? ((worldX - px) * lx + (worldY - py) * ly) / ls : 0;
+      tt = Math.max(0, Math.min(1, tt));
+      var ex = px + lx * tt - worldX, ey = py + ly * tt - worldY;
+      var ed = ex * ex + ey * ey;
+      if (ed < best) best = ed;
+    }
+    return Math.sqrt(best);
+  };
+
+  // the nearest province whose outline is within tolerance of the point, preferring the smaller one when two are
+  // equally close: a tap just outside a tiny province means that province, not the big neighbour it sits in
+  MapRenderer.prototype.pickNearest = function (worldX, worldY, tolerance) {
+    var map = this.map;
+    var best = -1, bestDistance = tolerance, bestArea = Infinity;
+    for (var i = 0; i < map.provinces.length; i++) {
+      var province = map.provinces[i];
+      var px = (province.minLon - map.minLon) / (map.maxLon - map.minLon) * this.width;
+      var px1 = (province.maxLon - map.minLon) / (map.maxLon - map.minLon) * this.width;
+      var py = (map.maxLat - province.maxLat) / (map.maxLat - map.minLat) * this.height;
+      var py1 = (map.maxLat - province.minLat) / (map.maxLat - map.minLat) * this.height;
+      if (worldX < px - tolerance || worldX > px1 + tolerance || worldY < py - tolerance || worldY > py1 + tolerance) continue;
+      var distance = this.distanceTo(i, worldX, worldY);
+      if (distance > bestDistance) continue;
+      var area = (px1 - px) * (py1 - py);
+      if (distance < bestDistance - 0.5 || area < bestArea) {
+        bestDistance = Math.min(bestDistance, distance);
+        bestArea = area;
+        best = i;
+      }
+    }
+    return best;
+  };
+
   // tolerance is in renderer pixels: the caller divides a screen radius by the zoom, so the finger's slop stays
   // the same size on screen whatever the zoom
   MapRenderer.prototype.pick = function (worldX, worldY, tolerance) {
@@ -484,6 +542,10 @@
     // pixel has no pixels of its own - so the polygons are asked first and the raster is the fallback
     var exact = this.pickVector(worldX, worldY);
     if (exact >= 0) return exact;
+    if (tolerance > 0) {
+      var nearest = this.pickNearest(worldX, worldY, tolerance);
+      if (nearest >= 0) return nearest;
+    }
     if (id !== 0) return id - 1;
     if (!(tolerance > 0)) return -1;
     var near = this.pickNear(worldX, worldY, tolerance);
