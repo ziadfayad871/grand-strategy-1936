@@ -557,7 +557,9 @@ class MapPainter extends CustomPainter {
               label.centre.dy < top || label.centre.dy > bottom) {
             continue;
           }
-          final String name = map.nations[label.nation].nameArabic;
+          final String name = style.latinNames
+              ? map.nations[label.nation].name
+              : map.nations[label.nation].nameArabic;
           if (name.isEmpty) continue;
           // a name only earns its place when its country is big enough to hold
           // it on screen
@@ -573,7 +575,7 @@ class MapPainter extends CustomPainter {
           final TextPainter painter = cache.painter(name, country: true, style: style);
           // spread: fill most of the width the country has, and never more than
           // half its height
-          final double targetWidth = label.bounds.width * 0.86;
+          final double targetWidth = label.bounds.width * 0.7;
           final double targetHeight = label.bounds.height * 0.42;
           if (targetWidth < 18 || targetHeight < 6) continue;
           final double sx = targetWidth / painter.width;
@@ -646,7 +648,9 @@ class MapPainter extends CustomPainter {
     final List<_ProvinceLabel> candidates = <_ProvinceLabel>[];
     for (int i = 0; i < map.provinces.length; i++) {
       final ProvinceDefinition province = map.provinces[i];
-      if (province.nameArabic.isEmpty) continue;
+      final String provinceName =
+          style.latinNames ? province.name : province.nameArabic;
+      if (provinceName.isEmpty) continue;
       final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
       final double px1 = (province.maxLon - map.minLon) / spanLon * MapViewport.mapWidth;
       final double py0 = (map.maxLat - province.maxLat) / spanLat * MapViewport.mapHeight;
@@ -677,11 +681,12 @@ class MapPainter extends CustomPainter {
       if (drawn >= cap) break;
       final int i = candidate.index;
       final ProvinceDefinition province = map.provinces[i];
+      final String provinceName = style.latinNames ? province.name : province.nameArabic;
       final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
       final double px1 = (province.maxLon - map.minLon) / spanLon * MapViewport.mapWidth;
       final Rect box = candidate.box;
       if (provinceTaken.any((Rect other) => _mostlyOver(box, other))) continue;
-      final TextPainter painter = cache.painter(province.nameArabic, country: false, style: style);
+      final TextPainter painter = cache.painter(provinceName, country: false, style: style);
       // one screen size at every zoom: the label is drawn in map units scaled by
       // the zoom, so it stays the same size on the phone
       final double stretch = (style.provinceLabelSize / scale) / painter.height;

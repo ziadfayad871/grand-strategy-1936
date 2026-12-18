@@ -29,6 +29,7 @@ class MapStyle {
     this.countryFadeOutAtScale = MapViewport.countryLabelFadeOutAtScale,
     this.provinceFadeInAtScale = MapViewport.provinceLabelFadeInAtScale,
     this.provinceFullAtScale = MapViewport.provinceLabelFullAtScale,
+    this.latinNames = false,
   });
 
   final String name;
@@ -52,6 +53,11 @@ class MapStyle {
   final double countryFadeOutAtScale;
   final double provinceFadeInAtScale;
   final double provinceFullAtScale;
+
+  /// Which script the names are written in: Arabic from our data, or the Latin
+  /// names the map file also carries. AoC ships Latin names; ours is Arabic
+  /// first, so this is the one place the choice is made.
+  final bool latinNames;
 
   int fillFor(MapPalette palette, int owner) {
     if (fillOverride != null && owner >= 0 && owner < fillOverride!.length) {
@@ -80,7 +86,8 @@ class MapStyle {
 
   /// Design 1: the classic. Fully saturated flat fills, a thick dark country
   /// line, thin province lines, and only the country names - large.
-  static MapStyle aocClassic(ProvinceMap map) => MapStyle(
+  static MapStyle aocClassic(ProvinceMap map, {bool latin = false}) => MapStyle(
+        latinNames: latin,
         name: 'aoc_classic',
         seaColor: 0xFFAFCFDC,
         fillOverride: saturatedFills(map, 1.45),
@@ -100,7 +107,8 @@ class MapStyle {
       );
 
   /// Design 2: the classic with province names appearing from mid zoom.
-  static MapStyle aocWithProvinces(ProvinceMap map) => MapStyle(
+  static MapStyle aocWithProvinces(ProvinceMap map, {bool latin = false}) => MapStyle(
+        latinNames: latin,
         name: 'aoc_province_names',
         seaColor: 0xFFAFCFDC,
         fillOverride: saturatedFills(map, 1.45),
@@ -123,7 +131,8 @@ class MapStyle {
 
   /// Design 3: crisp paper. Lighter fills, one dark line that holds the shape,
   /// a flat sea, and country names in a heavier weight - a calmer read.
-  static MapStyle crispPaper(ProvinceMap map) => MapStyle(
+  static MapStyle crispPaper(ProvinceMap map, {bool latin = false}) => MapStyle(
+        latinNames: latin,
         name: 'crisp_paper',
         seaColor: 0xFFDCE7EC,
         fillOverride: paperFills(map),
@@ -144,7 +153,8 @@ class MapStyle {
 
   /// Design 4: high contrast. A handful of bold colours dealt out so that no two
   /// neighbours share one, wide gaps, and names that cannot be missed.
-  static MapStyle highContrast(ProvinceMap map) => MapStyle(
+  static MapStyle highContrast(ProvinceMap map, {bool latin = false}) => MapStyle(
+        latinNames: latin,
         name: 'high_contrast',
         seaColor: 0xFFC7D6DE,
         fillOverride: highContrastFills(map),
@@ -152,9 +162,11 @@ class MapStyle {
         provinceWidth: 0.9,
         countryBorderColor: 0xFF000000,
         provinceBorderColor: 0x66101010,
-        countryWeight: FontWeight.w900,
-        countryMaxHeight: 26,
-        countrySmallHeight: 16,
+        countryWeight: FontWeight.w800,
+        // AoC's country name labels the country, it does not shout: about half
+        // the size it was, and it sits inside the ground it names
+        countryMaxHeight: 13,
+        countrySmallHeight: 9,
         countryNameColor: 0xFFFFFFFF,
         provinceLabels: false,
         provinceLabelSize: 11,

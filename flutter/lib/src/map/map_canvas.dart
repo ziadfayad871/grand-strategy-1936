@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart' show Ticker;
 
 import 'hit_test.dart';
 import 'map_painter.dart';
+import 'map_style.dart';
 import 'map_view.dart';
 import 'palette.dart';
 import 'province_map.dart';
@@ -25,6 +26,11 @@ class MapCanvas extends StatefulWidget {
   final List<int>? controllers;
   final List<ArmyToken> armyTokens;
 
+  /// Which script the map's names are written in. AoC's map labels are Latin, and
+  /// that is the look he picked; the interface stays Arabic. This is the single
+  /// switch between the two scripts.
+  final bool latinNames;
+
   const MapCanvas({
     super.key,
     required this.map,
@@ -35,6 +41,7 @@ class MapCanvas extends StatefulWidget {
     this.owners,
     this.controllers,
     this.armyTokens = const [],
+    this.latinNames = true,
   });
 
   @override
@@ -47,6 +54,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   late ProvincePathCache _paths;
   late CountryOutlineCache _outlines;
   final MapLabelCache _labels = MapLabelCache();
+  late MapStyle _style;
   int _selected = -1;
   bool _viewInitialised = false;
 
@@ -90,6 +98,9 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
     _hitter = MapHitTester(widget.map);
     _paths = ProvincePathCache(widget.map);
     _outlines = CountryOutlineCache(widget.map);
+    // the design he picked: high contrast, a bold colour for every country that
+    // touches another, and names that label rather than shout
+    _style = MapStyle.highContrast(widget.map, latin: widget.latinNames);
     _labels.clear();
   }
 
@@ -270,6 +281,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               pathOf: _paths.pathOf,
               outlines: _outlines,
               labels: _labels,
+              style: _style,
             ),
           ),
         ),

@@ -113,6 +113,7 @@ void main() {
   });
 
   testWidgets('design 4: high contrast', (WidgetTester tester) async {
-    await renderStyle(tester, MapStyle.highContrast(map), 'gallery_4_high_contrast.png');
+    // the one he picked, in the script it ships in: Latin names on an Arabic interface
+    await renderStyle(tester, MapStyle.highContrast(map, latin: true), 'gallery_4_high_contrast.png');
   });
 }
