@@ -140,7 +140,7 @@ class ProvinceCard extends StatelessWidget {
           _Row(label: text.population, value: '${card['population'] ?? 0}'),
           _Row(label: text.supply, value: '${card['supplyInfo'] ?? ''}'),
           _Row(label: text.unrest, value: '${card['unrest'] ?? 0}'),
-          _Row(label: text.building, value: '${card['building'] ?? 'Nothing'}'),
+          _Row(label: text.building, value: '${card['building'] == 'Nothing' ? '—' : card['building']}'),
           _Row(label: text.religion, value: '${card['religionLine'] ?? ''}'),
           const SizedBox(height: 10),
           Text(text.armies, style: ink(12, color: kInkDim)),

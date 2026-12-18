@@ -1628,11 +1628,12 @@ class GameBridge {
     return Buildings.of(building)?.nameArabic ?? 'Nothing';
   }
 
+  /// SupplyWords: the card says it in Arabic, like the WebView build does.
   String _supplyWords(int level) {
-    if (level >= 80) return 'supplied';
-    if (level >= 50) return 'thin';
-    if (level >= 25) return 'short';
-    return 'cut off';
+    if (level >= 80) return 'التموين واصل';
+    if (level >= 50) return 'التموين ضعيف';
+    if (level >= 25) return 'التموين شحيح';
+    return 'مقطوع عن الإمداد';
   }
 
   int _provincesHeld(WorldState world) {
