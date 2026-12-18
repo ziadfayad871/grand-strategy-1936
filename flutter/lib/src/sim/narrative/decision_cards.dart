@@ -204,7 +204,7 @@ class DecisionCards {
         'بنك في لندن عرض قرض بشروط: فلوس النهارده وسيطرة أكتر بعدين.',
         'A bank in London offers money today and a say in your budget later.',
         [
-          _opt('خد القرض', 'Take the loan', 'الخزنة اتまった والقرار بقى مش بإيدك لوحدك', 200, -3, 0, 0, 0),
+          _opt('خد القرض', 'Take the loan', 'الخزنة اتملت والقرار بقى مش بإيدك لوحدك', 200, -3, 0, 0, 0),
           _opt('ارفض', 'Refuse', 'رفضت القرض وفضلت حر', 0, 2, 0, 0, 0),
         ],
       ),
@@ -239,7 +239,7 @@ class DecisionCards {
         'A foreign army offered to send troops to help us in the war.',
         [
           _opt('افقنا', 'Accept help', 'القوات الأجنبية أتت وتعززت جيشنا', -150, 2, -5, 0, 0),
-          _opt('اعتذرنا', 'Decline', 'فضلنا ن Kampf لوحدنا واستقر الوضع', 0, -2, 3, 0, 0),
+          _opt('اعتذرنا', 'Decline', 'فضلنا نحارب لوحدنا واستقر الوضع', 0, -2, 3, 0, 0),
         ],
       ),
       // NEW CARD: Trade disruption
@@ -250,7 +250,7 @@ class DecisionCards {
         'دولة صديقة فرضت حظراً على تجارتنا.',
         'A friendly nation imposed a trade blockade on our exports.',
         [
-          _opt('تفاوض', 'Negotiate', 'أُزيل الحظر و resumed التجارة', 30, 1, -2, 0, 0),
+          _opt('تفاوض', 'Negotiate', 'الحظر اتشال والتجارة رجعت', 30, 1, -2, 0, 0),
           _opt('مقاومة', 'Resist', 'الحظر استمر و انخفضت الإيرادات', 0, -2, -5, 0, 0),
         ],
       ),
@@ -259,11 +259,11 @@ class DecisionCards {
         9,
         'تمويل الحرب',
         'War financing',
-        'الخوزانة نافقة والحرب تلوح في الأفق.',
+        'الخزنة فاضية والحرب بتبان في الأفق.',
         'The treasury is empty and war looms on the horizon.',
         [
-          _opt('قرض من البنك', 'Bank loan', 'موالٍ للحرب لكنه سيطر على الميزانية', 200, -5, 0, 0, 0),
-          _opt('زيادة الضرائب', 'Raise taxes', 'موالٍ للحرب لكن الشعب بالغضب', 0, -3, -8, 0, 0),
+          _opt('قرض من البنك', 'Bank loan', 'مول للحرب بس البنك بقى له كلمة في الميزانية', 200, -5, 0, 0, 0),
+          _opt('زيادة الضرائب', 'Raise taxes', 'مول للحرب بس الشعب اتغضن', 0, -3, -8, 0, 0),
         ],
       ),
       // NEW CARD: Industrial conversion
@@ -283,7 +283,7 @@ class DecisionCards {
         11,
         'طلب تحالف',
         'Alliance request',
-        'nation قوية تطالب بالانضمام لحلفها.',
+        'دولة قوية بتطلب مننا ننضم لحلفها.',
         'A powerful nation demands we join their alliance.',
         [
           _opt('القبول', 'Accept', 'تحالف جديد وعلاقات أقوى', -30, 1, -2, 0, 0),
@@ -295,11 +295,11 @@ class DecisionCards {
         12,
         'اشتباك على الحدود',
         'Border skirmish',
-        'Conflict mineur at our border.',
+        'اشتباك صغير على حدودنا.',
         'Minor conflict at our border.',
         [
-          _opt('تصعيد', 'Escalate', ' conflicto militar expanded', -50, 0, 5, 0, 0),
-          _opt('خفض التصعيد', 'De-escalate', 'ت Reduction of tension', 0, -1, -3, 0, 0),
+          _opt('تصعيد', 'Escalate', 'الاشتباك اتوسع', -50, 0, 5, 0, 0),
+          _opt('خفض التصعيد', 'De-escalate', 'التوتر قل', 0, -1, -3, 0, 0),
         ],
       ),
       // NEW CARD: Arms smuggling
@@ -307,11 +307,11 @@ class DecisionCards {
         13,
         'تهريب أسلحة',
         'Arms smuggling',
-        'أسلحة مجهولةBeing smuggled through our territory.',
+        'أسلحة مجهولة بتتهرب من أراضينا.',
         'Unknown arms being smuggled through our territory.',
         [
-          _opt('مضيّ', 'Intercept', 'أسلحة مضبوطة and stability +1', -30, 1, -5, 0, 0),
-          _opt('تجاهل', 'Ignore', 'unrest +1 and stability -1', 0, -1, 5, 0, 0),
+          _opt('مضيّ', 'Intercept', 'أسلحة مضبوطة والاستقرار +1', -30, 1, -5, 0, 0),
+          _opt('تجاهل', 'Ignore', 'الغضب +1 والاستقرار −1', 0, -1, 5, 0, 0),
         ],
       ),
     ];

@@ -38,7 +38,7 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity, with the C# suite as the specification: 144 of 354 cases ported, 235 tests green | in progress |
+| M6 | Tests to parity, with the C# suite as the specification: 181 of 354 cases ported, 275 tests green | in progress |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Which C# cases are ported
@@ -75,14 +75,19 @@ expectation.
 | M41_CentralBankTests | 5 | yes |
 | M42_ResourcesTests | 7 | yes |
 | M46_SocietyTests | 5 | yes |
+| M23_NuclearTests | 6 | yes |
+| M36_CountryActionTests | 4 | yes |
+| M37_NavyTests | 6 | yes |
+| M38_EmbassyTests | 6 | yes |
+| M42_FactionsAndHybridWarTests | 6 | 5 of 6 - ProfilingHasASlotForFactions is not ported (no profiler in the port) |
+| M45_FrontAndTimelineTests | 2 | yes |
+| M47_BetrayalTests | 6 | yes |
+| M50_DecisionCardTests | 5 | yes |
 
-144 of 354. Next, heaviest first: M36_CountryActionTests (4) and the rest of the
-tail; the largest still open are M37_NavyTests (6), M38_EmbassyTests (6),
-M42_FactionsAndHybridWarTests (6), M47_BetrayalTests (6), M23_NuclearTests (6).
-
-144 of 354. Next, heaviest first: M14_ClaimsAndTruceTests (11), M36_BaseTests (9),
-M38_FuelTests (8), M37_ResearchTreeTests (8), M42_ResourcesTests (7),
-M29_PeaceTermsTests (7), M25_SubjugationTests (7), M30_CheatTests (7).
+181 of 354 (275 Dart tests green). Next, heaviest first: M1_WorldMapTests,
+M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests, M27_DemandDeadlineTests,
+M43_WaterTests, M44_CustomsTests, M48_IndustryTests, M49_InfrastructureTests,
+M51_PeopleMemoryTests, then the smaller remaining files.
 
 ## Decisions taken where the spec was silent
 
