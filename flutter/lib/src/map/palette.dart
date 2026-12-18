@@ -231,12 +231,29 @@ class MapPalette {
 
     nationColor = List<int>.generate(map.nations.length, (int i) {
       final List<int> fill = chosen[i] ?? palette[0];
-      return argb(fill);
+      return argb(_deepenIfPale(fill));
     });
     nationBorder = List<int>.generate(map.nations.length, (int i) {
       final List<int> fill = chosen[i] ?? palette[0];
       return argb(mixInk(fill, 0.45));
     });
+  }
+
+  /// The palette is chosen against the same families the web build uses, so a
+  /// nation keeps the family it always had; but the sand, wheat, stone and ash
+  /// families are so light that on a phone at world zoom a country wearing one
+  /// reads as unfilled paper. Pull those down to a mid tone and leave every other
+  /// nation exactly as it was.
+  static List<int> _deepenIfPale(List<int> color) {
+    final double lum = (0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]) / 255.0;
+    const double ceiling = 0.60;
+    if (lum <= ceiling) return color;
+    final double k = ceiling / lum;
+    return <int>[
+      (color[0] * k).round(),
+      (color[1] * k).round(),
+      (color[2] * k).round(),
+    ];
   }
 
   int colorForOwner(int owner) => owner == 0 ? unownedColor : nationColor[owner];
