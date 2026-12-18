@@ -24,6 +24,9 @@ import '../sim/narrative/arabic_text.dart';
 import '../sim/sim_events.dart';
 import '../sim/sim_model.dart';
 import '../sim/economy/resources.dart';
+import '../sim/economy/infrastructure.dart';
+import '../sim/economy/industry.dart';
+import '../sim/politics/betrayal.dart';
 import '../sim/economy/water_system.dart';
 import '../sim/economy/production_system.dart';
 import '../sim/politics/press_system.dart';
@@ -141,6 +144,12 @@ class GameBridge {
         return _json(pressPanel());
       case 'politics':
         return _json(politicsPanel());
+      case 'infrastructure':
+        return _json(infrastructurePanel());
+      case 'industry':
+        return _json(industryPanel());
+      case 'characters':
+        return _json(charactersPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2013,6 +2022,158 @@ class GameBridge {
       'parties': parties,
       'recent': recent,
     };
+  }
+
+  /// InfrastructurePanel: what the roads, railways, ports and forts add up to,
+  /// and the provinces where supply is thinnest.
+  Json infrastructurePanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final NationState? player = sim.world.nation(sim.world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final InfrastructureReport report = Infrastructure.of(sim, player);
+    final BuildingSpec? road = Buildings.of(BuildingKind.roads);
+    final BuildingSpec? rail = Buildings.of(BuildingKind.railway);
+    final List<Json> weakest = <Json>[];
+    for (final ProvinceState province in report.weakest) {
+      weakest.add(<String, dynamic>{
+        'name': province.name,
+        'nameAr': province.nameArabic,
+        'supply': province.supplyLevel,
+        'population': province.population,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'infrastructure',
+      'provinces': report.provinces,
+      'roads': report.roads,
+      'railways': report.railways,
+      'ports': report.ports,
+      'forts': report.forts,
+      'supply': report.averageSupply,
+      'march': report.averageMarch,
+      'roadCost': road?.cost ?? 0,
+      'railCost': rail?.cost ?? 0,
+      'weakest': weakest,
+    };
+  }
+
+  /// IndustryPanel: the factories, what they make, and what the armies ask.
+  Json industryPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final IndustryReport report = Industry.of(sim, player);
+    int candidate = -1;
+    for (int p = 0; p < world.provinces.length; p++) {
+      final ProvinceState province = world.provinces[p];
+      if (province.controller != player.id) continue;
+      if (province.building != BuildingKind.civilianFactory) continue;
+      if (province.buildProgress < 100) continue;
+      candidate = p;
+      break;
+    }
+    final List<ResourceLine> resources = Resources.compute(world, player);
+    final List<Json> plants = <Json>[];
+    for (int p = 0; p < world.provinces.length && plants.length < 2; p++) {
+      final ProvinceState province = world.provinces[p];
+      if (province.controller != player.id) continue;
+      if (province.building != BuildingKind.militaryIndustry) continue;
+      plants.add(<String, dynamic>{
+        'name': province.name,
+        'nameAr': province.nameArabic,
+        'weapons': province.weapons,
+        'done': province.buildProgress >= 100,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'industry',
+      'civilian': report.civilianFactories,
+      'military': report.militaryFactories,
+      'goods': report.goods,
+      'demand': report.goodsDemand,
+      'weapons': report.weapons,
+      'steel': (report.steelRatio * 100).round(),
+      'needed': report.weaponsNeeded,
+      'stock': player.weapons,
+      'convertCost': report.convertCost,
+      'convertMonths': report.convertMonths,
+      'treasury': player.treasury,
+      'candidate': candidate,
+      'candidateName': candidate >= 0 ? world.provinces[candidate].name : '',
+      'candidateNameAr': candidate >= 0 ? world.provinces[candidate].nameArabic : '',
+      'canConvert': candidate >= 0 && player.treasury >= report.convertCost,
+      'weaponsPercent': (Resources.weaponsMultiplier(resources) * 100).round(),
+      'goodsPercent': (Resources.goodsMultiplier(resources) * 100).round(),
+      'plants': plants,
+    };
+  }
+
+  /// CharactersPanel: the ministers and the generals, and how close each is to
+  /// taking an offer.
+  Json charactersPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<Json> ministers = <Json>[];
+    for (int m = 0; m < player.ministers.length; m++) {
+      final Minister minister = player.ministers[m];
+      ministers.add(<String, dynamic>{
+        'portfolio': m,
+        'name': _ministerNameEnglish(m),
+        'nameAr': Ministries.nameOf(m),
+        'competence': minister.competence,
+        'loyalty': minister.loyalty,
+        'risk': minister.loyalty <= Betrayal.loyaltyToListen,
+      });
+    }
+    final List<Json> generals = <Json>[];
+    for (final General general in world.generals) {
+      if (general.nation != player.id) continue;
+      int strength = 0;
+      for (final Army army in world.armies) {
+        if (army.generalId == general.id) strength += army.strength;
+      }
+      generals.add(<String, dynamic>{
+        'id': general.id,
+        'name': general.nameKey,
+        'skill': general.skill,
+        'loyalty': general.loyalty,
+        'strength': strength,
+        'risk': general.loyalty <= Betrayal.loyaltyToListen,
+      });
+    }
+    generals.sort((Json a, Json b) => (a['loyalty'] as int).compareTo(b['loyalty'] as int));
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'characters',
+      'ministers': ministers,
+      'generals': generals,
+      'atRisk': Betrayal.atRisk(world, player.id),
+      'giftCost': Betrayal.giftCost,
+      'giftLoyalty': Betrayal.giftLoyalty,
+      'listenAt': Betrayal.loyaltyToListen,
+      'treasury': player.treasury,
+    };
+  }
+
+  String _ministerNameEnglish(int portfolio) {
+    switch (portfolio) {
+      case 0:
+        return 'Finance';
+      case 1:
+        return 'Defence';
+      case 2:
+        return 'Interior';
+      default:
+        return 'Foreign Affairs';
+    }
   }
 
   // ------------------------------------------------------------------ internals
