@@ -11,6 +11,8 @@ import '../map/map_format.dart';
 import '../map/province_map.dart';
 import '../sim/commands.dart';
 import '../sim/diplomacy/claims.dart';
+import '../sim/politics/faction_system.dart';
+import '../sim/diplomacy/cyber_system.dart';
 import '../sim/diplomacy/diplomacy_system.dart';
 import '../sim/diplomacy/espionage_system.dart';
 import '../sim/diplomacy/peace_terms.dart';
@@ -118,6 +120,10 @@ class GameBridge {
         return _json(movePreview(_int(args, 'army', -1), _int(args, 'province', -1)));
       case 'warscreen':
         return _json(warPanel());
+      case 'factions':
+        return _json(factionsPanel());
+      case 'covert':
+        return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
         return _json(provincesPayload());
       case 'armies':
@@ -1554,6 +1560,136 @@ class GameBridge {
     };
   }
 
+  // ------------------------------------------------------------------ politics and covert war
+
+  /// FactionsPanel: how each of the four factions feels, how much weight it
+  /// carries, and whether it is close enough to turning to matter.
+  Json factionsPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return _error('no player nation');
+    FactionSystem.recompute(sim, player);
+    final List<Json> rows = <Json>[];
+    for (int f = 0; f < FactionSystem.count; f++) {
+      final int mood = player.factionMood[f];
+      final int influence = player.factionInfluence[f];
+      final String state = mood >= 70
+          ? 'راضية'
+          : mood >= 45
+              ? 'متضايقة شوية'
+              : mood >= FactionSystem.revoltMood
+                  ? 'غاضبة'
+                  : influence >= FactionSystem.revoltInfluence
+                      ? 'على وش انقلاب'
+                      : 'غاضبة بس ضعيفة';
+      rows.add(<String, dynamic>{
+        'faction': f,
+        'name': FactionSystem.nameArabic(f),
+        'nameEnglish': FactionSystem.nameEnglish(f),
+        'mood': mood,
+        'influence': influence,
+        'state': state,
+        'stateEnglish': mood >= 70
+            ? 'Pleased'
+            : mood >= 45
+                ? 'Uneasy'
+                : mood >= FactionSystem.revoltMood
+                    ? 'Angry'
+                    : influence >= FactionSystem.revoltInfluence
+                        ? 'At risk of revolt'
+                        : 'Angry but weak',
+        'danger': mood < FactionSystem.revoltMood && influence >= FactionSystem.revoltInfluence,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'factions',
+      'rows': rows,
+      'drift': FactionSystem.stabilityDrift(player),
+      'stability': player.stability,
+      'revoltMood': FactionSystem.revoltMood,
+      'revoltInfluence': FactionSystem.revoltInfluence,
+    };
+  }
+
+  /// CovertPanel: the hybrid war in one place - what each arm costs, what it does
+  /// to the target, and the nations it can be pointed at.
+  Json covertPanel(String tag) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return _error('no player nation');
+
+    final List<Json> targets = <Json>[];
+    NationState? chosen;
+    for (int n = 1; n < world.nations.length; n++) {
+      final NationState? other = world.nation(n);
+      if (other == null || other.id == player.id) continue;
+      if (!other.isAtWarWith(player.id) && player.grievances[other.id] < 40) continue;
+      targets.add(<String, dynamic>{
+        'tag': other.tag,
+        'name': other.nameArabic,
+        'nameEnglish': other.name,
+        'atWar': other.isAtWarWith(player.id),
+      });
+      chosen ??= other;
+      if (tag.isNotEmpty && other.tag == tag) chosen = other;
+    }
+    if (chosen == null) {
+      return <String, dynamic>{
+        'ok': true,
+        'kind': 'covert',
+        'targets': targets,
+        'rows': <Json>[],
+        'note': 'مفيش دولة في حرب معاك ولا في خلاف كبير، فمفيش هدف للحرب الخفية',
+      };
+    }
+
+    final List<Json> rows = <Json>[
+      _covertRow('spy', 'عملاء', 'Agents', EspionageSystem.missionCost, 'بيحاولوا يثيروا اضطرابات',
+          'Try to stir unrest', player.treasury >= EspionageSystem.missionCost),
+      _covertRow('propaganda', 'دعاية', 'Propaganda', DiplomacySystem.propagandaCost,
+          'استقرار العدو −${ArabicText.digits(DiplomacySystem.propagandaStabilityLoss)} '
+              'والعلاقة −${ArabicText.digits(DiplomacySystem.propagandaRelationLoss)}',
+          'Lowers stability and relations',
+          !player.isAtWarWith(chosen.id) && player.treasury >= DiplomacySystem.propagandaCost),
+      _covertRow('cyber-treasury', 'سايبر: الخزينة', 'Cyber: Treasury', CyberSystem.cost,
+          'بتاخد لحد ${ArabicText.digits(CyberSystem.treasurySteal)} من خزينة العدو',
+          'Steal up to ${CyberSystem.treasurySteal}', player.treasury >= CyberSystem.cost),
+      _covertRow('cyber-stability', 'سايبر: الاستقرار', 'Cyber: Stability', CyberSystem.cost,
+          'استقرار العدو −${ArabicText.digits(CyberSystem.stabilityHit)}',
+          'Lower stability by up to ${CyberSystem.stabilityHit}', player.treasury >= CyberSystem.cost),
+      _covertRow('cyber-exhaustion', 'سايبر: إنهاك الحرب', 'Cyber: War exhaustion', CyberSystem.cost,
+          'إنهاك حرب العدو +${ArabicText.digits(CyberSystem.exhaustionHit)}',
+          'Raise exhaustion by up to ${CyberSystem.exhaustionHit}', player.treasury >= CyberSystem.cost),
+    ];
+
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'covert',
+      'targets': targets,
+      'target': chosen.tag,
+      'targetName': chosen.nameArabic,
+      'treasury': player.treasury,
+      'rows': rows,
+    };
+  }
+
+  Json _covertRow(String id, String label, String labelEnglish, int cost, String effect,
+          String effectEnglish, bool affordable) =>
+      <String, dynamic>{
+        'id': id,
+        'label': label,
+        'labelEnglish': labelEnglish,
+        'cost': cost,
+        'effect': effect,
+        'effectEnglish': effectEnglish,
+        'enabled': affordable,
+      };
+
   // ------------------------------------------------------------------ internals
 
   Json _notPorted(String method) =>
@@ -1615,13 +1751,21 @@ class GameBridge {
   }
 
   String _equipmentArabic(Army army) {
-    if (army.tanks > 0 && army.planes > 0) return 'دبابات وطيران';
-    if (army.tanks > 0) return 'دبابات';
-    if (army.planes > 0) return 'طيران';
-    return 'مشاة';
+    if (army.tanks <= 0 && army.planes <= 0) return 'مفيش';
+    String text = '';
+    if (army.tanks > 0) text += 'دبابات ${ArabicText.digits(army.tanks)}';
+    if (army.planes > 0) {
+      text += (text.isNotEmpty ? ' · ' : '') + 'طائرات ${ArabicText.digits(army.planes)}';
+    }
+    return text;
   }
 
-  String _armyTypeArabic(Army army) => army.strength >= 12 ? 'جيش ميداني' : 'فيلق';
+  String _armyTypeArabic(Army army) {
+    if (army.tanks > 0 && army.planes > 0) return 'مدرعة وجوية';
+    if (army.tanks > 0) return 'مدرعة';
+    if (army.planes > 0) return 'جوية';
+    return 'مشاة';
+  }
 
   String _buildingLabel(int building) {
     if (building == BuildingKind.none) return 'Nothing';

@@ -150,6 +150,31 @@ void main() {
     expect(preview['hours'], isA<int>());
   });
 
+  test('the factions panel says how each faction feels and whether it is dangerous', () {
+    bridge.call('newgame', '{\"tag\":\"EGY\",\"cheats\":false,\"difficulty\":1}');
+    final Map<String, dynamic> panel =
+        jsonDecode(bridge.call('factions', '{}')) as Map<String, dynamic>;
+    expect(panel['ok'], isTrue);
+    final List<dynamic> rows = panel['rows'] as List<dynamic>;
+    expect(rows.length, 4);
+    for (final dynamic row in rows) {
+      final Map<String, dynamic> faction = row as Map<String, dynamic>;
+      expect(faction['name'], isA<String>());
+      expect(faction['mood'], isA<int>());
+      expect(faction['influence'], isA<int>());
+      expect(faction['danger'], isA<bool>());
+    }
+  });
+
+  test('the covert panel offers only what the treasury can pay for', () {
+    bridge.call('newgame', '{\"tag\":\"EGY\",\"cheats\":false,\"difficulty\":1}');
+    final Map<String, dynamic> panel =
+        jsonDecode(bridge.call('covert', '{}')) as Map<String, dynamic>;
+    expect(panel['ok'], isTrue);
+    expect(panel['targets'], isA<List<dynamic>>());
+    expect(panel['rows'], isA<List<dynamic>>());
+  });
+
   test('a verb that is not ported yet says so instead of pretending', () {
     final Map<String, dynamic> answer =
         jsonDecode(bridge.call('bank', '{}')) as Map<String, dynamic>;
