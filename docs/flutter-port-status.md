@@ -75,6 +75,8 @@ expectation.
 | M37_ResearchTreeTests | 6 | yes |
 | M38_FuelTests | 8 | yes |
 | M39_ElectionTests | 2 | yes |
+| M39_ResearchTests | 5 | yes |
+| M40_PressTests | 5 | yes |
 | M41_CentralBankTests | 5 | yes |
 | M42_ResourcesTests | 7 | yes |
 | M46_SocietyTests | 5 | yes |
