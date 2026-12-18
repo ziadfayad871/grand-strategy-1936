@@ -24,6 +24,10 @@ import '../sim/narrative/arabic_text.dart';
 import '../sim/sim_events.dart';
 import '../sim/sim_model.dart';
 import '../sim/economy/resources.dart';
+import '../sim/economy/customs.dart';
+import '../sim/science/research.dart';
+import '../sim/world/society.dart';
+import '../sim/world/world_editor.dart';
 import '../sim/economy/infrastructure.dart';
 import '../sim/economy/industry.dart';
 import '../sim/politics/betrayal.dart';
@@ -150,6 +154,12 @@ class GameBridge {
         return _json(industryPanel());
       case 'characters':
         return _json(charactersPanel());
+      case 'society':
+        return _json(societyPanel());
+      case 'editor':
+        return _json(editorPanel(_int(args, 'province', -1)));
+      case 'customs':
+        return _json(customsPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2174,6 +2184,135 @@ class GameBridge {
       default:
         return 'Foreign Affairs';
     }
+  }
+
+  /// SocietyPanel: what the country can read, how well it lives, and what that
+  /// costs a month.
+  Json societyPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<ProvinceState> ranked = world.provinces
+        .where((ProvinceState p) => p.controller == player.id)
+        .toList()
+      ..sort((ProvinceState a, ProvinceState b) {
+        final int byPopulation = b.population.compareTo(a.population);
+        return byPopulation != 0 ? byPopulation : a.id.compareTo(b.id);
+      });
+    final List<Json> worst = <Json>[];
+    for (int i = 0; i < ranked.length && i < 3; i++) {
+      worst.add(<String, dynamic>{
+        'name': ranked[i].name,
+        'nameAr': ranked[i].nameArabic,
+        'literacy': ranked[i].literacy,
+        'health': ranked[i].health,
+        'population': ranked[i].population,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'society',
+      'literacy': Society.literacyOf(world, player.id),
+      'health': Society.healthOf(world, player.id),
+      'educationSpend': player.educationSpend,
+      'healthSpend': player.healthSpend,
+      'maxSpend': Society.maxSpend,
+      'growAt': Society.spendToGrow,
+      'cost': Society.monthlyCost(world, player),
+      'treasury': player.treasury,
+      'research': ResearchSystem.pointsPerMonth(world, player.id),
+      'worst': worst,
+    };
+  }
+
+  /// EditorPanel: the province in front of the player and what it is worth now.
+  Json editorPanel(int provinceId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    int id = provinceId;
+    if (id < 0 || id >= world.provinces.length) {
+      id = world.selectedProvinces.isNotEmpty ? world.selectedProvinces.first : player.capitalProvince;
+    }
+    if (id < 0 || id >= world.provinces.length) return <String, dynamic>{'ok': false};
+    final ProvinceState province = world.provinces[id];
+    final NationState? owner = world.nation(province.owner);
+    final List<Json> neighbours = <Json>[];
+    for (final int next in _map.neighbors(id)) {
+      if (neighbours.length >= 4) break;
+      final ProvinceState other = world.provinces[next];
+      final NationState? otherOwner = world.nation(other.owner);
+      neighbours.add(<String, dynamic>{
+        'name': other.name,
+        'nameAr': other.nameArabic,
+        'ownerName': otherOwner?.name ?? '',
+        'ownerNameAr': otherOwner?.nameArabic ?? '',
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'editor',
+      'province': province.id,
+      'name': province.name,
+      'nameAr': province.nameArabic,
+      'ownerTag': owner?.tag ?? '',
+      'ownerName': owner?.name ?? '',
+      'ownerNameAr': owner?.nameArabic ?? '',
+      'population': province.population,
+      'wealth': province.wealth,
+      'unrest': province.unrest,
+      'mine': province.owner == player.id,
+      'playerTag': player.tag,
+      'water': double.parse(ProductionSystem.waterOutput(sim, province).toStringAsFixed(1)),
+      'waterNeed': double.parse(
+          math.max(1.0, province.population / _config.peoplePerWaterUnit).toStringAsFixed(1)),
+      'foodNeed': double.parse(
+          math.max(1.0, province.population / _config.peoplePerFoodUnit).toStringAsFixed(1)),
+      'goods': double.parse(
+          math.max(1.0, province.wealth * _config.goodsPerWealth).toStringAsFixed(1)),
+      'neighbours': neighbours,
+      'maxPopulation': WorldEditor.maxPopulation,
+      'maxWealth': WorldEditor.maxWealth,
+    };
+  }
+
+  /// CustomsPanel: the ports, what they collect at the tariff set, and what that
+  /// tariff costs in smuggling.
+  Json customsPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<Json> ports = <Json>[];
+    for (int i = 0; i < world.provinces.length; i++) {
+      final ProvinceState province = world.provinces[i];
+      if (province.controller != player.id) continue;
+      if (province.building != BuildingKind.port) continue;
+      if (i < _map.provinces.length && !_map.provinces[i].isCoastal) continue;
+      ports.add(<String, dynamic>{
+        'name': province.name,
+        'nameAr': province.nameArabic,
+        'wealth': province.wealth,
+        'unrest': province.unrest,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'customs',
+      'ports': Customs.ports(world, player.id, _map),
+      'tariff': player.tariffRate,
+      'max': Customs.maxTariff,
+      'threshold': Customs.smugglingThreshold,
+      'default': Customs.defaultTariff,
+      'revenue': Customs.revenue(world, player, _map).round(),
+      'portList': ports,
+      'smuggling': player.tariffRate > Customs.smugglingThreshold,
+    };
   }
 
   // ------------------------------------------------------------------ internals
