@@ -50,6 +50,7 @@ import '../sim/politics/focus_system.dart';
 import '../sim/world/focus_tree.dart';
 import '../sim/sim_systems/election_system.dart';
 import '../sim/world/parties.dart';
+import '../sim/world_tables.dart';
 import '../sim/simulation.dart';
 import '../sim/simulation_config.dart';
 import '../sim/economy/central_bank.dart';
@@ -208,6 +209,8 @@ class GameBridge {
         return _json(score());
       case 'memory':
         return _json(memory(_int(args, 'province', -1)));
+      case 'alliancescreen':
+        return _json(alliancePanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -3175,6 +3178,68 @@ class GameBridge {
       'kind': 'memory',
       'title': 'Province memory',
       'lines': lines,
+    };
+  }
+
+  /// AlliancePanel: the player's bloc - its mark, level and power, every member
+  /// with what it brings, and the neighbours close enough to be asked in.
+  Json alliancePanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    final Alliance? bloc = world.allianceOf(world.playerNation);
+    if (player == null || bloc == null) {
+      return <String, dynamic>{'ok': true, 'kind': 'alliancescreen', 'has': false};
+    }
+    final int power = Alliances.power(world, bloc);
+    final List<Json> members = <Json>[];
+    for (final int memberId in bloc.members) {
+      final NationState? member = world.nation(memberId);
+      if (member == null) continue;
+      int strength = 0;
+      for (final Army army in world.armies) {
+        if (army.nation == member.id) strength += army.strength;
+      }
+      members.add(<String, dynamic>{
+        'tag': member.tag,
+        'name': member.name,
+        'provinces': world.countControlledBy(member.id),
+        'strength': strength,
+        'mine': member.id == player.id,
+        'atWar': member.atWarWith.isNotEmpty,
+      });
+    }
+    final List<Json> candidates = <Json>[];
+    for (int i = 1; i < world.nations.length; i++) {
+      final NationState? other = world.nation(i);
+      if (other == null || other.isDefeated || other.id == player.id) continue;
+      if (bloc.contains(other.id) || world.allianceOf(other.id) != null) continue;
+      if (player.isAtWarWith(other.id)) continue;
+      final int provinces = world.countControlledBy(other.id);
+      if (provinces <= 0) continue;
+      if (other.grievances[player.id] > 60) continue;
+      candidates.add(<String, dynamic>{
+        'tag': other.tag,
+        'name': other.name,
+        'provinces': provinces,
+        'grievance': other.grievances[player.id],
+        'affordable': player.treasury >= DiplomacySystem.allianceInviteCost,
+      });
+    }
+    candidates.sort((Json a, Json b) => (b['provinces'] as int).compareTo(a['provinces'] as int));
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'alliancescreen',
+      'has': true,
+      'name': bloc.nameArabic,
+      'emblem': bloc.emblem,
+      'emblemTag': bloc.leadTag.isNotEmpty ? bloc.leadTag : _strongestMemberTag(world, bloc),
+      'power': power,
+      'level': Alliances.level(power),
+      'inviteCost': DiplomacySystem.allianceInviteCost,
+      'members': members,
+      'candidates': candidates.length > 12 ? candidates.sublist(0, 12) : candidates,
     };
   }
 
