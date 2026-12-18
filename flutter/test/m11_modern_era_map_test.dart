@@ -7,8 +7,10 @@ import 'package:imperium/src/core/game_time.dart';
 import 'package:imperium/src/map/map_format.dart';
 import 'package:imperium/src/map/province_definition.dart';
 import 'package:imperium/src/map/province_map.dart';
+import 'package:imperium/src/sim/simulation.dart';
+import 'package:imperium/src/sim/simulation_config.dart';
 
-/// Port of the map-only tests in M11_ModernEraTests.cs and M12_ProvinceNameTests.cs.
+/// Port of the tests in M11_ModernEraTests.cs and M12_ProvinceNameTests.cs.
 void main() {
   late ProvinceMap modern;
   late ProvinceMap old;
@@ -44,16 +46,41 @@ void main() {
     expect(counts[germany!.id], greaterThan(0));
   });
 
-  test('EveryModernNationHasAnArabicName', () {
+  test('EveryModernNationHasAnArabicName_AndARealFlag', () {
     final List<int> counts = modern.countProvincesPerNation();
     for (int i = 0; i < modern.nations.length; i++) {
       final NationDefinition nation = modern.nations[i];
       if (counts[nation.id] == 0) continue;
       expect(nation.nameArabic, isNotEmpty, reason: 'no Arabic name for ${nation.tag}');
       expect(nation.nameArabic.runes.any((int c) => c >= 0x0600 && c <= 0x06FF), isTrue);
+      final File flag = File('../data/flags/png-by-tag/${nation.tag.toUpperCase()}.png');
+      expect(flag.existsSync(), isTrue, reason: 'missing flag for ${nation.tag}');
     }
     final NationDefinition egypt = _findNation(modern, 'EGY')!;
     expect(egypt.nameArabic, 'مصر');
+  });
+
+  test('ModernCampaign_StartsInTheCurrentYear_AndThe1936MapStillStartsIn1936', () {
+    addTearDown(() => GameTime.useEra('1936'));
+    final Simulation current = Simulation.createNew(modern, 2026, SimulationConfig(), 1);
+    expect(GameTime.startYear, 2026);
+    expect(GameTime.dateAt(0).year, 2026);
+    expect(GameTime.dateAt(current.world.tick).year, 2026);
+
+    final Simulation past = Simulation.createNew(old, 1936, SimulationConfig(), 1);
+    expect(GameTime.startYear, 1936);
+    expect(GameTime.dateAt(past.world.tick).year, 1936);
+  });
+
+  test('ModernCampaign_SavesDeterministically', () {
+    addTearDown(() => GameTime.useEra('1936'));
+    final Simulation first = Simulation.createNew(modern, 2026, SimulationConfig(), 1);
+    final Simulation second = Simulation.createNew(modern, 2026, SimulationConfig(), 1);
+    final bytes = first.save();
+    expect(second.save(), orderedEquals(bytes));
+    final Simulation loaded = Simulation.load(bytes, modern, SimulationConfig());
+    expect(loaded.save(), orderedEquals(bytes));
+    expect(GameTime.dateAt(loaded.world.tick).year, 2026);
   });
 
   test('GameTime_UseEra_SetsTheStartYear_AndBadStringsKeepTheDefault', () {
