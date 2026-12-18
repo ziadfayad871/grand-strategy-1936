@@ -13,6 +13,7 @@ import 'world/society.dart';
 import 'world/ministry.dart';
 import 'world/government.dart';
 import 'world/subject.dart';
+import 'politics/faction_system.dart';
 
 class SaveCodec {
   static const int version = 39;

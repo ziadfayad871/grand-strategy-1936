@@ -44,19 +44,6 @@ class SubjectKind {
 }
 
 
-class Faction {
-  static const int army = 0;
-  static const int clergy = 1;
-  static const int landowners = 2;
-  static const int workers = 3;
-}
-
-class FactionSystem {
-  static const int count = 4;
-  static const int revoltMood = 20;
-  static const int revoltInfluence = 55;
-  static const int moodDriftPerMonth = 1;
-}
 
 
 
@@ -127,6 +114,7 @@ class NationState {
   int goods = 0;
   int weapons = 0;
   int tradeIncome = 0;
+  List<int> tradeRoutes = [];
   bool autoBuild = false;
   int autoBuildReserve = 60;
   bool autoArmy = false;
@@ -198,6 +186,16 @@ class NationState {
   double reputationScore() {
     double score = 1.0 - (treatyBreaks * 0.18 + allyBetrayals * 0.30 + pressMuzzles * 0.06);
     return score < 0 ? 0 : score;
+  }
+
+  List<int> getTradeRoutes() => List.unmodifiable(tradeRoutes);
+  void addTradeRoute(int targetNation) {
+    if (!tradeRoutes.contains(targetNation) && !isAtWarWith(targetNation)) {
+      tradeRoutes.add(targetNation);
+    }
+  }
+  void removeTradeRoute(int targetNation) {
+    tradeRoutes.remove(targetNation);
   }
 }
 

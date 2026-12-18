@@ -95,6 +95,8 @@ class CommandType {
   static const int activateFront = 121;
   static const int clearFront = 122;
   static const int applyCheat = 80;
+  static const int establishTradeRoute = 123;
+  static const int dissolveTradeRoute = 124;
 }
 
 class CommandOutcome {

@@ -230,10 +230,3 @@ class Organizations {
 
   static bool _is1936(ProvinceMap map) => map.era.isNotEmpty && map.era.contains('1936');
 }
-
-class OrganizationSystem {
-  static const int sanctionReputationFloor = 40;
-  static const int sanctionWarMonths = 3;
-  static const double sanctionIncomeFactor = 0.75;
-  static const int sanctionStabilityDrain = 2;
-}
