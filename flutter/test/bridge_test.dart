@@ -193,8 +193,11 @@ void main() {
     // The shape matters, not the verb: whichever verb is still unported must
     // answer with ok:false and name itself, never with an empty payload that a
     // screen could render as real data.
-    for (final String verb in <String>['book', 'timeline', 'score', 'perf']) {
+    bridge.call('newgame', '{"tag":"EGY","cheats":false,"difficulty":1}');
+    for (final String verb in <String>['book', 'score', 'perf', 'memory']) {
       final Map<String, dynamic> answer = jsonDecode(bridge.call(verb, '{}')) as Map<String, dynamic>;
+      // a ported verb answers with data; the rest must name themselves, and
+      // nothing may answer with an empty payload a screen could read as real
       if (answer['ok'] == true) continue;
       expect(answer['message'], contains('not ported yet: $verb'));
     }

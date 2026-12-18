@@ -19,6 +19,7 @@ import '../sim/diplomacy/peace_terms.dart';
 import '../sim/diplomacy/war_score.dart';
 import '../sim/narrative/event_prose.dart';
 import '../sim/narrative/explanation_panel.dart';
+import '../sim/narrative/campaign_timeline.dart';
 import '../sim/ai/utility_brain.dart';
 import '../sim/diplomacy/ally_betrayal.dart';
 import '../sim/military/navy.dart';
@@ -185,6 +186,10 @@ class GameBridge {
         return _json(coalitionPanel());
       case 'why':
         return _json(whyPanel());
+      case 'timeline':
+        return _json(timeline(_int(args, 'category', 0), _int(args, 'before', -1)));
+      case 'log':
+        return _json(campaignLog(_int(args, 'limit', 40)));
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2824,6 +2829,109 @@ class GameBridge {
         'linesArabic': <String>[explanation.summaryArabic],
       },
     };
+  }
+
+  /// Timeline: the campaign's milestones, newest first, in the player's words.
+  Json timeline(int category, int before) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final (List<SimEvent> page, int next) =
+        CampaignTimeline.page(world, world.playerNation, category, before);
+    final List<Json> rows = <Json>[];
+    for (final SimEvent event in page) {
+      final (String english, String arabic) = _timelineLabel(event);
+      final NationState? actor = world.nation(event.actor);
+      final NationState? target = event.target != 0 ? world.nation(event.target) : null;
+      String nationsAr = actor?.nameArabic ?? '';
+      String nationsEn = actor?.name ?? '';
+      if (target != null) {
+        nationsAr += ' · ${target.nameArabic}';
+        nationsEn += ' · ${target.name}';
+      }
+      rows.add(<String, dynamic>{
+        'date': ArabicText.dateAt(event.tick),
+        'dateEnglish': BridgeSupport.formatIso(GameTime.dateAt(event.tick)).substring(0, 10),
+        'title': arabic,
+        'titleEnglish': english,
+        'nations': nationsAr,
+        'nationsEnglish': nationsEn,
+      });
+    }
+    return <String, dynamic>{'ok': true, 'kind': 'timeline', 'rows': rows, 'next': next};
+  }
+
+  (String, String) _timelineLabel(SimEvent event) {
+    switch (event.type) {
+      case EventType.warDeclared:
+        return ('War declared', 'إعلان حرب');
+      case EventType.nationDefeated:
+        return ('Nation defeated', 'هزيمة دولة');
+      case EventType.peaceSigned:
+        return ('Peace signed', 'توقيع سلام');
+      case EventType.truceSigned:
+        return ('Truce signed', 'وقف إطلاق النار');
+      case EventType.tradePactSigned:
+        return ('Trade pact signed', 'اتفاقية تجارة');
+      case EventType.treatyBroken:
+        return ('Treaty broken', 'نقض معاهدة');
+      case EventType.allianceFormed:
+        return ('Alliance formed', 'تشكيل تحالف');
+      case EventType.coalitionFormed:
+        return ('Coalition formed', 'تشكيل ائتلاف');
+      case EventType.coup:
+        return ('Coup', 'انقلاب');
+      case EventType.electionHeld:
+        return ('Election', 'انتخابات');
+    }
+    switch (event.value) {
+      case CommandType.setTaxRate:
+        return ('Taxes set', 'تحديد الضرايب');
+      case CommandType.setGovernment:
+        return ('Government changed', 'تغيير الحكومة');
+      case CommandType.appointMinister:
+        return ('Minister appointed', 'تعيين وزير');
+      case CommandType.activateFront:
+        return ('Front activated', 'تشغيل الجبهة');
+      case CommandType.startFocus:
+        return ('National focus started', 'بدء تركيز وطني');
+      case CommandType.claimProvince:
+        return ('Province claimed', 'المطالبة بولاية');
+      case CommandType.setInterestRate:
+        return ('Interest rate set', 'تحديد سعر الفايدة');
+      case CommandType.setTariff:
+        return ('Tariff set', 'تحديد الجمارك');
+      case CommandType.setSocietySpend:
+        return ('Social spending set', 'تحديد الإنفاق الاجتماعي');
+      case CommandType.suppressUnrest:
+        return ('Unrest suppressed', 'قمع الاضطرابات');
+      default:
+        return ('Decision taken', 'اتخاذ قرار');
+    }
+  }
+
+  /// Log: the campaign log the player reads, newest first. It never advances the
+  /// simulation, unlike the away report.
+  Json campaignLog(int limit) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    int count = limit;
+    if (count < 1) count = 1;
+    if (count > 200) count = 200;
+    final int from = math.max(0, world.tick - GameTime.ticksPerDay * 30);
+    final List<DigestLine> lines =
+        EventProse.digest(world, from, world.tick, world.playerNation, count);
+    final List<Json> items = <Json>[];
+    for (int i = lines.length - 1; i >= 0; i--) {
+      items.add(<String, dynamic>{
+        'when': ArabicText.dateAt(lines[i].tick),
+        'text': lines[i].text,
+        'kind': lines[i].kind,
+        'province': lines[i].provinceId,
+      });
+    }
+    return <String, dynamic>{'ok': true, 'kind': 'log', 'items': items, 'count': items.length};
   }
 
   // ------------------------------------------------------------------ internals
