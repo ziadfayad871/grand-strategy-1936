@@ -406,7 +406,9 @@ class Fleet {
   int provinceId = 0;
   int ships = 0;
   int strength = 0;
-  int mission = 0;
+  // FleetMission.patrol: the C# Fleet starts on patrol, and a fleet on no
+  // mission would fight at the 0.6 penalty until the player set one
+  int mission = 1;
   int moveTarget = -1;
   int moveProgress = 0;
 }
@@ -416,7 +418,9 @@ class AirWing {
   int nation = 0;
   int provinceId = 0;
   int planes = 0;
-  int mission = 0;
+  // AirMission.superiority: the C# AirWing starts on superiority, and a wing on
+  // no mission lifts nobody until the player set one
+  int mission = 1;
 }
 
 /// Everything that changes. The save file is this object serialized.
