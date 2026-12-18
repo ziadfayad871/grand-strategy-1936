@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import 'hit_test.dart';
+import 'map_style.dart';
 import 'map_view.dart';
 import 'palette.dart';
 import 'province_definition.dart';
@@ -321,8 +322,9 @@ class CountryOutlineCache {
 class MapLabelCache {
   final Map<String, TextPainter> _painters = <String, TextPainter>{};
 
-  TextPainter painter(String text, {required bool country}) {
-    final String key = (country ? 'c:' : 'p:') + text;
+  TextPainter painter(String text, {required bool country, MapStyle? style}) {
+    final MapStyle used = style ?? MapStyle.aoc();
+    final String key = (country ? 'c:' : 'p:') + used.name + ':' + text;
     TextPainter? cached = _painters[key];
     if (cached != null) return cached;
     cached = TextPainter(
@@ -332,8 +334,8 @@ class MapLabelCache {
           fontFamily: 'Cairo',
           fontSize: 100,
           height: 1.0,
-          fontWeight: country ? FontWeight.w700 : FontWeight.w600,
-          color: const Color(0xFFFFFFFF),
+          fontWeight: country ? used.countryWeight : FontWeight.w600,
+          color: Color(country ? used.countryNameColor : used.provinceLabelColor),
           shadows: const <Shadow>[
             Shadow(color: Color(0x99000000), blurRadius: 8, offset: Offset(0, 1)),
           ],
@@ -374,6 +376,7 @@ class MapPainter extends CustomPainter {
   final Path Function(int index) pathOf;
   final CountryOutlineCache? outlines;
   final MapLabelCache? labels;
+  final MapStyle style;
 
   MapPainter({
     required this.map,
@@ -387,6 +390,21 @@ class MapPainter extends CustomPainter {
     this.armyTokens = const <ArmyToken>[],
     this.outlines,
     this.labels,
+    this.style = const MapStyle(
+      name: 'aoc',
+      seaColor: MapPalette.seaColor,
+      countryWidth: 2.2,
+      provinceWidth: 0.7,
+      countryBorderColor: 0xCC12181F,
+      provinceBorderColor: MapPalette.hairlineInk,
+      countryWeight: FontWeight.w700,
+      countryMaxHeight: 20,
+      countrySmallHeight: 13,
+      countryNameColor: 0xFFFFFFFF,
+      provinceLabels: true,
+      provinceLabelSize: MapViewport.provinceLabelScreenSize,
+      provinceLabelColor: 0xFFFFFFFF,
+    ),
   });
 
   int _ownerOf(int i) => owners != null ? owners![i] : map.provinces[i].nationId;
@@ -394,7 +412,7 @@ class MapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(MapPalette.seaColor));
+    canvas.drawRect(Offset.zero & size, Paint()..color = Color(style.seaColor));
 
     final double scale = view.scale;
     _paintVectors(canvas, size);
@@ -438,8 +456,11 @@ class MapPainter extends CustomPainter {
     // Border hierarchy: the country line is always heavier than the province
     // line, and both thin out as the map is pulled back so the world does not
     // turn into a mesh at fit zoom.
-    final double provinceWidth = scale < MapViewport.worldZoom ? 0.45 : (scale < 3 ? 0.7 : 0.85);
-    final double countryWidth = scale < MapViewport.worldZoom ? 1.5 : (scale < 3 ? 2.2 : 2.8);
+    // the style owns the pens; they thin out as the map is pulled back so the
+    // world does not turn into a mesh at fit zoom
+    final double thin = scale < MapViewport.worldZoom ? 0.8 : 1.0;
+    final double provinceWidth = style.provinceWidth * thin;
+    final double countryWidth = style.countryWidth * (scale < MapViewport.worldZoom ? 0.75 : 1.0);
 
     canvas.save();
     canvas.translate(view.x, view.y);
@@ -460,7 +481,7 @@ class MapPainter extends CustomPainter {
       final int owner = _ownerOf(i);
       final int controller = _controllerOf(i, owner);
       final Path path = pathOf(i);
-      fill.color = Color(palette.colorForOwner(owner));
+      fill.color = Color(style.fillFor(palette, owner));
       canvas.drawPath(path, fill);
       if (controller != owner && controller > 0) {
         fill.color = Color(palette.nationColor[controller]).withValues(alpha: 0.35);
@@ -474,11 +495,11 @@ class MapPainter extends CustomPainter {
       final Paint innerPen = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = provinceWidth / scale
-        ..color = const Color(MapPalette.hairlineInk);
+        ..color = Color(style.provinceBorderColor);
       final Paint outerPen = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = countryWidth / scale
-        ..color = const Color(0xCC12181F);
+        ..color = Color(style.countryBorderColor);
       canvas.drawPath(outlineCache.innerBorders, innerPen);
       canvas.drawPath(outlineCache.outerBorders, outerPen);
     }
@@ -521,15 +542,19 @@ class MapPainter extends CustomPainter {
     final CountryOutlineCache? outlineCache = outlines;
     if (outlineCache != null) {
       final double countryAlpha = 1.0 -
-          _smooth(scale,
-              from: MapViewport.countryLabelFullAtScale,
-              to: MapViewport.countryLabelFadeOutAtScale);
+          _smooth(scale, from: style.countryFullAtScale, to: style.countryFadeOutAtScale);
       if (countryAlpha > 0.01) {
         for (final CountryLabel label in outlineCache.labels) {
           if (label.bounds.right < left ||
               label.bounds.left > right ||
               label.bounds.bottom < top ||
               label.bounds.top > bottom) {
+            continue;
+          }
+          // a name whose own centre is off screen is only a sliver of letters at
+          // the edge of the frame
+          if (label.centre.dx < left || label.centre.dx > right ||
+              label.centre.dy < top || label.centre.dy > bottom) {
             continue;
           }
           final String name = map.nations[label.nation].nameArabic;
@@ -545,7 +570,7 @@ class MapPainter extends CustomPainter {
           // the ones that turned Central Africa and the Gulf into one long string
           final bool big = screenW >= 150 && screenH >= 55;
           if (!big && screenW * screenH < 1400) continue;
-          final TextPainter painter = cache.painter(name, country: true);
+          final TextPainter painter = cache.painter(name, country: true, style: style);
           // spread: fill most of the width the country has, and never more than
           // half its height
           final double targetWidth = label.bounds.width * 0.86;
@@ -558,10 +583,18 @@ class MapPainter extends CustomPainter {
           // filled the box: hold the height to a readable band on screen
           // the biggest names stay big; the smaller ones take a step down so
           // neighbours are not written into each other
-          final double maxHeightWorld = (big ? 20 : 13) / scale;
+          final double maxHeightWorld =
+              (big ? style.countryMaxHeight : style.countrySmallHeight) / scale;
           final double minHeightWorld = 7 / scale;
           final double height = painter.height * stretch;
           if (height > maxHeightWorld) stretch = maxHeightWorld / painter.height;
+          // and it may never be wider than the ground it names
+          final double maxWidthWorld = label.bounds.width * 0.95;
+          if (painter.width * stretch > maxWidthWorld) stretch = maxWidthWorld / painter.width;
+          // and never wider than half the frame on screen, however wide the ground
+          // it names is: a label bigger than that is a wall of letters, not a name
+          final double screenCapWorld = size.width * 0.5 / scale;
+          if (painter.width * stretch > screenCapWorld) stretch = screenCapWorld / painter.width;
           if (painter.height * stretch < minHeightWorld) continue;
           if (stretch <= 0) continue;
           // The collision test is the rectangle of the text that is actually
@@ -598,9 +631,9 @@ class MapPainter extends CustomPainter {
       }
     }
 
+    if (!style.provinceLabels) return;
     final double provinceAlpha = _smooth(scale,
-        from: MapViewport.provinceLabelFadeInAtScale,
-        to: MapViewport.provinceLabelFullAtScale);
+        from: style.provinceFadeInAtScale, to: style.provinceFullAtScale);
     if (provinceAlpha <= 0.01) return;
 
     final double spanLon = map.maxLon - map.minLon;
@@ -648,10 +681,10 @@ class MapPainter extends CustomPainter {
       final double px1 = (province.maxLon - map.minLon) / spanLon * MapViewport.mapWidth;
       final Rect box = candidate.box;
       if (provinceTaken.any((Rect other) => _mostlyOver(box, other))) continue;
-      final TextPainter painter = cache.painter(province.nameArabic, country: false);
+      final TextPainter painter = cache.painter(province.nameArabic, country: false, style: style);
       // one screen size at every zoom: the label is drawn in map units scaled by
       // the zoom, so it stays the same size on the phone
-      final double stretch = (MapViewport.provinceLabelScreenSize / scale) / painter.height;
+      final double stretch = (style.provinceLabelSize / scale) / painter.height;
       if (painter.width * stretch > (px1 - px0) * 0.92) continue;
       final Offset centre = Offset(
         (province.centerLon - map.minLon) / spanLon * MapViewport.mapWidth,
