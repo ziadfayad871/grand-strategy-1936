@@ -383,6 +383,8 @@ class ArmyCard extends StatelessWidget {
   }
 }
 
+/// The country box, in the same compact shape as the province box: the name, one
+/// line of figures, the last thing they said, and the moves you can make.
 class CountryCard extends StatelessWidget {
   const CountryCard({super.key, required this.controller, required this.text});
   final GameController controller;
@@ -395,28 +397,99 @@ class CountryCard extends StatelessWidget {
     final Json stance = _asJson(card['stance']);
     final List<Json> actions = ((card['actions'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
     final String tag = '${card['tag'] ?? ''}';
+    final String stanceText = '${stance['text'] ?? ''}';
     return _Sheet(
       closeLabel: text.close,
       onClose: controller.closeCards,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('${card['nameArabic'] ?? card['name'] ?? ''}', style: ink(18, weight: FontWeight.w700)),
+          Text('${card['nameArabic'] ?? card['name'] ?? ''}',
+              style: ink(15, weight: FontWeight.w700),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
           const SizedBox(height: 6),
-          _Row(label: text.relation, value: '${card['relationLabel'] ?? ''} (${card['relation'] ?? 0})'),
-          _Row(label: text.provinces, value: '${card['provinces'] ?? 0} · ${text.pick('عندنا', 'ours')} ${card['mine'] ?? 0}'),
-          _Row(label: text.theirPower, value: '${power['army'] ?? 0} · ${power['treasury'] ?? 0}'),
-          _Row(label: text.lastStance, value: '${stance['text'] ?? ''}'),
-          const SizedBox(height: 10),
-          for (final Json action in actions)
-            _CardButton(
-              label: '${action['label'] ?? ''}',
-              effect: '${action['effect'] ?? ''}',
-              enabled: action['enabled'] == true,
-              hint: '${action['reason'] ?? ''}',
-              onTap: () => controller.order('${action['verb']}', <String, dynamic>{'tag': tag}),
-            ),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            children: <Widget>[
+              _Figure(icon: Icons.handshake, value: '${card['relationLabel'] ?? ''}'),
+              _Figure(
+                icon: Icons.map,
+                value: '${card['provinces'] ?? 0} · ${text.pick('عندنا', 'ours')} ${card['mine'] ?? 0}',
+              ),
+              _Figure(icon: Icons.shield, value: '${power['army'] ?? 0}'),
+              _Figure(icon: Icons.account_balance, value: '${power['treasury'] ?? 0}'),
+            ],
+          ),
+          if (stanceText.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(stanceText,
+                style: ink(11, color: kInkDim), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              for (final Json action in actions)
+                _ActionChip(
+                  label: '${action['label'] ?? ''}',
+                  effect: '${action['effect'] ?? ''}',
+                  hint: '${action['reason'] ?? ''}',
+                  enabled: action['enabled'] == true,
+                  onTap: () => controller.order('${action['verb']}', <String, dynamic>{'tag': tag}),
+                ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// A country move: the label, what it costs, and why it cannot be pressed when it
+/// cannot be pressed - all in one chip.
+class _ActionChip extends StatelessWidget {
+  const _ActionChip({
+    required this.label,
+    required this.effect,
+    required this.hint,
+    required this.enabled,
+    required this.onTap,
+  });
+  final String label;
+  final String effect;
+  final String hint;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final String shown = effect.isEmpty ? label : '$label · $effect';
+    final String blocked = !enabled && hint.isNotEmpty ? hint : '';
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: enabled ? kPanelHigh : const Color(0xFF191510),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(shown,
+                style: ink(12, weight: FontWeight.w600, color: enabled ? kInk : kInkDim),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+            if (blocked.isNotEmpty)
+              Text(blocked,
+                  style: ink(10, color: kDanger), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        ),
       ),
     );
   }
