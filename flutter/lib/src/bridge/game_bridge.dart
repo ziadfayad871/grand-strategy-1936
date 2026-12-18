@@ -122,6 +122,8 @@ class GameBridge {
         return _json(warPanel());
       case 'factions':
         return _json(factionsPanel());
+      case 'diplomacy':
+        return _json(diplomacyPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -1688,6 +1690,104 @@ class GameBridge {
         'effect': effect,
         'effectEnglish': effectEnglish,
         'enabled': affordable,
+      };
+
+  /// DiplomacyPanel: one row per nation the player can act on, with the numbers
+  /// and the actions that are legal right now.
+  Json diplomacyPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return _error('no player');
+
+    final Set<int> seen = <int>{};
+    for (int i = 0; i < world.provinces.length; i++) {
+      final ProvinceState province = world.provinces[i];
+      if (province.owner != player.id) continue;
+      for (final int neighbour in _map.neighbors(i)) {
+        final int other = world.provinces[neighbour].owner;
+        if (other != player.id && other > 0) seen.add(other);
+      }
+    }
+    seen.addAll(player.atWarWith);
+    seen.addAll(player.allies);
+    seen.addAll(world.subjectsOf(player.id));
+
+    final List<Json> rows = <Json>[];
+    final int mine = world.countControlledBy(player.id);
+    for (final int otherId in seen) {
+      final NationState? other = world.nation(otherId);
+      if (other == null) continue;
+      final bool atWar = player.isAtWarWith(otherId);
+      final bool allied = player.isAlliedWith(otherId);
+      final int theirs = world.countControlledBy(otherId);
+      final List<Json> actions = <Json>[
+        _action('acceptpeace', 'Offer white peace', atWar, atWar ? 'No money, no land' : 'Not at war'),
+        _action('peacetribute', 'Offer peace with tribute', atWar && player.treasury >= 100,
+            atWar ? 'They take 100 from your treasury' : 'Not at war'),
+        _action('acceptalliance', 'Accept the alliance', !allied && !atWar,
+            atWar
+                ? 'You are at war'
+                : (allied ? 'You are already allies' : 'It puts someone on your side')),
+        _action('breaktreaty', 'Break the treaty', allied, allied ? 'It leaves a mark' : 'No treaty'),
+        _action('tribute', 'Pay tribute', !atWar && player.treasury >= 100,
+            player.treasury >= 100 ? '100 from the treasury' : 'Treasury is short'),
+        _action('rebels', 'Fund the rebels', !atWar && player.treasury >= 50,
+            player.treasury >= 50 ? '50 from the treasury' : 'Treasury is short'),
+      ];
+      final bool canSubmit = !other.isDefeated &&
+          other.subject == SubjectKind.independent &&
+          player.overlord == Subjects.noOverlord &&
+          (atWar || mine >= theirs * 2) &&
+          player.treasury >= Subjects.demandCost;
+      String submitHint;
+      if (other.subject != SubjectKind.independent) {
+        submitHint = 'Under the protection of ${world.nation(other.overlord)?.name ?? ''}';
+      } else if (player.overlord != Subjects.noOverlord) {
+        submitHint = 'You are a subject yourself';
+      } else if (!atWar && mine < theirs * 2) {
+        submitHint = 'Win a war against it, or be twice its size';
+      } else if (player.treasury < Subjects.demandCost) {
+        submitHint = 'Treasury is short';
+      } else {
+        submitHint = '${Subjects.demandCost} from the treasury, and it fights with you';
+      }
+      actions.add(_action('submit', 'Make it a subject', canSubmit, submitHint));
+
+      final Alliance? bloc = world.allianceOf(otherId);
+      final Alliance? ourBloc = world.allianceOf(player.id);
+      rows.add(<String, dynamic>{
+        'tag': other.tag,
+        'subject': other.subject,
+        'subjectName': Subjects.nameArabicOf(other.subject),
+        'allianceName': bloc?.nameArabic ?? '',
+        'sameAlliance': ourBloc != null && ourBloc.contains(otherId),
+        'overlordTag': other.overlord != Subjects.noOverlord ? (world.nation(other.overlord)?.tag ?? '') : '',
+        'overlordName': other.overlord != Subjects.noOverlord ? (world.nation(other.overlord)?.name ?? '') : '',
+        'name': other.name,
+        'nameArabic': other.nameArabic,
+        'provinces': otherId == player.id ? 0 : theirs,
+        'grievance': otherId < other.grievances.length ? other.grievances[player.id] : 0,
+        'ourGrievance': player.id < player.grievances.length ? player.grievances[otherId] : 0,
+        'atWar': atWar,
+        'ally': allied,
+        'actions': actions,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'diplomacy',
+      'title': 'Diplomacy',
+      'rows': rows,
+    };
+  }
+
+  Json _action(String verb, String label, bool enabled, String hint) => <String, dynamic>{
+        'verb': verb,
+        'label': label,
+        'enabled': enabled,
+        'hint': hint,
       };
 
   // ------------------------------------------------------------------ internals

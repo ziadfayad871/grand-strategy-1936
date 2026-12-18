@@ -175,6 +175,20 @@ void main() {
     expect(panel['rows'], isA<List<dynamic>>());
   });
 
+  test('the diplomacy sheet lists the neighbours with their legal actions', () {
+    bridge.call('newgame', '{\"tag\":\"EGY\",\"cheats\":false,\"difficulty\":1}');
+    final Map<String, dynamic> sheet =
+        jsonDecode(bridge.call('diplomacy', '{}')) as Map<String, dynamic>;
+    expect(sheet['ok'], isTrue);
+    final List<dynamic> rows = sheet['rows'] as List<dynamic>;
+    expect(rows, isNotEmpty);
+    for (final dynamic row in rows) {
+      final Map<String, dynamic> nation = row as Map<String, dynamic>;
+      expect(nation['tag'], isA<String>());
+      expect((nation['actions'] as List<dynamic>).length, 7);
+    }
+  });
+
   test('a verb that is not ported yet says so instead of pretending', () {
     final Map<String, dynamic> answer =
         jsonDecode(bridge.call('bank', '{}')) as Map<String, dynamic>;
