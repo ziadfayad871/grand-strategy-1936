@@ -29,6 +29,25 @@ class MapViewport {
   /// A finger is about 16 logical screen pixels wide.
   static const double pickScreenRadius = 16;
 
+  /// Below this zoom the map is read as a world map: province borders thin out,
+  /// country names are the thing you see, and a tap picks a country.
+  static const double worldZoom = 1.3;
+
+  /// A tap under this zoom opens the country the ground belongs to, not the
+  /// province: at world zoom the provinces are not what the player is aiming at.
+  static const double countryTapBelowScale = 1.6;
+
+  /// Country names: full strength up to this zoom, gone by the next one.
+  static const double countryLabelFullAtScale = 1.1;
+  static const double countryLabelFadeOutAtScale = 2.1;
+
+  /// Province names: gone below this zoom, full strength above the next one.
+  static const double provinceLabelFadeInAtScale = 2.2;
+  static const double provinceLabelFullAtScale = 3.0;
+
+  /// A province name is this many logical pixels tall on the phone.
+  static const double provinceLabelScreenSize = 11;
+
   double scale = 1;
   double x = 0;
   double y = 0;

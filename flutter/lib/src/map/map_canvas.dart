@@ -17,6 +17,10 @@ class MapCanvas extends StatefulWidget {
   final MapPalette palette;
   final int? playerNation;
   final ValueChanged<int>? onProvinceTap;
+
+  /// Fired instead of [onProvinceTap] at world zoom: the nation whose ground was
+  /// tapped, not the province.
+  final ValueChanged<int>? onCountryTap;
   final List<int>? owners;
   final List<int>? controllers;
   final List<ArmyToken> armyTokens;
@@ -27,6 +31,7 @@ class MapCanvas extends StatefulWidget {
     required this.palette,
     this.playerNation,
     this.onProvinceTap,
+    this.onCountryTap,
     this.owners,
     this.controllers,
     this.armyTokens = const [],
@@ -40,6 +45,8 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   final MapViewport view = MapViewport();
   late MapHitTester _hitter;
   late ProvincePathCache _paths;
+  late CountryOutlineCache _outlines;
+  final MapLabelCache _labels = MapLabelCache();
   int _selected = -1;
   bool _viewInitialised = false;
 
@@ -54,6 +61,12 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   int _zoomUs = 0;
   bool _zooming = false;
   Offset _lastDoubleTap = Offset.zero;
+
+  // Pinch: the scale a gesture started from, and the map point that was under
+  // the fingers when it started. details.scale is cumulative, so multiplying the
+  // running scale by it compounds and the zoom runs away from the fingers.
+  double _gestureScale = 1;
+  Offset _gestureAnchorWorld = Offset.zero;
 
   static const double _flingFriction = 4.5;
   static const double _flingStop = 40; // logical pixels per second
@@ -76,6 +89,8 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   void _initMap() {
     _hitter = MapHitTester(widget.map);
     _paths = ProvincePathCache(widget.map);
+    _outlines = CountryOutlineCache(widget.map);
+    _labels.clear();
   }
 
   @override
@@ -168,6 +183,18 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
     if (widget.onProvinceTap != null && id >= 0) widget.onProvinceTap!(id);
   }
 
+  /// The nation whose ground holds this province: the controller when someone
+  /// holds it, otherwise the owner.
+  int nationOfProvince(int province) {
+    if (province < 0 || province >= widget.map.provinces.length) return 0;
+    if (widget.controllers != null) {
+      final int controller = widget.controllers![province];
+      if (controller > 0) return controller;
+    }
+    if (widget.owners != null) return widget.owners![province];
+    return widget.map.provinces[province].nationId;
+  }
+
   void _handleTapUp(TapUpDetails details) {
     final TapResult result = resolveTap(
       _hitter,
@@ -176,10 +203,17 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
       details.localPosition.dy,
       widget.armyTokens,
     );
-    if (result.province >= 0) {
-      setState(() => _selected = result.province);
-      widget.onProvinceTap?.call(result.province);
+    if (result.province < 0) return;
+    if (view.scale < MapViewport.countryTapBelowScale && widget.onCountryTap != null) {
+      final int nation = nationOfProvince(result.province);
+      if (nation > 0) {
+        setState(() => _selected = -1);
+        widget.onCountryTap!(nation);
+        return;
+      }
     }
+    setState(() => _selected = result.province);
+    widget.onProvinceTap?.call(result.province);
   }
 
   @override
@@ -203,19 +237,21 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
           // a new gesture takes over from a fling or a zoom already in flight
           _flinging = false;
           _zooming = false;
+          _gestureScale = view.scale;
+          _gestureAnchorWorld = view.screenToWorld(details.localFocalPoint);
         },
         onScaleEnd: _startFling,
         onScaleUpdate: (ScaleUpdateDetails details) {
           setState(() {
-            final double newScale = (view.scale * details.scale).clamp(view.minScale, MapViewport.maxScale);
+            // details.scale is measured from the start of the gesture, so the new
+            // zoom is the zoom it started at times that number: the map follows
+            // the fingers one for one instead of accelerating away from them
+            final double newScale = (_gestureScale * details.scale)
+                .clamp(view.minScale, MapViewport.maxScale);
             final Offset focal = details.localFocalPoint;
-            final Offset world = Offset(
-              (focal.dx - view.x) / view.scale,
-              (focal.dy - view.y) / view.scale,
-            );
             view.scale = newScale;
-            view.x = focal.dx - world.dx * newScale;
-            view.y = focal.dy - world.dy * newScale;
+            view.x = focal.dx - _gestureAnchorWorld.dx * newScale;
+            view.y = focal.dy - _gestureAnchorWorld.dy * newScale;
             view.clampToViewport();
           });
         },
@@ -232,6 +268,8 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               controllers: widget.controllers,
               armyTokens: widget.armyTokens,
               pathOf: _paths.pathOf,
+              outlines: _outlines,
+              labels: _labels,
             ),
           ),
         ),

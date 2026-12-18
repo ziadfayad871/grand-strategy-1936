@@ -372,6 +372,7 @@ class _MapScreenState extends State<MapScreen> {
                         controllers: controllers,
                         armyTokens: _tokens(),
                         onProvinceTap: c.tapProvince,
+                        onCountryTap: c.openCountryById,
                       ),
                     ),
                     if (c.provinceCard != null)

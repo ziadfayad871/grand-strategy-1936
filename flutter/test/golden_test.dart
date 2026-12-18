@@ -6,7 +6,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:imperium/src/assets/game_assets.dart';
 import 'package:imperium/src/bridge/game_bridge.dart';
+import 'package:imperium/src/map/map_canvas.dart';
+import 'package:imperium/src/map/map_view.dart';
+import 'package:imperium/src/map/palette.dart';
+import 'package:imperium/src/map/province_map.dart';
 import 'package:imperium/src/ui/game_controller.dart';
 import 'package:imperium/src/ui/menu.dart';
 import 'package:imperium/src/ui/screens.dart';
@@ -286,6 +291,55 @@ void main() {
     await expectLater(
       find.byType(MapScreen),
       matchesGoldenFile('goldens/phone_research_ar.png'),
+    );
+  });
+
+  // The three zoom levels the map has to read at: the world with country names,
+  // the middle with both, and a governorate up close with its own name.
+  Future<MapCanvasState> pumpMapAt(WidgetTester tester, double scale) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await loadArabicFont();
+    final ProvinceMap map = await GameAssets.loadMap('2026');
+    await tester.pumpWidget(MaterialApp(
+      theme: ImperiumTheme.build(),
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(body: MapCanvas(map: map, palette: MapPalette(map))),
+    ));
+    await tester.pump();
+    final MapCanvasState state = tester.state<MapCanvasState>(find.byType(MapCanvas));
+    state.setState(() {
+      state.view.scale = scale;
+      state.view.centreOn(state.view.project(31.235, 30.045, map));
+      state.view.clampToViewport();
+    });
+    await tester.pump();
+    await tester.pump();
+    return state;
+  }
+
+  testWidgets('the map at world zoom, with country names', (WidgetTester tester) async {
+    await pumpMapAt(tester, 0.72);
+    await expectLater(
+      find.byType(MapCanvas),
+      matchesGoldenFile('goldens/map_world_zoom_ar.png'),
+    );
+  });
+
+  testWidgets('the map with province names showing', (WidgetTester tester) async {
+    await pumpMapAt(tester, 2.6);
+    await expectLater(
+      find.byType(MapCanvas),
+      matchesGoldenFile('goldens/map_province_names_ar.png'),
+    );
+  });
+
+  testWidgets('the map up close on one governorate', (WidgetTester tester) async {
+    await pumpMapAt(tester, 9.0);
+    await expectLater(
+      find.byType(MapCanvas),
+      matchesGoldenFile('goldens/map_close_zoom_ar.png'),
     );
   });
 }

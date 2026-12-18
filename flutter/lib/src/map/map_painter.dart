@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import 'hit_test.dart';
@@ -8,8 +11,9 @@ import 'palette.dart';
 import 'province_definition.dart';
 import 'province_map.dart';
 
-/// Builds the raster base (2048 x 1024) once from the same geometry. Used
-/// below scale 1.9 for speed; above it the vector pass keeps borders crisp.
+/// Builds the raster base (2048 x 1024) once from the same geometry. Nothing
+/// draws it any more - the vector pass below is what is on screen - but the
+/// warm-up path still builds it.
 Future<ui.Image> buildRasterBase(ProvinceMap map, MapPalette palette) async {
   final ui.PictureRecorder recorder = ui.PictureRecorder();
   final Canvas canvas = Canvas(recorder);
@@ -72,9 +76,283 @@ class ProvincePathCache {
   }
 }
 
-/// The map painter: raster base below scale 1.9, cached vector paths above.
-/// Hairlines are one logical pixel at every zoom (1 / scale in map units),
-/// drawn in ink, never a colour derived from the nation.
+/// Where a nation's name goes on the map: the middle of the ground it holds,
+/// and the box that ground fills, so the name can be spread across it.
+class CountryLabel {
+  CountryLabel(this.nation, this.centre, this.bounds, this.weight);
+
+  final int nation;
+  final Offset centre;
+  final Rect bounds;
+
+  /// Sum of the province boxes, in square map pixels: a bigger country gets a
+  /// bigger name.
+  final double weight;
+}
+
+/// The map's boundary segments, each one once. The map data does not share
+/// vertices between neighbouring provinces, so a segment cannot be matched to
+/// the province on its other side by key; the ownership raster below decides
+/// which side of it holds what.
+class MapEdgeIndex {
+  MapEdgeIndex(this.map) {
+    _build();
+  }
+
+  final ProvinceMap map;
+  late final Float32List coords; // x1, y1, x2, y2 per segment, in map pixels
+
+  static int _key(double x, double y) => (x.round() << 20) ^ (y.round() & 0xFFFFF);
+
+  void _build() {
+    final Set<int> seen = <int>{};
+    final List<double> c = <double>[];
+    final double spanLon = map.maxLon - map.minLon;
+    final double spanLat = map.maxLat - map.minLat;
+    for (int p = 0; p < map.provinces.length; p++) {
+      final ProvinceDefinition province = map.provinces[p];
+      for (int r = 0; r < province.ringStart.length; r++) {
+        final int start = province.ringStart[r] * 2;
+        final int count = province.ringLength[r];
+        if (count < 3) continue;
+        for (int i = 0; i < count; i++) {
+          final int j = (i + 1) % count;
+          final double x1 = (province.points[start + i * 2] - map.minLon) / spanLon * MapViewport.mapWidth;
+          final double y1 = (map.maxLat - province.points[start + i * 2 + 1]) / spanLat * MapViewport.mapHeight;
+          final double x2 = (province.points[start + j * 2] - map.minLon) / spanLon * MapViewport.mapWidth;
+          final double y2 = (map.maxLat - province.points[start + j * 2 + 1]) / spanLat * MapViewport.mapHeight;
+          int k1 = _key(x1, y1);
+          int k2 = _key(x2, y2);
+          if (k1 > k2) {
+            final int t = k1;
+            k1 = k2;
+            k2 = t;
+          }
+          final int key = k1 * 0x2545F4914F6CDD1D + k2;
+          if (!seen.add(key)) continue;
+          c.addAll(<double>[x1, y1, x2, y2]);
+        }
+      }
+    }
+    coords = Float32List.fromList(c);
+  }
+
+  int get edgeCount => coords.length ~/ 4;
+}
+
+/// Who owns the ground, on a coarse raster: four map pixels per cell, one
+/// scanline fill per province. Cheap enough to rebuild when the owners change,
+/// and it is what tells a border inside a country from a border between two.
+class OwnerRaster {
+  static const int width = 512;
+  static const int height = 256;
+  static const double cellX = MapViewport.mapWidth / width;
+  static const double cellY = MapViewport.mapHeight / height;
+
+  final ProvinceMap map;
+  final Int32List cells = Int32List(width * height);
+
+  OwnerRaster(this.map);
+
+  void rebuild(List<int>? owners) {
+    cells.fillRange(0, cells.length, -1);
+    final double spanLon = map.maxLon - map.minLon;
+    final double spanLat = map.maxLat - map.minLat;
+    final List<double> xs = <double>[];
+    for (int p = 0; p < map.provinces.length; p++) {
+      final int owner = owners != null ? owners[p] : map.provinces[p].nationId;
+      final ProvinceDefinition province = map.provinces[p];
+      for (int r = 0; r < province.ringStart.length; r++) {
+        final int start = province.ringStart[r] * 2;
+        final int count = province.ringLength[r];
+        if (count < 3) continue;
+        final double y0 = (map.maxLat - province.maxLat) / spanLat * MapViewport.mapHeight;
+        final double y1 = (map.maxLat - province.minLat) / spanLat * MapViewport.mapHeight;
+        int rowStart = (y0 / cellY).floor();
+        int rowEnd = (y1 / cellY).ceil();
+        if (rowStart < 0) rowStart = 0;
+        if (rowEnd > height) rowEnd = height;
+        for (int row = rowStart; row < rowEnd; row++) {
+          final double sy = (row + 0.5) * cellY;
+          final double lat = map.maxLat - sy / MapViewport.mapHeight * spanLat;
+          xs.clear();
+          for (int i = 0, j = count - 1; i < count; j = i++) {
+            final double yi = province.points[start + i * 2 + 1];
+            final double yj = province.points[start + j * 2 + 1];
+            if ((yi > lat) == (yj > lat)) continue;
+            final double xi = province.points[start + i * 2];
+            final double xj = province.points[start + j * 2];
+            xs.add(xi + (lat - yi) * (xj - xi) / (yj - yi));
+          }
+          if (xs.length < 2) continue;
+          xs.sort();
+          for (int k = 0; k + 1 < xs.length; k += 2) {
+            final double from = (xs[k] - map.minLon) / spanLon * MapViewport.mapWidth;
+            final double to = (xs[k + 1] - map.minLon) / spanLon * MapViewport.mapWidth;
+            int colStart = (from / cellX).floor();
+            int colEnd = (to / cellX).ceil();
+            if (colStart < 0) colStart = 0;
+            if (colEnd > width) colEnd = width;
+            final int base = row * width;
+            for (int col = colStart; col < colEnd; col++) {
+              cells[base + col] = owner;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  int ownerAt(double x, double y) {
+    final int col = (x / cellX).floor();
+    final int row = (y / cellY).floor();
+    if (col < 0 || row < 0 || col >= width || row >= height) return -1;
+    return cells[row * width + col];
+  }
+}
+
+/// The borders at this moment and where the country names go. The segments
+/// inside a country are one path and the segments between two countries (and
+/// the coasts) another, so each can be drawn with its own pen: two draw calls
+/// for the whole map instead of one stroke per province.
+class CountryOutlineCache {
+  CountryOutlineCache(this.map)
+      : edges = MapEdgeIndex(map),
+        raster = OwnerRaster(map);
+
+  final ProvinceMap map;
+  final MapEdgeIndex edges;
+  final OwnerRaster raster;
+  List<int>? _ownersKey;
+  bool _built = false;
+  List<CountryLabel> _labels = const <CountryLabel>[];
+  Path _inner = Path();
+  Path _outer = Path();
+
+  void _rebuild(List<int>? owners) {
+    _ownersKey = owners == null ? null : List<int>.of(owners);
+    _built = true;
+    raster.rebuild(owners);
+    final Path inner = Path();
+    final Path outer = Path();
+    for (int e = 0; e < edges.edgeCount; e++) {
+      final int base = e * 4;
+      final double x1 = edges.coords[base], y1 = edges.coords[base + 1];
+      final double x2 = edges.coords[base + 2], y2 = edges.coords[base + 3];
+      final double dx = x2 - x1, dy = y2 - y1;
+      final double length = math.sqrt(dx * dx + dy * dy);
+      if (length < 0.0001) continue;
+      // step off the middle of the segment, to either side of it
+      final double mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
+      final double nx = -dy / length * 4, ny = dx / length * 4;
+      final int left = raster.ownerAt(mx + nx, my + ny);
+      final int right = raster.ownerAt(mx - nx, my - ny);
+      final Path target = left == right ? inner : outer;
+      target.moveTo(x1, y1);
+      target.lineTo(x2, y2);
+    }
+    _inner = inner;
+    _outer = outer;
+
+    final Map<int, List<int>> byNation = <int, List<int>>{};
+    for (int i = 0; i < map.provinces.length; i++) {
+      final int owner = owners != null ? owners[i] : map.provinces[i].nationId;
+      if (owner <= 0) continue;
+      (byNation[owner] ??= <int>[]).add(i);
+    }
+    final List<CountryLabel> labels = <CountryLabel>[];
+    final double spanLon = map.maxLon - map.minLon;
+    final double spanLat = map.maxLat - map.minLat;
+    byNation.forEach((int nation, List<int> provinces) {
+      double minX = double.infinity, minY = double.infinity;
+      double maxX = -double.infinity, maxY = -double.infinity;
+      double weightSum = 0, cx = 0, cy = 0;
+      for (final int index in provinces) {
+        final ProvinceDefinition province = map.provinces[index];
+        final double x0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
+        final double x1 = (province.maxLon - map.minLon) / spanLon * MapViewport.mapWidth;
+        final double y0 = (map.maxLat - province.maxLat) / spanLat * MapViewport.mapHeight;
+        final double y1 = (map.maxLat - province.minLat) / spanLat * MapViewport.mapHeight;
+        if (x0 < minX) minX = x0;
+        if (x1 > maxX) maxX = x1;
+        if (y0 < minY) minY = y0;
+        if (y1 > maxY) maxY = y1;
+        final double weight = (x1 - x0) * (y1 - y0);
+        weightSum += weight;
+        cx += (x0 + x1) * 0.5 * weight;
+        cy += (y0 + y1) * 0.5 * weight;
+      }
+      if (weightSum <= 0) return;
+      labels.add(CountryLabel(
+        nation,
+        Offset(cx / weightSum, cy / weightSum),
+        Rect.fromLTRB(minX, minY, maxX, maxY),
+        weightSum,
+      ));
+    });
+    // the biggest countries first, so a small one drawn later still shows
+    labels.sort((CountryLabel a, CountryLabel b) => b.weight.compareTo(a.weight));
+    _labels = labels;
+  }
+
+  void sync(List<int>? owners) {
+    // the screen rebuilds its owner list from the bridge payload on every build,
+    // so identity never holds: the contents are what decide a rebuild
+    if (_built && listEquals(owners, _ownersKey)) return;
+    _rebuild(owners);
+  }
+
+  /// Segments with the same owner on both sides: a border inside a country.
+  Path get innerBorders {
+    if (!_built) _rebuild(null);
+    return _inner;
+  }
+
+  /// Segments between two owners, and the coasts: the edge of a country.
+  Path get outerBorders {
+    if (!_built) _rebuild(null);
+    return _outer;
+  }
+
+  List<CountryLabel> get labels => _labels;
+}
+
+/// Laid-out text, cached: the same name is measured once and drawn scaled.
+class MapLabelCache {
+  final Map<String, TextPainter> _painters = <String, TextPainter>{};
+
+  TextPainter painter(String text, {required bool country}) {
+    final String key = (country ? 'c:' : 'p:') + text;
+    TextPainter? cached = _painters[key];
+    if (cached != null) return cached;
+    cached = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 100,
+          height: 1.0,
+          fontWeight: country ? FontWeight.w700 : FontWeight.w600,
+          color: const Color(0xFFFFFFFF),
+          shadows: const <Shadow>[
+            Shadow(color: Color(0x99000000), blurRadius: 8, offset: Offset(0, 1)),
+          ],
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+    )..layout();
+    _painters[key] = cached;
+    return cached;
+  }
+
+  void clear() => _painters.clear();
+}
+
+/// The map painter: flat fills at every zoom, a thick country line over thin
+/// province lines, country names spread across the ground they name at far
+/// zoom, province names at close zoom, both fading between.
 class MapPainter extends CustomPainter {
   final ProvinceMap map;
   final MapPalette palette;
@@ -85,6 +363,8 @@ class MapPainter extends CustomPainter {
   final List<int>? controllers;
   final List<ArmyToken> armyTokens;
   final Path Function(int index) pathOf;
+  final CountryOutlineCache? outlines;
+  final MapLabelCache? labels;
 
   MapPainter({
     required this.map,
@@ -96,6 +376,8 @@ class MapPainter extends CustomPainter {
     this.owners,
     this.controllers,
     this.armyTokens = const <ArmyToken>[],
+    this.outlines,
+    this.labels,
   });
 
   int _ownerOf(int i) => owners != null ? owners![i] : map.provinces[i].nationId;
@@ -106,11 +388,9 @@ class MapPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(MapPalette.seaColor));
 
     final double scale = view.scale;
-    // Vectors at every zoom. The raster base this replaces blurred the provinces
-    // into each other at world zoom and popped when the map crossed the vector
-    // threshold mid-gesture; the paths are cached, so drawing them is cheap.
     _paintVectors(canvas, size);
     _paintSelection(canvas, scale);
+    _paintLabels(canvas, size);
     _paintArmies(canvas, scale);
   }
 
@@ -145,14 +425,12 @@ class MapPainter extends CustomPainter {
     final double spanLat = map.maxLat - map.minLat;
 
     final Paint fill = Paint()..style = PaintingStyle.fill;
-    final Paint border = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-    final Paint hairline = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 1 / scale
-      ..color = const Color(MapPalette.hairlineInk);
+
+    // Border hierarchy: the country line is always heavier than the province
+    // line, and both thin out as the map is pulled back so the world does not
+    // turn into a mesh at fit zoom.
+    final double provinceWidth = scale < MapViewport.worldZoom ? 0.45 : (scale < 3 ? 0.7 : 0.85);
+    final double countryWidth = scale < MapViewport.worldZoom ? 1.5 : (scale < 3 ? 2.2 : 2.8);
 
     canvas.save();
     canvas.translate(view.x, view.y);
@@ -175,16 +453,25 @@ class MapPainter extends CustomPainter {
       final Path path = pathOf(i);
       fill.color = Color(palette.colorForOwner(owner));
       canvas.drawPath(path, fill);
-      final double borderWidth = 0.9 / scale < 0.35 ? 0.35 : 0.9 / scale;
-      border
-        ..strokeWidth = borderWidth
-        ..color = Color(owner == 0 ? 0x3838342A : palette.nationBorder[owner]);
-      canvas.drawPath(path, border);
-      canvas.drawPath(path, hairline);
       if (controller != owner && controller > 0) {
         fill.color = Color(palette.nationColor[controller]).withValues(alpha: 0.35);
         canvas.drawPath(path, fill);
       }
+    }
+
+    final CountryOutlineCache? outlineCache = outlines;
+    if (outlineCache != null) {
+      outlineCache.sync(owners);
+      final Paint innerPen = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = provinceWidth / scale
+        ..color = const Color(MapPalette.hairlineInk);
+      final Paint outerPen = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = countryWidth / scale
+        ..color = const Color(0xCC12181F);
+      canvas.drawPath(outlineCache.innerBorders, innerPen);
+      canvas.drawPath(outlineCache.outerBorders, outerPen);
     }
     canvas.restore();
   }
@@ -195,16 +482,137 @@ class MapPainter extends CustomPainter {
     canvas.save();
     canvas.translate(view.x, view.y);
     canvas.scale(scale);
-    final double width = scale > MapViewport.vectorThreshold ? 3 / scale : 4 / scale;
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = width
+        ..strokeWidth = 3 / scale
         ..color = const Color(MapPalette.selectionColor),
     );
     canvas.restore();
+  }
+
+  /// Names on the map. The country name is drawn large and spread across the
+  /// ground it names, and fades out as the map is pulled in; the province name
+  /// is small, sits at the middle of its province, and fades in once there is
+  /// room for it.
+  void _paintLabels(Canvas canvas, Size size) {
+    final MapLabelCache? cache = labels;
+    if (cache == null) return;
+    final double scale = view.scale;
+    final double left = -view.x / scale;
+    final double top = -view.y / scale;
+    final double right = left + size.width / scale;
+    final double bottom = top + size.height / scale;
+
+    final CountryOutlineCache? outlineCache = outlines;
+    if (outlineCache != null) {
+      final double countryAlpha = 1.0 -
+          _smooth(scale,
+              from: MapViewport.countryLabelFullAtScale,
+              to: MapViewport.countryLabelFadeOutAtScale);
+      if (countryAlpha > 0.01) {
+        for (final CountryLabel label in outlineCache.labels) {
+          if (label.bounds.right < left ||
+              label.bounds.left > right ||
+              label.bounds.bottom < top ||
+              label.bounds.top > bottom) {
+            continue;
+          }
+          final String name = map.nations[label.nation].nameArabic;
+          if (name.isEmpty) continue;
+          // a name only earns its place when its country is big enough to hold
+          // it on screen
+          if (label.bounds.width * scale < 42 || label.bounds.height * scale < 18) continue;
+          final TextPainter painter = cache.painter(name, country: true);
+          // spread: fill most of the width the country has, and never more than
+          // half its height
+          final double targetWidth = label.bounds.width * 0.86;
+          final double targetHeight = label.bounds.height * 0.42;
+          if (targetWidth < 18 || targetHeight < 6) continue;
+          final double sx = targetWidth / painter.width;
+          final double sy = targetHeight / painter.height;
+          double stretch = sx < sy ? sx : sy;
+          // a short name in a wide country would otherwise be blown up until it
+          // filled the box: hold the height to a readable band on screen
+          final double maxHeightWorld = 22 / scale;
+          final double minHeightWorld = 7 / scale;
+          final double height = painter.height * stretch;
+          if (height > maxHeightWorld) stretch = maxHeightWorld / painter.height;
+          if (painter.height * stretch < minHeightWorld) continue;
+          if (stretch <= 0) continue;
+          canvas.save();
+          canvas.translate(view.x, view.y);
+          canvas.scale(scale);
+          canvas.translate(label.centre.dx, label.centre.dy);
+          canvas.scale(stretch);
+          _paintFaded(canvas, painter, countryAlpha);
+          canvas.restore();
+        }
+      }
+    }
+
+    final double provinceAlpha = _smooth(scale,
+        from: MapViewport.provinceLabelFadeInAtScale,
+        to: MapViewport.provinceLabelFullAtScale);
+    if (provinceAlpha <= 0.01) return;
+
+    final double spanLon = map.maxLon - map.minLon;
+    final double spanLat = map.maxLat - map.minLat;
+    canvas.save();
+    canvas.translate(view.x, view.y);
+    canvas.scale(scale);
+    int drawn = 0;
+    for (int i = 0; i < map.provinces.length && drawn < 90; i++) {
+      final ProvinceDefinition province = map.provinces[i];
+      if (province.nameArabic.isEmpty) continue;
+      final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
+      final double px1 = (province.maxLon - map.minLon) / spanLon * MapViewport.mapWidth;
+      final double py0 = (map.maxLat - province.maxLat) / spanLat * MapViewport.mapHeight;
+      final double py1 = (map.maxLat - province.minLat) / spanLat * MapViewport.mapHeight;
+      if (px1 < left || px0 > right || py1 < top || py0 > bottom) continue;
+      // a name only earns its place when the province is big enough on screen
+      if ((px1 - px0) * scale < 34 || (py1 - py0) * scale < 16) continue;
+      final TextPainter painter = cache.painter(province.nameArabic, country: false);
+      // one screen size at every zoom: the label is drawn in map units scaled by
+      // the zoom, so it stays the same size on the phone
+      final double stretch = (MapViewport.provinceLabelScreenSize / scale) / painter.height;
+      if (painter.width * stretch > (px1 - px0) * 0.92) continue;
+      final Offset centre = Offset(
+        (province.centerLon - map.minLon) / spanLon * MapViewport.mapWidth,
+        (map.maxLat - province.centerLat) / spanLat * MapViewport.mapHeight,
+      );
+      canvas.save();
+      canvas.translate(centre.dx, centre.dy);
+      canvas.scale(stretch);
+      _paintFaded(canvas, painter, provinceAlpha);
+      canvas.restore();
+      drawn++;
+    }
+    canvas.restore();
+  }
+
+  void _paintFaded(Canvas canvas, TextPainter painter, double alpha) {
+    final Offset origin = Offset(-painter.width / 2, -painter.height / 2);
+    if (alpha >= 0.999) {
+      painter.paint(canvas, origin);
+      return;
+    }
+    canvas.saveLayer(
+      Rect.fromCenter(center: Offset.zero, width: painter.width, height: painter.height),
+      Paint()..color = Color.fromRGBO(255, 255, 255, alpha),
+    );
+    painter.paint(canvas, origin);
+    canvas.restore();
+  }
+
+  /// 0 at `from`, 1 at `to`, smooth in between.
+  double _smooth(double scale, {required double from, required double to}) {
+    if (scale <= from) return 0;
+    if (scale >= to) return 1;
+    final double t = (scale - from) / (to - from);
+    return t * t * (3 - 2 * t);
   }
 
   @override

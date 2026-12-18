@@ -174,6 +174,12 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A tap on the map at world zoom names a nation, not a province.
+  void openCountryById(int nationId) {
+    if (nationId <= 0 || nationId >= map.nations.length) return;
+    openCountry(map.nations[nationId].tag);
+  }
+
   void openCountry(String tag) {
     countryCard = _call('countrypanel', <String, dynamic>{'tag': tag});
     provinceCard = null;
