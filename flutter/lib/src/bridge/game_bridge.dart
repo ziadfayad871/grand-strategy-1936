@@ -25,6 +25,7 @@ import '../sim/sim_events.dart';
 import '../sim/sim_model.dart';
 import '../sim/economy/resources.dart';
 import '../sim/economy/customs.dart';
+import '../sim/sim_systems/unrest_system.dart';
 import '../sim/science/research.dart';
 import '../sim/world/society.dart';
 import '../sim/world/world_editor.dart';
@@ -160,6 +161,10 @@ class GameBridge {
         return _json(editorPanel(_int(args, 'province', -1)));
       case 'customs':
         return _json(customsPanel());
+      case 'unrest':
+        return _json(unrestPanel());
+      case 'research':
+        return _json(researchPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2312,6 +2317,86 @@ class GameBridge {
       'revenue': Customs.revenue(world, player, _map).round(),
       'portList': ports,
       'smuggling': player.tariffRate > Customs.smugglingThreshold,
+    };
+  }
+
+  /// UnrestPanel: what suppression costs and does, and the eight provinces where
+  /// the anger is worst.
+  Json unrestPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<Json> rows = <Json>[];
+    for (int i = 0; i < world.provinces.length; i++) {
+      final ProvinceState province = world.provinces[i];
+      if (province.controller != player.id || province.unrest <= 0) continue;
+      rows.add(<String, dynamic>{
+        'province': i,
+        'name': province.name,
+        'nameAr': province.nameArabic,
+        'unrest': province.unrest,
+      });
+    }
+    rows.sort((Json a, Json b) => (b['unrest'] as int).compareTo(a['unrest'] as int));
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'unrest',
+      'cost': UnrestSystem.suppressCost,
+      'amount': UnrestSystem.suppressAmount,
+      'threshold': UnrestSystem.riotThreshold,
+      'rows': rows.length > 8 ? rows.sublist(0, 8) : rows,
+    };
+  }
+
+  /// ResearchPanel: what is being researched, what it costs, and every tech with
+  /// its state - done, running, open or blocked by what.
+  Json researchPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final TechDefinition? running = Techs.get(player.researchTech);
+    final List<Json> rows = <Json>[];
+    for (final TechDefinition tech in Techs.all) {
+      final TechDefinition? required = Techs.get(tech.requires);
+      final bool done = ResearchSystem.has(player, tech.id);
+      rows.add(<String, dynamic>{
+        'id': tech.id,
+        'name': tech.name,
+        'nameArabic': tech.nameArabic.isNotEmpty ? tech.nameArabic : tech.name,
+        'effectArabic': tech.effectArabic.isNotEmpty ? tech.effectArabic : tech.effect,
+        'categoryArabic': tech.categoryArabic.isNotEmpty ? tech.categoryArabic : tech.category,
+        'short': tech.short,
+        'progress': player.researchTech == tech.id
+            ? player.researchProgress
+            : (done ? tech.cost : 0),
+        'category': tech.category,
+        'cost': tech.cost,
+        'effect': tech.effect,
+        'done': done,
+        'running': player.researchTech == tech.id,
+        'available': !done && ResearchSystem.canStart(player, tech),
+        'needs': required?.name ?? '',
+        'needsArabic': required == null
+            ? ''
+            : (required.nameArabic.isNotEmpty ? required.nameArabic : required.name),
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'research',
+      'points': ResearchSystem.pointsPerMonth(world, player.id),
+      'current': player.researchTech,
+      'progress': player.researchProgress,
+      'currentName': running?.name ?? '',
+      'currentNameArabic': running == null
+          ? ''
+          : (running.nameArabic.isNotEmpty ? running.nameArabic : running.name),
+      'currentCost': running?.cost ?? 0,
+      'techs': rows,
     };
   }
 
