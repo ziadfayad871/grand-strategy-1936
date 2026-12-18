@@ -350,6 +350,15 @@ class MapLabelCache {
   void clear() => _painters.clear();
 }
 
+/// One province's claim to a name: how big it is on screen decides the order.
+class _ProvinceLabel {
+  _ProvinceLabel(this.index, this.area, this.box);
+
+  final int index;
+  final double area;
+  final Rect box;
+}
+
 /// The map painter: flat fills at every zoom, a thick country line over thin
 /// province lines, country names spread across the ground they name at far
 /// zoom, province names at close zoom, both fading between.
@@ -527,16 +536,9 @@ class MapPainter extends CustomPainter {
           if (name.isEmpty) continue;
           // a name only earns its place when its country is big enough to hold
           // it on screen
-          if (label.bounds.width * scale < 42 || label.bounds.height * scale < 18) continue;
-          // two names on top of each other read as neither: the box the label
-          // will occupy on screen, and the biggest country gets there first
-          final Rect box = Rect.fromLTRB(
-            label.bounds.left * scale + view.x,
-            label.bounds.top * scale + view.y,
-            label.bounds.right * scale + view.x,
-            label.bounds.bottom * scale + view.y,
-          );
-          if (taken.any((Rect other) => other.overlaps(box))) continue;
+          // even a middle-sized country gets a name: Egypt at world zoom is only
+          // about 40 pixels wide, and it is not a label to drop
+          if (label.bounds.width * scale < 26 || label.bounds.height * scale < 12) continue;
           final TextPainter painter = cache.painter(name, country: true);
           // spread: fill most of the width the country has, and never more than
           // half its height
@@ -548,12 +550,35 @@ class MapPainter extends CustomPainter {
           double stretch = sx < sy ? sx : sy;
           // a short name in a wide country would otherwise be blown up until it
           // filled the box: hold the height to a readable band on screen
-          final double maxHeightWorld = 22 / scale;
+          final double maxHeightWorld = 18 / scale;
           final double minHeightWorld = 7 / scale;
           final double height = painter.height * stretch;
           if (height > maxHeightWorld) stretch = maxHeightWorld / painter.height;
           if (painter.height * stretch < minHeightWorld) continue;
           if (stretch <= 0) continue;
+          // The collision test is the rectangle of the text that is actually
+          // drawn, not the country's extent: Russia's box spans half the map and
+          // would swallow China, while its name does not.
+          final double drawnWidth = painter.width * stretch * scale;
+          final double drawnHeight = painter.height * stretch * scale;
+          final Rect box = Rect.fromCenter(
+            center: Offset(
+              label.centre.dx * scale + view.x,
+              label.centre.dy * scale + view.y,
+            ),
+            width: drawnWidth,
+            height: drawnHeight,
+          );
+          // a country this big on screen always gets its name; only the smaller
+          // ones give way when they would land on another name
+          final bool alwaysShown =
+              label.bounds.width * scale >= 150 && label.bounds.height * scale >= 55;
+          // the test box is the text box plus a little air: two names that touch
+          // read as one word, which is what turned النيجر and مالي into one
+          if (!alwaysShown &&
+              taken.any((Rect other) => _mostlyOver(box.inflate(4), other.inflate(4)))) {
+            continue;
+          }
           taken.add(box);
           canvas.save();
           canvas.translate(view.x, view.y);
@@ -573,12 +598,13 @@ class MapPainter extends CustomPainter {
 
     final double spanLon = map.maxLon - map.minLon;
     final double spanLat = map.maxLat - map.minLat;
-    canvas.save();
-    canvas.translate(view.x, view.y);
-    canvas.scale(scale);
-    int drawn = 0;
-    final List<Rect> provinceTaken = List<Rect>.of(taken);
-    for (int i = 0; i < map.provinces.length && drawn < 40; i++) {
+
+    // The provinces worth naming, biggest on screen first, so the biggest visible
+    // governorates always get their name and only the small ones are dropped. The
+    // cap follows the space there is: a bigger window, or a closer zoom, holds more
+    // names before they turn into noise.
+    final List<_ProvinceLabel> candidates = <_ProvinceLabel>[];
+    for (int i = 0; i < map.provinces.length; i++) {
       final ProvinceDefinition province = map.provinces[i];
       if (province.nameArabic.isEmpty) continue;
       final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
@@ -588,13 +614,33 @@ class MapPainter extends CustomPainter {
       if (px1 < left || px0 > right || py1 < top || py0 > bottom) continue;
       // a name only earns its place when the province is big enough on screen
       if ((px1 - px0) * scale < 52 || (py1 - py0) * scale < 26) continue;
-      final Rect box = Rect.fromLTRB(
-        px0 * scale + view.x,
-        py0 * scale + view.y,
-        px1 * scale + view.x,
-        py1 * scale + view.y,
-      );
-      if (provinceTaken.any((Rect other) => other.overlaps(box))) continue;
+      candidates.add(_ProvinceLabel(
+        i,
+        (px1 - px0) * scale * (py1 - py0) * scale,
+        Rect.fromLTRB(
+          px0 * scale + view.x,
+          py0 * scale + view.y,
+          px1 * scale + view.x,
+          py1 * scale + view.y,
+        ),
+      ));
+    }
+    candidates.sort((_ProvinceLabel a, _ProvinceLabel b) => b.area.compareTo(a.area));
+    final int cap = (size.width * size.height / 12000).clamp(8, 160).toInt();
+
+    canvas.save();
+    canvas.translate(view.x, view.y);
+    canvas.scale(scale);
+    int drawn = 0;
+    final List<Rect> provinceTaken = List<Rect>.of(taken);
+    for (final _ProvinceLabel candidate in candidates) {
+      if (drawn >= cap) break;
+      final int i = candidate.index;
+      final ProvinceDefinition province = map.provinces[i];
+      final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
+      final double px1 = (province.maxLon - map.minLon) / spanLon * MapViewport.mapWidth;
+      final Rect box = candidate.box;
+      if (provinceTaken.any((Rect other) => _mostlyOver(box, other))) continue;
       final TextPainter painter = cache.painter(province.nameArabic, country: false);
       // one screen size at every zoom: the label is drawn in map units scaled by
       // the zoom, so it stays the same size on the phone
@@ -627,6 +673,17 @@ class MapPainter extends CustomPainter {
     );
     painter.paint(canvas, origin);
     canvas.restore();
+  }
+
+  /// Two names only collide when one would sit on most of the other. A name that
+  /// merely touches a bigger one is still readable, and dropping it loses a
+  /// country the player is looking for.
+  static bool _mostlyOver(Rect a, Rect b) {
+    final Rect overlap = a.intersect(b);
+    if (overlap.width <= 0 || overlap.height <= 0) return false;
+    final double smaller =
+        a.width * a.height < b.width * b.height ? a.width * a.height : b.width * b.height;
+    return overlap.width * overlap.height > smaller * 0.22;
   }
 
   /// 0 at `from`, 1 at `to`, smooth in between.
