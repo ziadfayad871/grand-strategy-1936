@@ -38,8 +38,35 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity: 81 -> 354, with the C# suite as the specification | in progress |
+| M6 | Tests to parity, with the C# suite as the specification: 62 of 354 cases ported, 153 tests green | in progress |
 | M7 | Release APK - built and published by main, not here | |
+
+## Which C# cases are ported
+
+The C# suite in `src/GrandStrategy.Sim.Tests` holds 354 `[Fact]`/`[Theory]` cases. Each
+Dart test file below takes its cases from the named C# file, one for one; a case that
+needs a change to the Dart engine to pass is a porting bug, not a licence to change the
+expectation.
+
+| C# file | Cases | Ported |
+|---|---|---|
+| M3_ClockAndSaveTests | 5 | yes - `m3_clock_and_save_test.dart` |
+| M2_ArmySupplyCombatTests | 6 | yes - `m2_army_supply_combat_test.dart` |
+| M15_EconomyTests | 4 | yes - `m15_economy_test.dart` |
+| M6_DiplomacyEspionageTests | 6 | yes - `m6_diplomacy_espionage_test.dart` |
+| M33_RecruitOrderTests | 5 | yes - `m33_recruit_order_test.dart` |
+| M21_BatchBuildTests | 6 | yes - `m21_batch_build_test.dart` |
+| M17_GovernmentTests | 5 | yes - `m17_government_test.dart` |
+| M19_MinistryTests | 5 | yes - `m19_ministry_test.dart` |
+| M32_DifficultyTests | 5 | yes - `m32_difficulty_test.dart` |
+| M31_AllianceTests | 5 | yes - `m31_alliance_test.dart` |
+| M46_SocietyTests | 5 | yes - `m46_society_test.dart` |
+| M35_DemographyTests | 5 | yes - `m35_demography_test.dart` |
+| M41_CentralBankTests | 5 | yes - `m41_central_bank_test.dart` |
+
+62 of 354. Next, heaviest first: M14_ClaimsAndTruceTests (11), M36_BaseTests (9),
+M38_FuelTests (8), M37_ResearchTreeTests (8), M42_ResourcesTests (7),
+M29_PeaceTermsTests (7), M25_SubjugationTests (7), M30_CheatTests (7).
 
 ## Decisions taken where the spec was silent
 
@@ -98,7 +125,7 @@ untouched; this branch carries the port. Everything here is measured, not estima
 ```
 export PATH=$HOME/flutter/bin:$PATH
 cd flutter
-flutter test          # 75 tests
+flutter test          # 153 tests
 flutter analyze lib
 ```
 
