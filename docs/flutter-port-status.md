@@ -38,7 +38,7 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity, with the C# suite as the specification: 316 of 354 cases ported | in progress |
+| M6 | Tests to parity, with the C# suite as the specification: 316 of 354 cases ported; the whole suite is 418 tests green across 83 files | in progress |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Which C# cases are ported
@@ -144,6 +144,28 @@ layers, no texture, no gloss.
   call is to keep Latin digits everywhere, as the top bar already does, so the C#
   expectation was corrected to 1936 rather than every number in the interface changed.
 
+## The screens, and what they are aiming at
+
+Same reference as the map: Age of Civilizations. Very little chrome, one compact box
+per thing you select, and the map is the screen.
+
+- **The province box is one small box, 258 wide.** The name, one line of figures with
+  icons instead of labelled rows (owner flag, people, supply, unrest, and the occupier
+  when it is occupied), the religion line the WebView card carries as one dim line, the
+  armies standing there as chips, and three buttons: recruit, build, country. The
+  labelled rows live in the panels, not on the map.
+- **The country box is the same shape, 268 wide.** Name, relation, provinces, army,
+  treasury on one line, what they last said, and the moves as chips that carry their
+  cost, with the reason printed on a chip that cannot be pressed.
+- **The army box is the same shape.** Its own lines are tight, its actions are chips.
+- **The strip under the map keeps only what the province box does not**: the army's
+  move, the war and the next month. Recruit, build and country were duplicated there
+  and are gone; `app_test.dart` asserts the strip does not repeat the box, and the
+  province card test asserts the box carries all three.
+- **The bars are a step thinner**: the top bar 42 high (from 52), the bottom 44 (from
+  56), so the map gets the room back. The coach card is 300 wide (from 360) with one
+  step smaller type, and it still stays off the cards it points at.
+
 ## Decisions taken where the spec was silent
 
 1. **The bridge is one class with the same verbs and payload keys as `GameBridge.cs`.**
@@ -201,7 +223,7 @@ layers, no texture, no gloss.
 ```
 export PATH=$HOME/flutter/bin:$PATH
 cd flutter
-flutter test          # 235 tests
+flutter test          # 418 tests (run in two chunks on a small box)
 flutter analyze lib
 ```
 
