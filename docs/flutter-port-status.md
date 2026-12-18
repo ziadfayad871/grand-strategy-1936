@@ -137,11 +137,12 @@ layers, no texture, no gloss.
   path, between countries and on the coast to the heavy one: two draw calls for the whole
   map. The split costs 344 ms once, and a frame is 41 ms of paint at world zoom, 21 ms at
   2.6x, 15 ms at 9x in the test host.
-- **One known conflict in the C# suite.** M10_NarrativeTests asserts the campaign book
-  writes the year in Arabic-Indic digits, but C# `ArabicText.Digits` returns Latin digits
-  and `IndicDigits` is never used, so that case cannot pass against its own
-  implementation. The Dart case asserts what both trees actually do and the open question
-  is recorded here rather than settled by changing every number in the interface.
+- **Numbers stay in Latin digits, and the case that said otherwise was wrong.**
+  M10_NarrativeTests asserted the campaign book writes the year in Arabic-Indic digits,
+  but C# `ArabicText.Digits` returns Latin digits and `IndicDigits` is declared and never
+  used: that case was asserting behaviour its own implementation has never had. Main's
+  call is to keep Latin digits everywhere, as the top bar already does, so the C#
+  expectation was corrected to 1936 rather than every number in the interface changed.
 
 ## Decisions taken where the spec was silent
 

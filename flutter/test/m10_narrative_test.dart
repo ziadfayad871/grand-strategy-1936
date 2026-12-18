@@ -33,12 +33,10 @@ void main() {
     final String book = CampaignBook.build(world, player);
 
     expect(book.trim(), isNotEmpty);
-    // The C# case asserts the year in Arabic-Indic digits (١٩٣٦), but the C#
-    // CampaignBook writes its dates through ArabicText.Digits, which returns Latin
-    // digits, and ArabicText's IndicDigits table is declared and never used. That
-    // C# case cannot pass against its own implementation, so the Dart case asserts
-    // what both trees actually produce. Reported rather than changed quietly:
-    // Arabic-Indic digits would move every number in the interface.
+    // The interface is English and every number in it stays in Latin digits, so the
+    // book writes 1936. The C# case used to ask for the Arabic-Indic form, which the
+    // C# implementation has never produced; main's call is to keep Latin digits and
+    // correct that case rather than change every number in the interface.
     expect(book.contains('1936'), isTrue, reason: 'the book is dated from the event log');
     expect(book.contains('أعلنت الحرب'), isTrue, reason: 'the war declaration is a line in the book');
   });

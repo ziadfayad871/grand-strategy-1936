@@ -1,4 +1,4 @@
-using GrandStrategy.Sim.Engine;
+﻿using GrandStrategy.Sim.Engine;
 using GrandStrategy.Sim.Narrative;
 using GrandStrategy.Sim.World;
 using Xunit;
@@ -21,7 +21,11 @@ namespace GrandStrategy.Sim.Tests
             string book = CampaignBook.Build(world, player);
 
             Assert.False(string.IsNullOrWhiteSpace(book));
-            Assert.Contains("\u0661\u0669\u0663\u0666", book); // 1936 in Arabic-Indic digits
+            // The interface is English and every number in it stays in Latin digits
+            // (ArabicText.Digits returns them), so the book writes 1936 and never
+            // ١٩٣٦. This case used to ask for the Arabic-Indic form, which this
+            // implementation has never produced: the expectation was wrong, not the book.
+            Assert.Contains("1936", book);
         }
 
         [Fact]
