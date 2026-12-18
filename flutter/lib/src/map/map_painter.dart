@@ -144,8 +144,8 @@ class MapEdgeIndex {
 /// scanline fill per province. Cheap enough to rebuild when the owners change,
 /// and it is what tells a border inside a country from a border between two.
 class OwnerRaster {
-  static const int width = 512;
-  static const int height = 256;
+  static const int width = 1024;
+  static const int height = 512;
   static const double cellX = MapViewport.mapWidth / width;
   static const double cellY = MapViewport.mapHeight / height;
 
@@ -244,7 +244,7 @@ class CountryOutlineCache {
       if (length < 0.0001) continue;
       // step off the middle of the segment, to either side of it
       final double mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
-      final double nx = -dy / length * 4, ny = dx / length * 4;
+      final double nx = -dy / length * 3, ny = dx / length * 3;
       final int left = raster.ownerAt(mx + nx, my + ny);
       final int right = raster.ownerAt(mx - nx, my - ny);
       final Path target = left == right ? inner : outer;
@@ -505,6 +505,9 @@ class MapPainter extends CustomPainter {
     final double top = -view.y / scale;
     final double right = left + size.width / scale;
     final double bottom = top + size.height / scale;
+    // every box a name has already claimed on screen: a second name on top of it
+    // would read as neither
+    final List<Rect> taken = <Rect>[];
 
     final CountryOutlineCache? outlineCache = outlines;
     if (outlineCache != null) {
@@ -525,6 +528,15 @@ class MapPainter extends CustomPainter {
           // a name only earns its place when its country is big enough to hold
           // it on screen
           if (label.bounds.width * scale < 42 || label.bounds.height * scale < 18) continue;
+          // two names on top of each other read as neither: the box the label
+          // will occupy on screen, and the biggest country gets there first
+          final Rect box = Rect.fromLTRB(
+            label.bounds.left * scale + view.x,
+            label.bounds.top * scale + view.y,
+            label.bounds.right * scale + view.x,
+            label.bounds.bottom * scale + view.y,
+          );
+          if (taken.any((Rect other) => other.overlaps(box))) continue;
           final TextPainter painter = cache.painter(name, country: true);
           // spread: fill most of the width the country has, and never more than
           // half its height
@@ -542,6 +554,7 @@ class MapPainter extends CustomPainter {
           if (height > maxHeightWorld) stretch = maxHeightWorld / painter.height;
           if (painter.height * stretch < minHeightWorld) continue;
           if (stretch <= 0) continue;
+          taken.add(box);
           canvas.save();
           canvas.translate(view.x, view.y);
           canvas.scale(scale);
@@ -564,7 +577,8 @@ class MapPainter extends CustomPainter {
     canvas.translate(view.x, view.y);
     canvas.scale(scale);
     int drawn = 0;
-    for (int i = 0; i < map.provinces.length && drawn < 90; i++) {
+    final List<Rect> provinceTaken = List<Rect>.of(taken);
+    for (int i = 0; i < map.provinces.length && drawn < 40; i++) {
       final ProvinceDefinition province = map.provinces[i];
       if (province.nameArabic.isEmpty) continue;
       final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
@@ -573,7 +587,14 @@ class MapPainter extends CustomPainter {
       final double py1 = (map.maxLat - province.minLat) / spanLat * MapViewport.mapHeight;
       if (px1 < left || px0 > right || py1 < top || py0 > bottom) continue;
       // a name only earns its place when the province is big enough on screen
-      if ((px1 - px0) * scale < 34 || (py1 - py0) * scale < 16) continue;
+      if ((px1 - px0) * scale < 52 || (py1 - py0) * scale < 26) continue;
+      final Rect box = Rect.fromLTRB(
+        px0 * scale + view.x,
+        py0 * scale + view.y,
+        px1 * scale + view.x,
+        py1 * scale + view.y,
+      );
+      if (provinceTaken.any((Rect other) => other.overlaps(box))) continue;
       final TextPainter painter = cache.painter(province.nameArabic, country: false);
       // one screen size at every zoom: the label is drawn in map units scaled by
       // the zoom, so it stays the same size on the phone
@@ -583,6 +604,7 @@ class MapPainter extends CustomPainter {
         (province.centerLon - map.minLon) / spanLon * MapViewport.mapWidth,
         (map.maxLat - province.centerLat) / spanLat * MapViewport.mapHeight,
       );
+      provinceTaken.add(box);
       canvas.save();
       canvas.translate(centre.dx, centre.dy);
       canvas.scale(stretch);
