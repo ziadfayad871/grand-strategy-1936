@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show ByteData, rootBundle;
 
 import '../bridge/game_bridge.dart';
+import 'save_store.dart';
 import '../map/province_map.dart';
 import 'coach.dart';
 
@@ -16,6 +17,9 @@ class GameController extends ChangeNotifier {
   GameController(this.bridge);
 
   final GameBridge bridge;
+
+  /// Set by the app so the save button also writes the device slot.
+  SaveStore? saves;
   Phase phase = Phase.loading;
   String? failure;
 
@@ -271,8 +275,43 @@ class GameController extends ChangeNotifier {
     final Json answer = _call('save', <String, dynamic>{});
     if (answer['ok'] == true) {
       message = arabic ? 'اتحفظت اللعبة' : 'Game saved';
+      final SaveStore? store = saves;
+      if (store != null) saveToDevice(store);
     }
     notifyListeners();
+  }
+
+  /// The same save, written to the device so closing the app does not lose the
+  /// campaign. Returns false when the engine had no world to hand over.
+  Future<bool> saveToDevice(SaveStore store) async {
+    final Json answer = _call('save', <String, dynamic>{});
+    final Object? encoded = answer['base64'];
+    if (answer['ok'] != true || encoded is! String) return false;
+    try {
+      await store.write(base64Decode(encoded));
+      return true;
+    } catch (error) {
+      message = 'تعذر الحفظ: $error';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Restores the campaign on launch. Returns false when there is no readable
+  /// slot, or when the payload will not load, and the caller starts fresh.
+  Future<bool> restoreFromDevice(SaveStore store) async {
+    // a device that cannot answer (or a host with no files directory) must not
+    // hold the app on the loading screen
+    final Uint8List? bytes =
+        await store.read().timeout(const Duration(milliseconds: 800), onTimeout: () => null);
+    if (bytes == null || bytes.isEmpty) return false;
+    final Json answer = _call('load', <String, dynamic>{'data': base64Encode(bytes)});
+    if (answer['ok'] != true) return false;
+    _absorbState(answer);
+    phase = Phase.playing;
+    _refreshOpenCards();
+    notifyListeners();
+    return true;
   }
 
   void load(String base64Save) {
