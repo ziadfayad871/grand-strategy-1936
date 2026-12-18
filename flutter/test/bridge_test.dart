@@ -189,6 +189,25 @@ void main() {
     }
   });
 
+  test('the away report simulates the hours that passed and lists what happened', () {
+    bridge.call('newgame', '{\"tag\":\"EGY\",\"cheats\":false,\"difficulty\":1}');
+    final Map<String, dynamic> before =
+        (jsonDecode(bridge.call('state', '{}')) as Map<String, dynamic>)['state'] as Map<String, dynamic>;
+    final int startTick = before['tick'] as int;
+    final Map<String, dynamic> away =
+        jsonDecode(bridge.call('catchup', '{\"hours\":9}')) as Map<String, dynamic>;
+    expect(away['ok'], isTrue);
+    final Map<String, dynamic> report = away['report'] as Map<String, dynamic>;
+    expect(report['hours'], 9);
+    expect(report['fromDate'], isA<String>());
+    expect(report['toDate'], isA<String>());
+    expect(report['items'], isA<List<dynamic>>());
+    expect(report['wars'], isA<int>());
+    final Map<String, dynamic> after =
+        (jsonDecode(bridge.call('state', '{}')) as Map<String, dynamic>)['state'] as Map<String, dynamic>;
+    expect(after['tick'], startTick + 9);
+  });
+
   test('a verb that is not ported yet says so instead of pretending', () {
     // The shape matters, not the verb: whichever verb is still unported must
     // answer with ok:false and name itself, never with an empty payload that a

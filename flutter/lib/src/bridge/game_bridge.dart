@@ -53,6 +53,7 @@ import '../sim/world/focus_tree.dart';
 import '../sim/sim_systems/election_system.dart';
 import '../sim/world/parties.dart';
 import '../sim/world_tables.dart';
+import '../sim/catch_up/catch_up_runner.dart';
 import '../sim/simulation.dart';
 import '../sim/simulation_config.dart';
 import '../sim/economy/central_bank.dart';
@@ -3123,16 +3124,44 @@ class GameBridge {
     return result;
   }
 
-  /// CatchUp: the away report. The port has no CatchUp module yet, so this says
-  /// that plainly instead of returning an empty report that looks like a quiet
-  /// nine hours.
-  Json catchUp(int hours) => <String, dynamic>{
-        'ok': false,
-        'kind': 'catchup',
-        'message': 'the port has no catch-up module yet: CatchUpRunner was not ported, '
-            'so an away report cannot be produced',
-        'hours': hours,
-      };
+  /// CatchUp: the away report, from the real event log, with the counters and the
+  /// lines taken from the same window so they always agree.
+  Json catchUp(int hours) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    int span = hours;
+    if (span < 1) span = 1;
+    if (span > 240) span = 240;
+    final CatchUpReport report = CatchUpRunner.run(sim, sim.world.tick + span, GameTime.ticksPerDay);
+    final List<Json> items = <Json>[];
+    for (final CatchUpItem item in report.items) {
+      items.add(<String, dynamic>{
+        'when': item.when,
+        'type': '${item.type}',
+        'text': item.text,
+        'actor': item.actorName,
+        'target': item.targetName,
+        'value': item.value,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'catchup',
+      'report': <String, dynamic>{
+        'title': 'Away report',
+        'hours': span,
+        'fromDate': ArabicText.dateAt(report.fromTick),
+        'toDate': ArabicText.dateAt(report.toTick),
+        'wars': report.warsDeclared,
+        'provinces': report.provincesTaken,
+        'battles': report.battlesFought,
+        'treaties': report.treatiesBroken,
+        'defeated': report.nationsDefeated,
+        'elapsed': report.elapsedMilliseconds,
+        'items': items,
+      },
+    };
+  }
 
   /// Book: the campaign book the player can read end to end.
   Json book() {
