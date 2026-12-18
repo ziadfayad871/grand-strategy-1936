@@ -91,6 +91,9 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
     super.didUpdateWidget(oldWidget);
     if (oldWidget.map != widget.map) {
       _initMap();
+    } else if (oldWidget.latinNames != widget.latinNames) {
+      _style = MapStyle.highContrast(widget.map, latin: widget.latinNames);
+      _labels.clear();
     }
   }
 

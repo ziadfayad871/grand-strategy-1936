@@ -168,7 +168,7 @@ class MapStyle {
         countryMaxHeight: 13,
         countrySmallHeight: 9,
         countryNameColor: 0xFFFFFFFF,
-        provinceLabels: false,
+        provinceLabels: true,
         provinceLabelSize: 11,
         provinceLabelColor: 0xFFFFFFFF,
         countryFullAtScale: 2.2,

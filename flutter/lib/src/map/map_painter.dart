@@ -341,7 +341,7 @@ class MapLabelCache {
           ],
         ),
       ),
-      textDirection: TextDirection.rtl,
+      textDirection: used.latinNames ? TextDirection.ltr : TextDirection.rtl,
       textAlign: TextAlign.center,
       maxLines: 1,
     )..layout();
@@ -741,7 +741,8 @@ class MapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant MapPainter oldDelegate) {
-    return oldDelegate.view.scale != view.scale ||
+    return oldDelegate.style != style ||
+        oldDelegate.view.scale != view.scale ||
         oldDelegate.view.x != view.x ||
         oldDelegate.view.y != view.y ||
         oldDelegate.selectedProvince != selectedProvince ||
