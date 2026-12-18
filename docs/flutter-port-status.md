@@ -15,14 +15,23 @@ untouched; this branch carries the port. Everything here is measured, not estima
 
 | # | What | State |
 |---|------|-------|
-| M0 | Make it compile; suite runs | done, 54 tests |
-| M1 | Bridge: state payload, clock, save/load, province card, and every command verb | done: 102 of 139 verbs, 6 bridge tests |
-| M2 | Bridge: the panel verbs (39 left) | next |
-| M3 | Screens: start, country pick, map HUD, province card, order bar | |
-| M4 | Screens: war, diplomacy, economy, politics, save/load, settings | |
+| M0 | Make it compile; suite runs | done, dd8577b |
+| M1 | Bridge: state, clock, save/load, province card, every command verb | done, 3db0699 |
+| M2a | Country card, army card, move preview, recruit quote | done, f5701cf |
+| M2b | War screen and peace terms (term codes fixed) | done, da4da57 |
+| M2c | Factions and covert war | done, 6cec4fe |
+| M2d | Diplomacy sheet | done, efab9b8 |
+| M2e | Water, resources, bank, press, politics | done, 6e6dc0d |
+| M2f | Infrastructure, industry, characters | done, 38273a6 |
+| M2g | Society, editor, customs | done, 7b37400 |
+| M3 | App runs: start, country pick, map screen, four cards | done, fed31af |
+| M3b | Cairo font bundled and pinned | done, d2607b8 |
+| M3c | Supply in Arabic words, unbuilt province shows a dash | done, 08837b4 |
+| M2h | Panels left: focus, coalition, unrest, organizations, alliances, debts, bases, fleets, air, research, why, card, book, timeline, log, score, catchup, memory, missiles, perf | next |
+| M4 | Screens for those panels | |
 | M5 | The five-step coach | |
-| M6 | Tests to parity: 54 -> 354 | |
-| M7 | Signed APK | |
+| M6 | Tests to parity: 68 -> 354 | |
+| M7 | Release APK - built and published by main, not here | |
 
 ## Decisions taken where the spec was silent
 
@@ -32,21 +41,26 @@ untouched; this branch carries the port. Everything here is measured, not estima
    choice.
 2. **Unported verbs answer `{"ok": false, "message": "not ported yet: <verb>"}`.** A
    silent empty payload would look like a real answer; this cannot be mistaken for one.
-   `test/bridge_test.dart` pins that behaviour.
+   `test/bridge_test.dart` pins that behaviour - when a verb is ported, that test's
+   target moves to the next unported one.
 3. **The C# `CommandType` values are the port's values.** Dart's `CommandOutcome` has
-   fewer names than C#'s, so the refusal sentences are mapped onto the ones that exist
-   rather than inventing new outcome codes.
-4. **Trade routes** (his last commit) have no C# counterpart and no event ids; the two
-   ids were added (`95`, `96`) so the feature compiles. Flagged, not removed.
+   fewer names than C#'s, so the refusal sentences are mapped onto the ones that exist.
+4. **Trade routes** (Ziad's last commit) have no C# counterpart and no event ids; the
+   two ids were added (`95`, `96`) so the feature compiles. Main's call: keep the
+   feature, keep it isolated, and count parity on C# behaviour only.
+5. **Arabic where the WebView card is Arabic.** Supply words, equipment, formation
+   type and the province card's dashes follow `GameBridge.cs` exactly rather than being
+   re-worded.
 
 ## How to run it
 
 ```
 export PATH=$HOME/flutter/bin:$PATH
 cd flutter
-flutter test
-flutter analyze
-flutter build apk --release
+flutter test          # 68 tests
+flutter analyze lib
 ```
 
-Flutter 3.50.3 / Dart 3.14.3, installed in the sandbox at `~/flutter`.
+Flutter 3.50.3 / Dart 3.14.3 at `~/flutter`; Android SDK at `~/android-sdk`; JDK 17 at
+`~/jdk/jdk-17.0.21.1+2`. The APK is built on a box with more memory than this one; the
+recipe main uses is in `/downloads/flutter-build-recipe.md`.
