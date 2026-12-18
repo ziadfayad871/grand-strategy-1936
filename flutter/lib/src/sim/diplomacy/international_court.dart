@@ -19,7 +19,10 @@ class InternationalCourt {
       if (record.type != EventType.treatyBroken) continue;
       if (record.actor != defendant || record.target != plaintiff) continue;
       if (world.tick - record.tick > caseWindowTicks) continue;
-      return record.tick;
+      // the C# returns the breach tick through an out parameter and a separate
+      // bool, so a breach recorded at tick 0 or below is still a case; here the
+      // return value is both the tick and the sentinel, so clamp it above -1
+      return record.tick < 0 ? 0 : record.tick;
     }
     return -1;
   }
