@@ -38,7 +38,7 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity, with the C# suite as the specification: 316 of 354 cases ported; the whole suite is 418 tests green across 83 files | in progress |
+| M6 | Tests to parity, with the C# suite as the specification: 327 of 354 cases ported | in progress |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Which C# cases are ported
@@ -107,9 +107,9 @@ expectation.
 | M47_BetrayalTests | 6 | yes |
 | M50_DecisionCardTests | 5 | yes |
 
-316 of 354. The 38 still to port are M9_SharedWorldTests (needs a SharedWorldHost port
-first), M12_AiWarTests, M12_ProvinceNameTests, M14_GroundCostsTests, M34_ArabicExplanationTests,
-M39_SupplyEffectTests, M40_MarchingPositionTests and M46_PolicyAndMarchTests. Next, heaviest first: M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests,
+327 of 354. What is left: M9_SharedWorldTests (3 cases - the shared-world host has no Dart
+counterpart yet), and one M11 modern-campaign save case; the rest of the C# suite is ported
+case for case. Next, heaviest first: M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests,
 M27_DemandDeadlineTests, then the smaller remaining files.
 
 ## The map, and what it is aiming at
