@@ -661,13 +661,31 @@ class GameBridge {
   Future<Json> advanceMonth() async {
     final Simulation? original = _sim;
     if (original == null) return _error('no game running');
+    final int from = original.world.tick;
     final Simulation resolved = await _resolveMonth(original);
     if (!identical(_sim, original)) return _error('campaign changed');
     _sim = resolved;
     GameTime.useEra(_map.era);
     final Json response = stateResponse();
-    (response['state'] as Json)['simulated'] = GameTime.ticksPerMonth;
+    final Json state = response['state'] as Json;
+    state['simulated'] = GameTime.ticksPerMonth;
+    state['monthReport'] = _monthReport(resolved, from);
     return response;
+  }
+
+  /// What the month did to the player, in the words the record uses. Only the
+  /// events the player could see become lines.
+  List<Json> _monthReport(Simulation sim, int fromTick) {
+    final List<Json> rows = <Json>[];
+    for (final DigestLine line in EventProse.digest(
+        sim.world, fromTick, sim.world.tick, sim.world.playerNation, 6)) {
+      rows.add(<String, dynamic>{
+        'text': line.text,
+        'kind': line.kind,
+        'province': line.provinceId,
+      });
+    }
+    return rows;
   }
 
   Json setSpeed(int speed) {

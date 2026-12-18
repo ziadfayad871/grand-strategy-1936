@@ -36,6 +36,9 @@ class GameController extends ChangeNotifier {
   Json? countryCard;
   Json? warScreen;
   Json? recruitQuote;
+
+  /// What the last manual turn did to the player, newest last.
+  List<Json> monthReport = <Json>[];
   String message = '';
 
   Json? panel;
@@ -72,7 +75,8 @@ class GameController extends ChangeNotifier {
   /// True while a panel the player opened to browse is over the map. The coach
   /// stays off those screens; it only shares the map with the province, army and
   /// country cards it is pointing at.
-  bool get browsingSheetOpen => menuOpen || groupName.isNotEmpty || panel != null || warScreen != null;
+  bool get browsingSheetOpen =>
+      menuOpen || groupName.isNotEmpty || panel != null || warScreen != null;
   bool menuOpen = false;
 
   /// The five-step coach. It advances when the player actually does the thing,
@@ -91,7 +95,9 @@ class GameController extends ChangeNotifier {
   /// before any campaign exists.
   Future<void> loadEra(String eraName) async {
     era = eraName;
-    final ByteData data = await rootBundle.load('assets/maps/world-$eraName.gsmap');
+    final ByteData data = await rootBundle.load(
+      'assets/maps/world-$eraName.gsmap',
+    );
     bridge.useMap(data.buffer.asUint8List());
     boot = _call('boot', <String, dynamic>{});
     state = null;
@@ -172,8 +178,10 @@ class GameController extends ChangeNotifier {
   }
 
   bool get canRecruitHere =>
-      provinceCard?['controllerTag'] != null && provinceCard?['controllerTag'] == player?['tag'];
-  bool get canBuildHere => canRecruitHere && provinceCard?['building'] == 'Nothing';
+      provinceCard?['controllerTag'] != null &&
+      provinceCard?['controllerTag'] == player?['tag'];
+  bool get canBuildHere =>
+      canRecruitHere && provinceCard?['building'] == 'Nothing';
 
   Json? get selectedOwnArmy {
     if (selectedArmy < 0) return null;
@@ -185,13 +193,19 @@ class GameController extends ChangeNotifier {
 
   bool get canMoveHere {
     final Json? army = selectedOwnArmy;
-    return provinceCard != null && army != null && selectedProvince >= 0 &&
-        selectedProvince != army['province'] && selectedProvince != army['moveTarget'];
+    return provinceCard != null &&
+        army != null &&
+        selectedProvince >= 0 &&
+        selectedProvince != army['province'] &&
+        selectedProvince != army['moveTarget'];
   }
 
   void recruitHere() {
     if (!canRecruitHere || resolvingTurn) return;
-    final Json answer = _applyOrder('recruit', {'province': selectedProvince, 'strength': 10});
+    final Json answer = _applyOrder('recruit', {
+      'province': selectedProvince,
+      'strength': 10,
+    });
     if (answer['accepted'] == true) {
       selectedArmy = (answer['affectedArmyId'] as int?) ?? -1;
       armyCard = null;
@@ -214,7 +228,10 @@ class GameController extends ChangeNotifier {
 
   void moveHere() {
     if (!canMoveHere || resolvingTurn) return;
-    final Json answer = _applyOrder('move', {'army': selectedArmy, 'province': selectedProvince});
+    final Json answer = _applyOrder('move', {
+      'army': selectedArmy,
+      'province': selectedProvince,
+    });
     if (answer['accepted'] == true) {
       message = arabic ? 'اتحدد مسار الجيش' : 'March ordered';
     }
@@ -259,7 +276,9 @@ class GameController extends ChangeNotifier {
   }
 
   void quoteRecruit(int strength) {
-    recruitQuote = _call('recruitquote', <String, dynamic>{'strength': strength});
+    recruitQuote = _call('recruitquote', <String, dynamic>{
+      'strength': strength,
+    });
     notifyListeners();
   }
 
@@ -288,6 +307,11 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void dismissMonthReport() {
+    monthReport = <Json>[];
+    notifyListeners();
+  }
+
   void closeCards() {
     panel = null;
     menuOpen = false;
@@ -302,7 +326,9 @@ class GameController extends ChangeNotifier {
 
   void _refreshOpenCards() {
     if (provinceCard != null && selectedProvince >= 0) {
-      provinceCard = _call('selectprovince', <String, dynamic>{'id': selectedProvince});
+      provinceCard = _call('selectprovince', <String, dynamic>{
+        'id': selectedProvince,
+      });
     }
     if (armyCard != null && selectedArmy >= 0) {
       armyCard = _call('selectarmy', <String, dynamic>{'id': selectedArmy});
@@ -318,15 +344,20 @@ class GameController extends ChangeNotifier {
       final Json answer = await bridge.advanceMonth();
       if (answer['ok'] != true) throw StateError('month could not advance');
       _absorbState(answer);
+      monthReport = ((state?['monthReport'] as List<dynamic>?) ?? <dynamic>[])
+          .cast<Json>();
       _refreshOpenCards();
     }
+
     final Future<void> turn = Future<void>.microtask(resolve);
     _monthInProgress = turn;
     notifyListeners();
     try {
       await turn;
     } catch (_) {
-      message = arabic ? 'الشهر ما اتقدّمش. جرّب تاني.' : 'Could not advance the month. Try again.';
+      message = arabic
+          ? 'الشهر ما اتقدّمش. جرّب تاني.'
+          : 'Could not advance the month. Try again.';
     } finally {
       _monthInProgress = null;
       notifyListeners();
@@ -341,7 +372,10 @@ class GameController extends ChangeNotifier {
   }
 
   void togglePause() {
-    final Json answer = _call(running ? 'pause' : 'resume', <String, dynamic>{});
+    final Json answer = _call(
+      running ? 'pause' : 'resume',
+      <String, dynamic>{},
+    );
     _absorbState(answer);
     notifyListeners();
   }
@@ -389,10 +423,14 @@ class GameController extends ChangeNotifier {
   Future<bool> restoreFromDevice(SaveStore store) async {
     // a device that cannot answer (or a host with no files directory) must not
     // hold the app on the loading screen
-    final Uint8List? bytes =
-        await store.read().timeout(const Duration(milliseconds: 800), onTimeout: () => null);
+    final Uint8List? bytes = await store.read().timeout(
+      const Duration(milliseconds: 800),
+      onTimeout: () => null,
+    );
     if (bytes == null || bytes.isEmpty) return false;
-    final Json answer = _call('load', <String, dynamic>{'data': base64Encode(bytes)});
+    final Json answer = _call('load', <String, dynamic>{
+      'data': base64Encode(bytes),
+    });
     if (answer['ok'] != true) return false;
     _absorbState(answer);
     phase = Phase.playing;
@@ -409,5 +447,6 @@ class GameController extends ChangeNotifier {
   }
 
   Json? get player => state?['player'] as Json?;
-  List<Json> get armies => ((state?['armies'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+  List<Json> get armies =>
+      ((state?['armies'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
 }
