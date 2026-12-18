@@ -395,8 +395,8 @@
     this.path(ctx, province, width, height);
     ctx.fillStyle = owner === 0 ? '#EDE4CE' : this.nationColor[owner];
     ctx.fill();
-    ctx.lineWidth = 0.6;
-    ctx.strokeStyle = 'rgba(56,52,42,0.18)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(22,28,36,0.40)';
     ctx.stroke();
     if (controller !== owner) {
       ctx.save();
@@ -424,14 +424,71 @@
     return canvas;
   };
 
-  MapRenderer.prototype.pick = function (worldX, worldY) {
+  // the nearest province that actually has ground inside a square around the point: a finger is not a pixel, and
+  // the smallest provinces are only a few pixels wide at the zoom the map opens on
+  MapRenderer.prototype.pickNear = function (worldX, worldY, radius) {
+    var canvas = this.picker || this.buildPicker();
+    var ctx = canvas.getContext('2d');
+    var r = Math.max(1, Math.round(radius));
+    var cx = Math.round(worldX), cy = Math.round(worldY);
+    var x0 = Math.max(0, cx - r), y0 = Math.max(0, cy - r);
+    var w = Math.min(canvas.width - x0, r * 2 + 1), h = Math.min(canvas.height - y0, r * 2 + 1);
+    if (w <= 0 || h <= 0) return -1;
+    var data = ctx.getImageData(x0, y0, w, h).data;
+    var best = -1, bestDistance = Infinity, ox = cx - x0, oy = cy - y0;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var o = (y * w + x) * 4;
+        var id = data[o] | (data[o + 1] << 8) | (data[o + 2] << 16);
+        if (!id) continue;
+        var dx = x - ox, dy = y - oy, distance = dx * dx + dy * dy;
+        if (distance < bestDistance) { bestDistance = distance; best = id - 1; }
+      }
+    }
+    return best;
+  };
+
+  // point-in-polygon against the province paths, for the zoom range where the picker raster is coarser than the
+  // finger: returns the province whose centroid is nearest among those the point is actually inside
+  MapRenderer.prototype.pickVector = function (worldX, worldY) {
+    var ctx = this.hitCtx || (this.hitCtx = document.createElement('canvas').getContext('2d'));
+    var best = -1, bestDistance = Infinity;
+    var map = this.map;
+    for (var i = 0; i < map.provinces.length; i++) {
+      var province = map.provinces[i];
+      var px = (province.minLon - map.minLon) / (map.maxLon - map.minLon) * this.width;
+      var px1 = (province.maxLon - map.minLon) / (map.maxLon - map.minLon) * this.width;
+      var py = (map.maxLat - province.maxLat) / (map.maxLat - map.minLat) * this.height;
+      var py1 = (map.maxLat - province.minLat) / (map.maxLat - map.minLat) * this.height;
+      if (worldX < px - 1 || worldX > px1 + 1 || worldY < py - 1 || worldY > py1 + 1) continue;
+      var point = this.project(province.cx, province.cy, this.width, this.height);
+      var distance = (point[0] - worldX) * (point[0] - worldX) + (point[1] - worldY) * (point[1] - worldY);
+      if (distance >= bestDistance) continue;
+      if (!ctx.isPointInPath(this.pathOf(i), worldX, worldY)) continue;
+      bestDistance = distance;
+      best = i;
+    }
+    return best;
+  };
+
+  // tolerance is in renderer pixels: the caller divides a screen radius by the zoom, so the finger's slop stays
+  // the same size on screen whatever the zoom
+  MapRenderer.prototype.pick = function (worldX, worldY, tolerance) {
     var canvas = this.picker || this.buildPicker();
     var ctx = canvas.getContext('2d');
     var x = Math.round(worldX), y = Math.round(worldY);
     if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return -1;
     var pixel = ctx.getImageData(x, y, 1, 1).data;
     var id = pixel[0] | (pixel[1] << 8) | (pixel[2] << 16);
-    return id === 0 ? -1 : id - 1;
+    // the picker raster cannot answer for the smallest provinces at any zoom - a province narrower than a picker
+    // pixel has no pixels of its own - so the polygons are asked first and the raster is the fallback
+    var exact = this.pickVector(worldX, worldY);
+    if (exact >= 0) return exact;
+    if (id !== 0) return id - 1;
+    if (!(tolerance > 0)) return -1;
+    var near = this.pickNear(worldX, worldY, tolerance);
+    if (near >= 0) return near;
+    return this.pickNear(worldX, worldY, tolerance * 3);
   };
 
 
@@ -495,6 +552,10 @@
       ctx.fill(path);
       ctx.lineWidth = border;
       ctx.strokeStyle = owner === 0 ? 'rgba(56,52,42,.22)' : this.nationBorder[owner];
+      ctx.stroke(path);
+      // the province line inside a country: one screen pixel of ink, whatever the zoom, so borders stay crisp
+      ctx.lineWidth = 1 / scale;
+      ctx.strokeStyle = 'rgba(18,24,32,0.42)';
       ctx.stroke(path);
       if (controller !== owner && controller > 0) {
         ctx.save();

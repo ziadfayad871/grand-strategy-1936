@@ -11,7 +11,7 @@
   var PROVINCE_ZOOM = 2.2;   // the spec's zoom when a province drawer opens
   var DRAWER_SHIFT = 120;    // dp the map slides so an open drawer does not sit on the selection
   var MIN_SCALE = 0.2;   // replaced by the fit scale as soon as the map knows its size
-  var MAX_SCALE = 24;
+  var MAX_SCALE = 120;   // deep enough that the smallest governorate fills a good part of the screen
   var canvas = null, ctx = null, dpr = 1;
   var selectedProvince = -1;
   var clockTimer = null;
@@ -1017,7 +1017,7 @@
       // while a nation is being picked the map is the whole screen: a light wash only, so the colours stay the choice
       ctx.fillStyle = pickingNation
         ? 'rgba(6, 12, 20, 0.22)'
-        : (theme === 'navy' ? 'rgba(6, 12, 20, 0.55)' : 'rgba(10, 16, 22, 0.46)');
+        : (theme === 'navy' ? 'rgba(6, 12, 20, 0.38)' : 'rgba(10, 16, 22, 0.40)');
       ctx.fillRect(view.x, view.y, renderer.width * view.scale, renderer.height * view.scale);
       ctx.restore();
     }
@@ -2609,6 +2609,7 @@
     selectedProvince = id;
     focusProvince(id);
     updateRing();
+    draw();
     GS.call('selectprovince', { id: id }).then(function (payload) {
       if (!payload.ok) return;
       currentPanelOwner = payload.panel.ownerTag;
@@ -3014,6 +3015,17 @@
     }).catch(function (error) { setText('mc-why', String(error && error.message || error)); });
   }
 
+  // a finger is about 16 screen pixels wide: convert that to the map's own pixels so the slop does not shrink or
+  // grow with the zoom
+  var PICK_SCREEN_RADIUS = 16;
+
+  function pickProvinceAt(screenX, screenY) {
+    if (!renderer) return -1;
+    renderer.scale = view.scale;
+    var tolerance = PICK_SCREEN_RADIUS / Math.max(0.0001, view.scale);
+    return renderer.pick((screenX - view.x) / view.scale, (screenY - view.y) / view.scale, tolerance);
+  }
+
   function armyAt(x, y) {
     var list = myArmies();
     var best = null, bestDistance = 26;
@@ -3139,16 +3151,20 @@
     var tapX = event.clientX - rect.left, tapY = event.clientY - rect.top;
     if (pickingNation) {
       var pickWorldX = (tapX - view.x) / view.scale, pickWorldY = (tapY - view.y) / view.scale;
-      var pickedProvince = renderer.pick(pickWorldX, pickWorldY);
+      var pickedProvince = pickProvinceAt(tapX, tapY);
       if (pickedProvince >= 0) pickProvinceNation(pickedProvince);
       return;
     }
     if (frontEditing) {
-      var tile = renderer.pick((tapX - view.x) / view.scale, (tapY - view.y) / view.scale);
+      var tile = pickProvinceAt(tapX, tapY);
       if (tile >= 0) frontOrder('frontadd', { province: tile }, true);
       return;
     }
+    var provinceUnderTap = pickProvinceAt(tapX, tapY);
     var picked = armyAt(tapX, tapY);
+    // a token sits on one province; a tap inside another one is aimed at that other province, which is the whole
+    // reason Port Said could not be selected: its neighbour's army ate the tap
+    if (picked && provinceUnderTap >= 0 && provinceUnderTap !== picked.province) picked = null;
     if (picked && pendingArmy < 0) {
       // an army is chosen: the map is now waiting for the ground it should march to
       pendingArmy = picked.id;
@@ -3158,9 +3174,7 @@
       return;
     }
 
-    var worldX = (event.clientX - rect.left - view.x) / view.scale;
-    var worldY = (event.clientY - rect.top - view.y) / view.scale;
-    var id = renderer.pick(worldX, worldY);
+    var id = provinceUnderTap;
     if (id >= 0 && pendingArmy >= 0) {
       var chosen = null;
       for (var i = 0; i < myArmies().length; i++) if (myArmies()[i].id === pendingArmy) chosen = myArmies()[i];
