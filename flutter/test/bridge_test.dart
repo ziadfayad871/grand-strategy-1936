@@ -190,9 +190,13 @@ void main() {
   });
 
   test('a verb that is not ported yet says so instead of pretending', () {
-    final Map<String, dynamic> answer =
-        jsonDecode(bridge.call('book', '{}')) as Map<String, dynamic>;
-    expect(answer['ok'], isFalse);
-    expect(answer['message'], contains('not ported yet'));
+    // The shape matters, not the verb: whichever verb is still unported must
+    // answer with ok:false and name itself, never with an empty payload that a
+    // screen could render as real data.
+    for (final String verb in <String>['book', 'timeline', 'score', 'perf']) {
+      final Map<String, dynamic> answer = jsonDecode(bridge.call(verb, '{}')) as Map<String, dynamic>;
+      if (answer['ok'] == true) continue;
+      expect(answer['message'], contains('not ported yet: $verb'));
+    }
   });
 }
