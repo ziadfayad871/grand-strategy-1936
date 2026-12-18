@@ -87,9 +87,72 @@ void main() {
     expect((state['player'] as Map<String, dynamic>)['tag'], 'EGY');
   });
 
+  test('the country card carries the actions and the reason each one is greyed out', () {
+    bridge.call('newgame', '{"tag":"EGY","cheats":false,"difficulty":1}');
+    final Map<String, dynamic> state =
+        (jsonDecode(bridge.call('state', '{}')) as Map<String, dynamic>)['state'] as Map<String, dynamic>;
+    final List<dynamic> relations = state['relations'] as List<dynamic>;
+    expect(relations, isNotEmpty);
+    final String tag = (relations.first as Map<String, dynamic>)['tag'] as String;
+    final Map<String, dynamic> card =
+        jsonDecode(bridge.call('countrypanel', jsonEncode(<String, dynamic>{'tag': tag})))
+            as Map<String, dynamic>;
+    expect(card['ok'], isTrue);
+    expect(card['tag'], tag);
+    final List<dynamic> actions = card['actions'] as List<dynamic>;
+    expect(actions.length, greaterThan(5));
+    for (final dynamic action in actions) {
+      expect((action as Map<String, dynamic>)['verb'], isA<String>());
+      expect(action['enabled'], isA<bool>());
+      expect(action['reason'], isA<String>());
+    }
+    expect((card['power'] as Map<String, dynamic>)['army'], isA<int>());
+    expect(card['state'], isA<Map<String, dynamic>>());
+  });
+
+  test('a recruitment quote prices the order before it is given', () {
+    bridge.call('newgame', '{"tag":"EGY","cheats":false,"difficulty":1}');
+    final Map<String, dynamic> quote =
+        jsonDecode(bridge.call('recruitquote', '{"strength":10}')) as Map<String, dynamic>;
+    expect(quote['ok'], isTrue);
+    expect(quote['strength'], 10);
+    expect(quote['treasury'], isA<int>());
+    expect(quote['manpower'], isA<int>());
+    expect(quote['generals'], isA<List<dynamic>>());
+  });
+
+  test('an army card and its move preview come from the engine', () {
+    bridge.call('newgame', '{"tag":"EGY","cheats":false,"difficulty":1}');
+    final Map<String, dynamic> state =
+        (jsonDecode(bridge.call('state', '{}')) as Map<String, dynamic>)['state'] as Map<String, dynamic>;
+    final Map<String, dynamic> army = (state['armies'] as List<dynamic>).first as Map<String, dynamic>;
+    final int armyId = army['id'] as int;
+    final Map<String, dynamic> card = jsonDecode(
+            bridge.call('selectarmy', jsonEncode(<String, dynamic>{'id': armyId})))
+        as Map<String, dynamic>;
+    expect(card['ok'], isTrue);
+    final Map<String, dynamic> panel = card['panel'] as Map<String, dynamic>;
+    expect(panel['army'], armyId);
+    expect((panel['lines'] as List<dynamic>).length, greaterThan(3));
+    expect(panel['actions'], isA<List<dynamic>>());
+
+    final int province = army['province'] as int;
+    final List<int> neighbours = bridge.map.neighbors(province);
+    expect(neighbours, isNotEmpty);
+    final Map<String, dynamic> preview = jsonDecode(bridge.call(
+        'movepreview',
+        jsonEncode(<String, dynamic>{
+          'army': armyId,
+          'province': neighbours.first,
+        }))) as Map<String, dynamic>;
+    expect(preview['ok'], isTrue);
+    expect(preview['unit'], isA<Map<String, dynamic>>());
+    expect(preview['hours'], isA<int>());
+  });
+
   test('a verb that is not ported yet says so instead of pretending', () {
     final Map<String, dynamic> answer =
-        jsonDecode(bridge.call('countrypanel', '{"tag":"EGY"}')) as Map<String, dynamic>;
+        jsonDecode(bridge.call('warscreen', '{}')) as Map<String, dynamic>;
     expect(answer['ok'], isFalse);
     expect(answer['message'], contains('not ported yet'));
   });

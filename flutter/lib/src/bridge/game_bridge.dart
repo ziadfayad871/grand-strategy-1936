@@ -10,14 +10,19 @@ import '../map/province_definition.dart';
 import '../map/map_format.dart';
 import '../map/province_map.dart';
 import '../sim/commands.dart';
+import '../sim/diplomacy/diplomacy_system.dart';
 import '../sim/diplomacy/espionage_system.dart';
+import '../sim/narrative/event_prose.dart';
+import '../sim/military/movement_system.dart';
 import '../sim/military/stance_system.dart';
 import '../sim/narrative/arabic_text.dart';
+import '../sim/sim_events.dart';
 import '../sim/sim_model.dart';
 import '../sim/sim_systems/economy_system.dart';
 import '../sim/simulation.dart';
 import '../sim/simulation_config.dart';
 import '../sim/economy/buildings.dart';
+import '../sim/world/armament.dart';
 import '../sim/world/base_system.dart';
 import '../sim/world/cheats.dart';
 import '../sim/world/difficulty.dart';
@@ -100,6 +105,14 @@ class GameBridge {
         return _json(setReserve(_int(args, 'amount', 60)));
       case 'selectprovince':
         return _json(provincePanel(_int(args, 'id', -1)));
+      case 'countrypanel':
+        return _json(countryPanel(_str(args, 'tag')));
+      case 'recruitquote':
+        return _json(recruitQuotePayload(_int(args, 'strength', 0)));
+      case 'selectarmy':
+        return _json(armyPanel(_int(args, 'id', -1)));
+      case 'movepreview':
+        return _json(movePreview(_int(args, 'army', -1), _int(args, 'province', -1)));
       case 'provinces':
         return _json(provincesPayload());
       case 'armies':
@@ -963,6 +976,459 @@ class GameBridge {
     _lastMessage = message;
     response['message'] = message;
     return response;
+  }
+
+  // ------------------------------------------------------------------ panels
+
+  /// RecruitQuotePayload: the bill for one recruitment order, before it is given.
+  Json recruitQuotePayload(int strength) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final int asked = strength > 0 ? strength : _config.startingArmyStrength;
+    final (int treasury, int manpower) = Simulation.recruitQuote(_config, asked);
+    final NationState? player = sim.world.nation(sim.world.playerNation);
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'recruitquote',
+      'strength': asked,
+      'max': _config.maxRecruitPerOrder,
+      'treasury': treasury,
+      'manpower': manpower,
+      'affordable': player != null && player.treasury >= treasury && player.manpower >= manpower,
+      'generals': _freeGenerals(),
+    };
+  }
+
+  /// The commanders that could lead a new army: ours, and not already leading one.
+  List<Json> _freeGenerals() {
+    final List<Json> rows = <Json>[];
+    final WorldState world = _sim!.world;
+    for (final General general in world.generals) {
+      if (general.nation != world.playerNation) continue;
+      bool taken = false;
+      for (final Army army in world.armies) {
+        if (army.generalId == general.id) taken = true;
+      }
+      if (taken) continue;
+      rows.add(<String, dynamic>{
+        'id': general.id,
+        'name': general.nameKey,
+        'skill': general.skill,
+        'loyalty': general.loyalty,
+      });
+    }
+    return rows;
+  }
+
+  /// CountryPanel: what another nation is, what it can do to you, and every
+  /// action with the words and the reason it is greyed out.
+  Json countryPanel(String tag) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final int id = _nationByTag(tag);
+    final NationState? other = id < 0 ? null : world.nation(id);
+    final NationState? player = world.nation(world.playerNation);
+    if (other == null || player == null) return _error('no such nation');
+
+    final int relation = world.relation(player.id, other.id);
+    final bool atWar = player.isAtWarWith(other.id);
+    final bool allied = player.allies.contains(other.id);
+    final int myProvinces = world.countControlledBy(player.id);
+    final int theirProvinces = world.countControlledBy(other.id);
+    final List<Json> actions = <Json>[];
+
+    actions.add(_actionRow('relations', 'حسّن العلاقات',
+        'العلاقة +${ArabicText.digits(DiplomacySystem.improveRelationsGain)}',
+        DiplomacySystem.improveRelationsCost, relation < 100,
+        relation >= 100 ? 'العلاقة في أقصاها' : null,
+        player.treasury >= DiplomacySystem.improveRelationsCost, DiplomacySystem.improveRelationsCost));
+    actions.add(_actionRow('propaganda', 'دعاية ضدهم',
+        'استقرارهم −${ArabicText.digits(DiplomacySystem.propagandaStabilityLoss)}، العلاقة −${ArabicText.digits(DiplomacySystem.propagandaRelationLoss)}',
+        DiplomacySystem.propagandaCost, !atWar, atWar ? 'إحنا في حرب معاهم' : null,
+        player.treasury >= DiplomacySystem.propagandaCost, DiplomacySystem.propagandaCost));
+    actions.add(_actionRow('tradepact', 'اتفاق تجاري', 'فتح التجارة بين البلدين', 40, !atWar,
+        atWar ? 'إحنا في حرب معاهم' : null, player.treasury >= 40, 40));
+    actions.add(_actionRow('alliance', 'حلف دفاعي', 'يدخلوا معانا في حلف', 0,
+        !atWar && !allied && relation >= 40,
+        atWar
+            ? 'إحنا في حرب معاهم'
+            : allied
+                ? 'إحنا حلفاء بالفعل'
+                : relation < 40
+                    ? 'العلاقة أقل من 40'
+                    : null,
+        true, 0));
+    final bool strongEnough = myProvinces >= theirProvinces * 2;
+    actions.add(_actionRow('demand', 'اطلب ضم أو تبعية', 'يتبعونا لو إحنا أقوى منهم', Subjects.demandCost,
+        !atWar && strongEnough,
+        atWar
+            ? 'إحنا في حرب معاهم'
+            : strongEnough
+                ? null
+                : 'لازم ولاياتنا ضعف ولاياتهم',
+        player.treasury >= Subjects.demandCost, Subjects.demandCost));
+
+    final Embassy? embassy = DiplomacySystem.find(world, player.id, other.id);
+    if (embassy != null) {
+      actions.add(_actionRow('closeembassy', 'اقفل السفارة',
+          'العلاقة −${ArabicText.digits(DiplomacySystem.embassyClosingLoss)}', 0, true, null, true, 0));
+    } else {
+      actions.add(_actionRow(
+          'embassy',
+          'افتح سفارة',
+          'العلاقة +${ArabicText.digits(DiplomacySystem.embassyOpeningGain)}، وبعدها +'
+              '${ArabicText.digits(DiplomacySystem.embassyMonthlyDrift)} كل شهر',
+          DiplomacySystem.embassyCost,
+          !atWar && relation > -60,
+          atWar
+              ? 'إحنا في حرب معاهم'
+              : relation <= -60
+                  ? 'العلاقة متوترة أوي لسفارة'
+                  : null,
+          player.treasury >= DiplomacySystem.embassyCost,
+          DiplomacySystem.embassyCost));
+    }
+
+    NationState? mediator;
+    for (final Embassy post in world.embassies) {
+      if (post.owner != player.id || post.host == other.id) continue;
+      final NationState? candidate = world.nation(post.host);
+      if (candidate == null || candidate.isDefeated) continue;
+      if (candidate.isAtWarWith(other.id) || player.isAtWarWith(candidate.id)) continue;
+      if (world.relation(candidate.id, other.id) < 0) continue;
+      mediator = candidate;
+      break;
+    }
+    actions.add(_actionRow(
+        'mediate',
+        'اطلب وساطة',
+        mediator != null
+            ? 'وساطة ${mediator.nameArabic.isNotEmpty ? mediator.nameArabic : mediator.name} · '
+                'العلاقة +${ArabicText.digits(DiplomacySystem.mediationGain)}'
+            : 'محتاج سفارة في بلد تالت',
+        DiplomacySystem.mediationCost,
+        mediator != null,
+        mediator == null ? 'افتح سفارة في بلد تاني الأول' : null,
+        player.treasury >= DiplomacySystem.mediationCost,
+        DiplomacySystem.mediationCost));
+
+    final int baseHere = other.capitalProvince;
+    final bool baseFree = baseHere >= 0 && BaseSystem.at(world, baseHere) == null;
+    final bool baseWanted = baseFree && BaseSystem.acceptsRequest(world, player.id, other.id);
+    final String? baseWhy = atWar
+        ? 'إحنا في حرب معاهم'
+        : !baseFree
+            ? 'فيه قاعدة على المحافظة دي بالفعل'
+            : allied
+                ? null
+                : other.overlord == player.id
+                    ? null
+                    : 'مش هيوافقوا: لازم حلف معاهم، أو تبعية، أو جيشنا ضعف جيشهم';
+    actions.add(_actionRow('requestbase', 'اطلب قاعدة عسكرية', 'قاعدة في عاصمتهم: تموين ومدى أطول',
+        BaseSystem.requestCost, baseWanted && !atWar, baseWhy,
+        player.treasury >= BaseSystem.requestCost, BaseSystem.requestCost));
+    actions.add(_actionRow('war', 'أعلن الحرب', 'حرب مفتوحة', 0, !atWar, atWar ? 'إحنا في حرب معاهم' : null, true, 0));
+
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'country',
+      'tag': other.tag,
+      'name': other.name,
+      'nameArabic': other.nameArabic.isNotEmpty ? other.nameArabic : other.name,
+      'relation': relation,
+      'relationLabel': _relationLabel(relation),
+      'provinces': theirProvinces,
+      'mine': myProvinces,
+      'atWar': atWar,
+      'allied': allied,
+      'stability': other.stability,
+      'power': <String, dynamic>{
+        'army': _armyStrength(world, other.id),
+        'treasury': other.treasury,
+        'allies': other.allies.length,
+        'bloc': world.allianceOf(other.id)?.nameArabic ?? '',
+        'exhaustion': other.warExhaustion,
+        'provinces': theirProvinces,
+      },
+      'stance': _lastStance(world, player.id, other.id),
+      'mediator': mediator?.id ?? 0,
+      'actions': actions,
+      'state': statePayload(),
+    };
+  }
+
+  /// The men a nation has under arms: the first number a country card leads with.
+  int _armyStrength(WorldState world, int nation) {
+    int strength = 0;
+    for (final Army army in world.armies) {
+      if (army.nation == nation) strength += army.strength;
+    }
+    return strength;
+  }
+
+  /// The last thing that happened between the two of us, in the book's words.
+  Json _lastStance(WorldState world, int mine, int theirs) {
+    final List<SimEvent> events =
+        world.events.between(math.max(0, world.tick - 24 * 30 * 24), world.tick);
+    for (int i = events.length - 1; i >= 0; i--) {
+      final SimEvent evt = events[i];
+      final bool between =
+          (evt.actor == theirs && evt.target == mine) || (evt.actor == mine && evt.target == theirs);
+      if (!between) continue;
+      final String text = EventProse.line(world, evt) ?? '';
+      if (text.isEmpty) continue;
+      return <String, dynamic>{
+        'text': text,
+        'when': ArabicText.dateAt(evt.tick),
+        'type': '${evt.type}',
+      };
+    }
+    return <String, dynamic>{'text': '', 'when': '', 'type': ''};
+  }
+
+  /// One country-level action, with the words the card shows and the reason it is
+  /// greyed out.
+  Json _actionRow(String verb, String label, String effect, int cost, bool enabled, String? reason,
+      bool affordable, int price) {
+    String? why = reason;
+    if (why == null && !affordable) why = 'الخزانة مش مكفية: محتاج ${ArabicText.digits(price)}';
+    return <String, dynamic>{
+      'verb': verb,
+      'label': label,
+      'effect': effect,
+      'cost': cost,
+      'enabled': enabled && affordable,
+      'reason': why ?? '',
+    };
+  }
+
+  String _relationLabel(int relation) {
+    if (relation >= 75) return 'حلفاء';
+    if (relation >= 40) return 'ودّ';
+    if (relation >= 10) return 'محايدة';
+    if (relation >= -40) return 'فاترة';
+    if (relation >= -75) return 'معادية';
+    return 'أعداء';
+  }
+
+  // ------------------------------------------------------------------ army and movement
+
+  /// ArmyPanel: the unit card, with the lines the bar prints and the orders it can
+  /// give right now.
+  Json armyPanel(int armyId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final Army? army = _armyById(world, armyId);
+    if (army == null) return _error('no such army');
+    final NationState? owner = world.nation(army.nation);
+    final ProvinceDefinition? at =
+        army.provinceId >= 0 ? _map.provinces[army.provinceId] : null;
+    final String atName = at == null ? '?' : (at.name.isNotEmpty ? at.name : at.nameArabic);
+    final List<String> lines = <String>[
+      'Strength ${ArabicText.digits(army.strength)} k',
+      'Tanks ${ArabicText.digits(army.tanks)} · Planes ${ArabicText.digits(army.planes)} · '
+          'Strength multiplier ×${army.equipmentMultiplier.toStringAsFixed(2)}',
+      'Morale ${ArabicText.digits(army.morale)}/100   ·   Supply ${ArabicText.digits(army.supply)}/100'
+          '   ·   الوقود ${ArabicText.digits(army.fuel)}/${ArabicText.digits(Army.fuelCapacity)}',
+      'At $atName',
+      army.isMoving && army.moveTarget >= 0 && army.moveTarget < _map.provinces.length
+          ? 'Moving to ${_map.provinces[army.moveTarget].name} · ${ArabicText.digits(army.moveProgress)}%'
+          : 'Standing still',
+    ];
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'army',
+      'panel': <String, dynamic>{
+        'army': army.id,
+        'title': 'Army ${owner?.name ?? ''}',
+        'ownerTag': owner?.tag ?? '',
+        'lines': lines,
+        'mine': army.nation == world.playerNation,
+        'equipmentArabic': _equipmentArabic(army),
+        'typeArabic': _armyTypeArabic(army),
+        'actions': _armyActions(world, army),
+      },
+    };
+  }
+
+  List<Json> _armyActions(WorldState world, Army army) {
+    final NationState? player = world.nation(world.playerNation);
+    final bool mine = player != null && army.nation == player.id;
+    final List<Json> actions = <Json>[];
+    Army? other;
+    for (final Army here in world.armies) {
+      if (here.provinceId != army.provinceId) continue;
+      if (here.id == army.id || here.nation != army.nation) continue;
+      other = here;
+      break;
+    }
+    actions.add(<String, dynamic>{
+      'verb': 'merge',
+      'label': 'Merge with the other army',
+      'enabled': mine && other != null,
+      'hint': other == null ? 'No other army here' : 'It adds its strength to your army',
+      'into': other?.id ?? -1,
+    });
+    actions.add(<String, dynamic>{
+      'verb': 'disband',
+      'label': 'Disband army',
+      'enabled': mine,
+      'hint': mine ? 'The men return to the population' : 'Not your army',
+    });
+    if (player != null) {
+      final bool industry = Armament.hasMilitaryIndustry(world, player.id);
+      final bool tankFull = army.tanks >= Armament.maxTanks;
+      final bool planeFull = army.planes >= Armament.maxPlanes;
+      String tankHint = 'Not your army';
+      String planeHint = 'Not your army';
+      if (mine) {
+        tankHint = !industry
+            ? 'Needs a military factory in one of your provinces'
+            : tankFull
+                ? 'Maximum tanks in one army'
+                : player.treasury < Armament.tankCost
+                    ? 'Treasury is short: needs ${ArabicText.digits(Armament.tankCost)}'
+                    : Armament.explain(true);
+        planeHint = !industry
+            ? 'Needs a military factory in one of your provinces'
+            : planeFull
+                ? 'Maximum planes in one army'
+                : player.treasury < Armament.planeCost
+                    ? 'Treasury is short: needs ${ArabicText.digits(Armament.planeCost)}'
+                    : Armament.explain(false);
+      }
+      actions.add(<String, dynamic>{
+        'verb': 'tanks',
+        'label': 'Buy a tank',
+        'enabled': mine && industry && !tankFull && player.treasury >= Armament.tankCost,
+        'hint': tankHint,
+      });
+      actions.add(<String, dynamic>{
+        'verb': 'planes',
+        'label': 'Buy a plane',
+        'enabled': mine && industry && !planeFull && player.treasury >= Armament.planeCost,
+        'hint': planeHint,
+      });
+    }
+    return actions;
+  }
+
+  /// MovePreview: the route the engine would actually walk, hop by hop, with the
+  /// hours, the kilometres and the fuel it costs.
+  Json movePreview(int armyId, int provinceId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final Army? army = _armyById(world, armyId);
+    if (army == null) return _error('no such army');
+    final NationState? owner = world.nation(army.nation);
+    final ProvinceState? to = provinceId >= 0 && provinceId < world.provinces.length
+        ? world.provinces[provinceId]
+        : null;
+    final int ticksPerProvince = math.max(1, _config.baseMoveTicksPerProvince);
+
+    final List<int> path = <int>[];
+    int cursor = army.provinceId;
+    bool found = false;
+    for (int guard = 0; guard < 400; guard++) {
+      final int hop = MovementSystem.nextHopToward(sim, army.nation, cursor, provinceId, 4000);
+      if (hop < 0) break;
+      path.add(hop);
+      cursor = hop;
+      if (hop == provinceId) {
+        found = true;
+        break;
+      }
+    }
+
+    double km = 0;
+    if (to != null && found) {
+      int previous = army.provinceId;
+      for (final int stop in path) {
+        km += _distanceKm(_map.provinces[previous], _map.provinces[stop]);
+        previous = stop;
+      }
+    }
+
+    final List<Json> stops = <Json>[];
+    for (final int stopId in path) {
+      final ProvinceState stop = world.provinces[stopId];
+      stops.add(<String, dynamic>{
+        'id': stopId,
+        'name': stop.name,
+        'lon': _map.provinces[stopId].centerLon,
+        'lat': _map.provinces[stopId].centerLat,
+        'building': _buildingLabel(stop.building),
+        'roads': Buildings.movementBonus(stop.building) > 0,
+      });
+    }
+
+    final int hours = path.length * ticksPerProvince;
+    final List<double>? position = BridgeSupport.positionOf(sim, army);
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'movepreview',
+      'unit': <String, dynamic>{
+        'lon': position == null ? 0.0 : BridgeSupport.round4(position[0]),
+        'lat': position == null ? 0.0 : BridgeSupport.round4(position[1]),
+        'id': army.id,
+        'tag': owner?.tag ?? '',
+        'name': owner?.name ?? 'Army',
+        'nameArabic': owner?.nameArabic ?? '',
+        'strength': army.strength,
+        'morale': army.morale,
+        'supply': army.supply,
+        'tanks': army.tanks,
+        'planes': army.planes,
+        'equipmentArabic': _equipmentArabic(army),
+        'typeArabic': _armyTypeArabic(army),
+        'stance': army.stance,
+        'stanceArabic': StanceSystem.nameArabic(army.stance),
+        'useRoads': army.useRoads,
+        'moving': army.isMoving,
+        'progress': army.moveProgress,
+        'fuel': army.fuel,
+        'fastPace': army.fastPace,
+        'fuelCapacity': Army.fuelCapacity,
+        'fuelPerProvince': _config.fuelPerProvince,
+        'ticksPerProvince': ticksPerProvince,
+      },
+      'destination': to == null
+          ? null
+          : <String, dynamic>{
+              'id': provinceId,
+              'name': to.name,
+              'lon': _map.provinces[provinceId].centerLon,
+              'lat': _map.provinces[provinceId].centerLat,
+              'owner': world.nation(to.owner)?.name ?? 'Neutral',
+            },
+      'reachable': found,
+      'reason': found ? '' : (to == null ? 'no destination' : 'no route to ${to.name}'),
+      'route': stops,
+      'hops': path.length,
+      'km': double.parse(km.toStringAsFixed(1)),
+      'hours': hours,
+      'days': double.parse((hours / 24.0).toStringAsFixed(1)),
+    };
+  }
+
+  Army? _armyById(WorldState world, int id) {
+    for (final Army army in world.armies) {
+      if (army.id == id) return army;
+    }
+    return null;
+  }
+
+  double _distanceKm(ProvinceDefinition a, ProvinceDefinition b) {
+    final double lat1 = a.centerLat * math.pi / 180.0;
+    final double lat2 = b.centerLat * math.pi / 180.0;
+    final double dLat = lat2 - lat1;
+    final double dLon = (b.centerLon - a.centerLon) * math.pi / 180.0;
+    final double h = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1) * math.cos(lat2) * math.sin(dLon / 2) * math.sin(dLon / 2);
+    return 6371.0 * 2 * math.asin(math.min(1, math.sqrt(h)));
   }
 
   // ------------------------------------------------------------------ internals
