@@ -18,6 +18,8 @@ import '../sim/diplomacy/espionage_system.dart';
 import '../sim/diplomacy/peace_terms.dart';
 import '../sim/diplomacy/war_score.dart';
 import '../sim/narrative/event_prose.dart';
+import '../sim/narrative/explanation_panel.dart';
+import '../sim/ai/utility_brain.dart';
 import '../sim/diplomacy/ally_betrayal.dart';
 import '../sim/military/navy.dart';
 import '../sim/military/movement_system.dart';
@@ -181,6 +183,8 @@ class GameBridge {
         return _json(focusPanel());
       case 'coalition':
         return _json(coalitionPanel());
+      case 'why':
+        return _json(whyPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2736,6 +2740,90 @@ class GameBridge {
       if (sim.sea.count(p) > 0) coast++;
     }
     return coast;
+  }
+
+  /// WhyPanel: the last hostile decision against the player, explained from the
+  /// scores the AI recorded, not from a sentence written afterwards.
+  Json whyPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    final WorldState world = sim.world;
+    final List<DecisionRecord> records = world.decisions.all;
+    Explanation? explanation;
+    for (int i = records.length - 1; i >= 0 && explanation == null; i--) {
+      final DecisionRecord record = records[i];
+      if (record.targetNation != world.playerNation) continue;
+      if (record.nation == world.playerNation) continue;
+      if (record.action != ActionType.attackProvince) continue;
+      explanation = ExplanationPanel.explain(world, record.nation, world.playerNation, record.action);
+    }
+    for (int i = records.length - 1; i >= 0 && explanation == null; i--) {
+      final DecisionRecord record = records[i];
+      if (record.targetNation != world.playerNation) continue;
+      if (record.nation == world.playerNation) continue;
+      explanation = ExplanationPanel.explain(world, record.nation, world.playerNation, record.action);
+    }
+    if (explanation == null) {
+      return <String, dynamic>{
+        'ok': true,
+        'kind': 'why',
+        'why': <String, dynamic>{
+          'title': 'Why did it attack me?',
+          'empty': true,
+          'lines': <String>['No hostile decision against you yet. Every decision any nation takes is logged.'],
+          'linesArabic': <String>[
+            'مفيش قرار عدائي ضدك لحد دلوقتي. كل قرار أي دولة بتاخده بيتسجل، فلما يحصل هتلاقي تفاصيله هنا.'
+          ],
+          'factors': <Json>[],
+          'alternatives': <Json>[],
+          'counterfactuals': <String>[],
+        },
+      };
+    }
+    final List<Json> factors = <Json>[];
+    for (final ExplainedFactor factor in explanation.factors) {
+      factors.add(<String, dynamic>{
+        'label': factor.label,
+        'labelArabic': factor.labelArabic,
+        'points': double.parse(factor.points.toStringAsFixed(1)),
+      });
+    }
+    final List<Json> alternatives = <Json>[];
+    for (final ExplainedAlternative alternative in explanation.alternatives) {
+      alternatives.add(<String, dynamic>{
+        'label': alternative.label,
+        'labelArabic': alternative.labelArabic,
+        'score': double.parse(alternative.score.toStringAsFixed(1)),
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'why',
+      'why': <String, dynamic>{
+        'title': 'Why did it attack me?',
+        'empty': false,
+        'summary': explanation.summary,
+        'summaryArabic': explanation.summaryArabic,
+        'actor': explanation.nationName,
+        'target': explanation.targetName,
+        'action': explanation.actionLabel,
+        'actionArabic': explanation.actionLabelArabic,
+        'date': explanation.dateText,
+        'score': explanation.scoreText,
+        'weights': <String, dynamic>{
+          'aggression': double.parse(explanation.weightAggression.toStringAsFixed(2)),
+          'caution': double.parse(explanation.weightCaution.toStringAsFixed(2)),
+          'trade': double.parse(explanation.weightTrade.toStringAsFixed(2)),
+          'revenge': double.parse(explanation.weightRevenge.toStringAsFixed(2)),
+        },
+        'factors': factors,
+        'alternatives': alternatives,
+        'counterfactuals': explanation.counterfactuals,
+        'counterfactualsArabic': explanation.counterfactualsArabic,
+        'lines': <String>[explanation.summary],
+        'linesArabic': <String>[explanation.summaryArabic],
+      },
+    };
   }
 
   // ------------------------------------------------------------------ internals
