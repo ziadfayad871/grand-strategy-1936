@@ -78,8 +78,8 @@ class CoachCard extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 360),
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        constraints: const BoxConstraints(maxWidth: 300),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(
           color: kPanelHigh,
           borderRadius: BorderRadius.circular(10),
@@ -100,7 +100,7 @@ class CoachCard extends StatelessWidget {
                 Expanded(
                   child: Directionality(
                     textDirection: text.direction,
-                    child: Text(step.title, style: ink(14, weight: FontWeight.w700)),
+                    child: Text(step.title, style: ink(13, weight: FontWeight.w700)),
                   ),
                 ),
               ],
@@ -108,7 +108,7 @@ class CoachCard extends StatelessWidget {
             const SizedBox(height: 4),
             Directionality(
               textDirection: text.direction,
-              child: Text(step.body, style: ink(12, color: kInk)),
+              child: Text(step.body, style: ink(11, color: kInk)),
             ),
             const SizedBox(height: 8),
             Row(
