@@ -23,9 +23,16 @@ import '../sim/military/stance_system.dart';
 import '../sim/narrative/arabic_text.dart';
 import '../sim/sim_events.dart';
 import '../sim/sim_model.dart';
-import '../sim/sim_systems/economy_system.dart';
+import '../sim/economy/resources.dart';
+import '../sim/economy/water_system.dart';
+import '../sim/economy/production_system.dart';
+import '../sim/politics/press_system.dart';
+import '../sim/sim_systems/election_system.dart';
+import '../sim/world/parties.dart';
 import '../sim/simulation.dart';
 import '../sim/simulation_config.dart';
+import '../sim/economy/central_bank.dart';
+import '../sim/sim_systems/economy_system.dart';
 import '../sim/economy/buildings.dart';
 import '../sim/world/armament.dart';
 import '../sim/world/base_system.dart';
@@ -124,6 +131,16 @@ class GameBridge {
         return _json(factionsPanel());
       case 'diplomacy':
         return _json(diplomacyPanel());
+      case 'water':
+        return _json(waterPanel());
+      case 'resources':
+        return _json(resourcesPanel());
+      case 'bank':
+        return _json(bankPanel());
+      case 'press':
+        return _json(pressPanel());
+      case 'politics':
+        return _json(politicsPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -1789,6 +1806,214 @@ class GameBridge {
         'enabled': enabled,
         'hint': hint,
       };
+
+  // ------------------------------------------------------------------ economy and home politics
+
+  /// WaterPanel: what the country's water reaches against what it needs, the
+  /// dams, and the provinces where the shortage actually bites.
+  Json waterPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final NationState? player = sim.world.nation(sim.world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final WaterReport report = WaterSystem.of(sim, player);
+    final List<Json> dams = <Json>[];
+    for (final ProvinceState dam in report.dams) {
+      dams.add(<String, dynamic>{
+        'name': dam.name,
+        'nameAr': dam.nameArabic,
+        'finished': dam.buildProgress >= 100,
+        'progress': dam.buildProgress,
+      });
+    }
+    final List<Json> stressed = <Json>[];
+    for (final ProvinceState province in report.stressed) {
+      final double need = math.max(1.0, province.population / _config.peoplePerWaterUnit);
+      final double supply = ProductionSystem.waterOutput(sim, province);
+      stressed.add(<String, dynamic>{
+        'name': province.name,
+        'nameAr': province.nameArabic,
+        'percent': (math.min(100.0, supply / need * 100.0)).round(),
+        'population': province.population,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'water',
+      'supply': report.supply.round(),
+      'need': report.need.round(),
+      'percent': report.percent.round(),
+      'dams': dams,
+      'stressed': stressed,
+      'damBonus': ((ProductionSystem.damOwnBonus - 1) * 100).round(),
+      'damCost': ((1 - ProductionSystem.damNeighbourCost) * 100).round(),
+    };
+  }
+
+  /// ResourcesPanel: what the country digs up against what it needs.
+  Json resourcesPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<ResourceLine> lines = Resources.compute(world, player);
+    final List<Json> rows = <Json>[];
+    for (int k = 0; k < Resources.kindCount; k++) {
+      final int biggest = Resources.biggestProducer(world, player, k);
+      rows.add(<String, dynamic>{
+        'name': Resources.namesEn[k],
+        'nameAr': Resources.namesAr[k],
+        'output': double.parse(lines[k].output.toStringAsFixed(1)),
+        'need': double.parse(lines[k].need.toStringAsFixed(1)),
+        'ratio': double.parse(lines[k].ratio.toStringAsFixed(3)),
+        'top': biggest >= 0 ? world.provinces[biggest].name : '',
+        'topAr': biggest >= 0 ? world.provinces[biggest].nameArabic : '',
+      });
+    }
+    double surplus = 0;
+    for (int k = 0; k < Resources.kindCount; k++) {
+      if (lines[k].output > lines[k].need) surplus += lines[k].output - lines[k].need;
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'resources',
+      'rows': rows,
+      'weapons': (Resources.weaponsMultiplier(lines) * 100).round(),
+      'goods': (Resources.goodsMultiplier(lines) * 100).round(),
+      'surplus': double.parse(surplus.toStringAsFixed(1)),
+      'tag': player.tag,
+    };
+  }
+
+  /// BankPanel: the rate, the inflation it produces, and what it does to income.
+  Json bankPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final int target = CentralBank.baseInflation +
+        (player.treasury < 0 ? CentralBank.deficitInflation : 0) -
+        (player.interestRate - CentralBank.neutralRate);
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'bank',
+      'rate': player.interestRate,
+      'neutral': CentralBank.neutralRate,
+      'inflation': player.inflation,
+      'incomeMultiplier': double.parse(CentralBank.incomeMultiplier(world, player.id).toStringAsFixed(3)),
+      'target': math.max(0, math.min(40, target)),
+      'high': CentralBank.highInflation,
+      'history': player.inflationHistory,
+      'treasury': player.treasury,
+      'stability': player.stability,
+    };
+  }
+
+  /// PressPanel: every story trending now, why it is running, and the two
+  /// answers the government has.
+  Json pressPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    PressSystem.recompute(world, player);
+    final List<PressItem> stories = PressSystem.forNation(world, player.id);
+    final List<Json> rows = <Json>[];
+    for (final PressItem story in stories) {
+      rows.add(<String, dynamic>{
+        'kind': story.kind,
+        'name': PressSystem.nameArabicOf(story.kind),
+        'heat': story.heat,
+        'why': _pressReason(world, player, story.kind),
+        'stabilityCost': PressSystem.monthlyStabilityLoss,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'press',
+      'stories': rows,
+      'count': rows.length,
+      'addressCost': PressSystem.addressCost,
+      'addressGain': PressSystem.addressStability,
+      'muzzleCost': PressSystem.muzzleCost,
+      'muzzleLoss': PressSystem.muzzleStability,
+      'muzzles': player.pressMuzzles,
+      'reputation': double.parse(player.reputationScore().toStringAsFixed(2)),
+      'canAct': rows.isNotEmpty,
+      'treasury': player.treasury,
+    };
+  }
+
+  /// Why a story is running, in the player's words, from the numbers behind it.
+  String _pressReason(WorldState world, NationState player, int kind) {
+    if (kind == PressSystem.prices) return 'الضرايب ${ArabicText.digits(player.taxRate)}%';
+    if (kind == PressSystem.war) return 'إجهاد الحرب ${ArabicText.digits(player.warExhaustion)}';
+    if (kind == PressSystem.unrest) {
+      int unrest = 0;
+      int held = 0;
+      for (final ProvinceState province in world.provinces) {
+        if (province.controller != player.id) continue;
+        unrest += province.unrest;
+        held++;
+      }
+      return 'متوسط الاضطراب ${ArabicText.digits(held > 0 ? unrest ~/ held : 0)}';
+    }
+    return 'السمعة ${ArabicText.digits((player.reputationScore() * 100).round())}%';
+  }
+
+  /// PoliticsPanel: the government, the parties, the next election and what the
+  /// country did lately.
+  Json politicsPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final bool republic = player.government == Government.republic;
+    final List<Json> parties = <Json>[];
+    for (int i = 0; i < Parties.count; i++) {
+      parties.add(<String, dynamic>{
+        'name': Parties.nameOf(i),
+        'nameArabic': Parties.nameArabicOf(i),
+        'share': player.partyShare[i],
+        'ruling': i == player.rulingParty,
+      });
+    }
+    final List<Json> recent = <Json>[];
+    final List<SimEvent> events = world.events.all;
+    for (int i = events.length - 1; i >= 0 && recent.length < 6; i--) {
+      final SimEvent evt = events[i];
+      final String? text = EventProse.line(world, evt);
+      if (text == null || text.isEmpty) continue;
+      recent.add(<String, dynamic>{
+        'text': text,
+        'when': ArabicText.dateAt(evt.tick),
+        'type': '${evt.type}',
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'politics',
+      'government': Governments.nameOf(player.government),
+      'governmentArabic': Governments.nameArabicOf(player.government),
+      'electionCost': ElectionSystem.turnoutCost,
+      'canCallElection': republic,
+      'stability': player.stability,
+      'exhaustion': player.warExhaustion,
+      'reputation': double.parse(player.reputationScore().toStringAsFixed(1)),
+      'holdsElections': republic,
+      'rulingParty': Parties.nameOf(player.rulingParty),
+      'rulingPartyArabic': Parties.nameArabicOf(player.rulingParty),
+      'nextElection': republic && player.nextElectionTick > 0
+          ? ArabicText.dateAt(player.nextElectionTick)
+          : '',
+      'parties': parties,
+      'recent': recent,
+    };
+  }
 
   // ------------------------------------------------------------------ internals
 
