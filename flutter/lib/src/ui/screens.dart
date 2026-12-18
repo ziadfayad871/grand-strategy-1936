@@ -371,6 +371,10 @@ class _MapScreenState extends State<MapScreen> {
                         owners: owners,
                         controllers: controllers,
                         armyTokens: _tokens(),
+                        highlightedArmy: c.selectedOwnArmy?['id'] as int? ?? -1,
+                        marchTarget: c.selectedOwnArmy?['moveTarget'] as int? ?? -1,
+                        constructionProvince: c.provinceCard?['underConstruction'] == true
+                            ? c.selectedProvince : -1,
                         onProvinceTap: c.tapProvince,
                         onCountryTap: c.openCountryById,
                       ),
@@ -727,14 +731,6 @@ class _BottomBar extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: <Widget>[
-          // The province box already carries recruit, build and country. The
-          // strip keeps only what it does not: the army's move, the war, and the
-          // next month - which is how little chrome AoC puts under the map.
-          _BarButton(
-            label: text.move,
-            enabled: controller.selectedArmy >= 0 && card != null,
-            onTap: () => controller.previewMove(controller.selectedProvince),
-          ),
           _BarButton(
             label: text.war,
             enabled: true,

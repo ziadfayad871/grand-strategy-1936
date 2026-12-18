@@ -25,6 +25,9 @@ class MapCanvas extends StatefulWidget {
   final List<int>? owners;
   final List<int>? controllers;
   final List<ArmyToken> armyTokens;
+  final int highlightedArmy;
+  final int marchTarget;
+  final int constructionProvince;
 
   /// Which script the map's names are written in. AoC's map labels are Latin, and
   /// that is the look he picked; the interface stays Arabic. This is the single
@@ -41,6 +44,9 @@ class MapCanvas extends StatefulWidget {
     this.owners,
     this.controllers,
     this.armyTokens = const [],
+    this.highlightedArmy = -1,
+    this.marchTarget = -1,
+    this.constructionProvince = -1,
     this.latinNames = true,
   });
 
@@ -281,6 +287,9 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               owners: widget.owners,
               controllers: widget.controllers,
               armyTokens: widget.armyTokens,
+              highlightedArmy: widget.highlightedArmy,
+              marchTarget: widget.marchTarget,
+              constructionProvince: widget.constructionProvince,
               pathOf: _paths.pathOf,
               outlines: _outlines,
               labels: _labels,

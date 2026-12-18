@@ -9,6 +9,7 @@ import 'package:flutter/services.dart' show ByteData, rootBundle;
 import '../bridge/game_bridge.dart';
 import 'save_store.dart';
 import '../map/province_map.dart';
+import '../sim/economy/buildings.dart';
 import 'coach.dart';
 
 enum Phase { loading, start, pick, playing, failed }
@@ -155,6 +156,11 @@ class GameController extends ChangeNotifier {
 
   /// One order: the same verb the WebView bridge takes.
   void order(String verb, [Json args = const <String, dynamic>{}]) {
+    _applyOrder(verb, args);
+    notifyListeners();
+  }
+
+  Json _applyOrder(String verb, Json args) {
     final Json answer = _call(verb, args);
     _absorbState(answer);
     if (answer['accepted'] == false || answer['ok'] == false) {
@@ -162,13 +168,64 @@ class GameController extends ChangeNotifier {
       if (text is String && text.isNotEmpty) message = text;
     }
     _refreshOpenCards();
+    return answer;
+  }
+
+  bool get canRecruitHere =>
+      provinceCard?['controllerTag'] != null && provinceCard?['controllerTag'] == player?['tag'];
+  bool get canBuildHere => canRecruitHere && provinceCard?['building'] == 'Nothing';
+
+  Json? get selectedOwnArmy {
+    if (selectedArmy < 0) return null;
+    for (final Json army in armies) {
+      if (army['id'] == selectedArmy && army['mine'] == true) return army;
+    }
+    return null;
+  }
+
+  bool get canMoveHere {
+    final Json? army = selectedOwnArmy;
+    return provinceCard != null && army != null && selectedProvince >= 0 &&
+        selectedProvince != army['province'] && selectedProvince != army['moveTarget'];
+  }
+
+  void recruitHere() {
+    if (!canRecruitHere || resolvingTurn) return;
+    final Json answer = _applyOrder('recruit', {'province': selectedProvince, 'strength': 10});
+    if (answer['accepted'] == true) {
+      selectedArmy = (answer['affectedArmyId'] as int?) ?? -1;
+      armyCard = null;
+      message = arabic ? 'اتجنّد الجيش' : 'Army recruited';
+    }
+    notifyListeners();
+  }
+
+  void buildHere() {
+    if (!canBuildHere || resolvingTurn) return;
+    final Json answer = _applyOrder('build', {
+      'province': selectedProvince,
+      'kind': BuildingKind.civilianFactory,
+    });
+    if (answer['accepted'] == true) {
+      message = arabic ? 'بدأ بناء المصنع' : 'Factory construction started';
+    }
+    notifyListeners();
+  }
+
+  void moveHere() {
+    if (!canMoveHere || resolvingTurn) return;
+    final Json answer = _applyOrder('move', {'army': selectedArmy, 'province': selectedProvince});
+    if (answer['accepted'] == true) {
+      message = arabic ? 'اتحدد مسار الجيش' : 'March ordered';
+    }
     notifyListeners();
   }
 
   void tapProvince(int id) {
     coach.advanceTo(1);
     selectedProvince = id;
-    selectedArmy = -1;
+    if (selectedOwnArmy == null) selectedArmy = -1;
+    armyCard = null;
     provinceCard = _call('selectprovince', <String, dynamic>{'id': id});
     countryCard = null;
     notifyListeners();
@@ -191,11 +248,6 @@ class GameController extends ChangeNotifier {
     selectedArmy = id;
     armyCard = _call('selectarmy', <String, dynamic>{'id': id});
     notifyListeners();
-  }
-
-  void previewMove(int province) {
-    if (selectedArmy < 0) return;
-    order('move', <String, dynamic>{'army': selectedArmy, 'province': province});
   }
 
   void openWarScreen() {

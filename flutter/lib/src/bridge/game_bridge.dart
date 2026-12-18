@@ -729,6 +729,7 @@ class GameBridge {
     final Json response = stateResponse();
     response['accepted'] = result.outcome == CommandOutcome.accepted;
     response['outcome'] = result.outcome;
+    if (result.affectedArmyId >= 0) response['affectedArmyId'] = result.affectedArmyId;
     response['message'] = _lastMessage;
     return response;
   }
@@ -817,6 +818,7 @@ class GameBridge {
       'occupied': province.isOccupied,
       'capital': province.isCapital,
       'building': _buildingLabel(province.building),
+      'underConstruction': province.building != BuildingKind.none && province.buildProgress < 100,
       'buildProgress': province.buildProgress,
       'population': province.population,
       'wealth': province.wealth,

@@ -373,6 +373,9 @@ class MapPainter extends CustomPainter {
   final List<int>? owners;
   final List<int>? controllers;
   final List<ArmyToken> armyTokens;
+  final int highlightedArmy;
+  final int marchTarget;
+  final int constructionProvince;
   final Path Function(int index) pathOf;
   final CountryOutlineCache? outlines;
   final MapLabelCache? labels;
@@ -388,6 +391,9 @@ class MapPainter extends CustomPainter {
     this.owners,
     this.controllers,
     this.armyTokens = const <ArmyToken>[],
+    this.highlightedArmy = -1,
+    this.marchTarget = -1,
+    this.constructionProvince = -1,
     this.outlines,
     this.labels,
     this.style = const MapStyle(
@@ -417,8 +423,45 @@ class MapPainter extends CustomPainter {
     final double scale = view.scale;
     _paintVectors(canvas, size);
     _paintSelection(canvas, scale);
+    _paintOrders(canvas);
     _paintLabels(canvas, size);
     _paintArmies(canvas, scale);
+  }
+
+  Offset _provincePoint(int id) {
+    final ProvinceDefinition province = map.provinces[id];
+    return view.worldToScreen(view.project(province.centerLon, province.centerLat, map));
+  }
+
+  void _paintOrders(Canvas canvas) {
+    final Paint gold = Paint()
+      ..color = const Color(MapPalette.selectionColor)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    if (marchTarget >= 0 && marchTarget < map.provinceCount) {
+      for (final ArmyToken army in armyTokens) {
+        if (army.id != highlightedArmy) continue;
+        final Offset from = view.worldToScreen(army.worldPoint);
+        final Offset to = _provincePoint(marchTarget);
+        canvas.drawLine(from, to, Paint()
+          ..color = const Color(0xEE17130F)
+          ..strokeWidth = 4);
+        canvas.drawLine(from, to, gold);
+        canvas.drawCircle(to, 4, gold);
+        break;
+      }
+    }
+    if (constructionProvince >= 0 && constructionProvince < map.provinceCount) {
+      final Offset point = _provincePoint(constructionProvince) + const Offset(0, -12);
+      final Path badge = Path()
+        ..moveTo(point.dx, point.dy - 6)
+        ..lineTo(point.dx + 6, point.dy)
+        ..lineTo(point.dx, point.dy + 6)
+        ..lineTo(point.dx - 6, point.dy)
+        ..close();
+      canvas.drawPath(badge, Paint()..color = const Color(0xFF211B13));
+      canvas.drawPath(badge, gold);
+    }
   }
 
   /// Army markers: a dot per army at the point the engine says it stands on, in
@@ -438,6 +481,12 @@ class MapPainter extends CustomPainter {
       fill.color = Color(palette.colorForOwner(token.nation));
       canvas.drawCircle(token.worldPoint, radius, fill);
       canvas.drawCircle(token.worldPoint, radius, ring);
+      if (token.id == highlightedArmy) {
+        canvas.drawCircle(token.worldPoint, 7 / scale, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 / scale
+          ..color = const Color(MapPalette.selectionColor));
+      }
     }
     canvas.restore();
   }
@@ -746,6 +795,10 @@ class MapPainter extends CustomPainter {
         oldDelegate.view.x != view.x ||
         oldDelegate.view.y != view.y ||
         oldDelegate.selectedProvince != selectedProvince ||
+        oldDelegate.highlightedArmy != highlightedArmy ||
+        oldDelegate.marchTarget != marchTarget ||
+        oldDelegate.constructionProvince != constructionProvince ||
+        oldDelegate.armyTokens != armyTokens ||
         oldDelegate.rasterBase != rasterBase ||
         oldDelegate.owners != owners ||
         oldDelegate.controllers != controllers;

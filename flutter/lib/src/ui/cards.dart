@@ -197,7 +197,12 @@ class ProvinceCard extends StatelessWidget {
           ),
           if (building.isNotEmpty && building != 'Nothing') ...<Widget>[
             const SizedBox(height: 4),
-            _Figure(icon: Icons.home_work, value: building),
+            _Figure(
+              icon: Icons.home_work,
+              value: card['underConstruction'] == true
+                  ? '$building · ${card['buildProgress']}%'
+                  : building,
+            ),
           ],
           // the religion line the WebView card carries, kept as one dim line so the
           // box stays one small box
@@ -231,18 +236,14 @@ class ProvinceCard extends StatelessWidget {
             children: <Widget>[
               _SmallButton(
                 label: text.recruit,
-                onTap: () => controller.order('recruit', <String, dynamic>{
-                  'province': card['province'],
-                  'strength': 10,
-                }),
+                onTap: controller.canRecruitHere ? controller.recruitHere : null,
               ),
               _SmallButton(
                 label: text.build,
-                onTap: () => controller.order('build', <String, dynamic>{
-                  'province': card['province'],
-                  'kind': 3,
-                }),
+                onTap: controller.canBuildHere ? controller.buildHere : null,
               ),
+              if (controller.canMoveHere)
+                _SmallButton(label: text.move, onTap: controller.moveHere),
               _SmallButton(
                 label: text.country,
                 onTap: owner.isEmpty ? null : () => controller.openCountry(owner),
