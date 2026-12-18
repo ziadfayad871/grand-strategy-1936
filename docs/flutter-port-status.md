@@ -38,79 +38,92 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity, with the C# suite as the specification: 327 of 354 cases ported | in progress |
+| M6 | Tests to parity, with the C# suite as the specification: 353 gameplay cases ported; one profiling case intentionally excluded | 438 Dart tests pass across 90 files |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Which C# cases are ported
 
-The C# suite in `src/GrandStrategy.Sim.Tests` holds 354 `[Fact]`/`[Theory]` cases. Each
-Dart test file below takes its cases from the named C# file, one for one; a case that
-needs a change to the Dart engine to pass is a porting bug, not a licence to change the
-expectation.
+The C# suite has 354 `[Fact]` cases. The Dart suite carries 353 named counterparts.
+`ProfilingHasASlotForFactions` is deliberately excluded because the Flutter port does not ship
+the profiler. The full Dart run passed: 438 tests across 90 files in four batches (128 + 107 + 113 + 90).
 
 | C# file | Cases | Ported |
 |---|---|---|
 | M1_WorldMapTests | 14 | yes |
 | M2_ArmySupplyCombatTests | 6 | yes |
 | M3_ClockAndSaveTests | 5 | yes |
+| M4_UtilityAiTests | 4 | yes |
+| M5_ExplanationTests | 3 | yes |
 | M6_DiplomacyEspionageTests | 6 | yes |
+| M7_ScenarioChallengeTests | 4 | yes |
+| M8_CatchUpTests | 3 | yes |
+| M9_SharedWorldTests | 3 | yes |
+| M10_NarrativeTests | 2 | yes |
+| M11_ModernEraTests | 5 | yes |
+| M12_AiWarTests | 2 | yes |
+| M12_ProvinceNameTests | 2 | yes |
+| M13_NarrativeTests | 4 | yes |
 | M14_ClaimsAndTruceTests | 11 | yes |
+| M14_GroundCostsTests | 1 | yes |
+| M15_AllianceAndBlockadeTests | 4 | yes |
 | M15_EconomyTests | 4 | yes |
+| M16_ChokepointsTests | 3 | yes |
+| M16_FocusTests | 4 | yes |
 | M17_GovernmentTests | 5 | yes |
 | M18_BuildCatalogueTests | 4 | yes |
 | M19_MinistryTests | 5 | yes |
 | M20_SubjectTests | 6 | yes |
 | M21_BatchBuildTests | 6 | yes |
 | M22_ReligionTests | 6 | yes |
+| M23_NuclearTests | 6 | yes |
 | M24_ArmamentTests | 6 | yes |
 | M25_SubjugationTests | 7 | yes |
+| M26_AiPlaysTests | 5 | yes |
 | M27_DemandDeadlineTests | 5 | yes |
+| M28_GeneralLoyaltyTests | 4 | yes |
+| M28_SubjectListTests | 5 | yes |
+| M29_ElectionTests | 3 | yes |
 | M29_PeaceTermsTests | 7 | yes |
 | M30_CheatTests | 7 | yes |
-| M31_AllianceTests | 5 | yes |
-| M32_DifficultyTests | 5 | yes |
-| M33_RecruitOrderTests | 5 | yes |
-| M35_DemographyTests | 5 | yes |
-| M36_BaseTests | 9 | yes |
-| M37_ResearchTreeTests | 6 | yes |
-| M38_FuelTests | 8 | yes |
-| M39_ElectionTests | 2 | yes |
-| M39_ResearchTests | 5 | yes |
-| M40_PressTests | 5 | yes |
-| M41_CentralBankTests | 5 | yes |
-| M42_ResourcesTests | 7 | yes |
-| M46_SocietyTests | 5 | yes |
-| M16_ChokepointsTests | 3 | yes |
-| M28_SubjectListTests | 5 | yes |
 | M30_MissileTests | 3 | yes |
+| M31_AllianceTests | 5 | yes |
 | M31_TradeTests | 3 | yes |
 | M32_AllianceScreenTests | 5 | yes |
 | M32_CourtTests | 3 | yes |
+| M32_DifficultyTests | 5 | yes |
 | M33_OrganizationTests | 5 | yes |
+| M33_RecruitOrderTests | 5 | yes |
 | M33_UnrestTests | 3 | yes |
+| M34_ArabicExplanationTests | 2 | yes |
 | M34_DebtTests | 5 | yes |
+| M35_DemographyTests | 5 | yes |
 | M35_RelationTests | 3 | yes |
-| M41_StanceAndRoadsTests | 3 | yes |
-| M45_WorldEditorTests | 5 | yes |
-
-| M23_NuclearTests | 6 | yes |
+| M36_BaseTests | 9 | yes |
 | M36_CountryActionTests | 4 | yes |
 | M37_NavyTests | 6 | yes |
+| M37_ResearchTreeTests | 8 | yes |
+| M38_AirTests | 5 | yes |
 | M38_EmbassyTests | 6 | yes |
+| M38_FuelTests | 8 | yes |
+| M39_ResearchTests | 5 | yes |
+| M39_SupplyEffectTests | 2 | yes |
+| M40_MarchingPositionTests | 2 | yes |
+| M40_PressTests | 5 | yes |
+| M41_CentralBankTests | 5 | yes |
+| M41_StanceAndRoadsTests | 3 | yes |
+| M42_FactionsAndHybridWarTests | 6 | 5 of 6; profiling excluded |
+| M42_ResourcesTests | 7 | yes |
 | M43_WaterTests | 4 | yes |
 | M44_CustomsTests | 4 | yes |
+| M45_FrontAndTimelineTests | 2 | yes |
+| M45_WorldEditorTests | 5 | yes |
+| M46_PolicyAndMarchTests | 2 | yes |
+| M46_SocietyTests | 5 | yes |
+| M47_BetrayalTests | 6 | yes |
 | M48_IndustryTests | 5 | yes |
 | M49_InfrastructureTests | 3 | yes |
-| M51_PeopleMemoryTests | 3 | yes |
-| M42_FactionsAndHybridWarTests | 6 | 5 of 6 - ProfilingHasASlotForFactions is not ported (no profiler in the port) |
-| M45_FrontAndTimelineTests | 2 | yes |
-| M47_BetrayalTests | 6 | yes |
 | M50_DecisionCardTests | 5 | yes |
-
-327 of 354. What is left: M9_SharedWorldTests (3 cases - the shared-world host has no Dart
-counterpart yet), and one M11 modern-campaign save case; the rest of the C# suite is ported
-case for case. Next, heaviest first: M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests,
-M27_DemandDeadlineTests, then the smaller remaining files.
+| M51_PeopleMemoryTests | 3 | yes |
 
 ## The map, and what it is aiming at
 
@@ -223,7 +236,7 @@ per thing you select, and the map is the screen.
 ```
 export PATH=$HOME/flutter/bin:$PATH
 cd flutter
-flutter test          # 418 tests (run in two chunks on a small box)
+flutter test          # split into batches if the runner has a time limit
 flutter analyze lib
 ```
 
