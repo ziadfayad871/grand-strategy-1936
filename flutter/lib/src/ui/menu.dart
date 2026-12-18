@@ -327,6 +327,7 @@ class PanelSheet extends StatelessWidget {
           border: Border.all(color: const Color(0xFF3A3226)),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Row(
@@ -338,10 +339,13 @@ class PanelSheet extends StatelessWidget {
                 ),
               ],
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 520),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+                ),
               ),
             ),
           ],

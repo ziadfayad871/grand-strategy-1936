@@ -416,9 +416,8 @@ class _MapScreenState extends State<MapScreen> {
                     if (c.panel != null)
                       PositionedDirectional(
                         start: 12,
-                        end: 12,
                         top: 12,
-                        bottom: 12,
+                        width: 560,
                         child: PanelSheet(
                           controller: c,
                           text: t,
