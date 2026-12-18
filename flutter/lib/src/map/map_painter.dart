@@ -106,22 +106,10 @@ class MapPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = const Color(MapPalette.seaColor));
 
     final double scale = view.scale;
-    final bool vector = scale > MapViewport.vectorThreshold;
-
-    if (!vector) {
-      final ui.Image? base = rasterBase;
-      if (base != null) {
-        final Paint paint = Paint()..filterQuality = FilterQuality.low;
-        canvas.drawImageRect(
-          base,
-          const Rect.fromLTWH(0, 0, MapViewport.mapWidth, MapViewport.mapHeight),
-          Rect.fromLTWH(view.x, view.y, MapViewport.mapWidth * scale, MapViewport.mapHeight * scale),
-          paint,
-        );
-      }
-    } else {
-      _paintVectors(canvas, size);
-    }
+    // Vectors at every zoom. The raster base this replaces blurred the provinces
+    // into each other at world zoom and popped when the map crossed the vector
+    // threshold mid-gesture; the paths are cached, so drawing them is cheap.
+    _paintVectors(canvas, size);
     _paintSelection(canvas, scale);
     _paintArmies(canvas, scale);
   }
@@ -178,9 +166,9 @@ class MapPainter extends CustomPainter {
       final double py0 = (map.maxLat - province.maxLat) / spanLat * MapViewport.mapHeight;
       final double py1 = (map.maxLat - province.minLat) / spanLat * MapViewport.mapHeight;
       if (px1 < left || px0 > right || py1 < top || py0 > bottom) continue;
-      // a province smaller than a few screen pixels shows no detail worth a
-      // vector pass; the raster underneath already carries its colour
-      if ((px1 - px0) * scale < 5 || (py1 - py0) * scale < 5) continue;
+      // below a couple of screen pixels a province still has to be filled: there
+      // is no raster underneath any more, and a hole would read as open sea
+      if ((px1 - px0) * scale < 1.5 && (py1 - py0) * scale < 1.5) continue;
 
       final int owner = _ownerOf(i);
       final int controller = _controllerOf(i, owner);
