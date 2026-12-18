@@ -27,6 +27,8 @@ import '../sim/economy/resources.dart';
 import '../sim/economy/customs.dart';
 import '../sim/sim_systems/unrest_system.dart';
 import '../sim/science/research.dart';
+import '../sim/economy/debt.dart';
+import '../sim/world/organization_system.dart';
 import '../sim/world/society.dart';
 import '../sim/world/world_editor.dart';
 import '../sim/economy/infrastructure.dart';
@@ -165,6 +167,12 @@ class GameBridge {
         return _json(unrestPanel());
       case 'research':
         return _json(researchPanel());
+      case 'bases':
+        return _json(basesPanel(_int(args, 'province', -1)));
+      case 'debts':
+        return _json(debtPanel());
+      case 'organizations':
+        return _json(organizationPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2397,6 +2405,173 @@ class GameBridge {
           : (running.nameArabic.isNotEmpty ? running.nameArabic : running.name),
       'currentCost': running?.cost ?? 0,
       'techs': rows,
+    };
+  }
+
+  /// BasesPanel: the base on the ground in front of the player, what a new one
+  /// costs, and every base held or hosted.
+  Json basesPanel(int provinceId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final Json result = <String, dynamic>{
+      'ok': true,
+      'kind': 'bases',
+      'province': provinceId,
+      'buildCost': BaseSystem.buildCost,
+      'requestCost': BaseSystem.requestCost,
+      'airPercent': BaseSystem.airSupportPercent,
+      'airHops': BaseSystem.airSupportHops,
+    };
+    if (provinceId >= 0 && provinceId < world.provinces.length) {
+      final ProvinceState province = world.provinces[provinceId];
+      final NationState? owner = world.nation(province.owner);
+      final MilitaryBase? standing = BaseSystem.at(world, provinceId);
+      result['place'] = province.name;
+      result['ownerTag'] = owner?.tag ?? '';
+      result['ownerName'] = owner?.name ?? '';
+      result['canBuild'] = BaseSystem.canBuildOn(world, player.id, provinceId) && standing == null;
+      result['canAsk'] = owner != null && owner.id != player.id && standing == null;
+      result['affordable'] = player.treasury >= BaseSystem.buildCost;
+      if (standing != null) {
+        result['standing'] = <String, dynamic>{
+          'name': standing.name,
+          'kind': BaseKind.name(standing.kind),
+          'owner': world.nation(standing.owner)?.name ?? '',
+          'host': world.nation(standing.host)?.name ?? '',
+          'mine': standing.owner == player.id,
+          'expel': standing.host == player.id && standing.owner != player.id,
+        };
+      }
+    }
+    final List<Json> kinds = <Json>[];
+    for (int kind = BaseKind.army; kind <= BaseKind.air; kind++) {
+      kinds.add(<String, dynamic>{'kind': kind, 'name': BaseKind.name(kind)});
+    }
+    result['kinds'] = kinds;
+    final List<Json> held = <Json>[];
+    for (final MilitaryBase site in world.bases) {
+      if (site.owner != player.id && site.host != player.id) continue;
+      held.add(<String, dynamic>{
+        'province': site.provinceId,
+        'name': site.name,
+        'kind': BaseKind.name(site.kind),
+        'mine': site.owner == player.id,
+        'hostName': world.nation(site.host)?.name ?? '',
+        'ownerName': world.nation(site.owner)?.name ?? '',
+      });
+    }
+    result['held'] = held;
+    return result;
+  }
+
+  /// DebtPanel: what the country owes, what it has lent, the rate offered, and
+  /// the nations with money to lend.
+  Json debtPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<Json> mine = <Json>[];
+    final List<Json> theirs = <Json>[];
+    int owed = 0;
+    int lent = 0;
+    for (final Loan loan in world.loans) {
+      if (loan.borrower == player.id) {
+        owed += loan.outstanding;
+        mine.add(_loanRow(world, loan, loan.lender == 0 ? 'the IMF' : (world.nation(loan.lender)?.name ?? '')));
+      } else if (loan.lender == player.id) {
+        lent += loan.outstanding;
+        theirs.add(_loanRow(world, loan, world.nation(loan.borrower)?.name ?? ''));
+      }
+    }
+    Organization? fund;
+    for (final Organization organization in world.organizations) {
+      if (organization.id == 'IMF') fund = organization;
+    }
+    final List<Json> offers = <Json>[];
+    for (int i = 1; i < world.nations.length && offers.length < 8; i++) {
+      final NationState? other = world.nation(i);
+      if (other == null || other.isDefeated || other.id == player.id) continue;
+      if (other.isAtWarWith(player.id)) continue;
+      if (world.countControlledBy(other.id) <= 0) continue;
+      if (other.treasury < 50) continue;
+      offers.add(<String, dynamic>{
+        'tag': other.tag,
+        'name': other.name,
+        'rate': DebtSystem.offeredRate(world, other.id),
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'debts',
+      'owed': owed,
+      'lent': lent,
+      'rate': DebtSystem.offeredRate(world, player.id),
+      'imfMember': fund != null && fund.contains(player.id),
+      'imfFloor': DebtSystem.imfTaxFloor,
+      'myLoans': mine,
+      'theirLoans': theirs,
+      'borrowers': offers,
+    };
+  }
+
+  Json _loanRow(WorldState world, Loan loan, String counterparty) => <String, dynamic>{
+        'id': loan.id,
+        'who': counterparty,
+        'principal': loan.principal,
+        'outstanding': loan.outstanding,
+        'rate': loan.ratePermille,
+        'payment': loan.monthlyPayment,
+        'missed': loan.missedPayments,
+        'defaulted': loan.defaulted,
+        'conditions': loan.conditionBreaches,
+      };
+
+  /// OrganizationPanel: the international bodies, what each is worth, and where
+  /// the player stands in it.
+  Json organizationPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    final List<Json> rows = <Json>[];
+    for (final Organization organization in world.organizations) {
+      final List<Json> members = <Json>[];
+      for (final int memberId in organization.members) {
+        final NationState? member = world.nation(memberId);
+        if (member == null) continue;
+        members.add(<String, dynamic>{
+          'tag': member.tag,
+          'name': member.name,
+          'nameArabic': member.nameArabic.isNotEmpty ? member.nameArabic : member.name,
+          'suspended': organization.isSuspended(member.id),
+          'sanctioned': organization.sanctioned.contains(member.id),
+        });
+      }
+      rows.add(<String, dynamic>{
+        'id': organization.id,
+        'name': organization.nameArabic,
+        'kind': organization.kind,
+        'founded': organization.foundedNote,
+        'count': organization.members.length,
+        'tradeBonus': organization.tradeBonus,
+        'stability': organization.stabilityBonus,
+        'member': player != null && organization.contains(player.id),
+        'suspended': player != null && organization.isSuspended(player.id),
+        'sanctioned': player != null && organization.sanctioned.contains(player.id),
+        'members': members,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'organizations',
+      'rows': rows,
+      'sanctioned': player != null && world.isSanctioned(player.id),
+      'incomeMultiplier': player == null ? 1.0 : OrganizationSystem.incomeMultiplier(world, player.id),
     };
   }
 

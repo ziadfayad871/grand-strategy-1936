@@ -173,6 +173,61 @@ class PanelSheet extends StatelessWidget {
     'atRisk': 'معرضين للخطر',
     'wars': 'الحروب',
     'mine': 'عندنا',
+    'name': 'الاسم',
+    'nameArabic': 'بالعربي',
+    'nameAr': 'بالعربي',
+    'share': 'الحصة',
+    'ruling': 'حاكم',
+    'kind': 'النوع',
+    'heat': 'السخونة',
+    'why': 'السبب',
+    'state': 'الحالة',
+    'stateEnglish': 'الحالة بالإنجليزي',
+    'mood': 'المزاج',
+    'influence': 'النفوذ',
+    'danger': 'خطر',
+    'tag': 'الكود',
+    'who': 'الطرف',
+    'principal': 'الأصل',
+    'outstanding': 'المتبقي',
+    'payment': 'القسط',
+    'missed': 'أقساط فايتة',
+    'defaulted': 'متعثر',
+    'conditions': 'شروط اتكسرت',
+    'member': 'عضو',
+    'suspended': 'موقوف',
+    'sanctioned': 'عليه عقوبات',
+    'tradeBonus': 'مكسب التجارة',
+    'founded': 'اتأسس',
+    'label': 'الاسم',
+    'enabled': 'متاح',
+    'effect': 'الأثر',
+    'hint': 'ملاحظة',
+    'verb': 'الأمر',
+    'province': 'الولاية',
+    'unrest': 'القلق',
+    'population': 'السكان',
+    'output': 'الإنتاج',
+    'ratio': 'النسبة',
+    'top': 'أكبر منتج',
+    'topAr': 'أكبر منتج بالعربي',
+    'weaponsPercent': 'نسبة السلاح',
+    'goodsPercent': 'نسبة السلع',
+    'surplus': 'الفايض',
+    'damBonus': 'مكسب السد',
+    'damCost': 'تكلفة الجار',
+    'supplyPercent': 'نسبة التموين',
+    'foodNeed': 'الأكل المطلوب',
+    'waterNeed': 'المياه المطلوبة',
+    'water': 'المياه',
+    'wealth': 'الثروة',
+    'skills': 'المهارة',
+    'competence': 'الكفاءة',
+    'loyalty': 'الولاء',
+    'risk': 'خطر',
+    'strength': 'القوة',
+    'skill': 'المهارة',
+    'id': 'الرقم',
   };
 
   static const Set<String> _skip = <String>{
@@ -200,8 +255,10 @@ class PanelSheet extends StatelessWidget {
       if (_skip.contains(entry.key)) continue;
       final Object? value = entry.value;
       if (value == null) continue;
-      if (value is num || value is String || value is bool) {
-        children.add(_row(_label(entry.key), '$value'));
+      if (value is bool) {
+        children.add(_row(_label(entry.key), value ? 'نعم' : 'لا'));
+      } else if (value is num || value is String) {
+        children.add(_row(_label(entry.key), _value(value)));
       } else if (value is List) {
         final List<Json> rows = value.whereType<Json>().toList();
         if (rows.isEmpty) {
@@ -229,7 +286,7 @@ class PanelSheet extends StatelessWidget {
               children: <Widget>[
                 for (final String column in columns)
                   Expanded(
-                    child: Text('${row[column] ?? ''}',
+                    child: Text(_value(row[column]),
                         overflow: TextOverflow.ellipsis, style: ink(12)),
                   ),
               ],
@@ -242,6 +299,15 @@ class PanelSheet extends StatelessWidget {
   }
 
   String _label(String key) => _labels[key] ?? key;
+
+  /// A cell as it should read: a flag as نعم/لا, a null as a dash, a number as
+  /// its own digits. Never the word "true" on an Arabic screen.
+  String _value(Object? value) {
+    if (value == null) return '—';
+    if (value is bool) return value ? 'نعم' : 'لا';
+    if (value is double) return value == value.roundToDouble() ? '${value.round()}' : '$value';
+    return '$value';
+  }
 
   Widget _row(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
