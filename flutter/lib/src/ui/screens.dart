@@ -409,18 +409,21 @@ class _MapScreenState extends State<MapScreen> {
                       PositionedDirectional(
                         start: 12,
                         top: 12,
-                        width: 420,
-                        child: MenuSheet(
+                        bottom: 12,
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          child: MenuSheet(
                           controller: c,
                           text: t,
-                          onPick: (String verb) {
-                            final List<String>? group = kGroups[verb];
-                            if (group != null) {
-                              c.openGroup(verb, group);
-                            } else {
-                              c.openPanel(verb, _panelTitle(verb, t));
-                            }
-                          },
+                            onPick: (String verb) {
+                              final List<String>? group = kGroups[verb];
+                              if (group != null) {
+                                c.openGroup(verb, group);
+                              } else {
+                                c.openPanel(verb, _panelTitle(verb, t));
+                              }
+                            },
+                          ),
                         ),
                       ),
                     if (c.groupName.isNotEmpty)
@@ -428,52 +431,61 @@ class _MapScreenState extends State<MapScreen> {
                         start: 12,
                         top: 12,
                         bottom: 12,
-                        child: GroupScreen(controller: c, text: t),
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          child: GroupScreen(controller: c, text: t),
+                        ),
                       ),
                     if (c.panel != null && c.panelKind == 'diplomacy')
                       PositionedDirectional(
                         start: 12,
                         top: 12,
                         bottom: 12,
-                        width: 620,
-                        child: DiplomacyScreen(controller: c, text: t),
+                        child: Align(
+                          alignment: AlignmentDirectional.topStart,
+                          child: DiplomacyScreen(controller: c, text: t),
+                        ),
                       ),
                     if (c.panel != null && c.panelKind != 'diplomacy')
                       PositionedDirectional(
                         start: 12,
                         top: 12,
-                        width: 560,
-                        child: PanelSheet(
-                          controller: c,
-                          text: t,
-                          title: c.panelTitle,
-                          payload: c.panel,
-                        ),
-                      ),
-                    if (c.coach.running)
-                      PositionedDirectional(
-                        start: 12,
-                        end: 12,
                         bottom: 12,
                         child: Align(
-                          alignment: AlignmentDirectional.center,
-                          child: CoachCard(controller: c, text: t, coach: c.coach),
+                          alignment: AlignmentDirectional.topStart,
+                          child: PanelSheet(
+                            controller: c,
+                            text: t,
+                            title: c.panelTitle,
+                            payload: c.panel,
+                          ),
                         ),
                       ),
-                    if (c.message.isNotEmpty)
+                    if (c.coach.running && !c.browsingSheetOpen || c.message.isNotEmpty)
                       PositionedDirectional(
-                        start: 12,
                         end: 12,
                         bottom: 12,
-                        child: Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: kPanelHigh,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFF3A3226)),
-                            ),
-                            child: Text(c.message, style: ink(13, color: kInk)),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 360),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: <Widget>[
+                              if (c.message.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: kPanelHigh,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: const Color(0xFF3A3226)),
+                                  ),
+                                  child: Text(c.message, style: ink(13, color: kInk)),
+                                ),
+                              if (c.message.isNotEmpty && c.coach.running && !c.browsingSheetOpen)
+                                const SizedBox(height: 8),
+                              if (c.coach.running && !c.browsingSheetOpen)
+                                CoachCard(controller: c, text: t, coach: c.coach),
+                            ],
                           ),
                         ),
                       ),
@@ -519,82 +531,145 @@ class _TopBar extends StatelessWidget {
       height: 52,
       color: kPanel,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: <Widget>[
-          Text('${state?['date'] ?? ''}', style: ink(14, weight: FontWeight.w700)),
-          const SizedBox(width: 14),
-          _Num(label: text.treasury, value: '${player?['treasury'] ?? 0}'),
-          _Num(label: text.manpower, value: '${player?['manpower'] ?? 0}'),
-          _Num(label: text.provinces, value: '${player?['provinces'] ?? 0}'),
-          _Num(label: text.stability, value: '${player?['stability'] ?? 0}'),
-          _Num(label: text.exhaustion, value: '${player?['exhaustion'] ?? 0}'),
-          const Spacer(),
-          IconButton(
-            onPressed: controller.togglePause,
-            icon: Icon(controller.running ? Icons.pause : Icons.play_arrow,
-                color: kAccent, size: 22),
-            tooltip: controller.running ? text.pause : text.resume,
-          ),
-          for (int speed = 1; speed <= 5; speed++)
-            GestureDetector(
-              onTap: () => controller.setSpeed(speed),
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: controller.speed == speed ? kAccent : kPanelHigh,
-                  borderRadius: BorderRadius.circular(5),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          // A phone in landscape has no room for the whole bar: the figures
+          // scroll sideways instead of pushing the controls off the screen.
+          final bool narrow = constraints.maxWidth < 900;
+          return Row(
+            children: <Widget>[
+              Text('${state?['date'] ?? ''}',
+                  style: ink(narrow ? 12 : 14, weight: FontWeight.w700)),
+              SizedBox(width: narrow ? 6 : 14),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      _Num(label: text.treasury, value: '${player?['treasury'] ?? 0}', compact: narrow),
+                      _Num(label: text.manpower, value: '${player?['manpower'] ?? 0}', compact: narrow),
+                      _Num(label: text.provinces, value: '${player?['provinces'] ?? 0}', compact: narrow),
+                      _Num(label: text.stability, value: '${player?['stability'] ?? 0}', compact: narrow),
+                      _Num(label: text.exhaustion, value: '${player?['exhaustion'] ?? 0}', compact: narrow),
+                    ],
+                  ),
                 ),
-                child: Text('$speed',
-                    style: ink(12,
-                        weight: FontWeight.w700, color: controller.speed == speed ? kBg : kInk)),
               ),
-            ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: () => controller.tick(24),
-            child: Text(text.nextDay, style: ink(12, color: kAccent)),
-          ),
-          IconButton(
-            onPressed: controller.toggleMenu,
-            icon: const Icon(Icons.menu, color: kInkDim, size: 20),
-            tooltip: text.menu,
-          ),
-          IconButton(
-            onPressed: controller.openWarScreen,
-            icon: const Icon(Icons.local_fire_department, color: kDanger, size: 20),
-            tooltip: text.war,
-          ),
-          IconButton(
-            onPressed: controller.save,
-            icon: const Icon(Icons.save_outlined, color: kInkDim, size: 20),
-            tooltip: text.save,
-          ),
-          IconButton(
-            onPressed: () => controller.setLanguage(!controller.arabic),
-            icon: const Icon(Icons.translate, color: kInkDim, size: 20),
-            tooltip: text.language,
-          ),
-        ],
+              _BarIcon(
+                onPressed: controller.togglePause,
+                icon: controller.running ? Icons.pause : Icons.play_arrow,
+                colour: kAccent,
+                tooltip: controller.running ? text.pause : text.resume,
+                compact: narrow,
+              ),
+              for (int speed = 1; speed <= 5; speed++)
+                GestureDetector(
+                  onTap: () => controller.setSpeed(speed),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: EdgeInsets.symmetric(horizontal: narrow ? 5 : 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: controller.speed == speed ? kAccent : kPanelHigh,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text('$speed',
+                        style: ink(narrow ? 11 : 12,
+                            weight: FontWeight.w700, color: controller.speed == speed ? kBg : kInk)),
+                  ),
+                ),
+              const SizedBox(width: 6),
+              if (narrow)
+                _BarIcon(
+                  onPressed: () => controller.tick(24),
+                  icon: Icons.skip_next,
+                  colour: kAccent,
+                  tooltip: text.nextDay,
+                  compact: true,
+                )
+              else
+                TextButton(
+                  onPressed: () => controller.tick(24),
+                  child: Text(text.nextDay, style: ink(12, color: kAccent)),
+                ),
+              _BarIcon(
+                onPressed: controller.toggleMenu,
+                icon: Icons.menu,
+                colour: kInkDim,
+                tooltip: text.menu,
+                compact: narrow,
+              ),
+              if (!narrow)
+                _BarIcon(
+                  onPressed: controller.openWarScreen,
+                  icon: Icons.local_fire_department,
+                  colour: kDanger,
+                  tooltip: text.war,
+                  compact: false,
+                ),
+              _BarIcon(
+                onPressed: controller.save,
+                icon: Icons.save_outlined,
+                colour: kInkDim,
+                tooltip: text.save,
+                compact: narrow,
+              ),
+              _BarIcon(
+                onPressed: () => controller.setLanguage(!controller.arabic),
+                icon: Icons.translate,
+                colour: kInkDim,
+                tooltip: text.language,
+                compact: narrow,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
+class _BarIcon extends StatelessWidget {
+  const _BarIcon({
+    required this.onPressed,
+    required this.icon,
+    required this.colour,
+    required this.tooltip,
+    required this.compact,
+  });
+  final VoidCallback onPressed;
+  final IconData icon;
+  final Color colour;
+  final String tooltip;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      icon: Icon(icon, color: colour, size: 20),
+      tooltip: tooltip,
+      visualDensity: compact ? VisualDensity.compact : VisualDensity.standard,
+      padding: compact ? EdgeInsets.zero : null,
+      constraints: compact ? const BoxConstraints.tightFor(width: 30, height: 30) : null,
+    );
+  }
+}
+
 class _Num extends StatelessWidget {
-  const _Num({required this.label, required this.value});
+  const _Num({required this.label, required this.value, this.compact = false});
   final String label;
   final String value;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8),
       child: Row(
         children: <Widget>[
-          Text(label, style: ink(11, color: kInkDim)),
-          const SizedBox(width: 5),
-          Text(value, style: ink(13, weight: FontWeight.w700)),
+          Text(label, style: ink(compact ? 10 : 11, color: kInkDim)),
+          SizedBox(width: compact ? 3 : 5),
+          Text(value, style: ink(compact ? 12 : 13, weight: FontWeight.w700)),
         ],
       ),
     );
@@ -617,10 +692,21 @@ class _BottomBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: <Widget>[
-          Text(name, style: ink(15, weight: FontWeight.w700)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: Text(name,
+                style: ink(15, weight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+          ),
           const SizedBox(width: 10),
           if (owner.isNotEmpty) Text(owner, style: ink(12, color: kInkDim)),
           const SizedBox(width: 18),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
           _BarButton(
             label: text.recruit,
             enabled: card != null,
@@ -650,7 +736,6 @@ class _BottomBar extends StatelessWidget {
               if (tag is String && tag.isNotEmpty) controller.openCountry(tag);
             },
           ),
-          const Spacer(),
           _BarButton(
             label: text.war,
             enabled: true,
@@ -660,6 +745,10 @@ class _BottomBar extends StatelessWidget {
             label: text.nextMonth,
             enabled: true,
             onTap: () => controller.tick(720),
+          ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

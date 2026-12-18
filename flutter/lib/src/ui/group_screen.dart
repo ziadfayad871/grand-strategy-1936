@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../bridge/game_bridge.dart' show Json;
 import 'game_controller.dart';
 import 'screens.dart';
+import 'sheet_frame.dart';
 import 'strings.dart';
 
 class GroupScreen extends StatelessWidget {
@@ -17,59 +18,59 @@ class GroupScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<Widget> sections = switch (controller.groupName) {
       'economy' => <Widget>[
-          _bank(controller.group['bank']),
-          _resources(controller.group['resources']),
-          _water(controller.group['water']),
-          _customs(controller.group['customs']),
-          _industry(controller.group['industry']),
-          _infrastructure(controller.group['infrastructure']),
-          _society(controller.group['society']),
-        ],
+        _bank(controller.group['bank']),
+        _resources(controller.group['resources']),
+        _water(controller.group['water']),
+        _customs(controller.group['customs']),
+        _industry(controller.group['industry']),
+        _infrastructure(controller.group['infrastructure']),
+        _society(controller.group['society']),
+      ],
       'politics' => <Widget>[
-          _politics(controller.group['politics']),
-          _press(controller.group['press']),
-          _factions(controller.group['factions']),
-          _unrest(controller.group['unrest']),
-          _characters(controller.group['characters']),
-        ],
+        _politics(controller.group['politics']),
+        _press(controller.group['press']),
+        _factions(controller.group['factions']),
+        _unrest(controller.group['unrest']),
+        _characters(controller.group['characters']),
+      ],
       _ => <Widget>[
-          _log(controller.group['log']),
-          _timeline(controller.group['timeline']),
-          _score(controller.group['score']),
-          _book(controller.group['book']),
-        ],
+        _log(controller.group['log']),
+        _timeline(controller.group['timeline']),
+        _score(controller.group['score']),
+        _book(controller.group['book']),
+      ],
     };
     final String title = switch (controller.groupName) {
       'economy' => text.pick('الاقتصاد', 'Economy'),
       'politics' => text.pick('السياسة', 'Politics'),
       _ => text.pick('سجل الحملة', 'Campaign record'),
     };
-    return Container(
+    return SheetFrame(
       width: 620,
-      decoration: BoxDecoration(
-        color: kPanel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF3A3226)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              const SizedBox(width: 14),
-              Text(title, style: ink(16, weight: FontWeight.w700)),
-              const Spacer(),
-              IconButton(
-                onPressed: controller.closeGroup,
-                icon: const Icon(Icons.close, size: 16, color: kInkDim),
-              ),
-            ],
-          ),
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 540),
+      child: Container(
+        decoration: BoxDecoration(
+          color: kPanel,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFF3A3226)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const SizedBox(width: 14),
+                Text(title, style: ink(16, weight: FontWeight.w700)),
+                const Spacer(),
+                IconButton(
+                  onPressed: controller.closeGroup,
+                  icon: const Icon(Icons.close, size: 16, color: kInkDim),
+                ),
+              ],
+            ),
+            Flexible(
               child: SingleChildScrollView(
+                primary: true,
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,8 +83,8 @@ class GroupScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -95,9 +96,18 @@ class GroupScreen extends StatelessWidget {
     return _Section(
       title: text.pick('البنك', 'Bank'),
       rows: <List<String>>[
-        <String>[text.pick('الفايدة', 'Rate'), '${p['rate']} / ${p['neutral']}'],
-        <String>[text.pick('التضخم', 'Inflation'), '${p['inflation']} (${text.pick('مستهدف', 'target')} ${p['target']})'],
-        <String>[text.pick('أثر الدخل', 'Income multiplier'), '${p['incomeMultiplier']}'],
+        <String>[
+          text.pick('الفايدة', 'Rate'),
+          '${p['rate']} / ${p['neutral']}',
+        ],
+        <String>[
+          text.pick('التضخم', 'Inflation'),
+          '${p['inflation']} (${text.pick('مستهدف', 'target')} ${p['target']})',
+        ],
+        <String>[
+          text.pick('أثر الدخل', 'Income multiplier'),
+          '${p['incomeMultiplier']}',
+        ],
         <String>[text.pick('الخزانة', 'Treasury'), '${p['treasury']}'],
       ],
     );
@@ -105,7 +115,8 @@ class GroupScreen extends StatelessWidget {
 
   Widget _resources(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Section(
       title: text.pick('الموارد', 'Resources'),
       rows: <List<String>>[
@@ -126,7 +137,10 @@ class GroupScreen extends StatelessWidget {
         <String>[text.pick('المتاح', 'Supply'), '${p['supply']}'],
         <String>[text.pick('المطلوب', 'Need'), '${p['need']}'],
         <String>[text.pick('النسبة', 'Cover'), '${p['percent']}%'],
-        <String>[text.pick('السدود', 'Dams'), '${(p['dams'] as List<dynamic>?)?.length ?? 0}'],
+        <String>[
+          text.pick('السدود', 'Dams'),
+          '${(p['dams'] as List<dynamic>?)?.length ?? 0}',
+        ],
       ],
     );
   }
@@ -139,7 +153,10 @@ class GroupScreen extends StatelessWidget {
         <String>[text.pick('الجمارك', 'Tariff'), '${p['tariff']}%'],
         <String>[text.pick('الإيراد', 'Revenue'), '${p['revenue']}'],
         <String>[text.pick('المواني', 'Ports'), '${p['ports']}'],
-        <String>[text.pick('تهريب', 'Smuggling'), p['smuggling'] == true ? 'نعم' : 'لا'],
+        <String>[
+          text.pick('تهريب', 'Smuggling'),
+          p['smuggling'] == true ? 'نعم' : 'لا',
+        ],
       ],
     );
   }
@@ -152,7 +169,10 @@ class GroupScreen extends StatelessWidget {
         <String>[text.pick('مدنية', 'Civilian'), '${p['civilian']}'],
         <String>[text.pick('عسكرية', 'Military'), '${p['military']}'],
         <String>[text.pick('السلع', 'Goods'), '${p['goods']} / ${p['demand']}'],
-        <String>[text.pick('الأسلحة', 'Weapons'), '${p['weapons']} / ${p['needed']}'],
+        <String>[
+          text.pick('الأسلحة', 'Weapons'),
+          '${p['weapons']} / ${p['needed']}',
+        ],
         <String>[text.pick('الصلب', 'Steel'), '${p['steel']}%'],
       ],
     );
@@ -180,8 +200,14 @@ class GroupScreen extends StatelessWidget {
       rows: <List<String>>[
         <String>[text.pick('التعليم', 'Literacy'), '${p['literacy']}'],
         <String>[text.pick('الصحة', 'Health'), '${p['health']}'],
-        <String>[text.pick('إنفاق التعليم', 'Education spend'), '${p['educationSpend']}'],
-        <String>[text.pick('إنفاق الصحة', 'Health spend'), '${p['healthSpend']}'],
+        <String>[
+          text.pick('إنفاق التعليم', 'Education spend'),
+          '${p['educationSpend']}',
+        ],
+        <String>[
+          text.pick('إنفاق الصحة', 'Health spend'),
+          '${p['healthSpend']}',
+        ],
         <String>[text.pick('البحث', 'Research'), '${p['research']}'],
       ],
     );
@@ -191,19 +217,29 @@ class GroupScreen extends StatelessWidget {
 
   Widget _politics(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> parties = ((p['parties'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> parties = ((p['parties'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         _Section(
           title: text.pick('الحكم', 'Government'),
           rows: <List<String>>[
-            <String>[text.pick('النظام', 'Form'), _v(p['governmentArabic'] ?? p['government'])],
-            <String>[text.pick('الحزب الحاكم', 'Ruling party'), _v(p['rulingPartyArabic'] ?? p['rulingParty'])],
+            <String>[
+              text.pick('النظام', 'Form'),
+              _v(p['governmentArabic'] ?? p['government']),
+            ],
+            <String>[
+              text.pick('الحزب الحاكم', 'Ruling party'),
+              _v(p['rulingPartyArabic'] ?? p['rulingParty']),
+            ],
             <String>[text.pick('الاستقرار', 'Stability'), _v(p['stability'])],
             <String>[text.pick('الإجهاد', 'Exhaustion'), _v(p['exhaustion'])],
             <String>[text.pick('السمعة', 'Reputation'), _v(p['reputation'])],
-            <String>[text.pick('الانتخابات الجاية', 'Next election'), _v(p['nextElection'])],
+            <String>[
+              text.pick('الانتخابات الجاية', 'Next election'),
+              _v(p['nextElection']),
+            ],
           ],
         ),
         if (parties.isNotEmpty) ...<Widget>[
@@ -213,7 +249,9 @@ class GroupScreen extends StatelessWidget {
             rows: <List<String>>[
               for (final Json party in parties)
                 <String>[
-                  party['ruling'] == true ? '${party['nameArabic']} ★' : '${party['nameArabic']}',
+                  party['ruling'] == true
+                      ? '${party['nameArabic']} ★'
+                      : '${party['nameArabic']}',
                   '${party['share']}%',
                 ],
             ],
@@ -225,12 +263,15 @@ class GroupScreen extends StatelessWidget {
 
   Widget _press(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> stories = ((p['stories'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> stories = ((p['stories'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Section(
       title: text.pick('الصحافة', 'Press'),
       rows: <List<String>>[
-        for (final Json story in stories) <String>['${story['name']}', '${story['why']}'],
-        if (stories.isEmpty) <String>[text.pick('مفيش أخبار', 'No stories'), '—'],
+        for (final Json story in stories)
+          <String>['${story['name']}', '${story['why']}'],
+        if (stories.isEmpty)
+          <String>[text.pick('مفيش أخبار', 'No stories'), '—'],
       ],
       wideValue: true,
     );
@@ -238,7 +279,8 @@ class GroupScreen extends StatelessWidget {
 
   Widget _factions(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Section(
       title: text.pick('الطوائف', 'Factions'),
       rows: <List<String>>[
@@ -254,11 +296,13 @@ class GroupScreen extends StatelessWidget {
 
   Widget _unrest(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Section(
       title: text.pick('الاضطراب', 'Unrest'),
       rows: <List<String>>[
-        for (final Json row in rows) <String>['${row['nameAr'] ?? row['name']}', '${row['unrest']}'],
+        for (final Json row in rows)
+          <String>['${row['nameAr'] ?? row['name']}', '${row['unrest']}'],
         if (rows.isEmpty) <String>[text.pick('مفيش اضطراب', 'No unrest'), '—'],
       ],
     );
@@ -266,15 +310,23 @@ class GroupScreen extends StatelessWidget {
 
   Widget _characters(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> ministers = ((p['ministers'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
-    final List<Json> generals = ((p['generals'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> ministers =
+        ((p['ministers'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> generals =
+        ((p['generals'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
     return _Section(
       title: text.pick('الشخصيات', 'Characters'),
       rows: <List<String>>[
         for (final Json row in ministers)
-          <String>['${row['nameAr']}', '${text.pick('كفاءة', 'competence')} ${row['competence']} · ${text.pick('ولاء', 'loyalty')} ${row['loyalty']}'],
+          <String>[
+            '${row['nameAr']}',
+            '${text.pick('كفاءة', 'competence')} ${row['competence']} · ${text.pick('ولاء', 'loyalty')} ${row['loyalty']}',
+          ],
         for (final Json row in generals.take(4))
-          <String>['${row['name']}', '${text.pick('مهارة', 'skill')} ${row['skill']} · ${text.pick('ولاء', 'loyalty')} ${row['loyalty']}'],
+          <String>[
+            '${row['name']}',
+            '${text.pick('مهارة', 'skill')} ${row['skill']} · ${text.pick('ولاء', 'loyalty')} ${row['loyalty']}',
+          ],
       ],
     );
   }
@@ -283,13 +335,15 @@ class GroupScreen extends StatelessWidget {
 
   Widget _log(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> items = ((p['items'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> items = ((p['items'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Section(
       title: text.pick('السجل', 'Log'),
       rows: <List<String>>[
         for (final Json item in items.take(8))
           <String>['${item['when']}', '${item['text']}'],
-        if (items.isEmpty) <String>[text.pick('لسه مفيش حاجة', 'Nothing yet'), '—'],
+        if (items.isEmpty)
+          <String>[text.pick('لسه مفيش حاجة', 'Nothing yet'), '—'],
       ],
       wideValue: true,
     );
@@ -297,7 +351,8 @@ class GroupScreen extends StatelessWidget {
 
   Widget _timeline(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Section(
       title: text.pick('الأحداث الكبيرة', 'Milestones'),
       rows: <List<String>>[
@@ -323,13 +378,16 @@ class GroupScreen extends StatelessWidget {
 
   Widget _score(Json? p) {
     if (p == null) return const SizedBox.shrink();
-    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> rows = ((p['rows'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<Json>();
     return _Section(
       title: text.pick('النقاط', 'Score'),
       rows: <List<String>>[
         for (final Json row in rows)
           <String>[
-            text.arabic ? (_scoreLabels['${row['label']}'] ?? '${row['label']}') : '${row['label']}',
+            text.arabic
+                ? (_scoreLabels['${row['label']}'] ?? '${row['label']}')
+                : '${row['label']}',
             '${row['value']}',
           ],
       ],
@@ -341,7 +399,9 @@ class GroupScreen extends StatelessWidget {
     final String raw = '${p['text'] ?? ''}'.trim();
     return _Section(
       title: text.pick('كتاب الحملة', 'Campaign book'),
-      rows: <List<String>>[<String>['', text.arabic ? _bookArabic(raw) : raw]],
+      rows: <List<String>>[
+        <String>['', text.arabic ? _bookArabic(raw) : raw],
+      ],
       wideValue: true,
       full: true,
     );
@@ -359,22 +419,26 @@ String _bookArabic(String raw) {
       out.add('');
       continue;
     }
-    final RegExpMatch? head = RegExp(r'^Campaign book: (.*)$').firstMatch(trimmed);
+    final RegExpMatch? head = RegExp(r'^Campaign book: (.*)$')
+        .firstMatch(trimmed);
     if (head != null) {
       out.add('كتاب الحملة: ${head.group(1)}');
       continue;
     }
-    final RegExpMatch? span = RegExp(r'^From (.*) to (.*)$').firstMatch(trimmed);
+    final RegExpMatch? span = RegExp(r'^From (.*) to (.*)$')
+        .firstMatch(trimmed);
     if (span != null) {
       out.add('من ${span.group(1)} إلى ${span.group(2)}');
       continue;
     }
     final RegExpMatch? tally = RegExp(
-            r'^Wars (\d+) · Provinces taken (\d+) · Battles (\d+) · Treaties broken (\d+)$')
-        .firstMatch(trimmed);
+      r'^Wars (\d+) · Provinces taken (\d+) · Battles (\d+) · Treaties broken (\d+)$',
+    ).firstMatch(trimmed);
     if (tally != null) {
-      out.add('حروب ${tally.group(1)} · ولايات محتلة ${tally.group(2)} · '
-          'معارك ${tally.group(3)} · معاهدات منقوضة ${tally.group(4)}');
+      out.add(
+        'حروب ${tally.group(1)} · ولايات محتلة ${tally.group(2)} · '
+        'معارك ${tally.group(3)} · معاهدات منقوضة ${tally.group(4)}',
+      );
       continue;
     }
     if (trimmed == 'Nothing worth recording happened in this period.') {
@@ -423,10 +487,12 @@ class _Section extends StatelessWidget {
                     child: Text(row[0], style: ink(11, color: kInkDim)),
                   ),
                 Expanded(
-                  child: Text(row[1],
-                      style: ink(12, weight: FontWeight.w600),
-                      maxLines: full ? null : (wideValue ? 4 : 1),
-                      overflow: full ? TextOverflow.clip : TextOverflow.ellipsis),
+                  child: Text(
+                    row[1],
+                    style: ink(12, weight: FontWeight.w600),
+                    maxLines: full ? null : (wideValue ? 4 : 1),
+                    overflow: full ? TextOverflow.clip : TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),

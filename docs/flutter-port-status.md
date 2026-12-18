@@ -36,8 +36,9 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4d | The diplomacy screen gets its own layout | done, 2c703f4 |
 | M4e | Economy, politics and campaign-record screens with their own layouts | done, this commit |
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
+| M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity: 75 -> 354, with the C# suite as the specification | next |
+| M6 | Tests to parity: 81 -> 354, with the C# suite as the specification | in progress |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Decisions taken where the spec was silent
@@ -78,6 +79,19 @@ untouched; this branch carries the port. Everything here is measured, not estima
     verbatim, and the English build of the book is unchanged for anyone reading the C#.
 11. **Blank figures read as a dash.** A field the engine left empty (the next election
     for a monarchy, for one) shows `—`, never an empty line.
+12. **One frame for every sheet over the map.** `SheetFrame` gives a sheet its widest
+    allowed width, caps its height at the space it was given, and scrolls inside that
+    with a visible bar. A sheet is sized to its content, never stretched to the window,
+    and nothing runs off the bottom of a phone in landscape. The tests run at 800x360,
+    which is what a handset actually gives.
+13. **The coach keeps out of the way.** It sits in the bottom corner opposite the cards
+    it points at (province, army, country) and never covers them; it does not appear at
+    all over a sheet the player opened to browse (menu, economy, politics, record,
+    diplomacy, war), because none of the five steps asks for those.
+14. **The top and bottom bars compress on a narrow screen.** Under 900 points the
+    figures scroll sideways, the speed chips tighten, next-day and the war button
+    become icons, and the order buttons scroll. Nothing is hidden from the player and
+    nothing overflows.
 
 ## How to run it
 

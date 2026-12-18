@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../bridge/game_bridge.dart' show Json;
 import 'game_controller.dart';
 import 'screens.dart';
+import 'sheet_frame.dart';
 import 'strings.dart';
 
 class Section {
@@ -17,7 +18,15 @@ class Section {
 
 /// The three screens that hold a group of panels, and the verbs each one needs.
 const Map<String, List<String>> kGroups = <String, List<String>>{
-  'economy': <String>['bank', 'resources', 'water', 'customs', 'industry', 'infrastructure', 'society'],
+  'economy': <String>[
+    'bank',
+    'resources',
+    'water',
+    'customs',
+    'industry',
+    'infrastructure',
+    'society',
+  ],
   'politics': <String>['politics', 'press', 'factions', 'unrest', 'characters'],
   'record': <String>['log', 'timeline', 'score', 'book'],
 };
@@ -43,13 +52,22 @@ const List<Section> kSections = <Section>[
 ];
 
 class MenuSheet extends StatelessWidget {
-  const MenuSheet({super.key, required this.controller, required this.text, required this.onPick});
+  const MenuSheet({
+    super.key,
+    required this.controller,
+    required this.text,
+    required this.onPick,
+  });
   final GameController controller;
   final L text;
   final ValueChanged<String> onPick;
 
   @override
   Widget build(BuildContext context) {
+    return SheetFrame(width: 420, child: _sheet());
+  }
+
+  Widget _sheet() {
     return Container(
       decoration: BoxDecoration(
         color: kPanel,
@@ -57,6 +75,7 @@ class MenuSheet extends StatelessWidget {
         border: Border.all(color: const Color(0xFF3A3226)),
       ),
       child: SingleChildScrollView(
+        primary: true,
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,13 +102,19 @@ class MenuSheet extends StatelessWidget {
                     GestureDetector(
                       onTap: () => onPick(verb[0]),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
                         decoration: BoxDecoration(
                           color: kPanelHigh,
                           borderRadius: BorderRadius.circular(7),
                           border: Border.all(color: const Color(0xFF3E3527)),
                         ),
-                        child: Text(controller.arabic ? verb[1] : verb[2], style: ink(13)),
+                        child: Text(
+                          controller.arabic ? verb[1] : verb[2],
+                          style: ink(13),
+                        ),
                       ),
                     ),
                 ],
@@ -231,21 +256,32 @@ class PanelSheet extends StatelessWidget {
   };
 
   static const Set<String> _skip = <String>{
-    'ok', 'kind', 'state', 'message', 'owners', 'controllers', 'armies', 'bases', 'relations',
-    'selection', 'cheats', 'player', 'targets', 'rows2', 'portList',
+    'ok',
+    'kind',
+    'state',
+    'message',
+    'owners',
+    'controllers',
+    'armies',
+    'bases',
+    'relations',
+    'selection',
+    'cheats',
+    'player',
+    'targets',
+    'rows2',
+    'portList',
   };
 
   @override
   Widget build(BuildContext context) {
     final Json data = payload ?? <String, dynamic>{'ok': false};
     if (data['ok'] != true) {
-      return _frame(
-        <Widget>[
-          Text(title, style: ink(17, weight: FontWeight.w700)),
-          const SizedBox(height: 10),
-          Text('${data['message'] ?? ''}', style: ink(13, color: kDanger)),
-        ],
-      );
+      return _frame(<Widget>[
+        Text(title, style: ink(17, weight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Text('${data['message'] ?? ''}', style: ink(13, color: kDanger)),
+      ]);
     }
     final List<Widget> children = <Widget>[
       Text(title, style: ink(17, weight: FontWeight.w700)),
@@ -268,30 +304,44 @@ class PanelSheet extends StatelessWidget {
         children.add(const SizedBox(height: 8));
         children.add(Text(_label(entry.key), style: ink(12, color: kInkDim)));
         final List<String> columns = rows.first.keys
-            .where((String k) => rows.first[k] is num || rows.first[k] is String || rows.first[k] is bool)
+            .where(
+              (String k) =>
+                  rows.first[k] is num ||
+                  rows.first[k] is String ||
+                  rows.first[k] is bool,
+            )
             .take(5)
             .toList();
         children.add(const SizedBox(height: 4));
-        children.add(Row(
-          children: <Widget>[
-            for (final String column in columns)
-              Expanded(child: Text(_label(column), style: ink(10, color: kAccent))),
-          ],
-        ));
+        children.add(
+          Row(
+            children: <Widget>[
+              for (final String column in columns)
+                Expanded(
+                  child: Text(_label(column), style: ink(10, color: kAccent)),
+                ),
+            ],
+          ),
+        );
         for (final Json row in rows.take(10)) {
-          children.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (final String column in columns)
-                  Expanded(
-                    child: Text(_value(row[column]),
-                        overflow: TextOverflow.ellipsis, style: ink(12)),
-                  ),
-              ],
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (final String column in columns)
+                    Expanded(
+                      child: Text(
+                        _value(row[column]),
+                        overflow: TextOverflow.ellipsis,
+                        style: ink(12),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ));
+          );
         }
       }
     }
@@ -305,50 +355,60 @@ class PanelSheet extends StatelessWidget {
   String _value(Object? value) {
     if (value == null) return '—';
     if (value is bool) return value ? 'نعم' : 'لا';
-    if (value is double) return value == value.roundToDouble() ? '${value.round()}' : '$value';
+    if (value is double)
+      return value == value.roundToDouble() ? '${value.round()}' : '$value';
     return '$value';
   }
 
   Widget _row(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(width: 130, child: Text(label, style: ink(11, color: kInkDim))),
-            Expanded(child: Text(value, style: ink(13, weight: FontWeight.w600))),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SizedBox(
+          width: 130,
+          child: Text(label, style: ink(11, color: kInkDim)),
         ),
-      );
+        Expanded(
+          child: Text(value, style: ink(13, weight: FontWeight.w600)),
+        ),
+      ],
+    ),
+  );
 
-  Widget _frame(List<Widget> children) => Container(
-        decoration: BoxDecoration(
-          color: kPanel,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF3A3226)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                const Spacer(),
-                IconButton(
-                  onPressed: controller.closeCards,
-                  icon: const Icon(Icons.close, size: 16, color: kInkDim),
-                ),
-              ],
-            ),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 520),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-                ),
+  Widget _frame(List<Widget> children) => SheetFrame(
+    width: 560,
+    child: Container(
+      decoration: BoxDecoration(
+        color: kPanel,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF3A3226)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Spacer(),
+              IconButton(
+                onPressed: controller.closeCards,
+                icon: const Icon(Icons.close, size: 16, color: kInkDim),
+              ),
+            ],
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              primary: true,
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: children,
               ),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    ),
+  );
 }

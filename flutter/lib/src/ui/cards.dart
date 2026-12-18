@@ -39,7 +39,7 @@ class _Sheet extends StatelessWidget {
               ),
             ],
           ),
-          Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: child)),
+          Flexible(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 14), child: child)),
         ],
       ),
     );

@@ -78,7 +78,7 @@ class CoachCard extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Container(
-        width: 360,
+        constraints: const BoxConstraints(maxWidth: 360),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
         decoration: BoxDecoration(
           color: kPanelHigh,

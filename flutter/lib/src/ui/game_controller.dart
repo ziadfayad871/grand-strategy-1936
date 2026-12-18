@@ -63,6 +63,11 @@ class GameController extends ChangeNotifier {
     groupName = '';
     notifyListeners();
   }
+
+  /// True while a panel the player opened to browse is over the map. The coach
+  /// stays off those screens; it only shares the map with the province, army and
+  /// country cards it is pointing at.
+  bool get browsingSheetOpen => menuOpen || groupName.isNotEmpty || panel != null || warScreen != null;
   bool menuOpen = false;
 
   /// The five-step coach. It advances when the player actually does the thing,
