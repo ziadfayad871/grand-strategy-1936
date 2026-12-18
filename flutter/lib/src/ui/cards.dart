@@ -351,32 +351,38 @@ class ArmyCard extends StatelessWidget {
                 : '${panel['title'] ?? ''}',
             style: ink(16, weight: FontWeight.w700),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
+          // the army's own lines, tight: no padding between them, so the box stays
+          // one small box
           for (final dynamic line in lines)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text(
-                text.arabic
-                    ? armyLineArabic('$line', provinceArabic: here, moveToArabic: movingTo)
-                    : '$line',
-                style: ink(12),
-              ),
+            Text(
+              text.arabic
+                  ? armyLineArabic('$line', provinceArabic: here, moveToArabic: movingTo)
+                  : '$line',
+              style: ink(12),
             ),
-          const SizedBox(height: 10),
-          for (final Json action in actions)
-            _CardButton(
-              label: text.arabic
-                  ? (kArmyLabels['${action['label']}'] ?? '${action['label']}')
-                  : '${action['label']}',
-              enabled: action['enabled'] == true,
-              hint: text.arabic
-                  ? armyHintArabic('${action['hint'] ?? ''}')
-                  : '${action['hint'] ?? ''}',
-              onTap: () => controller.order('${action['verb']}', <String, dynamic>{
-                'army': panel['army'],
-                if ((action['into'] as num?) != null) 'into': action['into'],
-              }),
-            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              for (final Json action in actions)
+                _ActionChip(
+                  label: text.arabic
+                      ? (kArmyLabels['${action['label']}'] ?? '${action['label']}')
+                      : '${action['label']}',
+                  effect: '',
+                  hint: text.arabic
+                      ? armyHintArabic('${action['hint'] ?? ''}')
+                      : '${action['hint'] ?? ''}',
+                  enabled: action['enabled'] == true,
+                  onTap: () => controller.order('${action['verb']}', <String, dynamic>{
+                    'army': panel['army'],
+                    if ((action['into'] as num?) != null) 'into': action['into'],
+                  }),
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -396,7 +396,7 @@ class _MapScreenState extends State<MapScreen> {
                         child: Align(
                           alignment: AlignmentDirectional.topEnd,
                           child: SizedBox(
-                            width: 300,
+                            width: 258,
                             child: ArmyCard(controller: c, text: t),
                           ),
                         ),
@@ -545,9 +545,9 @@ class _TopBar extends StatelessWidget {
     final Json? player = controller.player;
     final Json? state = controller.state;
     return Container(
-      height: 52,
+      height: 42,
       color: kPanel,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           // A phone in landscape has no room for the whole bar: the figures
@@ -704,7 +704,7 @@ class _BottomBar extends StatelessWidget {
     final String name = card == null ? text.selectProvinceFirst : '${card['title'] ?? ''}';
     final String owner = card == null ? '' : '${card['ownerTag'] ?? ''}';
     return Container(
-      height: 56,
+      height: 44,
       color: kPanel,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
