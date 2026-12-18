@@ -7,6 +7,10 @@ import '../serialization/byte_io.dart';
 import 'sim_events.dart';
 import 'sim_model.dart';
 import 'world_tables.dart';
+import 'world/society.dart';
+import 'world/ministry.dart';
+import 'world/government.dart';
+import 'world/subject.dart';
 
 class SaveCodec {
   static const int version = 39;

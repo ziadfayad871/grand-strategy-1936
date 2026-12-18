@@ -36,13 +36,6 @@ class Government {
   static const int theocracy = 3;
 }
 
-class Governments {
-  static const int changeCost = 120;
-  static const int changeStabilityHit = 5;
-  static const int count = 4;
-  static const List<String> arabic = ['Monarchy', 'Republic', 'Dictatorship', 'Theocracy'];
-  static bool isValid(int kind) => kind >= 0 && kind < count;
-}
 
 class SubjectKind {
   static const int independent = 0;
@@ -50,11 +43,6 @@ class SubjectKind {
   static const int protectorate = 2;
 }
 
-class Subjects {
-  static const int count = 3;
-  static const int noOverlord = 255;
-  static const int demandCost = 60;
-}
 
 class Faction {
   static const int army = 0;
@@ -70,10 +58,6 @@ class FactionSystem {
   static const int moodDriftPerMonth = 1;
 }
 
-class Ministries {
-  static const int appointCost = 40;
-  static const int count = 4;
-}
 
 class CentralBank {
   static const int neutralRate = 8;
@@ -83,9 +67,6 @@ class Customs {
   static const int defaultTariff = 15;
 }
 
-class Society {
-  static const int defaultSpend = 10;
-}
 
 class ProvinceMemoryKind {
   static const int occupied = 1;
@@ -161,10 +142,10 @@ class NationState {
   List<int> factionInfluence = [40, 40, 40, 40];
   int warExhaustion = 0;
   int taxRate = 0;
-  int educationSpend = Society.defaultSpend;
-  int healthSpend = Society.defaultSpend;
-  int interestRate = CentralBank.neutralRate;
-  int tariffRate = Customs.defaultTariff;
+  int educationSpend = 10;
+  int healthSpend = 10;
+  int interestRate = 8;
+  int tariffRate = 15;
   int inflation = 0;
   List<int> inflationHistory = [];
   int government = Government.monarchy;
@@ -176,12 +157,12 @@ class NationState {
   int stateReligion = 0;
   int nuclearProgress = 0;
   bool hasWarhead = false;
-  List<Minister> ministers = List<Minister>.generate(Ministries.count, (_) => Minister());
+  List<Minister> ministers = List<Minister>.generate(4, (_) => Minister());
   int subject = SubjectKind.independent;
-  int overlord = Subjects.noOverlord;
-  int pendingDemandFrom = Subjects.noOverlord;
+  int overlord = 255;
+  int pendingDemandFrom = 255;
   int demandExpiresTick = 0;
-  int pendingPeaceFrom = Subjects.noOverlord;
+  int pendingPeaceFrom = 255;
   int peaceExpiresTick = 0;
   NationWeights weights = NationWeights();
   bool isPlayer = false;
