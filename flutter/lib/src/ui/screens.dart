@@ -383,7 +383,7 @@ class _MapScreenState extends State<MapScreen> {
                         child: Align(
                           alignment: AlignmentDirectional.topStart,
                           child: SizedBox(
-                            width: 330,
+                            width: 258,
                             child: ProvinceCard(controller: c, text: t),
                           ),
                         ),

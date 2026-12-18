@@ -149,6 +149,9 @@ class _CardButton extends StatelessWidget {
   }
 }
 
+/// The province box. Age of Civilizations gives a province one small box, not a
+/// dashboard: the name, the few figures that decide what you do next, and the
+/// buttons you would actually press. Everything else lives in the panels.
 class ProvinceCard extends StatelessWidget {
   const ProvinceCard({super.key, required this.controller, required this.text});
   final GameController controller;
@@ -158,6 +161,8 @@ class ProvinceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final Json card = controller.provinceCard ?? <String, dynamic>{};
     final String title = '${card['title'] ?? ''}';
+    final String owner = '${card['ownerTag'] ?? ''}';
+    final String building = '${card['building'] ?? ''}';
     final List<Json> armiesHere = controller.armies
         .where((Json army) => army['province'] == card['province'])
         .toList();
@@ -167,56 +172,129 @@ class ProvinceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(title, style: ink(18, weight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _Row(label: text.owner, value: '${card['ownerTag'] ?? ''}'),
-          if (card['occupied'] == true)
-            _Row(label: text.controller, value: '${card['controllerTag'] ?? ''}', accent: true),
-          _Row(label: text.population, value: '${card['population'] ?? 0}'),
-          _Row(label: text.supply, value: '${card['supplyInfo'] ?? ''}'),
-          _Row(label: text.unrest, value: '${card['unrest'] ?? 0}'),
-          _Row(label: text.building, value: '${card['building'] == 'Nothing' ? '—' : card['building']}'),
-          _Row(
-            label: text.religion,
-            value: religionLineArabic('${card['religionLine'] ?? ''}', text.arabic),
-          ),
-          const SizedBox(height: 10),
-          Text(text.armies, style: ink(12, color: kInkDim)),
-          const SizedBox(height: 4),
-          if (armiesHere.isEmpty)
-            Text(text.noArmies, style: ink(12, color: kInkDim))
-          else
-            for (final Json army in armiesHere)
-              _CardButton(
-                label: '${army['typeArabic'] ?? 'Army'} · ${army['strength']} · ${army['stanceArabic'] ?? ''}',
-                enabled: true,
-                onTap: () => controller.selectArmy((army['id'] as num).toInt()),
+          Text(title,
+              style: ink(15, weight: FontWeight.w700),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 6),
+          // one line of figures, the way the old game shows them: no labels, the
+          // order is the same every time
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            children: <Widget>[
+              _Figure(icon: Icons.flag, value: owner),
+              _Figure(icon: Icons.people, value: '${card['population'] ?? 0}'),
+              _Figure(icon: Icons.local_shipping, value: '${card['supplyInfo'] ?? ''}'),
+              _Figure(
+                icon: Icons.warning_amber,
+                value: '${card['unrest'] ?? 0}',
+                warn: (card['unrest'] as num?) != null && (card['unrest'] as num) > 30,
               ),
-          const SizedBox(height: 6),
-          Text(text.actions, style: ink(12, color: kInkDim)),
-          const SizedBox(height: 6),
-          _CardButton(
-            label: text.recruit,
-            enabled: true,
-            onTap: () => controller.order('recruit', <String, dynamic>{
-              'province': card['province'],
-              'strength': 10,
-            }),
+              if (card['occupied'] == true)
+                _Figure(icon: Icons.gavel, value: '${card['controllerTag'] ?? ''}', warn: true),
+            ],
           ),
-          _CardButton(
-            label: text.build,
-            enabled: true,
-            onTap: () => controller.order('build', <String, dynamic>{
-              'province': card['province'],
-              'kind': 3,
-            }),
-          ),
-          _CardButton(
-            label: text.country,
-            enabled: '${card['ownerTag'] ?? ''}'.isNotEmpty,
-            onTap: () => controller.openCountry('${card['ownerTag']}'),
+          if (building.isNotEmpty && building != 'Nothing') ...<Widget>[
+            const SizedBox(height: 4),
+            _Figure(icon: Icons.home_work, value: building),
+          ],
+          // the religion line the WebView card carries, kept as one dim line so the
+          // box stays one small box
+          if ('${card['religionLine'] ?? ''}'.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              religionLineArabic('${card['religionLine'] ?? ''}', text.arabic),
+              style: ink(11, color: kInkDim),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+          if (armiesHere.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final Json army in armiesHere)
+                  _SmallButton(
+                    label: '${army['strength']} · ${army['stanceArabic'] ?? ''}',
+                    onTap: () => controller.selectArmy((army['id'] as num).toInt()),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: <Widget>[
+              _SmallButton(
+                label: text.recruit,
+                onTap: () => controller.order('recruit', <String, dynamic>{
+                  'province': card['province'],
+                  'strength': 10,
+                }),
+              ),
+              _SmallButton(
+                label: text.build,
+                onTap: () => controller.order('build', <String, dynamic>{
+                  'province': card['province'],
+                  'kind': 3,
+                }),
+              ),
+              _SmallButton(
+                label: text.country,
+                onTap: owner.isEmpty ? null : () => controller.openCountry(owner),
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One figure in the province line: an icon and a value, nothing else.
+class _Figure extends StatelessWidget {
+  const _Figure({required this.icon, required this.value, this.warn = false});
+  final IconData icon;
+  final String value;
+  final bool warn;
+
+  @override
+  Widget build(BuildContext context) {
+    if (value.isEmpty) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(icon, size: 13, color: warn ? kDanger : kInkDim),
+        const SizedBox(width: 3),
+        Text(value, style: ink(12, weight: FontWeight.w600, color: warn ? kDanger : kInk)),
+      ],
+    );
+  }
+}
+
+/// A compact button: one short line, one tap, the same size for every action.
+class _SmallButton extends StatelessWidget {
+  const _SmallButton({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool enabled = onTap != null;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: enabled ? kPanelHigh : const Color(0xFF191510),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18)),
+        ),
+        child: Text(label, style: ink(12, weight: FontWeight.w600, color: enabled ? kInk : kInkDim)),
       ),
     );
   }
