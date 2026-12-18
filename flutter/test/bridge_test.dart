@@ -199,7 +199,14 @@ void main() {
       // a ported verb answers with data; the rest must name themselves, and
       // nothing may answer with an empty payload a screen could read as real
       if (answer['ok'] == true) continue;
-      expect(answer['message'], contains('not ported yet: $verb'));
+      // a verb that is not ported either names itself, or says which module the
+      // port is missing; what it must never do is answer with an empty payload
+      final String message = '${answer['message']}';
+      expect(
+        message.contains('not ported yet: $verb') || message.contains('the port has no'),
+        isTrue,
+        reason: '$verb answered: $message',
+      );
     }
   });
 }

@@ -27,6 +27,8 @@ import '../sim/ai/utility_brain.dart';
 import '../sim/diplomacy/ally_betrayal.dart';
 import '../sim/military/navy.dart';
 import '../sim/military/air_force.dart';
+import '../sim/military/missiles.dart';
+import '../sim/narrative/people_memory.dart';
 import '../sim/military/movement_system.dart';
 import '../sim/military/stance_system.dart';
 import '../sim/narrative/arabic_text.dart';
@@ -211,6 +213,12 @@ class GameBridge {
         return _json(memory(_int(args, 'province', -1)));
       case 'alliancescreen':
         return _json(alliancePanel());
+      case 'missiles':
+        return _json(missilesPanel());
+      case 'memory-people':
+        return _json(peopleMemoryPanel());
+      case 'perf':
+        return _json(perfProbe(_bool(args, 'on')));
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -3242,6 +3250,100 @@ class GameBridge {
       'candidates': candidates.length > 12 ? candidates.sublist(0, 12) : candidates,
     };
   }
+
+  /// MissilesPanel: what the arsenal holds, what one costs, and the enemy
+  /// provinces inside its reach.
+  Json missilesPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<Json> targets = <Json>[];
+    if (player.missilesShort + player.missilesLong > 0) {
+      final int reach =
+          player.missilesLong > 0 ? Missiles.longRangeHops : Missiles.shortRangeHops;
+      for (int i = 0; i < world.provinces.length && targets.length < 8; i++) {
+        final ProvinceState province = world.provinces[i];
+        if (province.controller == player.id || province.controller == 0) continue;
+        if (!player.isAtWarWith(province.controller)) continue;
+        final int hops = Missiles.hopsFromOwnGround(sim, player.id, i, reach);
+        if (hops < 0 || hops > reach) continue;
+        targets.add(<String, dynamic>{
+          'province': i,
+          'name': province.name,
+          'owner': world.nation(province.controller)?.name ?? '',
+          'hops': hops,
+        });
+      }
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'missiles',
+      'short': player.missilesShort,
+      'long': player.missilesLong,
+      'shortCost': Missiles.shortRangeCost,
+      'longCost': Missiles.longRangeCost,
+      'shortRange': Missiles.shortRangeHops,
+      'longRange': Missiles.longRangeHops,
+      'targets': targets,
+    };
+  }
+
+  /// PeopleMemoryPanel: what the country remembers living through, and the anger
+  /// that memory carries.
+  Json peopleMemoryPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final PeopleMemoryReport report = PeopleMemory.of(sim, player);
+    final List<Json> lines = <Json>[];
+    for (final dynamic recent in report.recent) {
+      lines.add(<String, dynamic>{
+        'text': recent.text,
+        'province': recent.provinceName,
+        'provinceAr': recent.provinceNameArabic,
+      });
+    }
+    if (lines.isEmpty) {
+      final int from = math.max(0, world.tick - GameTime.ticksPerDay * 30);
+      final List<DigestLine> digest =
+          EventProse.digest(world, from, world.tick, player.id, 3);
+      for (int i = digest.length - 1; i >= 0; i--) {
+        lines.add(<String, dynamic>{'text': digest[i].text, 'province': '', 'provinceAr': ''});
+      }
+    }
+    final List<Json> grievances = <Json>[];
+    for (int i = 0; i < report.grievances.length && i < 3; i++) {
+      final NationState key = report.grievances[i].key;
+      grievances.add(<String, dynamic>{
+        'name': key.name,
+        'nameAr': key.nameArabic,
+        'value': report.grievances[i].value,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'memory-people',
+      'occupied': report.occupiedProvinces,
+      'unrest': report.unrestFromMemory,
+      'floor': PeopleMemory.unrestFloor,
+      'months': PeopleMemory.monthsOfLivingMemory,
+      'lines': lines,
+      'grievances': grievances,
+    };
+  }
+
+  /// Perf: the port has no per-system profiler, so this says so rather than
+  /// reporting zeros that look like a measurement.
+  Json perfProbe(bool on) => <String, dynamic>{
+        'ok': false,
+        'kind': 'perf',
+        'message': 'the port has no profiling probe yet: Simulation.Profiling was not ported',
+        'on': on,
+      };
 
   // ------------------------------------------------------------------ internals
 
