@@ -38,7 +38,7 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity, with the C# suite as the specification: 197 of 354 cases ported, 291 tests green | in progress |
+| M6 | Tests to parity, with the C# suite as the specification: 214 of 354 cases ported, 308 tests green | in progress |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Which C# cases are ported
@@ -50,6 +50,7 @@ expectation.
 
 | C# file | Cases | Ported |
 |---|---|---|
+| M1_WorldMapTests | 14 | yes |
 | M2_ArmySupplyCombatTests | 6 | yes |
 | M3_ClockAndSaveTests | 5 | yes |
 | M6_DiplomacyEspionageTests | 6 | yes |
@@ -83,14 +84,14 @@ expectation.
 | M44_CustomsTests | 4 | yes |
 | M48_IndustryTests | 5 | yes |
 | M49_InfrastructureTests | 3 | yes |
+| M51_PeopleMemoryTests | 3 | yes |
 | M42_FactionsAndHybridWarTests | 6 | 5 of 6 - ProfilingHasASlotForFactions is not ported (no profiler in the port) |
 | M45_FrontAndTimelineTests | 2 | yes |
 | M47_BetrayalTests | 6 | yes |
 | M50_DecisionCardTests | 5 | yes |
 
-197 of 354 (291 Dart tests green). Next, heaviest first: M1_WorldMapTests,
-M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests, M27_DemandDeadlineTests,
-M51_PeopleMemoryTests, then the smaller remaining files.
+214 of 354 (308 Dart tests green). Next, heaviest first: M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests,
+M27_DemandDeadlineTests, then the smaller remaining files.
 
 ## Decisions taken where the spec was silent
 

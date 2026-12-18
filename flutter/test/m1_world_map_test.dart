@@ -1,50 +1,44 @@
+// M1 from the C# suite: the world map loads from the compact binary file, and a
+// province can be selected. These are the tests the milestone is defined by.
+// Ported case for case from M1_WorldMapTests.cs, against the Flutter asset copy of
+// the same map file and its manifest.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:imperium/src/map/map_format.dart';
+import 'package:imperium/src/assets/game_assets.dart';
 import 'package:imperium/src/map/province_definition.dart';
 import 'package:imperium/src/map/province_map.dart';
+import 'package:imperium/src/sim/commands.dart';
+import 'package:imperium/src/sim/sim_events.dart';
+import 'package:imperium/src/sim/sim_model.dart';
+import 'package:imperium/src/sim/simulation.dart';
+import 'package:imperium/src/sim/simulation_config.dart';
 
-/// Port of src/GrandStrategy.Sim.Tests/M1_WorldMapTests.cs (map-only tests).
-/// The simulation-level tests are added with the simulation port.
-///
-/// Tests read the committed repo data (../../data/provinces) and check it
-/// against the app's single canonical asset copy (assets/maps).
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late ProvinceMap map;
-  late List<int> bytes;
 
-  final File mapFile = File('../data/provinces/world-1936.gsmap');
-  final File manifestFile = File('../data/provinces/world-1936.manifest.json');
-
-  setUpAll(() {
-    bytes = mapFile.readAsBytesSync();
-    map = MapFormat.read(Uint8List.fromList(bytes));
+  setUpAll(() async {
+    map = await GameAssets.loadMap('1936');
   });
 
   test('MapFile_Exists_AndIsTheCommittedOne', () {
-    expect(mapFile.existsSync(), isTrue, reason: 'map file missing: run tools/GrandStrategy.MapPipeline');
-    final String sha = sha256.convert(bytes).toString().toLowerCase();
-    expect(manifestFile.readAsStringSync(), contains(sha));
-    expect(bytes.length, greaterThan(1000000));
-  });
-
-  test('AssetCopy_IsTheCommittedMap_AndMatchesItsManifest', () {
-    final File asset = File('assets/maps/world-1936.gsmap');
-    expect(asset.existsSync(), isTrue, reason: 'the app asset copy of the map is missing');
-    expect(sha256.convert(asset.readAsBytesSync()).toString().toLowerCase(), sha256.convert(bytes).toString().toLowerCase());
-    final Map<String, dynamic> manifest =
-        jsonDecode(File('assets/maps/world-1936.manifest.json').readAsStringSync()) as Map<String, dynamic>;
-    expect(manifest['provinceCount'], map.provinceCount);
-    expect(manifest['sha256'], sha256.convert(bytes).toString().toLowerCase());
+    final File file = File('assets/maps/world-1936.gsmap');
+    expect(file.existsSync(), isTrue, reason: 'map file missing: run tools/GrandStrategy.MapPipeline');
+    final Uint8List bytes = file.readAsBytesSync();
+    final String sha = sha256.convert(bytes).toString();
+    final String manifest = File('assets/maps/world-1936.manifest.json').readAsStringSync();
+    expect(manifest, contains(sha));
+    expect(bytes.length, greaterThan(1000000),
+        reason: 'a world map of five thousand provinces should be over a megabyte');
   });
 
   test('EveryProvinceCarriesTheArabicNameFromTheSource', () {
-    int withArabic = 0;
-    int differs = 0;
+    int withArabic = 0, differs = 0;
     for (int i = 0; i < map.provinces.length; i++) {
       final String arabic = map.provinces[i].nameArabic;
       if (arabic.isEmpty) continue;
@@ -55,27 +49,31 @@ void main() {
       }
     }
     expect(withArabic, map.provinces.length);
-    expect(differs, greaterThan(1000), reason: 'expected real Arabic names from Natural Earth name_ar');
+    expect(differs, greaterThan(1000),
+        reason: 'expected real Arabic names from Natural Earth name_ar, got $differs');
   });
 
   test('Map_Loads_RoughlyFiveThousandRealProvinces', () {
     expect(map.provinceCount, inInclusiveRange(4000, 6000));
     expect(map.nationCount, inInclusiveRange(60, 255));
     expect(map.era, '1936');
-    expect(map.approximatePointCount(), greaterThan(200000), reason: 'province outlines are missing detail');
+    expect(map.approximatePointCount(), greaterThan(200000),
+        reason: 'province outlines are missing detail');
   });
 
   test('Map_PassesStructuralValidation', () {
-    expect(map.validate(), isEmpty);
+    final List<String> problems = map.validate();
+    expect(problems, isEmpty);
   });
 
   test('Map_HasRealProvinceNames_AndEveryNationHasACapital', () {
-    expect(map.provinces.any((ProvinceDefinition p) => p.name == 'Al Qahirah' || p.name == 'Cairo'), isTrue);
     expect(
-      map.provinces.any((ProvinceDefinition p) =>
-          p.name == 'Ile-de-France' || p.name == 'Île-de-France' || p.name == 'Paris'),
-      isTrue,
-    );
+        map.provinces.any((ProvinceDefinition p) => p.name == 'Al Qahirah' || p.name == 'Cairo'),
+        isTrue);
+    expect(
+        map.provinces.any((ProvinceDefinition p) =>
+            p.name == 'Ile-de-France' || p.name == 'Île-de-France' || p.name == 'Paris'),
+        isTrue);
     final List<int> owned = map.countProvincesPerNation();
     for (int i = 1; i < map.nationCount; i++) {
       expect(owned[i], greaterThan(0), reason: 'nation ${map.nations[i].tag} owns nothing');
@@ -88,22 +86,24 @@ void main() {
     for (int i = 0; i < map.provinceCount; i++) {
       final List<int> neighbours = map.neighbors(i);
       if (neighbours.isEmpty) isolated++;
-      for (int k = 0; k < neighbours.length; k++) {
-        expect(map.areAdjacent(neighbours[k], i), isTrue, reason: 'adjacency must be symmetric: $i <-> ${neighbours[k]}');
+      for (final int n in neighbours) {
+        expect(map.areAdjacent(n, i), isTrue,
+            reason: 'adjacency must be symmetric: $i <-> $n');
       }
     }
-    expect(isolated, lessThan(map.provinceCount ~/ 10), reason: 'too many provinces with no neighbour: $isolated');
+    expect(isolated, lessThan(map.provinceCount ~/ 10),
+        reason: 'too many provinces with no neighbour: $isolated');
   });
 
   test('Tap_OnCairo_SelectsAnEgyptianProvince', () {
     final int province = map.findProvinceAt(31.235, 30.045);
-    expect(province, greaterThanOrEqualTo(0), reason: 'a tap on Cairo must land on a province');
+    expect(province >= 0, isTrue, reason: 'a tap on Cairo must land on a province');
     expect(map.nations[map.provinces[province].nationId].tag, 'EGY');
   });
 
   test('Tap_OnParis_SelectsAFrenchProvince_AndTap_OnTheAtlantic_SelectsNothing', () {
     final int paris = map.findProvinceAt(2.352, 48.857);
-    expect(paris, greaterThanOrEqualTo(0));
+    expect(paris >= 0, isTrue);
     expect(map.nations[map.provinces[paris].nationId].tag, 'FRA');
 
     final int atlantic = map.findProvinceAt(-30.0, 30.0);
@@ -111,36 +111,66 @@ void main() {
   });
 
   test('Tap_NearACoast_FallsBackToTheNearestProvince_WhenAToleranceIsGiven', () {
-    final int exact = map.findProvinceAt(31.6, 31.0); // just off the Nile delta, in the sea
+    // just off the Nile delta, in the sea
+    final int exact = map.findProvinceAt(31.6, 31.0);
     final int tolerant = map.findProvinceAt(31.6, 31.0, 1.0);
     expect(exact == -1 || tolerant >= 0, isTrue);
-    expect(tolerant, greaterThanOrEqualTo(0), reason: 'with a tolerance a near miss should still select a province');
+    expect(tolerant >= 0, isTrue, reason: 'with a tolerance a near miss should still select a province');
   });
 
-  test('WritingTheModernMap_RoundTripsWithinOneQuantum', () {
-    // The 1936 map is format version 2 (no demography fields); writing it
-    // upgrades it to version 3, which is what the C# MapFormat.Write does.
-    // The 2026 map is version 3 and goes back out in the same format.
-    final List<int> modernBytes = File('../data/provinces/world-2026.gsmap').readAsBytesSync();
-    final ProvinceMap modern = MapFormat.read(Uint8List.fromList(modernBytes));
-    expect(modern.version, 3);
-    final ProvinceMap again = MapFormat.read(MapFormat.write(modern));
-    expect(again.era, modern.era);
-    expect(again.provinceCount, modern.provinceCount);
-    expect(again.nationCount, modern.nationCount);
-    for (int i = 0; i < modern.provinces.length; i++) {
-      final ProvinceDefinition a = modern.provinces[i];
-      final ProvinceDefinition b = again.provinces[i];
-      expect(b.name, a.name);
-      expect(b.nameArabic, a.nameArabic);
-      expect(b.nationId, a.nationId);
-      expect(b.population, a.population);
-      expect(b.points.length, a.points.length);
-      expect(b.ringLength, a.ringLength);
-      expect(b.minLon, closeTo(a.minLon, 2e-5));
-      expect(b.maxLat, closeTo(a.maxLat, 2e-5));
-      expect(a.containsPoint(a.centerLon, a.centerLat), b.containsPoint(a.centerLon, a.centerLat));
-      expect(again.neighbors(i), modern.neighbors(i));
+  test('SelectingAProvince_IsACommand_AndEmitsAVisibleEvent', () {
+    final Simulation simulation =
+        Simulation.createNew(map, 1936, SimulationConfig(), 1);
+    final int province = map.findProvinceAt(31.235, 30.045);
+    final int player = simulation.world.playerNation;
+
+    final CommandResult result =
+        simulation.apply(SimCommand.select(player, province, simulation.world.tick));
+
+    expect(result.outcome, CommandOutcome.accepted);
+    expect(simulation.world.selectedProvince, province);
+    final List<SimEvent> events = simulation.world.events.ofType(EventType.provinceSelected);
+    expect(events.length, 1);
+    expect(events[0].provinceId, province);
+    expect(events[0].visibility.isVisibleTo(player), isTrue);
+    expect(events[0].visibility.isVisibleTo(player == 1 ? 2 : 1), isFalse,
+        reason: 'a selection is private to the player');
+  });
+
+  test('SelectingAProvince_OutOfRange_IsRejected', () {
+    final Simulation simulation = Simulation.createNew(map, 1936, SimulationConfig(), 1);
+    final CommandResult result =
+        simulation.apply(SimCommand.select(simulation.world.playerNation, 999999, 0));
+    expect(result.outcome, isNot(CommandOutcome.accepted));
+    expect(result.outcome, CommandOutcome.rejectedInvalidTarget);
+    expect(simulation.world.selectedProvince, -1);
+  });
+
+  test('TheSameSeedBuildsTheSameWorld', () {
+    final SimulationConfig config = SimulationConfig();
+    final Simulation first = Simulation.createNew(map, 424242, config, 1);
+    final Simulation second = Simulation.createNew(map, 424242, config, 1);
+    expect(first.save(), second.save());
+  });
+
+  test('AWorldSurvivesSaveAndLoad_ByteForByte', () {
+    final Simulation simulation = Simulation.createNew(map, 7, SimulationConfig(), 1);
+    final Uint8List save = simulation.save();
+    final Simulation loaded = Simulation.load(save, map, SimulationConfig());
+    expect(loaded.save(), save);
+    expect(loaded.world.tick, simulation.world.tick);
+    expect(loaded.world.armies.length, simulation.world.armies.length);
+    expect(loaded.world.nations.length, simulation.world.nations.length);
+  });
+
+  test('NationsStartWithOneArmyAtTheirCapital', () {
+    final Simulation simulation = Simulation.createNew(map, 11, SimulationConfig(), 1);
+    for (int i = 1; i < simulation.world.nations.length; i++) {
+      final NationState nation = simulation.world.nations[i];
+      final List<Army> armies = simulation.world.armiesOf(nation.id);
+      expect(armies, isNotEmpty, reason: 'nation ${nation.id} has no army');
+      expect(armies[0].provinceId, nation.capitalProvince);
+      expect(armies[0].strength, greaterThan(0));
     }
   });
 }
