@@ -80,6 +80,19 @@ expectation.
 | M41_CentralBankTests | 5 | yes |
 | M42_ResourcesTests | 7 | yes |
 | M46_SocietyTests | 5 | yes |
+| M16_ChokepointsTests | 3 | yes |
+| M28_SubjectListTests | 5 | yes |
+| M30_MissileTests | 3 | yes |
+| M31_TradeTests | 3 | yes |
+| M32_AllianceScreenTests | 5 | yes |
+| M32_CourtTests | 3 | yes |
+| M33_OrganizationTests | 5 | yes |
+| M33_UnrestTests | 3 | yes |
+| M34_DebtTests | 5 | yes |
+| M35_RelationTests | 3 | yes |
+| M41_StanceAndRoadsTests | 3 | yes |
+| M45_WorldEditorTests | 5 | yes |
+
 | M23_NuclearTests | 6 | yes |
 | M36_CountryActionTests | 4 | yes |
 | M37_NavyTests | 6 | yes |

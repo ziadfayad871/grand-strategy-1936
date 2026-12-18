@@ -692,7 +692,9 @@ class Simulation {
         // Fixed income per route
         routeIncome += 10;
       }
-      nation.tradeIncome = routeIncome;
+      // tradeIncome is the chokepoints' money, as in the C# NationState; the
+      // route money is its own figure so it cannot overwrite it
+      nation.routeIncome = routeIncome;
     }
   }
 

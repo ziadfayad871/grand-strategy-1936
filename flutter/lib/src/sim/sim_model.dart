@@ -114,6 +114,8 @@ class NationState {
   int goods = 0;
   int weapons = 0;
   int tradeIncome = 0;
+  /// What the trade routes paid this month, kept apart from the chokepoints' money.
+  int routeIncome = 0;
   List<int> tradeRoutes = [];
   bool autoBuild = false;
   int autoBuildReserve = 60;
