@@ -59,13 +59,7 @@ class FactionSystem {
 }
 
 
-class CentralBank {
-  static const int neutralRate = 8;
-}
 
-class Customs {
-  static const int defaultTariff = 15;
-}
 
 
 class ProvinceMemoryKind {
