@@ -12,6 +12,7 @@ import '../map/map_view.dart';
 import '../map/palette.dart';
 import 'cards.dart';
 import 'coach.dart';
+import 'diplomacy_screen.dart';
 import 'menu.dart';
 import 'game_controller.dart';
 import 'strings.dart';
@@ -414,7 +415,15 @@ class _MapScreenState extends State<MapScreen> {
                           onPick: (String verb) => c.openPanel(verb, _panelTitle(verb, t)),
                         ),
                       ),
-                    if (c.panel != null)
+                    if (c.panel != null && c.panelKind == 'diplomacy')
+                      PositionedDirectional(
+                        start: 12,
+                        top: 12,
+                        bottom: 12,
+                        width: 620,
+                        child: DiplomacyScreen(controller: c, text: t),
+                      ),
+                    if (c.panel != null && c.panelKind != 'diplomacy')
                       PositionedDirectional(
                         start: 12,
                         top: 12,

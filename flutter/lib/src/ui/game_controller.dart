@@ -35,6 +35,7 @@ class GameController extends ChangeNotifier {
 
   Json? panel;
   String panelTitle = '';
+  String panelKind = '';
   bool menuOpen = false;
 
   /// The five-step coach. It advances when the player actually does the thing,
@@ -172,6 +173,7 @@ class GameController extends ChangeNotifier {
   void openPanel(String verb, String title) {
     panel = _call(verb, <String, dynamic>{});
     panelTitle = title;
+    panelKind = verb;
     menuOpen = false;
     provinceCard = null;
     countryCard = null;

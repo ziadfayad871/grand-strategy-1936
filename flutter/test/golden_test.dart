@@ -77,4 +77,33 @@ void main() {
       matchesGoldenFile('goldens/panel_politics_ar.png'),
     );
   });
+
+  testWidgets('the diplomacy screen lists nations with their orders', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 720);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await loadArabicFont();
+
+    final ByteData mapBytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+    final GameController controller = GameController(GameBridge(mapBytes.buffer.asUint8List()));
+    await controller.loadEra('2026');
+    controller.startCampaign('EGY');
+    controller.coach.skip();
+    controller.openPanel('diplomacy', 'العلاقات');
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ImperiumTheme.build(),
+      debugShowCheckedModeBanner: false,
+      home: MapScreen(controller: controller),
+    ));
+    await tester.pump();
+    for (int i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    await expectLater(
+      find.byType(MapScreen),
+      matchesGoldenFile('goldens/diplomacy_ar.png'),
+    );
+  });
 }
