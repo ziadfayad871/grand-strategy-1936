@@ -159,6 +159,21 @@
           });
         });
       case 'selectprovince': {
+        // the canned panels were dumped on one province. The card the player sees is keyed to the province they
+        // tapped: the real bridge builds it from the id (GameBridge.cs: ProvincePanel(Int(args, "id", -1))), so
+        // the harness has to do the same or it lies about what the phone shows.
+        var rekey = function (payload, id) {
+          if (!payload || !payload.panel) return payload;
+          var provinces = (global.GSApp && global.GSApp.map && global.GSApp.map()) ? global.GSApp.map().provinces : null;
+          var province = provinces && provinces[id];
+          payload.panel.province = id;
+          if (province) {
+            payload.panel.title = province.nameArabic || province.name || payload.panel.title;
+            if (province.population != null) payload.panel.population = province.population;
+          }
+          return payload;
+        };
+
         // ?panel=batch replays the panel the engine dumped while two provinces were picked, so the batch order
         // can be rendered from real numbers. It is only served for the province that panel was taken on.
         // ?panel=claim replays the card of a neighbour's province the player may claim
@@ -198,7 +213,7 @@
           return loadJson(ids.indexOf(args.id) >= 0 ? 'province-own' : 'province-other');
         }).catch(function () {
           return loadJson(args.id === 1 ? 'province-other' : 'province-own');
-        });
+        }).then(function (payload) { return rekey(payload, args.id); });
       }
       case 'selectarmy':
         if (params.get('armed') === '1') {
