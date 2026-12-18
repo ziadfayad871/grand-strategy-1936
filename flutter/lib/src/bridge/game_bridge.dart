@@ -18,6 +18,8 @@ import '../sim/diplomacy/espionage_system.dart';
 import '../sim/diplomacy/peace_terms.dart';
 import '../sim/diplomacy/war_score.dart';
 import '../sim/narrative/event_prose.dart';
+import '../sim/diplomacy/ally_betrayal.dart';
+import '../sim/military/navy.dart';
 import '../sim/military/movement_system.dart';
 import '../sim/military/stance_system.dart';
 import '../sim/narrative/arabic_text.dart';
@@ -177,6 +179,8 @@ class GameBridge {
         return _json(organizationPanel());
       case 'focus':
         return _json(focusPanel());
+      case 'coalition':
+        return _json(coalitionPanel());
       case 'covert':
         return _json(covertPanel(_str(args, 'tag')));
       case 'provinces':
@@ -2631,6 +2635,107 @@ class GameBridge {
       'currentProgress': player.focusProgress,
       'paths': paths,
     };
+  }
+
+  /// CoalitionPanel: the allies with what each brings and how close it is to
+  /// walking out, and what the blockade is doing to each enemy.
+  Json coalitionPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+
+    final List<Json> allies = <Json>[];
+    final Alliance? bloc = world.allianceOf(player.id);
+    if (bloc != null) {
+      for (final int member in bloc.members) {
+        if (member == player.id) continue;
+        final NationState? ally = world.nation(member);
+        if (ally == null) continue;
+        int fighting = 0;
+        final List<String> enemies = <String>[];
+        for (final int foe in ally.atWarWith) {
+          if (!player.isAtWarWith(foe)) continue;
+          final NationState? other = world.nation(foe);
+          if (other == null) continue;
+          fighting++;
+          if (enemies.length < 3) enemies.add(other.nameArabic);
+        }
+        allies.add(<String, dynamic>{
+          'tag': member < _map.nations.length ? _map.nations[member].tag : '',
+          'name': ally.name,
+          'nameAr': ally.nameArabic,
+          'bloc': bloc.nameArabic,
+          'strength': AllyBetrayal.strength(world, member),
+          'mine': AllyBetrayal.strength(world, player.id),
+          'risk': AllyBetrayal.risk(world, member, player.id),
+          'exhaustion': ally.warExhaustion,
+          'fighting': fighting,
+          'enemies': enemies,
+          'aidCost': 40,
+        });
+      }
+    }
+
+    int myFleets = 0;
+    int myBlockaders = 0;
+    for (final Fleet fleet in world.fleets) {
+      if (fleet.nation != player.id || fleet.ships <= 0) continue;
+      myFleets++;
+      if (fleet.mission == FleetMission.blockade) myBlockaders++;
+    }
+
+    final List<Json> enemiesOut = <Json>[];
+    for (final int foe in player.atWarWith) {
+      if (enemiesOut.length >= 6) break;
+      final NationState? other = world.nation(foe);
+      if (other == null) continue;
+      int blockaders = 0;
+      int escorts = 0;
+      for (final Fleet fleet in world.fleets) {
+        if (fleet.ships <= 0) continue;
+        if (fleet.nation == foe) {
+          if (fleet.mission == FleetMission.escort) escorts++;
+          continue;
+        }
+        if (fleet.nation != player.id || fleet.mission != FleetMission.blockade) continue;
+        if (fleet.provinceId < 0 || fleet.provinceId >= world.provinces.length) continue;
+        if (world.provinces[fleet.provinceId].controller != foe) continue;
+        blockaders++;
+      }
+      final double multiplier = NavySystem.blockadeMultiplier(world, foe);
+      enemiesOut.add(<String, dynamic>{
+        'tag': foe < _map.nations.length ? _map.nations[foe].tag : '',
+        'name': other.name,
+        'nameAr': other.nameArabic,
+        'percent': ((1.0 - multiplier) * 100.0).round(),
+        'blockaders': blockaders,
+        'escorts': escorts,
+        'coast': _coastCount(foe),
+      });
+    }
+
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'coalition',
+      'allies': allies,
+      'myFleets': myFleets,
+      'myBlockaders': myBlockaders,
+      'enemies': enemiesOut,
+    };
+  }
+
+  /// How many of a nation's provinces sit on water: the coast a blockade sits on.
+  int _coastCount(int nation) {
+    final Simulation? sim = _sim;
+    if (sim == null) return 0;
+    int coast = 0;
+    for (int p = 0; p < sim.world.provinces.length; p++) {
+      if (sim.world.provinces[p].owner != nation) continue;
+      if (sim.sea.count(p) > 0) coast++;
+    }
+    return coast;
   }
 
   // ------------------------------------------------------------------ internals
