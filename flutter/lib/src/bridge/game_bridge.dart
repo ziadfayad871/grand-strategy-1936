@@ -138,6 +138,7 @@ class GameBridge {
       case 'load':
         return _json(loadGame(args['data'] as String?));
       case 'setreserve':
+      case 'reserve':
         return _json(setReserve(_int(args, 'amount', 60)));
       case 'selectprovince':
         return _json(provincePanel(_int(args, 'id', -1)));
