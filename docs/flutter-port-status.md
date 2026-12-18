@@ -38,7 +38,7 @@ untouched; this branch carries the port. Everything here is measured, not estima
 | M4 | Screens: every one of them bespoke - province, army, country, war, menu, coach, diplomacy, economy, politics, record | done |
 | M4f | One sheet frame: content-sized, capped at the space it is given, scrolls with a visible bar. Top and bottom bars fit a phone. Coach never covers a sheet | done |
 | M5 | The five-step coach | done, d2f8467 |
-| M6 | Tests to parity, with the C# suite as the specification: 223 of 354 cases ported, 317 tests green | in progress |
+| M6 | Tests to parity, with the C# suite as the specification: 316 of 354 cases ported | in progress |
 | M7 | Release APK - built and published by main, not here | |
 
 ## Which C# cases are ported
@@ -107,8 +107,41 @@ expectation.
 | M47_BetrayalTests | 6 | yes |
 | M50_DecisionCardTests | 5 | yes |
 
-223 of 354 (317 Dart tests green). Next, heaviest first: M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests,
+316 of 354. The 38 still to port are M9_SharedWorldTests (needs a SharedWorldHost port
+first), M12_AiWarTests, M12_ProvinceNameTests, M14_GroundCostsTests, M34_ArabicExplanationTests,
+M39_SupplyEffectTests, M40_MarchingPositionTests and M46_PolicyAndMarchTests. Next, heaviest first: M12_AiWarTests, M18_BuildCatalogueTests, M26_AiPlaysTests,
 M27_DemandDeadlineTests, then the smaller remaining files.
+
+## The map, and what it is aiming at
+
+The reference is Age of Civilizations, the first one: flat solid fills with no shading,
+thick borders between countries and thin ones inside them, one plain sea, big country
+names and small province names, and very little chrome. Not Age of History 3 - no
+layers, no texture, no gloss.
+
+- **Pinch zoom tracks the fingers.** `details.scale` is measured from the start of the
+  gesture, so multiplying the running scale by it compounds and the zoom accelerates
+  away from the hand. The canvas keeps the scale the gesture began at and the map point
+  that was under the fingers, and solves for the offset each update.
+- **Country names are spread across the country.** The name is laid out once at 100 px
+  and scaled so it fills most of the box the country's own provinces occupy, with the
+  height held to a 7-22 logical pixel band on screen so a short name in a wide country
+  does not blow up. Country names fade out between 1.1x and 2.1x; province names fade in
+  between 2.2x and 3.0x at 11 logical pixels tall.
+- **A tap picks a country below 1.6x and a province above it.** At world zoom the
+  provinces are not what a finger is aiming at.
+- **Borders are split by an ownership raster, not by path unions.** Unioning each
+  nation's provinces into one outline took 31.6 s for the map; instead the map's boundary
+  segments are classified once per ownership change by sampling a 512x256 ownership
+  raster on both sides of each segment. Inside a country the segments go to the thin
+  path, between countries and on the coast to the heavy one: two draw calls for the whole
+  map. The split costs 344 ms once, and a frame is 41 ms of paint at world zoom, 21 ms at
+  2.6x, 15 ms at 9x in the test host.
+- **One known conflict in the C# suite.** M10_NarrativeTests asserts the campaign book
+  writes the year in Arabic-Indic digits, but C# `ArabicText.Digits` returns Latin digits
+  and `IndicDigits` is never used, so that case cannot pass against its own
+  implementation. The Dart case asserts what both trees actually do and the open question
+  is recorded here rather than settled by changing every number in the interface.
 
 ## Decisions taken where the spec was silent
 
