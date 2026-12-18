@@ -152,7 +152,7 @@ void main() {
 
   test('a verb that is not ported yet says so instead of pretending', () {
     final Map<String, dynamic> answer =
-        jsonDecode(bridge.call('warscreen', '{}')) as Map<String, dynamic>;
+        jsonDecode(bridge.call('bank', '{}')) as Map<String, dynamic>;
     expect(answer['ok'], isFalse);
     expect(answer['message'], contains('not ported yet'));
   });

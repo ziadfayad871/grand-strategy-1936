@@ -10,8 +10,11 @@ import '../map/province_definition.dart';
 import '../map/map_format.dart';
 import '../map/province_map.dart';
 import '../sim/commands.dart';
+import '../sim/diplomacy/claims.dart';
 import '../sim/diplomacy/diplomacy_system.dart';
 import '../sim/diplomacy/espionage_system.dart';
+import '../sim/diplomacy/peace_terms.dart';
+import '../sim/diplomacy/war_score.dart';
 import '../sim/narrative/event_prose.dart';
 import '../sim/military/movement_system.dart';
 import '../sim/military/stance_system.dart';
@@ -113,6 +116,8 @@ class GameBridge {
         return _json(armyPanel(_int(args, 'id', -1)));
       case 'movepreview':
         return _json(movePreview(_int(args, 'army', -1), _int(args, 'province', -1)));
+      case 'warscreen':
+        return _json(warPanel());
       case 'provinces':
         return _json(provincesPayload());
       case 'armies':
@@ -761,7 +766,7 @@ class GameBridge {
       case 'claim':
         return command(CommandType.claimProvince, provinceId: _int(args, 'province', -1));
       case 'truce':
-        return command(CommandType.offerPeace, targetNation: tag(), amount: 0);
+        return command(CommandType.offerPeace, targetNation: tag(), amount: PeaceTerm.truce);
       case 'startfocus':
         return command(CommandType.startFocus, textId: _int(args, 'focus', 0));
       case 'sanction':
@@ -877,10 +882,10 @@ class GameBridge {
         return cheat(_int(args, 'which', 0), _int(args, 'value', 0));
       case 'peacetribute':
         return command(CommandType.offerPeace,
-            targetNation: tag(), amount: _int(args, 'amount', 100), textId: 1);
+            targetNation: tag(), amount: PeaceTerm.tribute, textId: _int(args, 'amount', 100));
       case 'peacecede':
         return command(CommandType.offerPeace,
-            targetNation: tag(), provinceId: _int(args, 'province', -1), textId: 2);
+            targetNation: tag(), provinceId: _int(args, 'province', -1), amount: PeaceTerm.cedeProvince);
       case 'answercard':
         return command(CommandType.answerCard, amount: _int(args, 'option', 0));
       case 'convert':
@@ -1429,6 +1434,124 @@ class GameBridge {
     final double h = math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(lat1) * math.cos(lat2) * math.sin(dLon / 2) * math.sin(dLon / 2);
     return 6371.0 * 2 * math.asin(math.min(1, math.sqrt(h)));
+  }
+
+  // ------------------------------------------------------------------ war
+
+  /// WarPanel: every war the player is in, with the score, the ground held, the
+  /// terms that could end it, and what the other side would say to each.
+  Json warPanel() {
+    final Simulation? sim = _sim;
+    if (sim == null) return <String, dynamic>{'ok': false};
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    if (player == null) return <String, dynamic>{'ok': false};
+    final List<Json> wars = <Json>[];
+    for (final War war in world.warsOf(player.id)) {
+      final int enemy = war.other(player.id);
+      final NationState? other = world.nation(enemy);
+      if (other == null) continue;
+      final int score = WarScore.forWar(sim, war, player.id);
+
+      final List<Json> cede = <Json>[];
+      for (int p = 0; p < world.provinces.length && cede.length < 12; p++) {
+        final ProvinceState province = world.provinces[p];
+        if (province.owner != player.id || province.controller != player.id || province.isCapital) continue;
+        cede.add(<String, dynamic>{'id': p, 'name': province.name, 'nameAr': province.nameArabic});
+      }
+
+      final int tribute = math.min(player.treasury, math.max(100, (other.treasury / 10.0).round()));
+      final List<Json> terms = <Json>[
+        _termRow(sim, player, other, PeaceTerm.truce, 0, -1),
+        _termRow(sim, player, other, PeaceTerm.white, 0, -1),
+        _termRow(sim, player, other, PeaceTerm.tribute, tribute, -1),
+        _termRow(sim, player, other, PeaceTerm.cedeProvince, 0, cede.isEmpty ? -1 : cede.first['id'] as int),
+      ];
+
+      final List<Json> claimable = <Json>[];
+      final List<Json> mineClaims = <Json>[];
+      for (int p = 0; p < world.provinces.length; p++) {
+        final ProvinceState province = world.provinces[p];
+        if (province.claimedBy == player.id) {
+          mineClaims.add(<String, dynamic>{'id': p, 'name': province.name, 'nameAr': province.nameArabic});
+          continue;
+        }
+        if (claimable.length >= 8) continue;
+        if (province.owner != enemy && province.controller != enemy) continue;
+        final (bool can, String _) = Claims.canClaim(sim, player, province);
+        if (!can) continue;
+        claimable.add(<String, dynamic>{'id': p, 'name': province.name, 'nameAr': province.nameArabic});
+      }
+
+      final List<Json> heldProvinces = <Json>[];
+      for (int p = 0; p < world.provinces.length && heldProvinces.length < 6; p++) {
+        final ProvinceState province = world.provinces[p];
+        if (province.owner != enemy || province.controller != player.id) continue;
+        bool garrison = false;
+        for (final Army army in world.armiesIn(province.id)) {
+          if (army.nation == player.id && army.strength > 0) {
+            garrison = true;
+            break;
+          }
+        }
+        heldProvinces.add(<String, dynamic>{
+          'id': p,
+          'name': province.name,
+          'nameAr': province.nameArabic,
+          'resistance': province.resistance,
+          'garrison': garrison,
+        });
+      }
+
+      wars.add(<String, dynamic>{
+        'tag': enemy < _map.nations.length ? _map.nations[enemy].tag : '',
+        'name': other.name,
+        'nameAr': other.nameArabic,
+        'goal': WarScore.goalArabic(war.goal),
+        'score': score,
+        'enemyScore': 100 - score,
+        'held': WarScore.held(sim, war),
+        'land': WarScore.land(world, enemy),
+        'months': (world.tick - war.startTick) ~/ (24 * 30),
+        'explain': WarScore.explainArabic(sim, war, player.id),
+        'theirExhaustion': other.warExhaustion,
+        'theirTreasury': other.treasury,
+        'cede': cede,
+        'terms': terms,
+        'claimable': claimable,
+        'myClaims': mineClaims,
+        'heldProvinces': heldProvinces,
+      });
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'warscreen',
+      'treasury': player.treasury,
+      'exhaustion': player.warExhaustion,
+      'wars': wars,
+    };
+  }
+
+  Json _termRow(Simulation sim, NationState player, NationState other, int term, int tribute, int provinceId) {
+    final (bool accepts, int score, int demand) =
+        DiplomacySystem.wouldAcceptTerms(sim, player, other, term, tribute, provinceId);
+    final String id = term == PeaceTerm.truce
+        ? 'truce'
+        : term == PeaceTerm.white
+            ? 'peace'
+            : term == PeaceTerm.tribute
+                ? 'peacetribute'
+                : 'peacecede';
+    return <String, dynamic>{
+      'id': id,
+      'label': PeaceTerms.nameArabic(term),
+      'accepts': accepts,
+      'need': demand,
+      'score': score,
+      'tribute': tribute,
+      'province': provinceId,
+      'reason': accepts ? '' : PeaceTerms.refusalArabic(sim, other, player, term),
+    };
   }
 
   // ------------------------------------------------------------------ internals
