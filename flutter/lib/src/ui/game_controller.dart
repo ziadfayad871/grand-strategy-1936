@@ -32,8 +32,8 @@ class GameController extends ChangeNotifier {
 
   /// Two looks for the same map: every province its own shade, the way Age of
   /// Civilizations paints it, or one flat colour per country, the way Age of
-  /// History does. He asked for both, so both are here.
-  bool provinceShading = false;
+  /// History does. Shaded is the default: flat countries read as blocks.
+  bool provinceShading = true;
 
   /// What the map's colours mean right now.
   MapMode mapMode = MapMode.political;
@@ -271,6 +271,7 @@ class GameController extends ChangeNotifier {
     });
     if (answer['accepted'] == true) {
       message = arabic ? 'اتحدد مسار الجيش' : 'March ordered';
+      coach.advanceTo(3);
     }
     notifyListeners();
   }
@@ -325,10 +326,20 @@ class GameController extends ChangeNotifier {
   }
 
   void tapProvince(int id) {
-    coach.advanceTo(1);
     if (pickMoveTarget) {
       _confirmMoveTo(id);
       return;
+    }
+    _openProvince(id, advanceCoach: true);
+  }
+
+  /// Opens one province: its card, the army here, and for the player's own
+  /// ground the country card around it (the province quick actions live there).
+  void _openProvince(int id, {required bool advanceCoach}) {
+    if (advanceCoach) {
+      // One tap advances one step: first tap = pick/see your country, second
+      // tap = open a province, then recruiting and marching, war, save.
+      coach.advanceTo(coach.step <= 0 ? 1 : 2);
     }
     selectedProvince = id;
     if (selectedOwnArmy == null) selectedArmy = -1;
@@ -343,6 +354,7 @@ class GameController extends ChangeNotifier {
     final bool mine = tag.isNotEmpty && card['controllerTag'] == tag;
     // His reference: your own province opens your country on the left, someone
     // else's puts the action bar along the bottom.
+    countryTag = mine ? tag : '';
     countryCard = mine ? _call('countrypanel', <String, dynamic>{'tag': tag}) : null;
     actionBarOpen = !mine;
     notifyListeners();
@@ -410,6 +422,9 @@ class GameController extends ChangeNotifier {
     }
     if (answer['accepted'] == false) {
       moveToLine = arabic ? 'مش قادر يوصل' : 'Cannot reach it';
+    } else {
+      // the army is marching: the recruit-and-march step is done
+      coach.advanceTo(3);
     }
     notifyListeners();
   }
@@ -451,16 +466,30 @@ class GameController extends ChangeNotifier {
 
   void genocideHere() => decree('genocide');
 
-  /// A tap on the map at world zoom names a nation, not a province.
-  void openCountryById(int nationId) {
+  /// A tap on the map at world zoom names a nation, not a province. Your own
+  /// ground also selects the province under the finger, so the country card
+  /// opens with the province's orders, recruit and build one tap away.
+  void openCountryById(int nationId, [int province = -1]) {
     if (nationId <= 0 || nationId >= map.nations.length) return;
-    openCountry(map.nations[nationId].tag);
+    final String tag = map.nations[nationId].tag;
+    final String mine = player?['tag'] as String? ?? '';
+    if (tag.isNotEmpty && tag == mine && province >= 0 && province < map.provinces.length) {
+      coach.advanceTo(coach.step <= 0 ? 1 : 2);
+      _openProvince(province, advanceCoach: false);
+      return;
+    }
+    openCountry(tag);
   }
 
   void openCountry(String tag) {
     countryTag = tag;
     countryCard = _call('countrypanel', <String, dynamic>{'tag': tag});
     provinceCard = null;
+    actionBarOpen = false;
+    ordersOpen = false;
+    recruitOpen = false;
+    final String mine = player?['tag'] as String? ?? '';
+    if (mine.isNotEmpty && tag == mine) coach.advanceTo(1);
     notifyListeners();
   }
 
@@ -472,7 +501,7 @@ class GameController extends ChangeNotifier {
   }
 
   void openWarScreen() {
-    coach.advanceTo(3);
+    coach.advanceTo(4);
     warScreen = _call('warscreen', <String, dynamic>{});
     provinceCard = null;
     countryCard = null;
@@ -605,7 +634,7 @@ class GameController extends ChangeNotifier {
   }
 
   void save() {
-    coach.advanceTo(4);
+    coach.advanceTo(5);
     final Json answer = _call('save', <String, dynamic>{});
     if (answer['ok'] == true) {
       message = arabic ? 'اتحفظت اللعبة' : 'Game saved';
@@ -646,9 +675,16 @@ class GameController extends ChangeNotifier {
       onTimeout: () => null,
     );
     if (bytes == null || bytes.isEmpty) return false;
-    final Json answer = _call('load', <String, dynamic>{
-      'data': base64Encode(bytes),
-    });
+    // A save written on an older, smaller map must not break the boot: a failed
+    // or mismatched load is treated as "no saved campaign".
+    Json answer;
+    try {
+      answer = _call('load', <String, dynamic>{
+        'data': base64Encode(bytes),
+      });
+    } catch (_) {
+      return false;
+    }
     if (answer['ok'] != true) return false;
     _absorbState(answer);
     phase = Phase.playing;

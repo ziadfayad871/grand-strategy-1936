@@ -20,8 +20,9 @@ class MapViewport {
   /// The minimum zoom is the fit scale of the map band.
   static const double minScaleFloor = 0.2;
 
-  /// Deep enough that the smallest governorate fills a good part of the screen.
-  static const double maxScale = 120;
+  /// Deep enough for a city block: at this scale the window shows a few
+  /// kilometres of real satellite imagery (tile zoom 14) and one building.
+  static const double maxScale = 1600;
 
   /// Above this scale provinces are drawn as vectors instead of the raster base.
   static const double vectorThreshold = 1.9;

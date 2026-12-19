@@ -250,6 +250,14 @@ class SeaZoneShapes {
     });
   }
 
+  /// Every sea province the trace drew, so the map can give each its own
+  /// shade and paint them all in one cached pass.
+  void forEachZone(void Function(int zone) visit) {
+    for (final int id in _rings.keys) {
+      visit(id);
+    }
+  }
+
   /// The named water a sea province belongs to.
   int waterOf(int zone) => _water[zone] ?? zone;
 

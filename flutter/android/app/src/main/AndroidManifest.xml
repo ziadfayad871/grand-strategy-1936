@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Satellite imagery, relief tiles and nothing else: the game itself stays offline. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="imperium"
         android:name="${applicationName}"
