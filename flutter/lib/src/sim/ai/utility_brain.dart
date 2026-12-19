@@ -27,6 +27,10 @@ class _RunContext {
   final List<double> total = List<double>.filled(256, 0);
   final List<int> controlled = List<int>.filled(256, 0);
   final Map<int, double> near = {};
+
+  /// The provinces each nation holds, in map order. One pass over the world
+  /// builds it, so a nation's own choices do not each have to walk the world.
+  final Map<int, List<int>> held = <int, List<int>>{};
 }
 
 class UtilityBrain {
@@ -42,7 +46,10 @@ class UtilityBrain {
     }
     for (int p = 0; p < world.provinces.length; p++) {
       final int holder = world.provinces[p].controller;
-      if (holder != 0) context.controlled[holder]++;
+      if (holder != 0) {
+        context.controlled[holder]++;
+        (context.held[holder] ??= <int>[]).add(p);
+      }
     }
     final Map<int, List<int>> borders = _buildBorders(simulation);
     for (int i = 1; i < world.nations.length; i++) {
@@ -107,7 +114,7 @@ class UtilityBrain {
     if (rebels != null) candidates.add(rebels);
     final _Candidate? spy = _scoreSpy(simulation, nation, border, context);
     if (spy != null) candidates.add(spy);
-    final _Candidate? build = _scoreBuild(simulation, nation);
+    final _Candidate? build = _scoreBuild(simulation, nation, context);
     final _Candidate? declare = _scoreDeclareWar(simulation, nation, border, context);
     if (declare != null) candidates.add(declare);
     final _Candidate? march = _scoreMarch(simulation, nation, border);
@@ -317,11 +324,14 @@ class UtilityBrain {
     return spec != null ? spec.cost : 999;
   }
 
-  static _Candidate? _scoreBuild(Simulation simulation, NationState nation) {
+  static _Candidate? _scoreBuild(
+      Simulation simulation, NationState nation, _RunContext context) {
     final WorldState world = simulation.world;
     int target = -1;
     int bestPopulation = 0;
-    for (int p = 0; p < world.provinces.length; p++) {
+    final List<int> held = context.held[nation.id] ?? const <int>[];
+    for (int i = 0; i < held.length; i++) {
+      final int p = held[i];
       final ProvinceState province = world.provinces[p];
       if (province.controller != nation.id) continue;
       if (province.building != 0 || province.buildProgress > 0) continue;

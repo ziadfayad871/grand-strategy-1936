@@ -124,15 +124,34 @@ class MovementSystem {
     return (lon, lat);
   }
 
+  // One search at a time, so the two arrays are kept between calls instead of
+  // being filled with -2 for every province of the world on each search. A
+  // generation stamp says which provinces this search has already reached, which
+  // is the same information the fresh arrays carried.
+  static List<int> _previous = <int>[];
+  static List<int> _queue = <int>[];
+  static List<int> _stamp = <int>[];
+  static int _generation = 0;
+
   static int nextHopToward(Simulation simulation, int nation, int from, int target, int maxNodes) {
     if (from == target) return -1;
     final WorldState world = simulation.world;
     final int count = world.provinces.length;
-    final List<int> previous = List<int>.filled(count, -2);
-    final List<int> queue = List<int>.filled(count, 0);
+    if (_previous.length != count) {
+      _previous = List<int>.filled(count, -1);
+      _queue = List<int>.filled(count, 0);
+      _stamp = List<int>.filled(count, 0);
+      _generation = 0;
+    }
+    _generation++;
+    final List<int> previous = _previous;
+    final List<int> queue = _queue;
+    final List<int> stamp = _stamp;
+    final int generation = _generation;
     int head = 0, tail = 0;
     queue[tail++] = from;
     previous[from] = -1;
+    stamp[from] = generation;
     int visited = 0;
     bool found = false;
     while (head < tail && visited < maxNodes) {
@@ -145,13 +164,14 @@ class MovementSystem {
       final List<int> neighbours = simulation.map.neighbors(current);
       for (int i = 0; i < neighbours.length; i++) {
         final int next = neighbours[i];
-        if (previous[next] != -2) continue;
+        if (stamp[next] == generation) continue;
         final ProvinceState province = world.provinces[next];
         final bool passable = next == target ||
             province.controller == nation ||
             !world.nations[nation].isAtWarWith(province.controller);
         if (!passable) continue;
         previous[next] = current;
+        stamp[next] = generation;
         queue[tail++] = next;
       }
     }
