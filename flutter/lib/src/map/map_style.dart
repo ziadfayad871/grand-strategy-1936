@@ -31,7 +31,6 @@ class MapStyle {
     this.provinceFullAtScale = MapViewport.provinceLabelFullAtScale,
     this.latinNames = false,
     this.provinceShading = false,
-    this.terrainFillAlpha = 1.0,
   });
 
   final String name;
@@ -65,11 +64,6 @@ class MapStyle {
   /// one colour made of many; Age of History paints the whole country flat. Both
   /// are the same renderer with this one switch.
   final bool provinceShading;
-
-  /// How opaque a country's political colour is when the satellite ground is
-  /// underneath it: at 1 the ground is hidden, below 1 the terrain shows
-  /// through the colour. Heat maps have their own weight in the painter.
-  final double terrainFillAlpha;
 
   int fillFor(MapPalette palette, int owner, [int province = -1]) {
     final int base = (fillOverride != null && owner >= 0 && owner < fillOverride!.length)
@@ -191,12 +185,10 @@ class MapStyle {
         name: 'high_contrast',
         seaColor: 0xFF2A6499,
         fillOverride: highContrastFills(map),
-        // Bold enough to survive a phone screen: the country line holds the
-        // border, the province line reads as a dotted seam inside a country.
-        countryWidth: 1.35,
-        provinceWidth: 0.55,
-        countryBorderColor: 0xFF0D1F2E,
-        provinceBorderColor: 0x66101010,
+        countryWidth: 1.0,
+        provinceWidth: 0.4,
+        countryBorderColor: 0xFF12293D,
+        provinceBorderColor: 0x44101010,
         countryWeight: FontWeight.w800,
         // AoC's country name labels the country, it does not shout: about half
         // the size it was, and it sits inside the ground it names
@@ -208,9 +200,6 @@ class MapStyle {
         provinceLabelColor: 0xFFFFFFFF,
         countryFullAtScale: 2.2,
         countryFadeOutAtScale: 3.6,
-        // Subtle ownership colour: the satellite ground stays the dominant
-        // layer, the country tint only says who holds the ground.
-        terrainFillAlpha: 0.28,
       );
 
   /// The map's own colours, pushed towards full saturation: flat, no shading,

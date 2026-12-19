@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../bridge/game_bridge.dart';
-import '../map/satellite_terrain.dart';
 import '../map/sea_zones.dart';
 import 'cards.dart';
 import 'frame_stats.dart';
@@ -54,13 +53,7 @@ class _ImperiumAppState extends State<ImperiumApp> with WidgetsBindingObserver {
 
   Future<void> _boot() async {
     try {
-      // The satellite ground decodes while the map and the sea zones load,
-      // and is ready before the first screen can open a map.
-      final Future<void> terrain = SatelliteTerrain.ensureLoaded().then((_) {});
-      // The full modern world: every governorate and province (4,558 on the
-      // 2026 map, all 27 Egyptian governorates), not the coarse 1,364-province
-      // showcase map the port started with.
-      final ByteData bytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+      final ByteData bytes = await rootBundle.load('assets/maps/world-aoc.gsmap');
       try {
         final String shapes =
             await rootBundle.loadString('assets/maps/sea-zones.json');
@@ -70,10 +63,9 @@ class _ImperiumAppState extends State<ImperiumApp> with WidgetsBindingObserver {
       }
       final GameBridge bridge = GameBridge(bytes.buffer.asUint8List());
       final GameController next = GameController(bridge)..saves = _saves;
-      await next.loadEra('2026');
+      await next.loadEra('aoc');
       // a campaign already on the device comes back instead of a fresh menu
       final bool restored = await next.restoreFromDevice(_saves);
-      await terrain;
       if (!mounted) return;
       setState(() => controller = next);
       if (!restored) return;

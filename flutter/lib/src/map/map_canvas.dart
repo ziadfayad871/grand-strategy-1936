@@ -4,17 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 
-import 'day_night.dart';
 import 'hit_test.dart';
-import 'map_layers.dart';
 import 'map_painter.dart';
 import 'sea_zones.dart';
 import 'map_style.dart';
 import 'map_view.dart';
 import 'palette.dart';
 import 'province_map.dart';
-import 'satellite_terrain.dart';
-import 'satellite_tiles.dart';
 
 /// Interactive map: pinch to zoom (up to 120x), pan, tap to select a
 /// province. The selection highlight is drawn before the card callback runs,
@@ -26,9 +22,8 @@ class MapCanvas extends StatefulWidget {
   final ValueChanged<int>? onProvinceTap;
 
   /// Fired instead of [onProvinceTap] at world zoom: the nation whose ground was
-  /// tapped and the province under the finger, so the caller can open the
-  /// country and still select the province it tapped.
-  final void Function(int nation, int province)? onCountryTap;
+  /// tapped, not the province.
+  final ValueChanged<int>? onCountryTap;
   final List<int>? owners;
   final List<int>? controllers;
   final List<ArmyToken> armyTokens;
@@ -58,20 +53,6 @@ class MapCanvas extends StatefulWidget {
   final Uint8List? supplyTiers;
   final Uint8List? populationTiers;
 
-  /// The simulation clock's tick, so the day/night layer follows the game's
-  /// own date and hour.
-  final int worldTick;
-
-  /// Opening camera (Cairo by default, one step closer than the fit). Screens
-  /// and tests pass their own to open on a place at a scale.
-  final double? initialScale;
-  final double? initialLon;
-  final double? initialLat;
-
-  /// Told the camera scale and centre after each layout, for the coordinate
-  /// readout and scale bar.
-  final void Function(double scale, double lon, double lat)? onViewChanged;
-
   const MapCanvas({
     super.key,
     required this.map,
@@ -79,11 +60,6 @@ class MapCanvas extends StatefulWidget {
     this.playerNation,
     this.onProvinceTap,
     this.onCountryTap,
-    this.worldTick = 0,
-    this.initialScale,
-    this.initialLon,
-    this.initialLat,
-    this.onViewChanged,
     this.owners,
     this.controllers,
     this.armyTokens = const [],
@@ -95,7 +71,7 @@ class MapCanvas extends StatefulWidget {
     this.selectedSea = -1,
     this.onSeaTap,
     this.latinNames = true,
-    this.provinceShading = true,
+    this.provinceShading = false,
     this.mapMode = MapMode.political,
     this.supplyTiers,
     this.populationTiers,
@@ -139,70 +115,10 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   static const double _flingStop = 40; // logical pixels per second
   static const int _zoomDurationUs = 240000;
 
-  // The tile pipeline and the layer switches. A new tile or a toggled layer
-  // repaints the map from this state.
-  final SatelliteTileManager _tiles = SatelliteTileManager.instance;
-  bool _inBuild = false;
-  double _lastReportedScale = -1;
-  double _lastReportedLon = double.nan;
-  double _lastReportedLat = double.nan;
-
   @override
   void initState() {
     super.initState();
     _initMap();
-    _loadTerrain();
-    MapLayers.instance.addListener(_onLayersChanged);
-    _tiles.addListener(_onTilesChanged);
-    _tiles.configureQuality(MapLayers.instance.value.quality);
-  }
-
-  void _onLayersChanged() {
-    _tiles.configureQuality(MapLayers.instance.value.quality);
-    if (mounted) setState(() {});
-  }
-
-  void _onTilesChanged() {
-    // a tile arrives asynchronously, never during build
-    if (mounted && !_inBuild) setState(() {});
-  }
-
-  /// Zooms about the middle of the window, so the place at the centre stays put.
-  void zoomBy(double factor) {
-    final Offset focal = Offset(view.viewport.width / 2, view.viewport.height / 2);
-    _animateZoom(focal, (view.scale * factor).clamp(view.minScale, MapViewport.maxScale));
-  }
-
-  /// Back to the whole world.
-  void resetView() {
-    _flinging = false;
-    _zooming = false;
-    setState(() {
-      view.scale = view.minScale;
-      view.centreOn(Offset(MapViewport.mapWidth / 2, MapViewport.mapHeight / 2));
-      view.clampToViewport();
-    });
-  }
-
-  void _animateZoom(Offset focal, double target) {
-    if ((target - view.scale).abs() < 0.0001) return;
-    _flinging = false;
-    _zooming = true;
-    _zoomFocal = focal;
-    _zoomFrom = view.scale;
-    _zoomTo = target;
-    _zoomUs = 0;
-    _startTicker();
-  }
-
-  /// The satellite ground is decoded once for the app. When a test or a deep
-  /// link opens the map before that has finished, the repaint lands as soon as
-  /// the picture is ready, and the flat map is shown in the meantime.
-  void _loadTerrain() {
-    if (SatelliteTerrain.isReady) return;
-    SatelliteTerrain.ensureLoaded().then((_) {
-      if (mounted) setState(() {});
-    });
   }
 
   @override
@@ -225,16 +141,12 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
     _outlines = CountryOutlineCache(widget.map);
     // the design he picked: high contrast, a bold colour for every country that
     // touches another, and names that label rather than shout
-    _style = MapStyle.highContrast(widget.map,
-        latin: widget.latinNames, provinceShading: widget.provinceShading);
+    _style = MapStyle.highContrast(widget.map, latin: widget.latinNames);
     _labels.clear();
-    _backdrop.dispose();
   }
 
   @override
   void dispose() {
-    MapLayers.instance.removeListener(_onLayersChanged);
-    _tiles.removeListener(_onTilesChanged);
     _ticker?.dispose();
     _backdrop.dispose();
     super.dispose();
@@ -269,7 +181,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
         view.clampToViewport();
       });
       if (t >= 1) {
-        setState(() => _zooming = false);
+        _zooming = false;
         if (!_flinging) _ticker?.stop();
       }
       return;
@@ -324,16 +236,6 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
     if (widget.onProvinceTap != null && id >= 0) widget.onProvinceTap!(id);
   }
 
-  /// Moves the camera to a longitude and latitude at a given scale (tests and
-  /// the location shortcuts use this).
-  void moveTo(double lon, double lat, {double? scale}) {
-    setState(() {
-      if (scale != null) view.scale = scale.clamp(view.minScale, MapViewport.maxScale);
-      view.centreOn(view.project(lon, lat, widget.map));
-      view.clampToViewport();
-    });
-  }
-
   /// The nation whose ground holds this province: the controller when someone
   /// holds it, otherwise the owner.
   int nationOfProvince(int province) {
@@ -347,40 +249,34 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   }
 
   void _handleTapUp(TapUpDetails details) {
-    final Offset screen = details.localPosition;
-    final Offset world = view.screenToWorld(screen);
-    final double lon =
-        widget.map.minLon + world.dx / MapViewport.mapWidth * (widget.map.maxLon - widget.map.minLon);
-    final double lat =
-        widget.map.maxLat - world.dy / MapViewport.mapHeight * (widget.map.maxLat - widget.map.minLat);
-    void openSea() {
+    final TapResult result = resolveTap(
+      _hitter,
+      view,
+      details.localPosition.dx,
+      details.localPosition.dy,
+      widget.armyTokens,
+    );
+    if (result.province < 0) {
+      // water: name the sea the tap landed in
+      final Offset world = view.screenToWorld(details.localPosition);
+      final double lon =
+          widget.map.minLon + world.dx / MapViewport.mapWidth * (widget.map.maxLon - widget.map.minLon);
+      final double lat =
+          widget.map.maxLat - world.dy / MapViewport.mapHeight * (widget.map.maxLat - widget.map.minLat);
       setState(() => _selected = -1);
       widget.onSeaTap?.call(lon, lat);
-    }
-
-    // 1. Inside a land polygon: that province, exactly, with no finger slop.
-    int province = _hitter.pick(world.dx, world.dy, 0);
-    if (province < 0) {
-      // 2. Inside a sea zone: that sea. The sea is a place too, and it wins
-      // over the nearest-land finger radius. Before, a tap on water near a
-      // coast snapped to the closest governorate instead of the sea province.
-      if (SeaZoneShapes.loaded?.zoneAt(lon, lat) != null) {
-        openSea();
-        return;
-      }
-      // 3. A sliver between the land and sea outlines (a small island or a gap
-      // in the traced coast): the nearest land within the finger radius.
-      province = _hitter.pick(world.dx, world.dy, view.pickTolerance);
-    }
-    if (province < 0) {
-      openSea();
       return;
     }
-    // A tap on land always selects the province under the finger, at every
-    // zoom: the governorates are the unit the player plays with, and the
-    // country card is one button away on the province card.
-    setState(() => _selected = province);
-    widget.onProvinceTap?.call(province);
+    if (view.scale < MapViewport.countryTapBelowScale && widget.onCountryTap != null) {
+      final int nation = nationOfProvince(result.province);
+      if (nation > 0) {
+        setState(() => _selected = -1);
+        widget.onCountryTap!(nation);
+        return;
+      }
+    }
+    setState(() => _selected = result.province);
+    widget.onProvinceTap?.call(result.province);
   }
 
   @override
@@ -391,79 +287,11 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
         view.viewport = size;
         if (!_viewInitialised && size.width > 0 && size.height > 0) {
           _viewInitialised = true;
-          view.scale = (widget.initialScale ?? view.openingScale)
-              .clamp(view.minScale, MapViewport.maxScale);
-          view.centreOn(view.project(
-              widget.initialLon ?? 31.235, widget.initialLat ?? 30.045, widget.map));
+          view.scale = view.openingScale;
+          view.centreOn(view.project(31.235, 30.045, widget.map));
         }
         view.clampToViewport();
       }
-      final MapLayerSettings layers = MapLayers.instance.value;
-      _inBuild = true;
-      // Visible tiles for this frame. Asking for a missing tile only queues it;
-      // the image lands later and the listener repaints.
-      final double lonSpan = widget.map.maxLon - widget.map.minLon;
-      final double latSpan = widget.map.maxLat - widget.map.minLat;
-      final double vScale = view.scale;
-      final double left = -view.x / vScale;
-      final double top = -view.y / vScale;
-      final double right = left + size.width / vScale;
-      final double bottom = top + size.height / vScale;
-      double lonAt(double wx) => widget.map.minLon + wx / MapViewport.mapWidth * lonSpan;
-      double latAt(double wy) => widget.map.maxLat - wy / MapViewport.mapHeight * latSpan;
-      final int tileZoom = TileMath.zoomForScale(vScale, layers.quality);
-      final int margin = layers.quality.prefetchMargin;
-      final List<MapTileDraw> imagery = layers.satellite
-          ? visibleTiles(
-              manager: _tiles,
-              kind: TileKind.imagery,
-              zoom: tileZoom,
-              minLon: lonAt(left),
-              maxLon: lonAt(right),
-              minLat: latAt(bottom),
-              maxLat: latAt(top),
-              margin: margin,
-            )
-          : const <MapTileDraw>[];
-      final List<MapTileDraw> relief = layers.terrain
-          ? visibleTiles(
-              manager: _tiles,
-              kind: TileKind.hillshade,
-              zoom: tileZoom.clamp(2, 16),
-              minLon: lonAt(left),
-              maxLon: lonAt(right),
-              minLat: latAt(bottom),
-              maxLat: latAt(top),
-              margin: margin,
-            )
-          : const <MapTileDraw>[];
-      final SolarPosition? sun = layers.dayNight ? solarPositionAtTick(widget.worldTick) : null;
-      // Report the camera for the coordinate readout after this frame, never
-      // during build.
-      final Offset centreWorld = view.screenToWorld(Offset(size.width / 2, size.height / 2));
-      final double centreLon = lonAt(centreWorld.dx).clamp(-180.0, 180.0);
-      final double centreLat = latAt(centreWorld.dy).clamp(-90.0, 90.0);
-      if (widget.onViewChanged != null &&
-          (vScale != _lastReportedScale ||
-              centreLon != _lastReportedLon ||
-              centreLat != _lastReportedLat)) {
-        _lastReportedScale = vScale;
-        _lastReportedLon = centreLon;
-        _lastReportedLat = centreLat;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.onViewChanged?.call(vScale, centreLon, centreLat);
-        });
-      }
-      _inBuild = false;
-      // The painter keeps a snapshot of the camera: the live viewport is mutated
-      // in place during gestures, and shouldRepaint compares the old painter's
-      // values with the new one's. Handing over the same mutable object made a
-      // pure pan or pinch compare equal to itself and skip the repaint.
-      final MapViewport camera = MapViewport()
-        ..scale = view.scale
-        ..x = view.x
-        ..y = view.y
-        ..viewport = view.viewport;
       return GestureDetector(
         onTapUp: _handleTapUp,
         onDoubleTapDown: (TapDownDetails details) => _lastDoubleTap = details.localPosition,
@@ -477,9 +305,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
           _gestureAnchorWorld = view.screenToWorld(details.localFocalPoint);
         },
         onScaleEnd: (ScaleEndDetails details) {
-          // The painter was drawing a coarse ground while the fingers were down:
-          // repaint at once so the sharp image arrives on the release frame.
-          setState(() => _gesturing = false);
+          _gesturing = false;
           _startFling(details);
         },
         onScaleUpdate: (ScaleUpdateDetails details) {
@@ -502,7 +328,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
             painter: MapPainter(
               map: widget.map,
               palette: widget.palette,
-              view: camera,
+              view: view,
               rasterBase: null,
               selectedProvince: _selected,
               owners: widget.owners,
@@ -514,7 +340,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               seaFleets: widget.seaFleets,
               seas: SeaZoneShapes.loaded,
               selectedSea: widget.selectedSea,
-              gesturing: _gesturing || _zooming,
+              gesturing: _gesturing,
               highlightedFleet: widget.highlightedFleet,
               pathOf: _paths.pathOf,
               backdropCache: _backdrop,
@@ -526,11 +352,6 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               outlines: _outlines,
               labels: _labels,
               style: _style,
-              terrain: SatelliteTerrain.image,
-              satelliteTiles: imagery,
-              hillshadeTiles: relief,
-              layers: layers,
-              sun: sun,
             ),
           ),
         ),
