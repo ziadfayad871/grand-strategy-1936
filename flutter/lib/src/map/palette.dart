@@ -33,9 +33,9 @@ class MapPalette {
   static const List<int> playerColor = [202, 86, 52];
   static const List<int> ink = [56, 52, 42];
 
-  static const int seaColor = 0xFFC6D6D5;
-  static const int unownedColor = 0xFFEDE4CE;
-  static const int selectionColor = 0xFFD9A33C;
+  static const int seaColor = 0xFF2F6FA8;
+  static const int unownedColor = 0xFFB9C6D4;
+  static const int selectionColor = 0xFFD8B24A;
   static const int hairlineInk = 0x6B121820; // rgba(18,24,32,0.42)
 
   final ProvinceMap map;

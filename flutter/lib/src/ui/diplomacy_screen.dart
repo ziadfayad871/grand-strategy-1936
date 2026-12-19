@@ -29,7 +29,7 @@ class DiplomacyScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: kPanel,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF3A3226)),
+          border: Border.all(color: const Color(0xFFB08A3E)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -111,7 +111,7 @@ class _NationRow extends StatelessWidget {
         color: kPanelHigh,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: atWar ? kDanger : (allied ? kAccent : const Color(0xFF3A3226)),
+          color: atWar ? kDanger : (allied ? kAccent : const Color(0xFFB08A3E)),
         ),
       ),
       child: Column(
@@ -156,12 +156,12 @@ class _NationRow extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: action['enabled'] == true
                             ? kBg
-                            : const Color(0xFF191510),
+                            : const Color(0xFF132540),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: action['enabled'] == true
                               ? const Color(0xFF4A3F2E)
-                              : const Color(0xFF241F18),
+                              : const Color(0xFF1B3350),
                         ),
                       ),
                       child: Text(

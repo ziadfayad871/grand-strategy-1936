@@ -62,7 +62,7 @@ class _Sheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: kPanel,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF3A3226)),
+        border: Border.all(color: const Color(0xFFB08A3E)),
         boxShadow: const <BoxShadow>[
           BoxShadow(
             color: Color(0x66000000),
@@ -149,12 +149,12 @@ class _CardButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: enabled ? kPanelHigh : const Color(0xFF191510),
+            color: enabled ? kPanelHigh : const Color(0xFF132540),
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
               color: enabled
-                  ? const Color(0xFF3E3527)
-                  : const Color(0xFF241F18),
+                  ? const Color(0xFF8E7233)
+                  : const Color(0xFF1B3350),
             ),
           ),
           child: Column(
@@ -396,10 +396,10 @@ class _SmallButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: enabled ? kPanelHigh : const Color(0xFF191510),
+          color: enabled ? kPanelHigh : const Color(0xFF132540),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18),
+            color: enabled ? const Color(0xFF8E7233) : const Color(0xFF1B3350),
           ),
         ),
         child: Text(
@@ -710,10 +710,10 @@ class _ActionChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: enabled ? kPanelHigh : const Color(0xFF191510),
+          color: enabled ? kPanelHigh : const Color(0xFF132540),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: enabled ? const Color(0xFF3E3527) : const Color(0xFF241F18),
+            color: enabled ? const Color(0xFF8E7233) : const Color(0xFF1B3350),
           ),
         ),
         child: Column(
@@ -824,7 +824,7 @@ Widget _section(String title) {
           style: ink(11, weight: FontWeight.w700, color: kAccent),
         ),
         const SizedBox(width: 8),
-        const Expanded(child: Divider(color: Color(0xFF3A3226), height: 1)),
+        const Expanded(child: Divider(color: Color(0xFFB08A3E), height: 1)),
       ],
     ),
   );
@@ -859,7 +859,7 @@ class ProvinceActionBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: kPanel,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF3A3226)),
+        border: Border.all(color: const Color(0xFFB08A3E)),
         boxShadow: const <BoxShadow>[
           BoxShadow(color: Color(0x66000000), blurRadius: 16, offset: Offset(0, -4)),
         ],
@@ -910,10 +910,10 @@ class _BarButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: enabled ? kPanelHigh : const Color(0xFF191510),
+          color: enabled ? kPanelHigh : const Color(0xFF132540),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: enabled ? const Color(0xFF6B5A38) : const Color(0xFF241F18),
+            color: enabled ? const Color(0xFFCBA95C) : const Color(0xFF1B3350),
           ),
         ),
         child: Text(
@@ -1169,7 +1169,7 @@ class RecruitSheet extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 10,
-                backgroundColor: const Color(0xFF191510),
+                backgroundColor: const Color(0xFF132540),
                 valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF3E7D3A)),
               ),
             ),

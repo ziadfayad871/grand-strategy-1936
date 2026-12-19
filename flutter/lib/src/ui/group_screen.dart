@@ -51,7 +51,7 @@ class GroupScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: kPanel,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFF3A3226)),
+          border: Border.all(color: const Color(0xFFB08A3E)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

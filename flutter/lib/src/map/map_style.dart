@@ -113,7 +113,7 @@ class MapStyle {
   static MapStyle aocClassic(ProvinceMap map, {bool latin = false}) => MapStyle(
         latinNames: latin,
         name: 'aoc_classic',
-        seaColor: 0xFFAFCFDC,
+        seaColor: 0xFF2A6499,
         fillOverride: saturatedFills(map, 1.45),
         countryWidth: 3.0,
         provinceWidth: 0.6,
@@ -134,7 +134,7 @@ class MapStyle {
   static MapStyle aocWithProvinces(ProvinceMap map, {bool latin = false}) => MapStyle(
         latinNames: latin,
         name: 'aoc_province_names',
-        seaColor: 0xFFAFCFDC,
+        seaColor: 0xFF2A6499,
         fillOverride: saturatedFills(map, 1.45),
         countryWidth: 3.0,
         provinceWidth: 0.6,
@@ -158,7 +158,7 @@ class MapStyle {
   static MapStyle crispPaper(ProvinceMap map, {bool latin = false}) => MapStyle(
         latinNames: latin,
         name: 'crisp_paper',
-        seaColor: 0xFFDCE7EC,
+        seaColor: 0xFF4C86BC,
         fillOverride: paperFills(map),
         countryWidth: 2.4,
         provinceWidth: 0.5,
@@ -183,7 +183,7 @@ class MapStyle {
         latinNames: latin,
         provinceShading: provinceShading,
         name: 'high_contrast',
-        seaColor: 0xFFC7D6DE,
+        seaColor: 0xFF2A6499,
         fillOverride: highContrastFills(map),
         countryWidth: 3.6,
         provinceWidth: 0.9,

@@ -21,13 +21,13 @@ import 'frame_stats.dart';
 import 'game_controller.dart';
 import 'strings.dart';
 
-const Color kBg = Color(0xFF14110D);
-const Color kPanel = Color(0xFF1E1A15);
-const Color kPanelHigh = Color(0xFF2A241C);
-const Color kInk = Color(0xFFEDE3CE);
-const Color kInkDim = Color(0xFFA99B85);
-const Color kAccent = Color(0xFFD9A33C);
-const Color kDanger = Color(0xFFCA5634);
+const Color kBg = Color(0xFF0E1A2B);
+const Color kPanel = Color(0xFF1A3C6E);
+const Color kPanelHigh = Color(0xFF24507F);
+const Color kInk = Color(0xFFEAF1FA);
+const Color kInkDim = Color(0xFFA8C0DE);
+const Color kAccent = Color(0xFFD8B24A);
+const Color kDanger = Color(0xFFE0574A);
 
 TextStyle ink(
   double size, {
@@ -203,7 +203,7 @@ class _EraChip extends StatelessWidget {
           color: selected ? kAccent : kPanelHigh,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? kAccent : const Color(0xFF3A3226),
+            color: selected ? kAccent : const Color(0xFFB08A3E),
           ),
         ),
         child: Text(
@@ -561,7 +561,7 @@ class _MapScreenState extends State<MapScreen> {
                                     decoration: BoxDecoration(
                                       color: c.mapMode == mode ? kAccent : kPanelHigh,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFF3E3527)),
+                                      border: Border.all(color: const Color(0xFF8E7233)),
                                     ),
                                     child: Text(
                                       switch (mode) {
@@ -700,7 +700,7 @@ class _MapScreenState extends State<MapScreen> {
                                 color: kPanel,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: const Color(0xFF3A3226),
+                                  color: const Color(0xFFB08A3E),
                                 ),
                               ),
                               child: Column(
@@ -754,7 +754,7 @@ class _MapScreenState extends State<MapScreen> {
                                       color: kPanelHigh,
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(
-                                        color: const Color(0xFF3A3226),
+                                        color: const Color(0xFFB08A3E),
                                       ),
                                     ),
                                     child: Text(
@@ -1075,12 +1075,12 @@ class _BarButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
-            color: enabled ? kPanelHigh : const Color(0xFF191510),
+            color: enabled ? kPanelHigh : const Color(0xFF132540),
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
               color: enabled
-                  ? const Color(0xFF3E3527)
-                  : const Color(0xFF241F18),
+                  ? const Color(0xFF8E7233)
+                  : const Color(0xFF1B3350),
             ),
           ),
           child: Text(

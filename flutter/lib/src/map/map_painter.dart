@@ -611,9 +611,54 @@ class MapPainter extends CustomPainter {
   int _ownerOf(int i) => owners != null ? owners![i] : map.provinces[i].nationId;
   int _controllerOf(int i, int owner) => controllers != null ? controllers![i] : owner;
 
+  /// Each named sea gets its own faint shade, the way the reference paints its
+  /// sea provinces a shade apart from the open water. The shades are worked out
+  /// once into a small image and stretched over the map, so painting stays one
+  /// draw call per frame.
+  static final Map<int, ui.Image> _seaTintCache = <int, ui.Image>{};
+
+  static const int _seaTintCols = 128;
+  static const int _seaTintRows = 64;
+
+  static ui.Image _seaTint(int seaColor) {
+    final ui.Image? cached = _seaTintCache[seaColor];
+    if (cached != null) return cached;
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+    final int r = (seaColor >> 16) & 0xFF;
+    final int g = (seaColor >> 8) & 0xFF;
+    final int b = seaColor & 0xFF;
+    for (int row = 0; row < _seaTintRows; row++) {
+      final double lat = 90 - (row + 0.5) / _seaTintRows * 180;
+      for (int col = 0; col < _seaTintCols; col++) {
+        final double lon = -180 + (col + 0.5) / _seaTintCols * 360;
+        final int zone = SeaZones.nearest(lon, lat);
+        // a stable shade per sea, from -9% to +9% of the water colour
+        final int step = ((zone * 2654435761) % 19) - 9;
+        int shade(int channel) {
+          final int v = channel + channel * step ~/ 100;
+          return v < 0 ? 0 : (v > 255 ? 255 : v);
+        }
+        canvas.drawRect(
+          Rect.fromLTWH(col.toDouble(), row.toDouble(), 1, 1),
+          Paint()..color = Color.fromARGB(255, shade(r), shade(g), shade(b)),
+        );
+      }
+    }
+    final ui.Image image = recorder.endRecording().toImageSync(_seaTintCols, _seaTintRows);
+    _seaTintCache[seaColor] = image;
+    return image;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = Color(style.seaColor));
+    canvas.drawImageRect(
+      _seaTint(style.seaColor),
+      Rect.fromLTWH(0, 0, _seaTintCols.toDouble(), _seaTintRows.toDouble()),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
 
     final double scale = view.scale;
     _paintVectors(canvas, size);

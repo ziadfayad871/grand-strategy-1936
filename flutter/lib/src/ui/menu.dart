@@ -72,7 +72,7 @@ class MenuSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: kPanel,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF3A3226)),
+        border: Border.all(color: const Color(0xFFB08A3E)),
       ),
       child: SingleChildScrollView(
         primary: true,
@@ -97,7 +97,7 @@ class MenuSheet extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: kPanelHigh,
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: const Color(0xFF3E3527)),
+                  border: Border.all(color: const Color(0xFF8E7233)),
                 ),
                 child: Text(
                   controller.arabic
@@ -130,7 +130,7 @@ class MenuSheet extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: kPanelHigh,
                           borderRadius: BorderRadius.circular(7),
-                          border: Border.all(color: const Color(0xFF3E3527)),
+                          border: Border.all(color: const Color(0xFF8E7233)),
                         ),
                         child: Text(
                           controller.arabic ? verb[1] : verb[2],
@@ -435,7 +435,7 @@ class PanelSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: kPanel,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF3A3226)),
+        border: Border.all(color: const Color(0xFFB08A3E)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
