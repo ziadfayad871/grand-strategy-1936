@@ -294,7 +294,7 @@ void main(List<String> args) {
   // ground is a speck on the map, not a place to fight over.
   final Set<int> drop = <int>{};
   for (final ProvinceDefinition p in merged) {
-    if (p.areaDeg2 >= 0.012) continue;
+    if (p.areaDeg2 >= 0.02) continue;
     bool hasLandNeighbour = false;
     for (int old = 0; old < rootOfOld.length; old++) {
       if (rootOfOld[old] != p.id) continue;

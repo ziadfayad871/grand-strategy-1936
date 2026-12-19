@@ -108,6 +108,8 @@ List<List<double>> _trace(ProvinceDefinition p, double cell) {
     }
   }
   final List<List<double>> rings = <List<double>>[];
+  List<double>? largestSpeck;
+  double largestSpeckArea = 0;
   while (next.isNotEmpty) {
     final int startKey = next.keys.first;
     final List<double> ring = <double>[];
@@ -128,12 +130,50 @@ List<List<double>> _trace(ProvinceDefinition p, double cell) {
       if (to == startKey) break;
       current = to;
     }
-    final List<double> simple = ring.length >= 8 ? _simplify(ring, cell * 1.4) : ring;
-    // drop the single-cell specks the tracing leaves along a broken coast
-    if (_ringArea(simple) < cell * cell * 2.5) continue;
+    List<double> simple = ring.length >= 8 ? _simplify(ring, cell * 1.4) : ring;
+    // the grid leaves a staircase along every coast; cutting the corners twice
+    // turns it into the soft line the reference map draws
+    if (simple.length >= 8) {
+      simple = _simplify(_chaikin(_chaikin(simple)), cell * 0.45);
+    }
+    // drop the specks the tracing leaves along a broken coast and around the
+    // small islands, which read as black dots on the map at play zoom
+    final double ringArea = _ringArea(simple);
+    if (ringArea < cell * cell * 5.5) {
+      if (ringArea > largestSpeckArea) {
+        largestSpeckArea = ringArea;
+        largestSpeck = simple;
+      }
+      continue;
+    }
     rings.add(simple);
   }
+  // a province that is nothing but specks keeps its biggest one, so it still
+  // has an outline of its own instead of the untouched source geometry
+  if (rings.isEmpty && largestSpeck != null) rings.add(largestSpeck);
   return rings;
+}
+
+/// Corner cutting on a closed ring: every edge gives two points a quarter of
+/// the way in from each end, which rounds a staircase into a curve.
+List<double> _chaikin(List<double> pts) {
+  final int n = pts.length ~/ 2;
+  if (n < 4) return pts;
+  final List<double> out = <double>[];
+  for (int i = 0; i < n; i++) {
+    final int j = (i + 1) % n;
+    final double ax = pts[i * 2], ay = pts[i * 2 + 1];
+    final double bx = pts[j * 2], by = pts[j * 2 + 1];
+    out
+      ..add(ax * 0.75 + bx * 0.25)
+      ..add(ay * 0.75 + by * 0.25)
+      ..add(ax * 0.25 + bx * 0.75)
+      ..add(ay * 0.25 + by * 0.75);
+  }
+  out
+    ..add(out[0])
+    ..add(out[1]);
+  return out;
 }
 
 List<double> _simplify(List<double> pts, double tolerance) {

@@ -185,9 +185,9 @@ class MapStyle {
         name: 'high_contrast',
         seaColor: 0xFF2A6499,
         fillOverride: highContrastFills(map),
-        countryWidth: 1.7,
-        provinceWidth: 0.7,
-        countryBorderColor: 0xFF0A1826,
+        countryWidth: 1.0,
+        provinceWidth: 0.4,
+        countryBorderColor: 0xFF12293D,
         provinceBorderColor: 0x44101010,
         countryWeight: FontWeight.w800,
         // AoC's country name labels the country, it does not shout: about half
