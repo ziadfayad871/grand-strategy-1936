@@ -827,19 +827,23 @@ class MapPainter extends CustomPainter {
     if (shapes == null) return;
     final ui.Path all = _projectedSeas(shapes);
     if (selectedSea >= 0) {
+      // an open sea is marked the way an open province is: the player's colour
+      // laid over the water, and the same gold line at the same weight
       final ui.Path one = _projectedSea(shapes, selectedSea);
+      final List<int> player = MapPalette.playerColor;
       canvas.drawPath(
         one,
         Paint()
           ..style = PaintingStyle.fill
-          ..color = const Color(0x7AFFF3C4),
+          ..color = Color.fromARGB(0x59, player[0], player[1], player[2]),
       );
       canvas.drawPath(
         one,
         Paint()
           ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
           ..strokeWidth = 3.0 / scale
-          ..color = const Color(0xFFFFE9A8),
+          ..color = const Color(MapPalette.selectionColor),
       );
     }
     canvas.drawPath(

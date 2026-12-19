@@ -14,6 +14,87 @@ import 'package:imperium/src/map/province_definition.dart';
 import 'package:imperium/src/map/province_map.dart';
 import 'package:imperium/src/map/sea_zones.dart';
 
+/// Corner cutting: every corner of the traced cell lattice is replaced by two
+/// points a quarter along each of its edges, twice over. The result is a closed
+/// polygon inside the traced one - it never grows over land - with the stair
+/// steps of the half-degree grid gone and the coast left where it was.
+List<double> smooth(List<double> ring, int passes) {
+  List<double> current = ring;
+  for (int pass = 0; pass < passes; pass++) {
+    final int n = current.length ~/ 2;
+    if (n < 4) return current;
+    final List<double> out = <double>[];
+    for (int i = 0; i < n; i++) {
+      final int j = (i + 1) % n;
+      final double x0 = current[i * 2], y0 = current[i * 2 + 1];
+      final double x1 = current[j * 2], y1 = current[j * 2 + 1];
+      out
+        ..add(x0 * 0.75 + x1 * 0.25)
+        ..add(y0 * 0.75 + y1 * 0.25)
+        ..add(x0 * 0.25 + x1 * 0.75)
+        ..add(y0 * 0.25 + y1 * 0.75);
+    }
+    current = out;
+  }
+  return current;
+}
+
+/// Douglas-Peucker on a closed ring, so a smoothed outline keeps its shape with
+/// a fraction of the points.
+List<double> simplify(List<double> ring, double tolerance) {
+  final int n = ring.length ~/ 2;
+  if (n < 5) return ring;
+  final List<double> closed = <double>[...ring, ring[0], ring[1]];
+  final List<bool> keep = List<bool>.filled(closed.length ~/ 2, false);
+  keep[0] = true;
+  keep[keep.length - 1] = true;
+  final List<List<int>> stack = <List<int>>[
+    <int>[0, keep.length - 1]
+  ];
+  double distance(int at, int a, int b) {
+    final double px = closed[at * 2], py = closed[at * 2 + 1];
+    final double ax = closed[a * 2], ay = closed[a * 2 + 1];
+    final double bx = closed[b * 2], by = closed[b * 2 + 1];
+    final double dx = bx - ax, dy = by - ay;
+    final double length = dx * dx + dy * dy;
+    if (length < 1e-12) {
+      final double ex = px - ax, ey = py - ay;
+      return ex * ex + ey * ey;
+    }
+    double t = ((px - ax) * dx + (py - ay) * dy) / length;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    final double ex = px - (ax + dx * t), ey = py - (ay + dy * t);
+    return ex * ex + ey * ey;
+  }
+
+  while (stack.isNotEmpty) {
+    final List<int> span = stack.removeLast();
+    final int a = span[0], b = span[1];
+    double worst = 0;
+    int at = -1;
+    for (int i = a + 1; i < b; i++) {
+      final double d = distance(i, a, b);
+      if (d > worst) {
+        worst = d;
+        at = i;
+      }
+    }
+    if (at >= 0 && worst > tolerance * tolerance) {
+      keep[at] = true;
+      stack.add(<int>[a, at]);
+      stack.add(<int>[at, b]);
+    }
+  }
+  final List<double> out = <double>[];
+  for (int i = 0; i < keep.length - 1; i++) {
+    if (!keep[i]) continue;
+    out
+      ..add(closed[i * 2])
+      ..add(closed[i * 2 + 1]);
+  }
+  return out;
+}
+
 void main(List<String> args) {
   final String path = args.isNotEmpty ? args[0] : 'assets/maps/world-aoc.gsmap';
   final String out = args.length > 1 ? args[1] : '../data/provinces/sea-zones.json';
@@ -289,13 +370,31 @@ void main(List<String> args) {
     box[2] = math.max(box[2], zoneLon[z]);
     box[3] = math.max(box[3], zoneLat[z]);
   }
-  String partOf(int z) {
+  // A zone's place in its water, said once in each language: a single word when
+  // it sits on one axis, a joined pair when it sits in a corner, never the two
+  // stacked ("الشمالي الشمالي الشرقي").
+  List<String> partOf(int z) {
     final List<double> box = waterBox[zoneWater[z]]!;
     final double fx = box[2] - box[0] < 1e-6 ? 0.5 : (zoneLon[z] - box[0]) / (box[2] - box[0]);
     final double fy = box[3] - box[1] < 1e-6 ? 0.5 : (zoneLat[z] - box[1]) / (box[3] - box[1]);
-    final String ns = fy < 0.34 ? 'الشمالي' : (fy > 0.66 ? 'الجنوبي' : 'الأوسط');
-    final String we = fx < 0.34 ? 'الغربي' : (fx > 0.66 ? 'الشرقي' : '');
-    return we.isEmpty ? ns : '$ns $we';
+    final int ns = fy < 0.34 ? 0 : (fy > 0.66 ? 1 : -1);
+    final int we = fx < 0.34 ? 0 : (fx > 0.66 ? 1 : -1);
+    const List<List<String>> latinNs = <List<String>>[
+      <String>['North', 'Northern'],
+      <String>['South', 'Southern'],
+    ];
+    const List<List<String>> latinWe = <List<String>>[
+      <String>['West', 'Western'],
+      <String>['East', 'Eastern'],
+    ];
+    const List<String> arabicNs = <String>['الشمالي', 'الجنوبي'];
+    const List<String> arabicWe = <String>['الغربي', 'الشرقي'];
+    if (ns < 0 && we < 0) return <String>['Central', 'الأوسط'];
+    if (ns >= 0 && we >= 0) {
+      return <String>['${latinNs[ns][0]} ${latinWe[we][0]}', '${arabicNs[ns]} ${arabicWe[we]}'];
+    }
+    if (ns >= 0) return <String>[latinNs[ns][0], arabicNs[ns]];
+    return <String>[latinWe[we][0], arabicWe[we]];
   }
 
   // ---- 4. trace each zone's cells into rings ----
@@ -343,21 +442,25 @@ void main(List<String> args) {
       }
       if (ring.length >= 8) rings.add(ring);
     }
-    int points = 0;
+    final List<List<double>> shaped = <List<double>>[];
     for (final List<double> r in rings) {
+      shaped.add(simplify(smooth(r, 2), 0.04));
+    }
+    int points = 0;
+    for (final List<double> r in shaped) {
       points += r.length ~/ 2;
     }
     totalPoints += points;
     final SeaZone water = SeaZones.byId(zoneWater[zoneId]);
-    final String part = partOf(zoneId);
+    final List<String> part = partOf(zoneId);
     zones.add(<String, Object>{
       'id': zoneId,
       'water': water.id,
-      'name': '${water.name} $part'.trim(),
-      'nameArabic': '${water.nameArabic} $part'.trim(),
+      'name': '${water.name} ${part[0]}'.trim(),
+      'nameArabic': '${water.nameArabic} ${part[1]}'.trim(),
       'cells': zoneCells[zoneId],
       'neighbours': neighbours[zoneId].toList()..sort(),
-      'rings': rings,
+      'rings': shaped,
     });
   }
   // the cell grid itself, run-length encoded: the exact answer to "which sea is
