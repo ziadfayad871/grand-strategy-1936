@@ -847,7 +847,7 @@ class MapPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0 / scale
-        ..color = const Color(0x59BFE0FF),
+        ..color = const Color(0x1FB4D8F2),
     );
   }
 
