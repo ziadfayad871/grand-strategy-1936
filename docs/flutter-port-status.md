@@ -316,3 +316,24 @@ flutter analyze lib
 Flutter 3.50.3 / Dart 3.14.3 at `~/flutter`; Android SDK at `~/android-sdk`; JDK 17 at
 `~/jdk/jdk-17.0.21.1+2`. The APK is built on a box with more memory than this one; the
 recipe main uses is in `/downloads/flutter-build-recipe.md`.
+
+## Province tap flow (in progress)
+
+Target, from his walkthrough of the reference:
+
+- Own province: yellow outline, country panel on the left (name, CORES, population, income), resource row along the top.
+- Foreign province: bottom action bar MOVE / RECRUIT / MORE / MOVE TO / GENOCIDE, with the owner-and-cores banner under it.
+- MORE: scrolling panel with Buildings (build all, fortress, watchtower, workshop, nuclear reactor, shelter, library, armoury, supply camp, each with cost and effect), Decrees (festival, assimilate, invest x2), Army (conscript, disband, plunder), Province (abandon). Bar stays visible while the panel is open.
+- RECRUIT: province name, conscript row with troops, cost and a recruit-and-move box; the unit appears on the map with its number; progress bar and turns remaining, NEXT TURN / DISBAND.
+- MOVE TO: pick the destination, order card reads "Move <n> units (<n>)" with turns, the unit walks and stops beside the target, the target gets the yellow outline.
+
+The simulation today has recruitArmy (instant), moveArmy, disbandArmy, buildBuilding, batchBuild, buildFortification, plus province selection and the country panel.
+
+Missing before those panels can be honest:
+
+1. Cores: a per-nation claimed-province set, saved with the world, counted in the country panel and shown in the province banner.
+2. Decrees as commands: festival, assimilate, invest (two kinds), plunder, genocide.
+3. Multi-turn recruitment: a queue on the province with a target size and turns remaining, ticked monthly, the army growing on the map, disband cancelling it.
+4. Recruit-and-move: the queued unit marches by itself once it reaches full strength.
+
+Then the UI: bottom action bar, scrolling orders panel, recruit panel with progress, move-to order card. Each panel gets a golden at 800x360 and a test on the command it issues.
