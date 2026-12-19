@@ -198,6 +198,23 @@ frame. A cached frame is 0.02–1.3 ms; redrawing the image costs 17–27 ms and
 only on a zoom bucket change or a long pan. Those are not phone numbers: the frame
 counter in the app is what counts.
 
+### Where a month of game time goes
+
+`flutter/tool/benchmark_month.dart` runs the same month with one system switched
+off at a time on the 4,558-province 2026 world (desktop AOT, best of three):
+
+| month | ms |
+| --- | --- |
+| as it stands | 343 |
+| without AI decisions | 109 |
+| without supply recalculation | 286 |
+| without situation checks | 339 |
+| without the monthly economy | 324 |
+| without AI and economy | 89 |
+
+The AI pass is about two thirds of a turn. That is the next thing to cut, and it
+has to be measured on the phone, not here.
+
 The counter: tap `v1.0.0` on the start screen and the map shows the average and the
 worst frame in milliseconds, from the last 120 frames.
 
