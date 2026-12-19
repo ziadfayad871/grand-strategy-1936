@@ -1,0 +1,1415 @@
+{
+ "_comment": "Real named water, one point each: the seas, gulfs, bays, straits and channels a sailor would use. tool/sea_map.dart names every sea province after the nearest of these, so a zone is called what it is, not where it sits in a box. The generator reports any point that falls on land.",
+ "features": [
+  {
+   "latin": "Greenland Sea",
+   "arabic": "بحر غرينلاند",
+   "lon": -5,
+   "lat": 76
+  },
+  {
+   "latin": "Norwegian Sea",
+   "arabic": "بحر النرويج",
+   "lon": 2,
+   "lat": 66
+  },
+  {
+   "latin": "Barents Sea",
+   "arabic": "بحر بارنتس",
+   "lon": 40,
+   "lat": 74
+  },
+  {
+   "latin": "White Sea",
+   "arabic": "البحر الأبيض",
+   "lon": 39,
+   "lat": 65
+  },
+  {
+   "latin": "Kara Sea",
+   "arabic": "بحر كارا",
+   "lon": 70,
+   "lat": 74
+  },
+  {
+   "latin": "Laptev Sea",
+   "arabic": "بحر لابتيف",
+   "lon": 120,
+   "lat": 76
+  },
+  {
+   "latin": "East Siberian Sea",
+   "arabic": "بحر سيبيريا الشرقي",
+   "lon": 160,
+   "lat": 73
+  },
+  {
+   "latin": "Chukchi Sea",
+   "arabic": "بحر تشوكشي",
+   "lon": -170,
+   "lat": 70
+  },
+  {
+   "latin": "Beaufort Sea",
+   "arabic": "بحر بوفورت",
+   "lon": -145,
+   "lat": 73
+  },
+  {
+   "latin": "Bering Sea",
+   "arabic": "بحر بيرينغ",
+   "lon": -178,
+   "lat": 58
+  },
+  {
+   "latin": "Gulf of Alaska",
+   "arabic": "خليج ألاسكا",
+   "lon": -145,
+   "lat": 55
+  },
+  {
+   "latin": "Sea of Okhotsk",
+   "arabic": "بحر أوخوتسك",
+   "lon": 148,
+   "lat": 55
+  },
+  {
+   "latin": "Sea of Japan",
+   "arabic": "بحر اليابان",
+   "lon": 135,
+   "lat": 40
+  },
+  {
+   "latin": "Yellow Sea",
+   "arabic": "البحر الأصفر",
+   "lon": 123,
+   "lat": 35
+  },
+  {
+   "latin": "East China Sea",
+   "arabic": "بحر الصين الشرقي",
+   "lon": 125,
+   "lat": 29
+  },
+  {
+   "latin": "South China Sea",
+   "arabic": "بحر الصين الجنوبي",
+   "lon": 114,
+   "lat": 15
+  },
+  {
+   "latin": "Gulf of Tonkin",
+   "arabic": "خليج تونكين",
+   "lon": 108,
+   "lat": 19
+  },
+  {
+   "latin": "Taiwan Strait",
+   "arabic": "مضيق تايوان",
+   "lon": 119,
+   "lat": 24
+  },
+  {
+   "latin": "Philippine Sea",
+   "arabic": "بحر الفلبين",
+   "lon": 132,
+   "lat": 18
+  },
+  {
+   "latin": "Sulu Sea",
+   "arabic": "بحر سولو",
+   "lon": 120,
+   "lat": 9
+  },
+  {
+   "latin": "Celebes Sea",
+   "arabic": "بحر سيليبس",
+   "lon": 122,
+   "lat": 3
+  },
+  {
+   "latin": "Molucca Sea",
+   "arabic": "بحر مولوكا",
+   "lon": 126,
+   "lat": 0
+  },
+  {
+   "latin": "Banda Sea",
+   "arabic": "بحر باندا",
+   "lon": 127,
+   "lat": -5
+  },
+  {
+   "latin": "Flores Sea",
+   "arabic": "بحر فلوريس",
+   "lon": 121,
+   "lat": -8
+  },
+  {
+   "latin": "Java Sea",
+   "arabic": "بحر جاوة",
+   "lon": 112,
+   "lat": -5
+  },
+  {
+   "latin": "Bali Sea",
+   "arabic": "بحر بالي",
+   "lon": 115,
+   "lat": -7
+  },
+  {
+   "latin": "Savu Sea",
+   "arabic": "بحر سافو",
+   "lon": 122,
+   "lat": -10
+  },
+  {
+   "latin": "Timor Sea",
+   "arabic": "بحر تيمور",
+   "lon": 127,
+   "lat": -12
+  },
+  {
+   "latin": "Arafura Sea",
+   "arabic": "بحر أرفورا",
+   "lon": 135,
+   "lat": -9
+  },
+  {
+   "latin": "Gulf of Carpentaria",
+   "arabic": "خليج كاربنتاريا",
+   "lon": 139,
+   "lat": -14
+  },
+  {
+   "latin": "Coral Sea",
+   "arabic": "بحر كورال",
+   "lon": 152,
+   "lat": -18
+  },
+  {
+   "latin": "Tasman Sea",
+   "arabic": "بحر تاسمان",
+   "lon": 160,
+   "lat": -35
+  },
+  {
+   "latin": "Solomon Sea",
+   "arabic": "بحر سليمان",
+   "lon": 152,
+   "lat": -8
+  },
+  {
+   "latin": "Bismarck Sea",
+   "arabic": "بحر بسمارك",
+   "lon": 147,
+   "lat": -3
+  },
+  {
+   "latin": "Gulf of Papua",
+   "arabic": "خليج بابوا",
+   "lon": 145,
+   "lat": -9
+  },
+  {
+   "latin": "Great Australian Bight",
+   "arabic": "الخليج الأسترالي العظيم",
+   "lon": 130,
+   "lat": -36
+  },
+  {
+   "latin": "Bass Strait",
+   "arabic": "مضيق باس",
+   "lon": 146,
+   "lat": -40
+  },
+  {
+   "latin": "Sea of Marmara",
+   "arabic": "بحر مرمرة",
+   "lon": 28,
+   "lat": 40.6
+  },
+  {
+   "latin": "Black Sea",
+   "arabic": "البحر الأسود",
+   "lon": 34,
+   "lat": 43
+  },
+  {
+   "latin": "Sea of Azov",
+   "arabic": "بحر آزوف",
+   "lon": 36,
+   "lat": 46
+  },
+  {
+   "latin": "Caspian Sea",
+   "arabic": "بحر قزوين",
+   "lon": 51,
+   "lat": 42
+  },
+  {
+   "latin": "Aegean Sea",
+   "arabic": "بحر إيجة",
+   "lon": 25,
+   "lat": 38
+  },
+  {
+   "latin": "Levantine Sea",
+   "arabic": "بحر الشام",
+   "lon": 30,
+   "lat": 33
+  },
+  {
+   "latin": "Ionian Sea",
+   "arabic": "البحر الأيوني",
+   "lon": 19,
+   "lat": 37
+  },
+  {
+   "latin": "Adriatic Sea",
+   "arabic": "البحر الأدرياتيكي",
+   "lon": 16,
+   "lat": 42
+  },
+  {
+   "latin": "Tyrrhenian Sea",
+   "arabic": "البحر التيراني",
+   "lon": 12,
+   "lat": 39
+  },
+  {
+   "latin": "Ligurian Sea",
+   "arabic": "البحر الليغوري",
+   "lon": 8.5,
+   "lat": 43.5
+  },
+  {
+   "latin": "Balearic Sea",
+   "arabic": "البحر البلياري",
+   "lon": 3,
+   "lat": 39.5
+  },
+  {
+   "latin": "Alboran Sea",
+   "arabic": "بحر البوران",
+   "lon": -3,
+   "lat": 36
+  },
+  {
+   "latin": "Gulf of Sidra",
+   "arabic": "خليج سرت",
+   "lon": 17,
+   "lat": 31.5
+  },
+  {
+   "latin": "Gulf of Gabes",
+   "arabic": "خليج قابس",
+   "lon": 11,
+   "lat": 34
+  },
+  {
+   "latin": "Red Sea",
+   "arabic": "البحر الأحمر",
+   "lon": 38,
+   "lat": 20
+  },
+  {
+   "latin": "Gulf of Suez",
+   "arabic": "خليج السويس",
+   "lon": 33,
+   "lat": 29
+  },
+  {
+   "latin": "Gulf of Aqaba",
+   "arabic": "خليج العقبة",
+   "lon": 34.7,
+   "lat": 28.6
+  },
+  {
+   "latin": "Gulf of Aden",
+   "arabic": "خليج عدن",
+   "lon": 47,
+   "lat": 12.5
+  },
+  {
+   "latin": "Arabian Sea",
+   "arabic": "بحر العرب",
+   "lon": 62,
+   "lat": 15
+  },
+  {
+   "latin": "Gulf of Oman",
+   "arabic": "خليج عُمان",
+   "lon": 58,
+   "lat": 24.5
+  },
+  {
+   "latin": "Persian Gulf",
+   "arabic": "الخليج العربي",
+   "lon": 51,
+   "lat": 27
+  },
+  {
+   "latin": "Laccadive Sea",
+   "arabic": "بحر لكديف",
+   "lon": 72,
+   "lat": 8
+  },
+  {
+   "latin": "Bay of Bengal",
+   "arabic": "خليج البنغال",
+   "lon": 88,
+   "lat": 15
+  },
+  {
+   "latin": "Andaman Sea",
+   "arabic": "بحر أندامان",
+   "lon": 95,
+   "lat": 10
+  },
+  {
+   "latin": "Gulf of Martaban",
+   "arabic": "خليج مارتابان",
+   "lon": 97,
+   "lat": 16
+  },
+  {
+   "latin": "Gulf of Thailand",
+   "arabic": "خليج تايلاند",
+   "lon": 102,
+   "lat": 9
+  },
+  {
+   "latin": "Gulf of Kutch",
+   "arabic": "خليج كتش",
+   "lon": 69,
+   "lat": 22.6
+  },
+  {
+   "latin": "Mozambique Channel",
+   "arabic": "قناة موزمبيق",
+   "lon": 41,
+   "lat": -18
+  },
+  {
+   "latin": "Gulf of Guinea",
+   "arabic": "خليج غينيا",
+   "lon": 2,
+   "lat": 1
+  },
+  {
+   "latin": "Gulf of Mexico",
+   "arabic": "خليج المكسيك",
+   "lon": -90,
+   "lat": 25
+  },
+  {
+   "latin": "Caribbean Sea",
+   "arabic": "البحر الكاريبي",
+   "lon": -75,
+   "lat": 15
+  },
+  {
+   "latin": "Gulf of Venezuela",
+   "arabic": "خليج فنزويلا",
+   "lon": -71,
+   "lat": 11.5
+  },
+  {
+   "latin": "Gulf of Panama",
+   "arabic": "خليج بنما",
+   "lon": -79,
+   "lat": 7.5
+  },
+  {
+   "latin": "Gulf of California",
+   "arabic": "خليج كاليفورنيا",
+   "lon": -112,
+   "lat": 27
+  },
+  {
+   "latin": "Gulf of Tehuantepec",
+   "arabic": "خليج تيوانتيبيك",
+   "lon": -94.5,
+   "lat": 15.5
+  },
+  {
+   "latin": "Gulf of Fonseca",
+   "arabic": "خليج فونسيكا",
+   "lon": -87.7,
+   "lat": 13
+  },
+  {
+   "latin": "Gulf of Guayaquil",
+   "arabic": "خليج غواياكيل",
+   "lon": -80.5,
+   "lat": -2.5
+  },
+  {
+   "latin": "Hudson Bay",
+   "arabic": "خليج هدسون",
+   "lon": -85,
+   "lat": 60
+  },
+  {
+   "latin": "Gulf of Saint Lawrence",
+   "arabic": "خليج سانت لورانس",
+   "lon": -60,
+   "lat": 48.5
+  },
+  {
+   "latin": "Labrador Sea",
+   "arabic": "بحر لابرادور",
+   "lon": -55,
+   "lat": 58
+  },
+  {
+   "latin": "Davis Strait",
+   "arabic": "مضيق ديفيس",
+   "lon": -58,
+   "lat": 65
+  },
+  {
+   "latin": "Baffin Bay",
+   "arabic": "خليج بافن",
+   "lon": -65,
+   "lat": 73
+  },
+  {
+   "latin": "Denmark Strait",
+   "arabic": "مضيق الدنمارك",
+   "lon": -27,
+   "lat": 67
+  },
+  {
+   "latin": "Irminger Sea",
+   "arabic": "بحر إرمينغر",
+   "lon": -30,
+   "lat": 62
+  },
+  {
+   "latin": "Sargasso Sea",
+   "arabic": "بحر سرغاسو",
+   "lon": -60,
+   "lat": 30
+  },
+  {
+   "latin": "North Sea",
+   "arabic": "بحر الشمال",
+   "lon": 3,
+   "lat": 56
+  },
+  {
+   "latin": "English Channel",
+   "arabic": "القنال الإنجليزي",
+   "lon": -1,
+   "lat": 50
+  },
+  {
+   "latin": "Celtic Sea",
+   "arabic": "البحر الكلتي",
+   "lon": -9,
+   "lat": 50.5
+  },
+  {
+   "latin": "Bay of Biscay",
+   "arabic": "خليج بسكاي",
+   "lon": -5,
+   "lat": 45
+  },
+  {
+   "latin": "Irish Sea",
+   "arabic": "البحر الأيرلندي",
+   "lon": -5,
+   "lat": 53.5
+  },
+  {
+   "latin": "Baltic Sea",
+   "arabic": "بحر البلطيق",
+   "lon": 18,
+   "lat": 57
+  },
+  {
+   "latin": "Gulf of Bothnia",
+   "arabic": "خليج بوثنيا",
+   "lon": 20,
+   "lat": 62
+  },
+  {
+   "latin": "Gulf of Finland",
+   "arabic": "خليج فنلندا",
+   "lon": 26,
+   "lat": 59.5
+  },
+  {
+   "latin": "Skagerrak",
+   "arabic": "مضيق سكاجيراك",
+   "lon": 8,
+   "lat": 57.5
+  },
+  {
+   "latin": "Scotia Sea",
+   "arabic": "بحر سكوشيا",
+   "lon": -40,
+   "lat": -57
+  },
+  {
+   "latin": "Drake Passage",
+   "arabic": "مضيق دريك",
+   "lon": -63,
+   "lat": -58
+  },
+  {
+   "latin": "Weddell Sea",
+   "arabic": "بحر ودل",
+   "lon": -40,
+   "lat": -68
+  },
+  {
+   "latin": "Bellingshausen Sea",
+   "arabic": "بحر بلنغهاوزن",
+   "lon": -85,
+   "lat": -70
+  },
+  {
+   "latin": "Amundsen Sea",
+   "arabic": "بحر أموندسن",
+   "lon": -112,
+   "lat": -72
+  },
+  {
+   "latin": "Ross Sea",
+   "arabic": "بحر روس",
+   "lon": 175,
+   "lat": -72
+  },
+  {
+   "latin": "Argentine Sea",
+   "arabic": "بحر الأرجنتين",
+   "lon": -55,
+   "lat": -45
+  },
+  {
+   "latin": "Gulf of San Matias",
+   "arabic": "خليج سان ماتياس",
+   "lon": -64,
+   "lat": -41.5
+  },
+  {
+   "latin": "Gulf of San Jorge",
+   "arabic": "خليج سان خورخي",
+   "lon": -66,
+   "lat": -45.5
+  },
+  {
+   "latin": "Gulf of Penas",
+   "arabic": "خليج بينياس",
+   "lon": -75,
+   "lat": -47
+  },
+  {
+   "latin": "Gulf of Ancud",
+   "arabic": "خليج أنكود",
+   "lon": -73.5,
+   "lat": -42
+  },
+  {
+   "latin": "Magellan Strait",
+   "arabic": "مضيق ماجلان",
+   "lon": -71,
+   "lat": -53.5
+  },
+  {
+   "latin": "Beagle Channel",
+   "arabic": "قناة بيغل",
+   "lon": -68,
+   "lat": -55
+  },
+  {
+   "latin": "Cape Verde Basin",
+   "arabic": "حوض الرأس الأخضر",
+   "lon": -30,
+   "lat": 15
+  },
+  {
+   "latin": "Canary Basin",
+   "arabic": "حوض الكناري",
+   "lon": -25,
+   "lat": 28
+  },
+  {
+   "latin": "Gulf of Sirte",
+   "arabic": "خليج سرت",
+   "lon": 17,
+   "lat": 31.5
+  },
+  {
+   "latin": "Gulf of Guinea South",
+   "arabic": "خليج غينيا الجنوبي",
+   "lon": 8,
+   "lat": -3
+  },
+  {
+   "latin": "Angola Basin",
+   "arabic": "حوض أنغولا",
+   "lon": 10,
+   "lat": -20
+  },
+  {
+   "latin": "Cape Basin",
+   "arabic": "حوض الرجاء",
+   "lon": 10,
+   "lat": -38
+  },
+  {
+   "latin": "Agulhas Basin",
+   "arabic": "حوض أجولهاس",
+   "lon": 25,
+   "lat": -38
+  },
+  {
+   "latin": "Madagascar Basin",
+   "arabic": "حوض مدغشقر",
+   "lon": 60,
+   "lat": -25
+  },
+  {
+   "latin": "Mascarene Basin",
+   "arabic": "حوض ماسكارين",
+   "lon": 60,
+   "lat": -15
+  },
+  {
+   "latin": "Somali Basin",
+   "arabic": "حوض الصومال",
+   "lon": 55,
+   "lat": 5
+  },
+  {
+   "latin": "Arabian Basin",
+   "arabic": "الحوض العربي",
+   "lon": 65,
+   "lat": 10
+  },
+  {
+   "latin": "Bengal Basin",
+   "arabic": "حوض البنغال",
+   "lon": 88,
+   "lat": 10
+  },
+  {
+   "latin": "Wharton Basin",
+   "arabic": "حوض وارتون",
+   "lon": 100,
+   "lat": -15
+  },
+  {
+   "latin": "North Australian Basin",
+   "arabic": "حوض شمال أستراليا",
+   "lon": 125,
+   "lat": -13
+  },
+  {
+   "latin": "South Australian Basin",
+   "arabic": "حوض جنوب أستراليا",
+   "lon": 125,
+   "lat": -38
+  },
+  {
+   "latin": "Tasman Basin",
+   "arabic": "حوض تاسمان",
+   "lon": 160,
+   "lat": -42
+  },
+  {
+   "latin": "Southwest Pacific Basin",
+   "arabic": "حوض جنوب غرب الهادئ",
+   "lon": -160,
+   "lat": -35
+  },
+  {
+   "latin": "Central Pacific Basin",
+   "arabic": "حوض الهادئ الأوسط",
+   "lon": -160,
+   "lat": 5
+  },
+  {
+   "latin": "North Pacific Basin",
+   "arabic": "حوض شمال الهادئ",
+   "lon": -170,
+   "lat": 35
+  },
+  {
+   "latin": "Northwest Pacific Basin",
+   "arabic": "حوض شمال غرب الهادئ",
+   "lon": 155,
+   "lat": 32
+  },
+  {
+   "latin": "Hawaii Sea",
+   "arabic": "بحر هاواي",
+   "lon": -155,
+   "lat": 22
+  },
+  {
+   "latin": "Gulf of Alaska West",
+   "arabic": "غرب خليج ألاسكا",
+   "lon": -160,
+   "lat": 52
+  },
+  {
+   "latin": "Kermadec Trench",
+   "arabic": "خندق كرماديك",
+   "lon": -178,
+   "lat": -30
+  },
+  {
+   "latin": "Cook Strait",
+   "arabic": "مضيق كوك",
+   "lon": 174,
+   "lat": -41
+  },
+  {
+   "latin": "Foveaux Strait",
+   "arabic": "مضيق فوفو",
+   "lon": 168,
+   "lat": -47
+  },
+  {
+   "latin": "Chatham Rise",
+   "arabic": "مرتفع تشاتام",
+   "lon": -175,
+   "lat": -44
+  },
+  {
+   "latin": "Malacca Strait",
+   "arabic": "مضيق ملقا",
+   "lon": 100,
+   "lat": 3
+  },
+  {
+   "latin": "Sunda Strait",
+   "arabic": "مضيق سوندا",
+   "lon": 105.5,
+   "lat": -6
+  },
+  {
+   "latin": "Lombok Strait",
+   "arabic": "مضيق لومبوك",
+   "lon": 115.8,
+   "lat": -8.5
+  },
+  {
+   "latin": "Makassar Strait",
+   "arabic": "مضيق ماكاسار",
+   "lon": 118,
+   "lat": -2
+  },
+  {
+   "latin": "Torres Strait",
+   "arabic": "مضيق توريس",
+   "lon": 142,
+   "lat": -10
+  },
+  {
+   "latin": "Bering Strait",
+   "arabic": "مضيق بيرينغ",
+   "lon": -169,
+   "lat": 65.5
+  },
+  {
+   "latin": "Hormuz Strait",
+   "arabic": "مضيق هرمز",
+   "lon": 56.5,
+   "lat": 26.5
+  },
+  {
+   "latin": "Bab-el-Mandeb",
+   "arabic": "مضيق باب المندب",
+   "lon": 43.5,
+   "lat": 12.6
+  },
+  {
+   "latin": "Gibraltar Strait",
+   "arabic": "مضيق جبل طارق",
+   "lon": -5.6,
+   "lat": 35.9
+  },
+  {
+   "latin": "Bosporus",
+   "arabic": "مضيق البوسفور",
+   "lon": 29,
+   "lat": 41.1
+  },
+  {
+   "latin": "Dover Strait",
+   "arabic": "مضيق دوفر",
+   "lon": 1.5,
+   "lat": 51
+  },
+  {
+   "latin": "Messina Strait",
+   "arabic": "مضيق مسينة",
+   "lon": 15.6,
+   "lat": 38.2
+  },
+  {
+   "latin": "Otranto Strait",
+   "arabic": "مضيق أوترانتو",
+   "lon": 18.5,
+   "lat": 40.2
+  },
+  {
+   "latin": "Bonifacio Strait",
+   "arabic": "مضيق بونيفاتشيو",
+   "lon": 9.3,
+   "lat": 41.3
+  },
+  {
+   "latin": "Great Belt",
+   "arabic": "الحزام الكبير",
+   "lon": 11,
+   "lat": 55.3
+  },
+  {
+   "latin": "Gulf of Riga",
+   "arabic": "خليج ريغا",
+   "lon": 23.5,
+   "lat": 57.6
+  },
+  {
+   "latin": "Solent",
+   "arabic": "سولنت",
+   "lon": -1.3,
+   "lat": 50.7
+  },
+  {
+   "latin": "Bristol Channel",
+   "arabic": "قناة بريستول",
+   "lon": -4,
+   "lat": 51.3
+  },
+  {
+   "latin": "Moray Firth",
+   "arabic": "خور موراي",
+   "lon": -3.5,
+   "lat": 57.8
+  },
+  {
+   "latin": "Gulf of Lions",
+   "arabic": "خليج الأسد",
+   "lon": 4.5,
+   "lat": 42.8
+  },
+  {
+   "latin": "Gulf of Genoa",
+   "arabic": "خليج جنوة",
+   "lon": 8.8,
+   "lat": 44
+  },
+  {
+   "latin": "Gulf of Venice",
+   "arabic": "خليج البندقية",
+   "lon": 13,
+   "lat": 45.3
+  },
+  {
+   "latin": "Gulf of Taranto",
+   "arabic": "خليج تارانتو",
+   "lon": 17.2,
+   "lat": 39.9
+  },
+  {
+   "latin": "Gulf of Antalya",
+   "arabic": "خليج أنطاليا",
+   "lon": 31,
+   "lat": 36.3
+  },
+  {
+   "latin": "Gulf of Iskenderun",
+   "arabic": "خليج إسكندرون",
+   "lon": 35.9,
+   "lat": 36.5
+  },
+  {
+   "latin": "Gulf of Suez North",
+   "arabic": "شمال خليج السويس",
+   "lon": 32.6,
+   "lat": 28.4
+  },
+  {
+   "latin": "Gulf of Salwah",
+   "arabic": "خليج سلوى",
+   "lon": 50.8,
+   "lat": 25.5
+  },
+  {
+   "latin": "Gulf of Bahrain",
+   "arabic": "خليج البحرين",
+   "lon": 50.5,
+   "lat": 26
+  },
+  {
+   "latin": "Gulf of Khambhat",
+   "arabic": "خليج كمبات",
+   "lon": 72.3,
+   "lat": 21.5
+  },
+  {
+   "latin": "Gulf of Mannar",
+   "arabic": "خليج منار",
+   "lon": 79,
+   "lat": 8.8
+  },
+  {
+   "latin": "Palk Strait",
+   "arabic": "مضيق بالك",
+   "lon": 79.8,
+   "lat": 9.5
+  },
+  {
+   "latin": "Gulf of Mottama",
+   "arabic": "خليج موتاما",
+   "lon": 97.5,
+   "lat": 17
+  },
+  {
+   "latin": "Gulf of Kachchh West",
+   "arabic": "غرب خليج كتش",
+   "lon": 68,
+   "lat": 22.5
+  },
+  {
+   "latin": "Gulf of Thailand East",
+   "arabic": "شرق خليج تايلاند",
+   "lon": 104,
+   "lat": 12
+  },
+  {
+   "latin": "Gulf of Tonkin South",
+   "arabic": "جنوب خليج تونكين",
+   "lon": 107,
+   "lat": 17
+  },
+  {
+   "latin": "Sulu Sea South",
+   "arabic": "جنوب بحر سولو",
+   "lon": 121,
+   "lat": 6
+  },
+  {
+   "latin": "Celebes Sea East",
+   "arabic": "شرق بحر سيليبس",
+   "lon": 126,
+   "lat": 3
+  },
+  {
+   "latin": "Halmahera Sea",
+   "arabic": "بحر هالماهيرا",
+   "lon": 129,
+   "lat": -1
+  },
+  {
+   "latin": "Ceram Sea",
+   "arabic": "بحر سيرام",
+   "lon": 130,
+   "lat": -3
+  },
+  {
+   "latin": "Banda Sea East",
+   "arabic": "شرق بحر باندا",
+   "lon": 131,
+   "lat": -6
+  },
+  {
+   "latin": "Timor Sea East",
+   "arabic": "شرق بحر تيمور",
+   "lon": 129,
+   "lat": -11
+  },
+  {
+   "latin": "Joseph Bonaparte Gulf",
+   "arabic": "خليج جوزيف بونابرت",
+   "lon": 129,
+   "lat": -13.5
+  },
+  {
+   "latin": "Van Diemen Gulf",
+   "arabic": "خليج فان ديمن",
+   "lon": 132,
+   "lat": -11.5
+  },
+  {
+   "latin": "Gulf of Carpentaria East",
+   "arabic": "شرق خليج كاربنتاريا",
+   "lon": 141,
+   "lat": -15
+  },
+  {
+   "latin": "Coral Sea North",
+   "arabic": "شمال بحر كورال",
+   "lon": 150,
+   "lat": -12
+  },
+  {
+   "latin": "Tasman Sea North",
+   "arabic": "شمال بحر تاسمان",
+   "lon": 160,
+   "lat": -28
+  },
+  {
+   "latin": "Fiji Sea",
+   "arabic": "بحر فيجي",
+   "lon": 178,
+   "lat": -18
+  },
+  {
+   "latin": "Koro Sea",
+   "arabic": "بحر كورو",
+   "lon": 179,
+   "lat": -17
+  },
+  {
+   "latin": "Samoa Passage",
+   "arabic": "ممر ساموا",
+   "lon": -172,
+   "lat": -14
+  },
+  {
+   "latin": "Cook Islands Sea",
+   "arabic": "بحر جزر كوك",
+   "lon": -160,
+   "lat": -20
+  },
+  {
+   "latin": "Society Islands Sea",
+   "arabic": "بحر جزر المجتمع",
+   "lon": -150,
+   "lat": -17
+  },
+  {
+   "latin": "Tuamotu Sea",
+   "arabic": "بحر تواموتو",
+   "lon": -145,
+   "lat": -18
+  },
+  {
+   "latin": "Marquesas Sea",
+   "arabic": "بحر ماركيساس",
+   "lon": -140,
+   "lat": -9
+  },
+  {
+   "latin": "Gulf of Panama South",
+   "arabic": "جنوب خليج بنما",
+   "lon": -80,
+   "lat": 5
+  },
+  {
+   "latin": "Gulf of Chiriqui",
+   "arabic": "خليج تشيريكي",
+   "lon": -82,
+   "lat": 7.5
+  },
+  {
+   "latin": "Mosquito Gulf",
+   "arabic": "خليج المسكيت",
+   "lon": -82,
+   "lat": 10
+  },
+  {
+   "latin": "Gulf of Honduras",
+   "arabic": "خليج هندوراس",
+   "lon": -87,
+   "lat": 16.5
+  },
+  {
+   "latin": "Gulf of Campeche",
+   "arabic": "خليج كامبيتشي",
+   "lon": -94,
+   "lat": 20
+  },
+  {
+   "latin": "Straits of Florida",
+   "arabic": "مضيق فلوريدا",
+   "lon": -80,
+   "lat": 24
+  },
+  {
+   "latin": "Windward Passage",
+   "arabic": "ممر ويندوارد",
+   "lon": -74,
+   "lat": 19.5
+  },
+  {
+   "latin": "Mona Passage",
+   "arabic": "ممر مونا",
+   "lon": -67.5,
+   "lat": 18.5
+  },
+  {
+   "latin": "Anegada Passage",
+   "arabic": "ممر أنيغادا",
+   "lon": -64,
+   "lat": 18
+  },
+  {
+   "latin": "Gulf of Paria",
+   "arabic": "خليج باريا",
+   "lon": -62,
+   "lat": 10.5
+  },
+  {
+   "latin": "Gulf of Darien",
+   "arabic": "خليج دارين",
+   "lon": -77.5,
+   "lat": 9
+  },
+  {
+   "latin": "Gulf of Uraba",
+   "arabic": "خليج أورابا",
+   "lon": -76.8,
+   "lat": 8.5
+  },
+  {
+   "latin": "Gulf of Morrosquillo",
+   "arabic": "خليج موروسكيو",
+   "lon": -75.7,
+   "lat": 9.5
+  },
+  {
+   "latin": "Gulf of Venezuela North",
+   "arabic": "شمال خليج فنزويلا",
+   "lon": -71,
+   "lat": 13
+  },
+  {
+   "latin": "Gulf of Santa Marta",
+   "arabic": "خليج سانتا مارتا",
+   "lon": -74,
+   "lat": 11.3
+  },
+  {
+   "latin": "Bay of Campeche South",
+   "arabic": "جنوب خليج كامبيتشي",
+   "lon": -93,
+   "lat": 18
+  },
+  {
+   "latin": "Gulf of Maine",
+   "arabic": "خليج مين",
+   "lon": -68,
+   "lat": 43
+  },
+  {
+   "latin": "Gulf of Saint Lawrence South",
+   "arabic": "جنوب خليج سانت لورانس",
+   "lon": -63,
+   "lat": 46
+  },
+  {
+   "latin": "Bay of Fundy",
+   "arabic": "خليج فندي",
+   "lon": -66,
+   "lat": 45
+  },
+  {
+   "latin": "Nantucket Sound",
+   "arabic": "مضيق نانتوكيت",
+   "lon": -70,
+   "lat": 41.4
+  },
+  {
+   "latin": "Long Island Sound",
+   "arabic": "مضيق لونغ آيلاند",
+   "lon": -72.8,
+   "lat": 41.1
+  },
+  {
+   "latin": "Chesapeake Bay",
+   "arabic": "خليج تشيسابيك",
+   "lon": -76.2,
+   "lat": 38.5
+  },
+  {
+   "latin": "Gulf of Mexico South",
+   "arabic": "جنوب خليج المكسيك",
+   "lon": -92,
+   "lat": 22
+  },
+  {
+   "latin": "Yucatan Channel",
+   "arabic": "قناة يوكاتان",
+   "lon": -86,
+   "lat": 22.5
+  },
+  {
+   "latin": "Gulf of Batabano",
+   "arabic": "خليج باتابانو",
+   "lon": -82.3,
+   "lat": 22
+  },
+  {
+   "latin": "Gulf of Gonave",
+   "arabic": "خليج غوناف",
+   "lon": -73,
+   "lat": 19
+  },
+  {
+   "latin": "Gulf of Oman North",
+   "arabic": "شمال خليج عُمان",
+   "lon": 57,
+   "lat": 25.5
+  },
+  {
+   "latin": "Gulf of Aden West",
+   "arabic": "غرب خليج عدن",
+   "lon": 44,
+   "lat": 12
+  },
+  {
+   "latin": "Gulf of Tadjoura",
+   "arabic": "خليج تاجورة",
+   "lon": 43,
+   "lat": 11.7
+  },
+  {
+   "latin": "Gulf of Aqaba South",
+   "arabic": "جنوب خليج العقبة",
+   "lon": 34.6,
+   "lat": 28.2
+  },
+  {
+   "latin": "Gulf of Suez South",
+   "arabic": "جنوب خليج السويس",
+   "lon": 33.2,
+   "lat": 27.5
+  },
+  {
+   "latin": "Red Sea North",
+   "arabic": "شمال البحر الأحمر",
+   "lon": 36,
+   "lat": 25
+  },
+  {
+   "latin": "Red Sea South",
+   "arabic": "جنوب البحر الأحمر",
+   "lon": 40,
+   "lat": 15
+  },
+  {
+   "latin": "Gulf of Guinea East",
+   "arabic": "شرق خليج غينيا",
+   "lon": 8,
+   "lat": 3
+  },
+  {
+   "latin": "Bight of Benin",
+   "arabic": "خليج بنين",
+   "lon": 3,
+   "lat": 4.5
+  },
+  {
+   "latin": "Bight of Biafra",
+   "arabic": "خليج بيافرا",
+   "lon": 8,
+   "lat": 4
+  },
+  {
+   "latin": "Gulf of Guinea West",
+   "arabic": "غرب خليج غينيا",
+   "lon": -8,
+   "lat": 3
+  },
+  {
+   "latin": "Cape Verde Sea",
+   "arabic": "بحر الرأس الأخضر",
+   "lon": -24,
+   "lat": 14
+  },
+  {
+   "latin": "Canary Sea",
+   "arabic": "بحر الكناري",
+   "lon": -18,
+   "lat": 27
+  },
+  {
+   "latin": "Madeira Sea",
+   "arabic": "بحر ماديرا",
+   "lon": -17,
+   "lat": 33
+  },
+  {
+   "latin": "Azores Sea",
+   "arabic": "بحر الأزور",
+   "lon": -28,
+   "lat": 38
+  },
+  {
+   "latin": "Porcupine Sea",
+   "arabic": "بحر بوركوباين",
+   "lon": -15,
+   "lat": 50
+  },
+  {
+   "latin": "Rockall Sea",
+   "arabic": "بحر روكال",
+   "lon": -15,
+   "lat": 57
+  },
+  {
+   "latin": "Faroes Sea",
+   "arabic": "بحر فارو",
+   "lon": -8,
+   "lat": 63
+  },
+  {
+   "latin": "Iceland Sea",
+   "arabic": "بحر آيسلندا",
+   "lon": -18,
+   "lat": 64
+  },
+  {
+   "latin": "North Atlantic Deep",
+   "arabic": "أعماق شمال الأطلنطي",
+   "lon": -45,
+   "lat": 42
+  },
+  {
+   "latin": "Mid Atlantic Ridge",
+   "arabic": "حيد وسط الأطلنطي",
+   "lon": -30,
+   "lat": 0
+  },
+  {
+   "latin": "South Atlantic Deep",
+   "arabic": "أعماق جنوب الأطلنطي",
+   "lon": -20,
+   "lat": -30
+  },
+  {
+   "latin": "Brazil Basin",
+   "arabic": "حوض البرازيل",
+   "lon": -25,
+   "lat": -20
+  },
+  {
+   "latin": "Guinea Abyssal Plain",
+   "arabic": "سهل غينيا السحيق",
+   "lon": -5,
+   "lat": -5
+  },
+  {
+   "latin": "Indian Ocean Deep",
+   "arabic": "أعماق المحيط الهندي",
+   "lon": 80,
+   "lat": -25
+  },
+  {
+   "latin": "Pacific Deep",
+   "arabic": "أعماق الهادئ",
+   "lon": -140,
+   "lat": -10
+  }
+ ]
+}

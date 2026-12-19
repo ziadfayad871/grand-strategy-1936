@@ -174,7 +174,8 @@ class SeaZones {
 /// cells of the world grid that no province covers, so a tap can be tested
 /// against the water itself instead of guessing by nearest centre.
 class SeaZoneShapes {
-  SeaZoneShapes._(this._rings, this._bounds, this._water);
+  SeaZoneShapes._(this._rings, this._bounds, this._water, this._names,
+      this._namesArabic);
 
   final Map<int, List<List<double>>> _rings;
   final Map<int, List<double>> _bounds;
@@ -182,6 +183,15 @@ class SeaZoneShapes {
   /// The named water each sea province belongs to, so the panel can still be
   /// asked for a water id while the map selects the province itself.
   final Map<int, int> _water;
+
+  /// What each sea province is called, so the panel can name the water the
+  /// player actually opened rather than the ocean it sits in.
+  final Map<int, String> _names;
+  final Map<int, String> _namesArabic;
+
+  String? nameOf(int zone) => _names[zone];
+
+  String? nameArabicOf(int zone) => _namesArabic[zone];
 
   static SeaZoneShapes? _loaded;
 
@@ -192,6 +202,8 @@ class SeaZoneShapes {
     final Map<String, dynamic> data =
         jsonDecode(source) as Map<String, dynamic>;
     final Map<int, int> waters = <int, int>{};
+    final Map<int, String> names = <int, String>{};
+    final Map<int, String> namesArabic = <int, String>{};
     final Map<int, List<List<double>>> rings = <int, List<List<double>>>{};
     final Map<int, List<double>> bounds = <int, List<double>>{};
     for (final dynamic raw in (data['zones'] as List<dynamic>? ?? <dynamic>[])) {
@@ -218,8 +230,14 @@ class SeaZoneShapes {
       bounds[id] = <double>[minLon, minLat, maxLon, maxLat];
       final dynamic water = zone['water'];
       if (water is int) waters[id] = water;
+      final dynamic name = zone['name'];
+      if (name is String && name.trim().isNotEmpty) names[id] = name.trim();
+      final dynamic nameArabic = zone['nameArabic'];
+      if (nameArabic is String && nameArabic.trim().isNotEmpty) {
+        namesArabic[id] = nameArabic.trim();
+      }
     }
-    _loaded = SeaZoneShapes._(rings, bounds, waters);
+    _loaded = SeaZoneShapes._(rings, bounds, waters, names, namesArabic);
   }
 
   /// Every ring of every zone (or of one zone), in degrees.

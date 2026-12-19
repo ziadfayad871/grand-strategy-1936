@@ -16,18 +16,22 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await loadArabicFont();
     final GameBridge bridge = GameBridge(
-      File('assets/maps/world-2026.gsmap').readAsBytesSync(),
+      File('assets/maps/world-aoc.gsmap').readAsBytesSync(),
     );
     final GameController controller = GameController(bridge)
       ..startCampaign('EGY');
     controller.coach.skip();
+    // the three lines the engine actually wrote for Egypt in its first month
     controller.monthReport = <Json>[
-      <String, dynamic>{'text': 'مصر احتلت مرسى مطروح من ليبيا', 'kind': 15},
+      <String, dynamic>{'text': 'بوركينا فاسو أعلنت الحرب على توغو', 'kind': 4},
       <String, dynamic>{
-        'text': 'معركة في مقاطعة غباربولو: سيراليون بتهجم على ليبيريا على مدى ١٢ جولة، والخساير ١٢، وسيراليون احتلها',
+        'text': 'معركة في باري: صوماليلاند بتهجم على الصومال، والخساير 1، وصوماليلاند احتلها',
         'kind': 14,
       },
-      <String, dynamic>{'text': 'خلص بناء المصنع المدني', 'kind': 25},
+      <String, dynamic>{
+        'text': 'معركة في محافظة المفرق: قطاع غزة بتهجم على الأردن، والخساير 1، وقطاع غزة احتلها',
+        'kind': 14,
+      },
     ];
     await tester.pumpWidget(
       MaterialApp(
@@ -40,13 +44,13 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('مصر احتلت مرسى مطروح من ليبيا'), findsOneWidget);
+    expect(find.textContaining('معركة في باري'), findsOneWidget);
     await expectLater(
       find.byType(MapScreen),
       matchesGoldenFile('goldens/phone_month_report_ar.png'),
     );
     await tester.tap(find.text('اقفل').first, warnIfMissed: false);
     await tester.pump();
-    expect(find.text('مصر احتلت مرسى مطروح من ليبيا'), findsNothing);
+    expect(find.textContaining('معركة في باري'), findsNothing);
   });
 }

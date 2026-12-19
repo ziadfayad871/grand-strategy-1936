@@ -360,41 +360,167 @@ void main(List<String> args) {
     }
   }
 
-  // ---- 3c. a name from the water and the zone's place in it ----
-  final Map<int, List<double>> waterBox = <int, List<double>>{};
-  for (int z = 0; z < zoneWater.length; z++) {
-    final List<double> box = waterBox.putIfAbsent(
-        zoneWater[z], () => <double>[double.infinity, double.infinity, -double.infinity, -double.infinity]);
-    box[0] = math.min(box[0], zoneLon[z]);
-    box[1] = math.min(box[1], zoneLat[z]);
-    box[2] = math.max(box[2], zoneLon[z]);
-    box[3] = math.max(box[3], zoneLat[z]);
-  }
-  // A zone's place in its water, said once in each language: a single word when
-  // it sits on one axis, a joined pair when it sits in a corner, never the two
-  // stacked ("الشمالي الشمالي الشرقي").
-  List<String> partOf(int z) {
-    final List<double> box = waterBox[zoneWater[z]]!;
-    final double fx = box[2] - box[0] < 1e-6 ? 0.5 : (zoneLon[z] - box[0]) / (box[2] - box[0]);
-    final double fy = box[3] - box[1] < 1e-6 ? 0.5 : (zoneLat[z] - box[1]) / (box[3] - box[1]);
-    final int ns = fy < 0.34 ? 0 : (fy > 0.66 ? 1 : -1);
-    final int we = fx < 0.34 ? 0 : (fx > 0.66 ? 1 : -1);
-    const List<List<String>> latinNs = <List<String>>[
-      <String>['North', 'Northern'],
-      <String>['South', 'Southern'],
-    ];
-    const List<List<String>> latinWe = <List<String>>[
-      <String>['West', 'Western'],
-      <String>['East', 'Eastern'],
-    ];
-    const List<String> arabicNs = <String>['الشمالي', 'الجنوبي'];
-    const List<String> arabicWe = <String>['الغربي', 'الشرقي'];
-    if (ns < 0 && we < 0) return <String>['Central', 'الأوسط'];
-    if (ns >= 0 && we >= 0) {
-      return <String>['${latinNs[ns][0]} ${latinWe[we][0]}', '${arabicNs[ns]} ${arabicWe[we]}'];
+  // ---- 3c. a name from the nearest real water ----
+  // A sea province is called what a sailor would call that water: the nearest
+  // named sea, gulf, bay, strait or basin in data/mappings/sea-features.json.
+  // Two zones of the same water can fall to the same feature, so the second one
+  // takes the compass word that says which side of it the zone lies on, and if
+  // that is taken too it counts up. No two zones ever share a label.
+  final String featurePath =
+      args.length > 5 ? args[5] : '../data/mappings/sea-features.json';
+  final List<Map<String, dynamic>> features = <Map<String, dynamic>>[];
+  if (File(featurePath).existsSync()) {
+    final Map<String, dynamic> doc =
+        jsonDecode(File(featurePath).readAsStringSync()) as Map<String, dynamic>;
+    for (final dynamic f in (doc['features'] as List<dynamic>)) {
+      features.add((f as Map).cast<String, dynamic>());
     }
-    if (ns >= 0) return <String>[latinNs[ns][0], arabicNs[ns]];
-    return <String>[latinWe[we][0], arabicWe[we]];
+  }
+  stdout.writeln('features: ${features.length} from $featurePath');
+  if (features.isEmpty) {
+    stderr.writeln('no sea features: the zones would have no names');
+  }
+  // A feature point can land on a cell the mask calls dry: a strait is narrower
+  // than half a degree, a bay is a notch in the coast. Each feature is moved to
+  // the nearest water cell so the name still points at water, and a feature
+  // that had to travel a long way is reported, because that one is a mistake in
+  // the list rather than a narrow channel.
+  final List<double> featureLon = <double>[];
+  final List<double> featureLat = <double>[];
+  final List<double> featureReach = <double>[];
+  for (final Map<String, dynamic> f in features) {
+    double lon = (f['lon'] as num).toDouble();
+    double lat = (f['lat'] as num).toDouble();
+    final int c0 = ((lon - west) / cell).floor();
+    final int r0 = ((lat - south) / cell).floor();
+    bool wet(int c, int r) =>
+        c >= 0 && r >= 0 && c < cols && r < rows && land[r * cols + c] == 0;
+    if (!wet(c0, r0)) {
+      int bestC = c0, bestR = r0, bestStep = 1 << 30;
+      for (int radius = 1; radius <= 40 && bestStep == 1 << 30; radius++) {
+        for (int dr = -radius; dr <= radius; dr++) {
+          for (int dc = -radius; dc <= radius; dc++) {
+            if (dr.abs() != radius && dc.abs() != radius) continue;
+            if (!wet(c0 + dc, r0 + dr)) continue;
+            final int step = dc.abs() + dr.abs();
+            if (step < bestStep) {
+              bestStep = step;
+              bestC = c0 + dc;
+              bestR = r0 + dr;
+            }
+          }
+        }
+      }
+      if (bestStep != 1 << 30) {
+        lon = west + (bestC + 0.5) * cell;
+        lat = south + (bestR + 0.5) * cell;
+        if (bestStep > 3) {
+          stdout.writeln('   moved ${f['latin']} $bestStep cells to water');
+        }
+      } else {
+        stdout.writeln('   no water near ${f['latin']}');
+      }
+    }
+    featureLon.add(lon);
+    featureLat.add(lat);
+    // How far a feature's name carries. A strait is a few miles of water and
+    // names only what is next to it; a sea names a whole stretch of ocean. A
+    // zone goes to the feature it lies deepest inside, not the one merely
+    // nearest, so the middle of the Mediterranean is not called after Messina.
+    final String kind = '${f['latin']}';
+    final double reach;
+    if (kind.contains('Strait') ||
+        kind.contains('Channel') ||
+        kind.contains('Sound') ||
+        kind.contains('Belt') ||
+        kind.contains('Passage') ||
+        kind.contains('Bosporus') ||
+        kind.contains('Firth')) {
+      reach = 0.7;
+    } else if (kind.contains('Gulf') ||
+        kind.contains('Bay') ||
+        kind.contains('Bight')) {
+      reach = 2.2;
+    } else if (kind.contains('Basin') ||
+        kind.contains('Plain') ||
+        kind.contains('Ridge') ||
+        kind.contains('Deep') ||
+        kind.contains('Rise') ||
+        kind.contains('Trench') ||
+        kind.contains('Abyssal')) {
+      reach = 9.0;
+    } else {
+      reach = 5.0;
+    }
+    featureReach.add(reach);
+  }
+
+  final List<String> zoneNameLatin = List<String>.filled(zoneWater.length, '');
+  final List<String> zoneNameArabic = List<String>.filled(zoneWater.length, '');
+  if (features.isNotEmpty) {
+    const List<List<String>> compass = <List<String>>[
+      <String>['Northern', 'الشمالي'],
+      <String>['Southern', 'الجنوبي'],
+      <String>['Eastern', 'الشرقي'],
+      <String>['Western', 'الغربي'],
+      <String>['North Eastern', 'الشمالي الشرقي'],
+      <String>['North Western', 'الشمالي الغربي'],
+      <String>['South Eastern', 'الجنوبي الشرقي'],
+      <String>['South Western', 'الجنوبي الغربي'],
+      <String>['Central', 'الأوسط'],
+    ];
+    final Set<String> usedLatin = <String>{};
+    final Set<String> usedArabic = <String>{};
+    for (int z = 0; z < zoneWater.length; z++) {
+      final List<int> order = List<int>.generate(features.length, (int i) => i);
+      double distanceTo(int i) {
+        final double dLon =
+            (featureLon[i] - zoneLon[z]) * math.cos(zoneLat[z] * math.pi / 180);
+        final double dLat = featureLat[i] - zoneLat[z];
+        return (dLon * dLon + dLat * dLat) / (featureReach[i] * featureReach[i]);
+      }
+      order.sort((int a, int b) => distanceTo(a).compareTo(distanceTo(b)));
+      final Map<String, dynamic> near = features[order.first];
+      final double dLon = zoneLon[z] - featureLon[order.first];
+      final double dLat = zoneLat[z] - featureLat[order.first];
+      final List<int> sides = <int>[];
+      if (dLat.abs() > 0.5) sides.add(dLat > 0 ? 0 : 1);
+      if (dLon.abs() > 0.5) sides.add(dLon > 0 ? 2 : 3);
+      if (sides.length == 2) {
+        sides.add(dLat > 0 ? (dLon > 0 ? 4 : 5) : (dLon > 0 ? 6 : 7));
+      }
+      final List<int> tryOrder = <int>[...sides, for (int i = 0; i < 9; i++) i];
+      String latin = '';
+      String arabic = '';
+      for (int attempt = 0; attempt < 60; attempt++) {
+        final String suffixLatin;
+        final String suffixArabic;
+        if (attempt == 0) {
+          suffixLatin = '';
+          suffixArabic = '';
+        } else {
+          final int pick = tryOrder[(attempt - 1) % tryOrder.length];
+          final int round = (attempt - 1) ~/ tryOrder.length;
+          final String base = round == 0 ? '' : ' ${round + 1}';
+          suffixLatin = ' ${compass[pick][0]}$base';
+          suffixArabic = ' ${compass[pick][1]}$base';
+        }
+        final String candidateLatin = '${near['latin']}$suffixLatin';
+        final String candidateArabic = '${near['arabic']}$suffixArabic';
+        if (!usedLatin.contains(candidateLatin) &&
+            !usedArabic.contains(candidateArabic)) {
+          latin = candidateLatin;
+          arabic = candidateArabic;
+          break;
+        }
+      }
+      usedLatin.add(latin);
+      usedArabic.add(arabic);
+      zoneNameLatin[z] = latin;
+      zoneNameArabic[z] = arabic;
+    }
+    stdout.writeln(
+        'names: ${usedLatin.length} distinct labels for ${zoneWater.length} zones');
   }
 
   // ---- 4. trace each zone's cells into rings ----
@@ -452,12 +578,11 @@ void main(List<String> args) {
     }
     totalPoints += points;
     final SeaZone water = SeaZones.byId(zoneWater[zoneId]);
-    final List<String> part = partOf(zoneId);
     zones.add(<String, Object>{
       'id': zoneId,
       'water': water.id,
-      'name': '${water.name} ${part[0]}'.trim(),
-      'nameArabic': '${water.nameArabic} ${part[1]}'.trim(),
+      'name': zoneNameLatin[zoneId],
+      'nameArabic': zoneNameArabic[zoneId],
       'cells': zoneCells[zoneId],
       'neighbours': neighbours[zoneId].toList()..sort(),
       'rings': shaped,

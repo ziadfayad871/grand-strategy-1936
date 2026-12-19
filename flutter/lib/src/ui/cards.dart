@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../bridge/game_bridge.dart' show Json;
+import '../map/sea_zones.dart';
 import '../sim/economy/buildings.dart';
 import 'army_arabic.dart';
 import 'game_controller.dart';
@@ -645,6 +646,16 @@ class SeaCard extends StatelessWidget {
   final GameController controller;
   final L text;
 
+  String _seaTitle() {
+    final Json card = controller.seaCard ?? <String, dynamic>{};
+    final int zone = controller.selectedSea;
+    final String? own = controller.arabic
+        ? SeaZoneShapes.loaded?.nameArabicOf(zone)
+        : SeaZoneShapes.loaded?.nameOf(zone);
+    if (own != null && own.isNotEmpty) return own;
+    return '${card['name'] ?? ''}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final Json card = controller.seaCard ?? <String, dynamic>{};
@@ -660,12 +671,11 @@ class SeaCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('${card['name'] ?? ''}',
-              style: ink(15, weight: FontWeight.w700),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis),
+          // the sea province the player opened, then the water it belongs to
+          Text(_seaTitle(), style: ink(15, weight: FontWeight.w700), maxLines: 2),
           const SizedBox(height: 4),
-          Text('${card['oceanName'] ?? ''}', style: ink(11, color: kInkDim)),
+          Text('${card['name'] ?? ''} · ${card['oceanName'] ?? ''}',
+              style: ink(11, color: kInkDim)),
           const SizedBox(height: 8),
           if (fleets.isEmpty)
             Text(text.pick('لا توجد سفن هنا', 'no ships here'), style: ink(12, color: kInkDim))
