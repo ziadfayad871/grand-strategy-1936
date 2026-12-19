@@ -109,6 +109,9 @@ class GameController extends ChangeNotifier {
   final CoachState coach = CoachState();
 
   int selectedProvince = -1;
+
+  /// The sea province under the last water tap, for the highlight.
+  int selectedSea = -1;
   int selectedArmy = -1;
   bool running = false;
   int speed = 2;
@@ -277,8 +280,11 @@ class GameController extends ChangeNotifier {
   void tapSea(double lon, double lat) {
     // the water polygon answers first; the nearest centre is only the
     // fallback when the asset has not loaded
-    final int zone =
-        SeaZoneShapes.loaded?.zoneAt(lon, lat) ?? SeaZones.nearest(lon, lat);
+    final int? shape = SeaZoneShapes.loaded?.zoneAt(lon, lat);
+    final int zone = shape == null
+        ? SeaZones.nearest(lon, lat)
+        : SeaZoneShapes.loaded!.waterOf(shape);
+    selectedSea = shape ?? -1;
     seaCard = _call('seazone', <String, dynamic>{'zone': zone});
     provinceCard = null;
     countryCard = null;

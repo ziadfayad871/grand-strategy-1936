@@ -173,10 +173,14 @@ class SeaZones {
 /// cells of the world grid that no province covers, so a tap can be tested
 /// against the water itself instead of guessing by nearest centre.
 class SeaZoneShapes {
-  SeaZoneShapes._(this._rings, this._bounds);
+  SeaZoneShapes._(this._rings, this._bounds, this._water);
 
   final Map<int, List<List<double>>> _rings;
   final Map<int, List<double>> _bounds;
+
+  /// The named water each sea province belongs to, so the panel can still be
+  /// asked for a water id while the map selects the province itself.
+  final Map<int, int> _water;
 
   static SeaZoneShapes? _loaded;
 
@@ -186,6 +190,7 @@ class SeaZoneShapes {
   static void loadFromJson(String source) {
     final Map<String, dynamic> data =
         jsonDecode(source) as Map<String, dynamic>;
+    final Map<int, int> waters = <int, int>{};
     final Map<int, List<List<double>>> rings = <int, List<List<double>>>{};
     final Map<int, List<double>> bounds = <int, List<double>>{};
     for (final dynamic raw in (data['zones'] as List<dynamic>? ?? <dynamic>[])) {
@@ -210,9 +215,17 @@ class SeaZoneShapes {
       if (rs.isEmpty) continue;
       rings[id] = rs;
       bounds[id] = <double>[minLon, minLat, maxLon, maxLat];
+      final dynamic water = zone['water'];
+      if (water is int) waters[id] = water;
     }
-    _loaded = SeaZoneShapes._(rings, bounds);
+    _loaded = SeaZoneShapes._(rings, bounds, waters);
   }
+
+  /// The named water a sea province belongs to.
+  int waterOf(int zone) => _water[zone] ?? zone;
+
+  /// How many sea provinces the map has.
+  int get count => _rings.length;
 
   /// The sea whose outline holds this point, or null if the point is on land or
   /// in water the trace left out.

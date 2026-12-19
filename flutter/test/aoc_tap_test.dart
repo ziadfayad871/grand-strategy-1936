@@ -49,7 +49,7 @@ void main() {
     final shapes = SeaZoneShapes.loaded!;
     final int? nearSicily = shapes.zoneAt(18.0, 35.0);
     expect(nearSicily, isNotNull, reason: 'open Mediterranean');
-    expect(SeaZones.byId(nearSicily!).name, 'Mediterranean');
+    expect(SeaZones.byId(shapes.waterOf(nearSicily!)).name, 'Mediterranean');
     final int? atlantic = shapes.zoneAt(-40.0, 20.0);
     expect(atlantic, isNotNull, reason: 'open Atlantic');
     expect(shapes.zoneAt(31.24, 30.04), isNull, reason: 'Cairo is land');

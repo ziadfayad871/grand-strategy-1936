@@ -84,6 +84,41 @@ void main(List<String> args) {
   }
   stdout.writeln('land cells $landCells of ${land.length}');
 
+  // ---- 1b. drop the inland puddles ----
+  // A cell centre can fall in the sliver between two traced outlines, which
+  // leaves one-cell "water" inland; those puddles are not sea, so every water
+  // component smaller than a handful of cells is put back to land.
+  {
+    final Uint8List seen = Uint8List(cols * rows);
+    final List<int> stack = <int>[];
+    for (int i = 0; i < cols * rows; i++) {
+      if (land[i] != 0 || seen[i] != 0) continue;
+      stack..clear()..add(i);
+      seen[i] = 1;
+      final List<int> component = <int>[];
+      while (stack.isNotEmpty) {
+        final int at = stack.removeLast();
+        component.add(at);
+        final int r = at ~/ cols, c = at % cols;
+        for (final List<int> step in <List<int>>[
+          <int>[1, 0], <int>[-1, 0], <int>[0, 1], <int>[0, -1]
+        ]) {
+          final int nc = c + step[0], nr = r + step[1];
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+          final int nAt = nr * cols + nc;
+          if (land[nAt] != 0 || seen[nAt] != 0) continue;
+          seen[nAt] = 1;
+          stack.add(nAt);
+        }
+      }
+      if (component.length < 8) {
+        for (final int at in component) {
+          land[at] = 1;
+        }
+      }
+    }
+  }
+
   // ---- 2. every water cell belongs to the nearest named water ----
   final Int16List owner = Int16List(cols * rows)..fillRange(0, cols * rows, -1);
   for (int r = 0; r < rows; r++) {
@@ -325,8 +360,31 @@ void main(List<String> args) {
       'rings': rings,
     });
   }
+  // the cell grid itself, run-length encoded: the exact answer to "which sea is
+  // this point in", with no polygon parity involved
+  final List<List<int>> runs = <List<int>>[];
+  for (int r = 0; r < rows; r++) {
+    int c = 0;
+    while (c < cols) {
+      final int v = zoneOf[r * cols + c];
+      int n = 1;
+      while (c + n < cols && zoneOf[r * cols + c + n] == v) {
+        n++;
+      }
+      runs.add(<int>[v, n]);
+      c += n;
+    }
+  }
   final File file = File(out);
-  file.writeAsStringSync(jsonEncode(<String, Object>{'cell': cell, 'zones': zones}));
+  file.writeAsStringSync(jsonEncode(<String, Object>{
+    'cell': cell,
+    'west': west,
+    'south': south,
+    'cols': cols,
+    'rows': rows,
+    'runs': runs,
+    'zones': zones,
+  }));
   stdout.writeln('wrote $out: ${zones.length} zones, $totalPoints points, '
       '${(file.lengthSync() / 1024).round()} KB');
 }
