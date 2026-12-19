@@ -560,6 +560,10 @@ class MapPainter extends CustomPainter {
   final MapLabelCache? labels;
   final MapStyle style;
   final MapBackdropCache? backdropCache;
+
+  /// The water as sea provinces, and the one the player has open.
+  final SeaZoneShapes? seas;
+  final int selectedSea;
   final double devicePixelRatio;
 
   /// True where the point is on land, so a sea name can be moved off the coast.
@@ -575,6 +579,8 @@ class MapPainter extends CustomPainter {
     required this.rasterBase,
     required this.selectedProvince,
     required this.pathOf,
+    this.seas,
+    this.selectedSea = -1,
     this.owners,
     this.controllers,
     this.armyTokens = const <ArmyToken>[],
@@ -807,8 +813,38 @@ class MapPainter extends CustomPainter {
       _paintFillsInto(canvas, viewWorld, scale);
     }
 
+    _paintSeas(canvas, scale);
     _paintBorders(canvas, scale);
     canvas.restore();
+  }
+
+  /// The sea provinces: one flat water colour, the borders between them a
+  /// hairline, and the open one lifted so the player can see which sea it is.
+  void _paintSeas(Canvas canvas, double scale) {
+    final SeaZoneShapes? shapes = seas;
+    if (shapes == null) return;
+    if (selectedSea >= 0) {
+      canvas.drawPath(
+        shapes.pathOfZone(selectedSea),
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = const Color(0x33FFFFFF),
+      );
+      canvas.drawPath(
+        shapes.pathOfZone(selectedSea),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2 / scale
+          ..color = const Color(0xCCBFE0FF),
+      );
+    }
+    canvas.drawPath(
+      shapes.paths,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.6 / scale
+        ..color = const Color(0x2EA8CDF0),
+    );
   }
 
   /// The two boundary layers, drawn under the transform already in place: the

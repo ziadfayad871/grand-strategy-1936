@@ -29,7 +29,7 @@ class L {
   String get manpower => pick('الجيش', 'Manpower');
   String get provinces => pick('الولايات', 'Provinces');
   String get stability => pick('الاستقرار', 'Stability');
-  String get exhaustion => pick('الإجهاد', 'Exhaustion');
+  String get exhaustion => pick('الإجهاد الحربي', 'Exhaustion');
   String get pause => pick('إيقاف', 'Pause');
   String get resume => pick('تشغيل', 'Resume');
   String get speed => pick('السرعة', 'Speed');

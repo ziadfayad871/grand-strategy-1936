@@ -4,6 +4,7 @@
 // the next and put in at a port on the coast of the zone they are in.
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui show Path;
 
 import 'province_map.dart';
 
@@ -219,6 +220,31 @@ class SeaZoneShapes {
       if (water is int) waters[id] = water;
     }
     _loaded = SeaZoneShapes._(rings, bounds, waters);
+  }
+
+  ui.Path? _paths;
+  ui.Path? _selectedPath;
+
+  /// Every sea province outline as one path, built once.
+  ui.Path get paths => _paths ??= _buildPath(null);
+
+  /// One sea province's outline, for the highlight.
+  ui.Path pathOfZone(int zone) => _buildPath(zone) ?? ui.Path();
+
+  ui.Path _buildPath(int? only) {
+    final ui.Path path = ui.Path();
+    _rings.forEach((int id, List<List<double>> rings) {
+      if (only != null && id != only) return;
+      for (final List<double> ring in rings) {
+        if (ring.length < 6) continue;
+        path.moveTo(ring[0], ring[1]);
+        for (int i = 2; i < ring.length; i += 2) {
+          path.lineTo(ring[i], ring[i + 1]);
+        }
+        path.close();
+      }
+    });
+    return path;
   }
 
   /// The named water a sea province belongs to.

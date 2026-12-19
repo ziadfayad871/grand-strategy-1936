@@ -461,6 +461,7 @@ class _MapScreenState extends State<MapScreen> {
                           armyTokens: _tokens(),
                         seaFleets: _seaTokens(),
                         highlightedFleet: c.selectedFleet,
+                        selectedSea: c.selectedSea,
                         onSeaTap: c.tapSea,
                           highlightedArmy:
                               c.selectedOwnArmy?['id'] as int? ?? -1,

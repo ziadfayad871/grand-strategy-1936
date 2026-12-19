@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart' show Ticker;
 
 import 'hit_test.dart';
 import 'map_painter.dart';
+import 'sea_zones.dart';
 import 'map_style.dart';
 import 'map_view.dart';
 import 'palette.dart';
@@ -31,6 +32,9 @@ class MapCanvas extends StatefulWidget {
   final int constructionProvince;
   final List<SeaFleetToken> seaFleets;
   final int highlightedFleet;
+
+  /// The sea province the player has open, so the map can lift it.
+  final int selectedSea;
 
   /// Fired when the tap lands on water: the sea is a place too, and it needs a
   /// longitude and latitude rather than a province id.
@@ -64,6 +68,7 @@ class MapCanvas extends StatefulWidget {
     this.constructionProvince = -1,
     this.seaFleets = const <SeaFleetToken>[],
     this.highlightedFleet = -1,
+    this.selectedSea = -1,
     this.onSeaTap,
     this.latinNames = true,
     this.provinceShading = false,
@@ -328,6 +333,8 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               marchTarget: widget.marchTarget,
               constructionProvince: widget.constructionProvince,
               seaFleets: widget.seaFleets,
+              seas: SeaZoneShapes.loaded,
+              selectedSea: widget.selectedSea,
               highlightedFleet: widget.highlightedFleet,
               pathOf: _paths.pathOf,
               backdropCache: _backdrop,

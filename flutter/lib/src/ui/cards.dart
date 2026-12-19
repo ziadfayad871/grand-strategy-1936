@@ -235,6 +235,13 @@ class ProvinceCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          if ('${card['titleArabic'] ?? ''}'.isNotEmpty)
+            Text(
+              '${card['titleArabic']}',
+              style: ink(11, color: kInkDim),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           const SizedBox(height: 6),
           // one line of figures, the way the old game shows them: no labels, the
           // order is the same every time

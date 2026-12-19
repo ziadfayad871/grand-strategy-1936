@@ -874,7 +874,10 @@ class GameBridge {
       'ok': true,
       'kind': 'province',
       'province': province.id,
-      'title': province.nameArabic.isEmpty ? province.name : province.nameArabic,
+      // the map labels are Latin, so the card names the province the way the
+      // map does; the Arabic name rides underneath when it says something else
+      'title': province.name,
+      'titleArabic': province.nameArabic == province.name ? '' : province.nameArabic,
       'name': province.name,
       'ownerTag': owner?.tag ?? '',
       'ownerName': owner?.nameArabic ?? '',
