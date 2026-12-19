@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../bridge/game_bridge.dart';
 import 'cards.dart';
+import 'frame_stats.dart';
 import 'save_store.dart';
 import 'game_controller.dart';
 import 'screens.dart';
@@ -27,6 +28,7 @@ class _ImperiumAppState extends State<ImperiumApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    watchFrameStats();
     _boot();
   }
 

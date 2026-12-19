@@ -179,6 +179,28 @@ per thing you select, and the map is the screen.
   56), so the map gets the room back. The coach card is 300 wide (from 360) with one
   step smaller type, and it still stays off the cards it points at.
 
+## Speed on a weak phone
+
+The map used to fill every visible province, draw both boundary layers and lay out
+every name on every frame. On a 4,558-province world that is the same work whether
+the finger is moving or not.
+
+Now, once the map is zoomed in far enough for province names to appear, the whole
+still layer (fills, borders and names) is drawn into one image covering the window
+plus a 35% margin at the device's own pixel density, and a frame draws that image
+and nothing else. It is redrawn when the zoom moves more than 6%, when the window
+walks off the recorded ground, or when ownership changes. Below that zoom the vector
+pass is cheaper than an image and stays.
+
+Measured on a desktop AOT/JIT build, recording a frame of the map (not rasterising
+it): fills plus borders alone were 0.02–0.2 ms, and the names were 2.2–7.9 ms of a
+frame. A cached frame is 0.02–1.3 ms; redrawing the image costs 17–27 ms and happens
+only on a zoom bucket change or a long pan. Those are not phone numbers: the frame
+counter in the app is what counts.
+
+The counter: tap `v1.0.0` on the start screen and the map shows the average and the
+worst frame in milliseconds, from the last 120 frames.
+
 ## The month report and country moves
 
 A manual turn answers with the lines the player saw during it: battles, ground taken

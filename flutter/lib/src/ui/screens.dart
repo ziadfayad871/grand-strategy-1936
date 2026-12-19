@@ -15,6 +15,7 @@ import 'coach.dart';
 import 'diplomacy_screen.dart';
 import 'group_screen.dart';
 import 'menu.dart';
+import 'frame_stats.dart';
 import 'game_controller.dart';
 import 'strings.dart';
 
@@ -84,6 +85,13 @@ class StartScreen extends StatelessWidget {
                       style: ink(14, color: kInkDim),
                     ),
                     const Spacer(),
+                    GestureDetector(
+                      onTap: FrameStats.instance.toggle,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 12),
+                        child: Text('v1.0.0', style: ink(11, color: kInkDim)),
+                      ),
+                    ),
                     TextButton(
                       onPressed: () =>
                           controller.setLanguage(!controller.arabic),
@@ -540,7 +548,26 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                           ),
                         ),
-                      if (c.monthReport.isNotEmpty && !c.browsingSheetOpen)
+                      if (FrameStats.instance.enabled)
+                      PositionedDirectional(
+                        start: 8,
+                        bottom: 8,
+                        child: IgnorePointer(
+                          child: ListenableBuilder(
+                            listenable: FrameStats.instance,
+                            builder: (BuildContext context, Widget? child) => Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xCC120F0B),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(FrameStats.instance.line(c.arabic),
+                                  style: ink(11, color: kAccent)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (c.monthReport.isNotEmpty && !c.browsingSheetOpen)
                         PositionedDirectional(
                           start: 12,
                           top: 12,

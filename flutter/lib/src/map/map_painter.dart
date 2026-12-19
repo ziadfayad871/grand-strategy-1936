@@ -77,6 +77,98 @@ class ProvincePathCache {
   }
 }
 
+/// Fills recorded once into an image for the current zoom and window, so a pan
+/// replays one image instead of filling every province again. It is rebuilt only
+/// when the zoom leaves a few percent of the recorded scale, when the window
+/// walks off the recorded ground, or when ownership changes.
+class MapBackdropCache {
+  ui.Image? _image;
+  Rect _world = Rect.zero;
+  double _scale = 0;
+  double _dpr = 0;
+  int _owners = 0;
+  int _controllers = 0;
+
+  /// How many times the map had to be drawn into the image. Tests read it.
+  int builds = 0;
+
+  ui.Image? get image => _image;
+  Rect get world => _world;
+
+  static const double _zoomTolerance = 0.06;
+  static const double _margin = 0.35;
+  static const double _pixelCap = 3072;
+
+  /// A device below 2x is drawn at twice its density, so the downscale keeps the
+  /// edges as smooth as the vector pass did. A denser screen is drawn at its own
+  /// density: it is already sharp, and a bigger image is memory a cheap phone
+  /// does not have.
+  static double supersampleFor(double dpr) => dpr >= 2 ? 1.0 : 2.0;
+
+  /// Below this many visible provinces the vector pass is cheap enough that an
+  /// image would only cost more.
+  static const int _usefulAbove = 500;
+
+  bool _covers(
+      Rect viewWorld, Rect worldBounds, double scale, double dpr, int ownersId, int controllersId) {
+    final ui.Image? image = _image;
+    if (image == null || _scale <= 0) return false;
+    if (dpr != _dpr || ownersId != _owners || controllersId != _controllers) return false;
+    if ((math.log(scale / _scale)).abs() > _zoomTolerance) return false;
+    // the window may be wider than the world when the map is pulled right back:
+    // only the ground inside the world has to be covered
+    final Rect need = viewWorld.intersect(worldBounds);
+    if (need.isEmpty) return false;
+    return _world.contains(need.topLeft) && _world.contains(need.bottomRight);
+  }
+
+  bool ensure({
+    required Rect viewWorld,
+    required double scale,
+    required double dpr,
+    required int ownersId,
+    required int controllersId,
+    required Rect worldBounds,
+    required void Function(Canvas canvas, Rect worldRect, double pixelsPerWorld, Size imageSize)
+        paintLayer,
+  }) {
+    if (_covers(viewWorld, worldBounds, scale, dpr, ownersId, controllersId)) return true;
+    final Rect want = Rect.fromLTRB(
+      viewWorld.left - viewWorld.width * _margin,
+      viewWorld.top - viewWorld.height * _margin,
+      viewWorld.right + viewWorld.width * _margin,
+      viewWorld.bottom + viewWorld.height * _margin,
+    ).intersect(worldBounds);
+    if (want.width <= 0 || want.height <= 0) return false;
+    double pixelsPerWorld = scale * dpr * supersampleFor(dpr);
+    final double longest = math.max(want.width, want.height);
+    if (longest * pixelsPerWorld > _pixelCap) pixelsPerWorld = _pixelCap / longest;
+    if (pixelsPerWorld <= 0) return false;
+    final int width = math.max(1, (want.width * pixelsPerWorld).ceil());
+    final int height = math.max(1, (want.height * pixelsPerWorld).ceil());
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+    paintLayer(canvas, want, width / want.width, Size(width.toDouble(), height.toDouble()));
+    final ui.Picture picture = recorder.endRecording();
+    final ui.Image image = picture.toImageSync(width, height);
+    picture.dispose();
+    _image?.dispose();
+    _image = image;
+    _world = want;
+    _scale = scale;
+    _dpr = dpr;
+    _owners = ownersId;
+    _controllers = controllersId;
+    builds++;
+    return true;
+  }
+
+  void dispose() {
+    _image?.dispose();
+    _image = null;
+  }
+}
+
 /// Where a nation's name goes on the map: the middle of the ground it holds,
 /// and the box that ground fills, so the name can be spread across it.
 class CountryLabel {
@@ -380,6 +472,8 @@ class MapPainter extends CustomPainter {
   final CountryOutlineCache? outlines;
   final MapLabelCache? labels;
   final MapStyle style;
+  final MapBackdropCache? backdropCache;
+  final double devicePixelRatio;
 
   MapPainter({
     required this.map,
@@ -396,6 +490,8 @@ class MapPainter extends CustomPainter {
     this.constructionProvince = -1,
     this.outlines,
     this.labels,
+    this.backdropCache,
+    this.devicePixelRatio = 1.0,
     this.style = const MapStyle(
       name: 'aoc',
       seaColor: MapPalette.seaColor,
@@ -497,36 +593,118 @@ class MapPainter extends CustomPainter {
     final double top = -view.y / scale;
     final double right = left + size.width / scale;
     final double bottom = top + size.height / scale;
-    final double spanLon = map.maxLon - map.minLon;
-    final double spanLat = map.maxLat - map.minLat;
-
-    final Paint fill = Paint()..style = PaintingStyle.fill;
 
     // Border hierarchy: the country line is always heavier than the province
     // line, and both thin out as the map is pulled back so the world does not
     // turn into a mesh at fit zoom.
-    // the style owns the pens; they thin out as the map is pulled back so the
-    // world does not turn into a mesh at fit zoom
-    final double thin = scale < MapViewport.worldZoom ? 0.8 : 1.0;
-    final double provinceWidth = style.provinceWidth * thin;
-    final double countryWidth = style.countryWidth * (scale < MapViewport.worldZoom ? 0.75 : 1.0);
-
     canvas.save();
     canvas.translate(view.x, view.y);
     canvas.scale(scale);
 
+    final Rect viewWorld = Rect.fromLTRB(left, top, right, bottom);
+    final MapBackdropCache? cache = backdropCache;
+    // The province names are what costs a frame; below the zoom where they
+    // appear the vector pass is already cheaper than an image.
+    final bool worthCaching = scale >= MapViewport.provinceLabelFadeInAtScale;
+    final bool cached = cache != null &&
+        worthCaching &&
+        cache.ensure(
+          viewWorld: viewWorld,
+          scale: scale,
+          dpr: devicePixelRatio,
+          ownersId: identityHashCode(owners),
+          controllersId: identityHashCode(controllers),
+          worldBounds: Rect.fromLTWH(0, 0, MapViewport.mapWidth, MapViewport.mapHeight),
+          paintLayer: _paintLayerInto,
+        );
+    if (cached) {
+      final ui.Image image = cache.image!;
+      canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        cache.world,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    } else {
+      _paintFillsInto(canvas, viewWorld, scale);
+    }
+
+    _paintBorders(canvas, scale);
+    canvas.restore();
+  }
+
+  /// The two boundary layers, drawn under the transform already in place: the
+  /// pens are given in screen pixels and divided by the scale, so the line keeps
+  /// its weight at every zoom.
+  void _paintBorders(Canvas canvas, double scale) {
+    final CountryOutlineCache? outlineCache = outlines;
+    if (outlineCache == null) return;
+    final double thin = scale < MapViewport.worldZoom ? 0.8 : 1.0;
+    final double provinceWidth = style.provinceWidth * thin;
+    final double countryWidth = style.countryWidth * (scale < MapViewport.worldZoom ? 0.75 : 1.0);
+    outlineCache.sync(owners);
+    final Paint innerPen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = provinceWidth / scale
+      ..color = Color(style.provinceBorderColor);
+    final Paint outerPen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = countryWidth / scale
+      ..color = Color(style.countryBorderColor);
+    canvas.drawPath(outlineCache.innerBorders, innerPen);
+    canvas.drawPath(outlineCache.outerBorders, outerPen);
+  }
+
+  /// Everything that does not change between frames unless the world or the
+  /// window does: fills, borders and names. It is drawn into the cached image in
+  /// that image's own pixels, so a pan is one image and a zoom bucket change is
+  /// one redraw of this.
+  void _paintLayerInto(Canvas canvas, Rect worldRect, double pixelsPerWorld, Size imageSize) {
+    canvas.save();
+    canvas.scale(pixelsPerWorld, pixelsPerWorld);
+    canvas.translate(-worldRect.left, -worldRect.top);
+    _paintFillsInto(canvas, worldRect, pixelsPerWorld);
+    _paintBorders(canvas, pixelsPerWorld);
+    canvas.restore();
+    // names are laid out in screen pixels, so the image is read as a screen of
+    // its own: the same scale, offset so the recorded ground starts at its corner
+    final MapViewport labelView = MapViewport()
+      ..viewport = imageSize
+      ..scale = pixelsPerWorld
+      ..x = -worldRect.left * pixelsPerWorld
+      ..y = -worldRect.top * pixelsPerWorld;
+    _paintLabels(canvas, imageSize, at: labelView);
+  }
+
+  /// Roughly how many provinces are on screen: the share of the world the window
+  /// covers, times the provinces in it. It decides whether an image is worth
+  /// more than drawing them.
+  int _visibleProvinceEstimate(Rect viewWorld) {
+    final Rect world = Rect.fromLTWH(0, 0, MapViewport.mapWidth, MapViewport.mapHeight);
+    final Rect on = viewWorld.intersect(world);
+    if (on.width <= 0 || on.height <= 0) return 0;
+    final double share = (on.width * on.height / (world.width * world.height)).clamp(0.0, 1.0);
+    return (share * map.provinces.length).round();
+  }
+
+  /// The province fills: the owner's colour, with the occupier's colour over it
+  /// where the two differ. Called either straight onto the frame or into the
+  /// cached image, so it takes the ground it must cover and the scale that
+  /// decides which specks are too small to draw.
+  void _paintFillsInto(Canvas canvas, Rect cull, double pixelsPerWorld) {
+    final double spanLon = map.maxLon - map.minLon;
+    final double spanLat = map.maxLat - map.minLat;
+    final Paint fill = Paint()..style = PaintingStyle.fill;
     for (int i = 0; i < map.provinces.length; i++) {
       final ProvinceDefinition province = map.provinces[i];
-      // cull by province bounding box before touching a path
       final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
       final double px1 = (province.maxLon - map.minLon) / spanLon * MapViewport.mapWidth;
       final double py0 = (map.maxLat - province.maxLat) / spanLat * MapViewport.mapHeight;
       final double py1 = (map.maxLat - province.minLat) / spanLat * MapViewport.mapHeight;
-      if (px1 < left || px0 > right || py1 < top || py0 > bottom) continue;
+      if (px1 < cull.left || px0 > cull.right || py1 < cull.top || py0 > cull.bottom) continue;
       // below a couple of screen pixels a province still has to be filled: there
-      // is no raster underneath any more, and a hole would read as open sea
-      if ((px1 - px0) * scale < 1.5 && (py1 - py0) * scale < 1.5) continue;
-
+      // is no raster underneath, and a hole would read as open sea
+      if ((px1 - px0) * pixelsPerWorld < 1.5 && (py1 - py0) * pixelsPerWorld < 1.5) continue;
       final int owner = _ownerOf(i);
       final int controller = _controllerOf(i, owner);
       final Path path = pathOf(i);
@@ -537,22 +715,6 @@ class MapPainter extends CustomPainter {
         canvas.drawPath(path, fill);
       }
     }
-
-    final CountryOutlineCache? outlineCache = outlines;
-    if (outlineCache != null) {
-      outlineCache.sync(owners);
-      final Paint innerPen = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = provinceWidth / scale
-        ..color = Color(style.provinceBorderColor);
-      final Paint outerPen = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = countryWidth / scale
-        ..color = Color(style.countryBorderColor);
-      canvas.drawPath(outlineCache.innerBorders, innerPen);
-      canvas.drawPath(outlineCache.outerBorders, outerPen);
-    }
-    canvas.restore();
   }
 
   void _paintSelection(Canvas canvas, double scale) {
@@ -576,9 +738,10 @@ class MapPainter extends CustomPainter {
   /// ground it names, and fades out as the map is pulled in; the province name
   /// is small, sits at the middle of its province, and fades in once there is
   /// room for it.
-  void _paintLabels(Canvas canvas, Size size) {
+  void _paintLabels(Canvas canvas, Size size, {MapViewport? at}) {
     final MapLabelCache? cache = labels;
     if (cache == null) return;
+    final MapViewport view = at ?? this.view;
     final double scale = view.scale;
     final double left = -view.x / scale;
     final double top = -view.y / scale;

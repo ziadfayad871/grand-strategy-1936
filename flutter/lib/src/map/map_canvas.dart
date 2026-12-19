@@ -60,6 +60,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   late ProvincePathCache _paths;
   late CountryOutlineCache _outlines;
   final MapLabelCache _labels = MapLabelCache();
+  final MapBackdropCache _backdrop = MapBackdropCache();
   late MapStyle _style;
   int _selected = -1;
   bool _viewInitialised = false;
@@ -116,6 +117,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   @override
   void dispose() {
     _ticker?.dispose();
+    _backdrop.dispose();
     super.dispose();
   }
 
@@ -291,6 +293,8 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               marchTarget: widget.marchTarget,
               constructionProvince: widget.constructionProvince,
               pathOf: _paths.pathOf,
+              backdropCache: _backdrop,
+              devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
               outlines: _outlines,
               labels: _labels,
               style: _style,
