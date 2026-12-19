@@ -8,7 +8,7 @@ import '../tool/sea_map.dart' as generator;
 void main() {
   test('regenerate the sea provinces', () {
     generator.main(<String>[
-      'assets/maps/world-aoc.gsmap',
+      'assets/maps/world-2026.gsmap',
       '../data/provinces/sea-zones.json',
       '0.5',
       '190',

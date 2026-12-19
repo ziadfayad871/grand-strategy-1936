@@ -22,7 +22,7 @@ void main() {
     SeaZoneShapes.loadFromJson(
         File('assets/maps/sea-zones.json').readAsStringSync());
     final ProvinceMap map =
-        MapFormat.read(File('assets/maps/world-aoc.gsmap').readAsBytesSync());
+        MapFormat.read(File('assets/maps/world-2026.gsmap').readAsBytesSync());
     final MapPalette palette = MapPalette(map);
     final ProvincePathCache paths = ProvincePathCache(map)..warmAll();
     final CountryOutlineCache outlines = CountryOutlineCache(map);

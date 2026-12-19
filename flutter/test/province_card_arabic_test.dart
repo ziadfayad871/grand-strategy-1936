@@ -14,7 +14,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    final ByteData mapBytes = await rootBundle.load('assets/maps/world-aoc.gsmap');
+    final ByteData mapBytes = await rootBundle.load('assets/maps/world-2026.gsmap');
     final GameController controller =
         GameController(GameBridge(mapBytes.buffer.asUint8List()));
     controller.startCampaign('EGY');

@@ -13,7 +13,7 @@ import 'package:imperium/src/map/sea_zones.dart';
 /// France with a French one, and a finger in the open sea with nothing.
 void main() {
   final ProvinceMap map =
-      MapFormat.read(File('assets/maps/world-aoc.gsmap').readAsBytesSync());
+      MapFormat.read(File('assets/maps/world-2026.gsmap').readAsBytesSync());
   final MapHitTester tester = MapHitTester(map);
   double x(double lon) =>
       (lon - map.minLon) / (map.maxLon - map.minLon) * MapViewport.mapWidth;

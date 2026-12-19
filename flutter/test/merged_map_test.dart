@@ -36,7 +36,7 @@ void main() {
 
   setUpAll(() async {
     await loadArabicFont();
-    map = MapFormat.read(File('assets/maps/world-aoc.gsmap').readAsBytesSync());
+    map = MapFormat.read(File('assets/maps/world-2026.gsmap').readAsBytesSync());
     palette = MapPalette(map);
     paths = ProvincePathCache(map);
     paths.warmAll();

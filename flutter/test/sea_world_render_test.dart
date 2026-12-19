@@ -20,7 +20,7 @@ void main() {
       File('assets/maps/sea-zones.json').readAsStringSync(),
     );
     final GameBridge bridge = GameBridge(
-      File('assets/maps/world-aoc.gsmap').readAsBytesSync(),
+      File('assets/maps/world-2026.gsmap').readAsBytesSync(),
     );
     final GameController controller = GameController(bridge)
       ..startCampaign('EGY');

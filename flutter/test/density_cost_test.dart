@@ -1,7 +1,7 @@
 // What a denser play map costs to draw: the province fill pass alone, at the
 // phone's size and world zoom, for whatever map AOC_MAP points at.
 //
-//   AOC_MAP=assets/maps/world-aoc.gsmap flutter test test/density_cost_test.dart
+//   AOC_MAP=assets/maps/world-2026.gsmap flutter test test/density_cost_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -17,7 +17,7 @@ import 'package:imperium/src/map/province_map.dart';
 void main() {
   test('the fill pass at world zoom', () {
     final String mapPath =
-        Platform.environment['AOC_MAP'] ?? 'assets/maps/world-aoc.gsmap';
+        Platform.environment['AOC_MAP'] ?? 'assets/maps/world-2026.gsmap';
     final ProvinceMap map = MapFormat.read(File(mapPath).readAsBytesSync());
     final MapPalette palette = MapPalette(map);
     final Stopwatch warm = Stopwatch()..start();

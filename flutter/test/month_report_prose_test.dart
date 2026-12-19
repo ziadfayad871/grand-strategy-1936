@@ -25,7 +25,7 @@ void main() {
 
   test('every line a month writes reads as a sentence', () async {
     final GameBridge bridge =
-        GameBridge(File('assets/maps/world-aoc.gsmap').readAsBytesSync());
+        GameBridge(File('assets/maps/world-2026.gsmap').readAsBytesSync());
     bridge.newGame('EGY', false, 1);
     final List<String> lines = <String>[];
     for (int month = 0; month < 2; month++) {

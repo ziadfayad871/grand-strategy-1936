@@ -23,7 +23,7 @@ void main() {
     SeaZoneShapes.loadFromJson(
         File('assets/maps/sea-zones.json').readAsStringSync());
     final String mapPath =
-        Platform.environment['AOC_MAP'] ?? 'assets/maps/world-aoc.gsmap';
+        Platform.environment['AOC_MAP'] ?? 'assets/maps/world-2026.gsmap';
     final ProvinceMap map = MapFormat.read(File(mapPath).readAsBytesSync());
     stdout.writeln('map: $mapPath, ${map.provinces.length} provinces');
     final MapPalette palette = MapPalette(map);
