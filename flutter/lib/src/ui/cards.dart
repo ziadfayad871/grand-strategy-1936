@@ -55,15 +55,18 @@ String religionLineArabic(String raw, bool arabic) {
   for (final String segment in raw.split('·')) {
     final String trimmed = segment.trim();
     if (trimmed.isEmpty) continue;
-    final RegExpMatch? match = RegExp(r'^(.*?)\s+(\d+)%$').firstMatch(trimmed);
-    if (match == null) {
+    // The engine can pack two faiths into one segment ("others 1 faiths 18%"),
+    // so every name/number pair is read out, not just the last one.
+    final List<RegExpMatch> pairs =
+        RegExp(r'([A-Za-z][A-Za-z ]*?)\s+(\d+)\s*%?').allMatches(trimmed).toList();
+    if (pairs.isEmpty) {
       parts.add(_religionName(trimmed));
       continue;
     }
-    final String name = match.group(1)!;
-    parts.add(
-      '${_religionName(name)} \u202A${match.group(2)}%\u202C',
-    );
+    for (final RegExpMatch pair in pairs) {
+      final String name = pair.group(1)!.trim();
+      parts.add('${_religionName(name)} \u202A${pair.group(2)}%\u202C');
+    }
   }
   return parts.join(' · ');
 }
@@ -339,7 +342,7 @@ class _ProvinceEconomyLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String goods = text.pick(
-      'سلع ${forecast['goods']}/شهر',
+      'بضائع ${forecast['goods']}/شهر',
       '${forecast['goods']} goods/mo',
     );
     final String unit = text.pick('بضائع/شهر', 'goods/mo');
@@ -347,7 +350,7 @@ class _ProvinceEconomyLine extends StatelessWidget {
     final String gain = '\u2066+${forecast['factoryGoodsGain']}\u2069 $unit';
     final String line = cost == null
         ? text.pick(
-            '$goods · دخل السلع ${forecast['revenue']}',
+            '$goods · دخل البضائع ${forecast['revenue']}',
             '$goods · ${forecast['revenue']} goods revenue',
           )
         : text.pick(
@@ -658,7 +661,7 @@ class SeaCard extends StatelessWidget {
           Text('${card['oceanName'] ?? ''}', style: ink(11, color: kInkDim)),
           const SizedBox(height: 8),
           if (fleets.isEmpty)
-            Text(text.pick('مفيش سفن هنا', 'no ships here'), style: ink(12, color: kInkDim))
+            Text(text.pick('لا توجد سفن هنا', 'no ships here'), style: ink(12, color: kInkDim))
           else
             Wrap(
               spacing: 6,
