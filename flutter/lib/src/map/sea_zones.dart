@@ -2,6 +2,7 @@
 // its own, so it is cut into named zones by the nearest name: a tap anywhere in
 // the water belongs to the zone whose centre is closest. Fleets sail from one to
 // the next and put in at a port on the coast of the zone they are in.
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'province_map.dart';
@@ -165,5 +166,78 @@ class SeaZones {
       }
     }
     return result;
+  }
+}
+
+/// The water as polygons. Each named sea is a closed outline traced from the
+/// cells of the world grid that no province covers, so a tap can be tested
+/// against the water itself instead of guessing by nearest centre.
+class SeaZoneShapes {
+  SeaZoneShapes._(this._rings, this._bounds);
+
+  final Map<int, List<List<double>>> _rings;
+  final Map<int, List<double>> _bounds;
+
+  static SeaZoneShapes? _loaded;
+
+  /// Null until the asset is read, in which case the nearest-centre rule stands.
+  static SeaZoneShapes? get loaded => _loaded;
+
+  static void loadFromJson(String source) {
+    final Map<String, dynamic> data =
+        jsonDecode(source) as Map<String, dynamic>;
+    final Map<int, List<List<double>>> rings = <int, List<List<double>>>{};
+    final Map<int, List<double>> bounds = <int, List<double>>{};
+    for (final dynamic raw in (data['zones'] as List<dynamic>? ?? <dynamic>[])) {
+      final Map<String, dynamic> zone = raw as Map<String, dynamic>;
+      final int id = zone['id'] as int;
+      final List<List<double>> rs = <List<double>>[];
+      double minLon = double.infinity, minLat = double.infinity;
+      double maxLon = -double.infinity, maxLat = -double.infinity;
+      for (final dynamic r in (zone['rings'] as List<dynamic>? ?? <dynamic>[])) {
+        final List<double> flat = (r as List<dynamic>)
+            .map((dynamic e) => (e as num).toDouble())
+            .toList();
+        if (flat.length < 6) continue;
+        rs.add(flat);
+        for (int i = 0; i < flat.length; i += 2) {
+          if (flat[i] < minLon) minLon = flat[i];
+          if (flat[i] > maxLon) maxLon = flat[i];
+          if (flat[i + 1] < minLat) minLat = flat[i + 1];
+          if (flat[i + 1] > maxLat) maxLat = flat[i + 1];
+        }
+      }
+      if (rs.isEmpty) continue;
+      rings[id] = rs;
+      bounds[id] = <double>[minLon, minLat, maxLon, maxLat];
+    }
+    _loaded = SeaZoneShapes._(rings, bounds);
+  }
+
+  /// The sea whose outline holds this point, or null if the point is on land or
+  /// in water the trace left out.
+  int? zoneAt(double lon, double lat) {
+    for (final int id in _rings.keys) {
+      final List<double> box = _bounds[id]!;
+      if (lon < box[0] || lon > box[2] || lat < box[1] || lat > box[3]) continue;
+      for (final List<double> ring in _rings[id]!) {
+        if (_inside(ring, lon, lat)) return id;
+      }
+    }
+    return null;
+  }
+
+  static bool _inside(List<double> ring, double x, double y) {
+    bool inside = false;
+    final int n = ring.length ~/ 2;
+    for (int i = 0, j = n - 1; i < n; j = i++) {
+      final double xi = ring[i * 2], yi = ring[i * 2 + 1];
+      final double xj = ring[j * 2], yj = ring[j * 2 + 1];
+      if ((yi > y) != (yj > y) &&
+          x < xi + (y - yi) * (xj - xi) / (yj - yi)) {
+        inside = !inside;
+      }
+    }
+    return inside;
   }
 }

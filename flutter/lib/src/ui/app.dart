@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../bridge/game_bridge.dart';
+import '../map/sea_zones.dart';
 import 'cards.dart';
 import 'frame_stats.dart';
 import 'save_store.dart';
@@ -53,6 +54,13 @@ class _ImperiumAppState extends State<ImperiumApp> with WidgetsBindingObserver {
   Future<void> _boot() async {
     try {
       final ByteData bytes = await rootBundle.load('assets/maps/world-aoc.gsmap');
+      try {
+        final String shapes =
+            await rootBundle.loadString('assets/maps/sea-zones.json');
+        SeaZoneShapes.loadFromJson(shapes);
+      } catch (_) {
+        // the water falls back to nearest-centre if the asset is missing
+      }
       final GameBridge bridge = GameBridge(bytes.buffer.asUint8List());
       final GameController next = GameController(bridge)..saves = _saves;
       await next.loadEra('aoc');

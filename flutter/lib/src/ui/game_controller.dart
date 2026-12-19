@@ -275,7 +275,10 @@ class GameController extends ChangeNotifier {
   /// A tap on water: the nearest named sea opens, and any province or country
   /// card makes way for it.
   void tapSea(double lon, double lat) {
-    final int zone = SeaZones.nearest(lon, lat);
+    // the water polygon answers first; the nearest centre is only the
+    // fallback when the asset has not loaded
+    final int zone =
+        SeaZoneShapes.loaded?.zoneAt(lon, lat) ?? SeaZones.nearest(lon, lat);
     seaCard = _call('seazone', <String, dynamic>{'zone': zone});
     provinceCard = null;
     countryCard = null;
