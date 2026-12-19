@@ -33,6 +33,7 @@ import 'military/sea_routes.dart';
 import 'military/supply_system.dart';
 import 'narrative/decision_cards.dart';
 import 'narrative/people_memory.dart';
+import 'politics/province_orders.dart';
 import 'politics/betrayal.dart';
 import 'politics/faction_system.dart';
 import 'politics/focus_system.dart';
@@ -159,6 +160,24 @@ class Simulation {
         return CommandResult(CommandOutcome.accepted, command);
       case CommandType.recruitArmy:
         return _recruit(command, actor);
+      case CommandType.festival:
+        return ProvinceOrders.festival(this, command, actor);
+      case CommandType.assimilate:
+        return ProvinceOrders.assimilate(this, command, actor);
+      case CommandType.investEconomy:
+        return ProvinceOrders.invest(this, command, actor, infrastructure: false);
+      case CommandType.investInfrastructure:
+        return ProvinceOrders.invest(this, command, actor, infrastructure: true);
+      case CommandType.plunder:
+        return ProvinceOrders.plunder(this, command, actor);
+      case CommandType.genocide:
+        return ProvinceOrders.genocide(this, command, actor);
+      case CommandType.abandonProvince:
+        return ProvinceOrders.abandon(this, command, actor);
+      case CommandType.recruitQueue:
+        return ProvinceOrders.enqueueRecruit(this, command, actor);
+      case CommandType.cancelRecruit:
+        return ProvinceOrders.cancelRecruit(this, command, actor);
       case CommandType.moveArmy:
         return _orderMove(command, actor);
       case CommandType.addFrontTile:
@@ -991,6 +1010,7 @@ class Simulation {
     if (world.tick % config.economyTicks == 0) Customs.monthly(world, map);
     if (world.tick % config.economyTicks == 0) Resources.monthly(this);
     if (world.tick % config.economyTicks == 0) Society.monthly(this);
+    if (world.tick % config.economyTicks == 0) ProvinceOrders.monthly(this);
     if (world.tick % config.economyTicks == 0) Betrayal.monthly(this);
     if (world.tick % config.economyTicks == 0) AllyBetrayal.monthly(this);
     if (world.tick % config.economyTicks == 0) FocusSystem.monthly(this);

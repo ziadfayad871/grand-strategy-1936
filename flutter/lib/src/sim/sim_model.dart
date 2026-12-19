@@ -244,6 +244,23 @@ class ProvinceState {
   bool get isOccupied => controller != owner;
 }
 
+/// A province training troops over several months, the way the old game shows
+/// it: a target size, how many are ready so far, and what each month adds.
+class RecruitOrder {
+  int provinceId = 0;
+  int nation = 0;
+  int target = 0;
+  int ready = 0;
+  int perTurn = 0;
+  /// Province the finished troops march to, or -1 to leave them where they are.
+  int moveTo = -1;
+  int startedTick = 0;
+
+  int get remaining => target - ready;
+
+  int get turnsLeft => perTurn <= 0 ? 99 : (remaining + perTurn - 1) ~/ perTurn;
+}
+
 class Army {
   static const int fuelCapacity = 100;
 
@@ -456,6 +473,7 @@ class WorldState {
   List<MilitaryBase> bases = [];
   List<Fleet> fleets = [];
   List<AirWing> airWings = [];
+  List<RecruitOrder> recruitOrders = [];
 
   int nextArmyId = 1;
   int nextTreatyId = 1;

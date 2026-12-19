@@ -99,6 +99,15 @@ class CommandType {
   static const int dissolveTradeRoute = 124;
   static const int sailFleet = 125;
   static const int unloadFleet = 126;
+  static const int festival = 127;
+  static const int assimilate = 128;
+  static const int investEconomy = 129;
+  static const int investInfrastructure = 130;
+  static const int plunder = 131;
+  static const int genocide = 132;
+  static const int abandonProvince = 133;
+  static const int recruitQueue = 134;
+  static const int cancelRecruit = 135;
 }
 
 class CommandOutcome {

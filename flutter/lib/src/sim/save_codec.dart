@@ -16,7 +16,7 @@ import 'world/subject.dart';
 import 'politics/faction_system.dart';
 
 class SaveCodec {
-  static const int version = 40;
+  static const int version = 41;
   static const List<int> _magic = [0x47, 0x53, 0x53, 0x56]; // GSSV
 
   static Uint8List write(WorldState world) {
@@ -362,6 +362,16 @@ class SaveCodec {
       for (final int tile in nation.frontTiles) {
         writer.writeVarInt(tile);
       }
+    }
+    writer.writeVarUInt(world.recruitOrders.length);
+    for (final RecruitOrder order in world.recruitOrders) {
+      writer.writeVarInt(order.provinceId);
+      writer.writeByte(order.nation);
+      writer.writeVarInt(order.target);
+      writer.writeVarInt(order.ready);
+      writer.writeVarInt(order.perTurn);
+      writer.writeVarInt(order.moveTo);
+      writer.writeVarInt(order.startedTick);
     }
     world.events.write(writer);
     world.decisions.write(writer);
@@ -819,6 +829,19 @@ class SaveCodec {
         for (int j = 0; j < tiles; j++) {
           nation.frontTiles.add(reader.readVarInt());
         }
+      }
+    }
+    if (version >= 41) {
+      final int orderCount = reader.readVarUInt();
+      for (int i = 0; i < orderCount; i++) {
+        world.recruitOrders.add(RecruitOrder()
+          ..provinceId = reader.readVarInt()
+          ..nation = reader.readByte()
+          ..target = reader.readVarInt()
+          ..ready = reader.readVarInt()
+          ..perTurn = reader.readVarInt()
+          ..moveTo = reader.readVarInt()
+          ..startedTick = reader.readVarInt());
       }
     }
     final EventLog events = EventLog.read(reader);

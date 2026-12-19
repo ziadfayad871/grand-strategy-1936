@@ -13,6 +13,7 @@ import '../map/province_map.dart';
 import '../map/sea_zones.dart';
 import '../sim/commands.dart';
 import '../sim/diplomacy/claims.dart';
+import '../sim/politics/province_orders.dart';
 import '../sim/politics/faction_system.dart';
 import '../sim/diplomacy/cyber_system.dart';
 import '../sim/diplomacy/diplomacy_system.dart';
@@ -258,6 +259,8 @@ class GameBridge {
     'answercard', 'convert', 'gift', 'spend', 'setowner', 'setstats', 'tariff', 'interest', 'addresspress',
     'muzzlepress', 'diplomacy', 'catchup', 'book', 'frontadd', 'frontactivate', 'frontclear', 'timeline',
     'log', 'score', 'perf', 'memory', 'save', 'load', 'map', 'setreserve',
+    'festival', 'assimilate', 'investeconomy', 'investinfra', 'plunder', 'genocide',
+    'abandonp', 'recruitq', 'cancelrecruit',
   ];
 
   // ------------------------------------------------------------------ setup
@@ -898,9 +901,96 @@ class GameBridge {
       'religionLine': BridgeSupport.religionLine(province),
       'selectionCount': world.selectedProvinces.length,
       'inSelection': world.selectedProvinces.contains(province.id),
+      'isCore': ProvinceOrders.isCore(province, world.playerNation),
+      'coreTag': _tagOf(world, province.claimedBy),
+      'ownerCores': ProvinceOrders.coresOf(world, province.owner),
+      'recruitOrder': _recruitOrderJson(sim, province),
+      'decrees': _decreeJson(sim, province),
       'actions': <Json>[],
       'build': <Json>[],
     };
+  }
+
+
+  String _tagOf(WorldState world, int nationId) {
+    if (nationId == 255) return '';
+    final NationState? nation = world.nation(nationId);
+    return nation?.tag ?? '';
+  }
+
+  Json? _recruitOrderJson(Simulation sim, ProvinceState province) {
+    final RecruitOrder? order =
+        ProvinceOrders.orderAt(sim.world, province.id, sim.world.playerNation);
+    if (order == null) return null;
+    return <String, dynamic>{
+      'target': order.target,
+      'ready': order.ready,
+      'perTurn': order.perTurn,
+      'turnsLeft': order.turnsLeft,
+      'moveTo': order.moveTo,
+      'cost': ProvinceOrders.recruitCost(sim, order.target),
+    };
+  }
+
+  /// The decrees the province card can offer, each with its price and whether
+  /// it can be given now, so the screen only renders what the engine allowed.
+  List<Json> _decreeJson(Simulation sim, ProvinceState province) {
+    final NationState? player = sim.world.nation(sim.world.playerNation);
+    if (player == null) return <Json>[];
+    final bool mine = province.controller == player.id;
+    final bool occupied = mine && province.owner != player.id;
+    final int festivalCost = ProvinceOrders.festivalCost(province);
+    final int assimilateCost = ProvinceOrders.assimilateCost(province);
+    final int investCost = ProvinceOrders.investCost(province);
+    final bool canAssimilate = mine && province.claimedBy != player.id;
+    final bool canInvestSupply = mine && province.supplyLevel < ProvinceOrders.maxSupplyLevel;
+    return <Json>[
+      <String, dynamic>{
+        'id': 'festival',
+        'cost': festivalCost,
+        'enabled': mine && player.treasury >= festivalCost,
+        'effect': -ProvinceOrders.festivalUnrest,
+      },
+      <String, dynamic>{
+        'id': 'assimilate',
+        'cost': assimilateCost,
+        'enabled': canAssimilate && player.treasury >= assimilateCost,
+        'effect': ProvinceOrders.assimilateUnrest,
+      },
+      <String, dynamic>{
+        'id': 'investEconomy',
+        'cost': investCost,
+        'enabled': mine && player.treasury >= investCost,
+        'effect': 15 + province.population ~/ 5000,
+      },
+      <String, dynamic>{
+        'id': 'investInfrastructure',
+        'cost': investCost,
+        'enabled': canInvestSupply && player.treasury >= investCost,
+        'effect': 1,
+      },
+      <String, dynamic>{
+        'id': 'plunder',
+        'cost': 0,
+        'enabled': occupied && province.wealth ~/ 3 >= 1,
+        'effect': province.wealth ~/ 3,
+      },
+      <String, dynamic>{
+        'id': 'genocide',
+        'cost': 0,
+        'enabled': occupied && province.population >= 1000,
+        'effect': province.population * (100 - ProvinceOrders.genocideShare) ~/ 100,
+      },
+      <String, dynamic>{
+        'id': 'abandon',
+        'cost': 0,
+        'enabled': province.owner == player.id &&
+            province.controller == player.id &&
+            !province.isCapital &&
+            province.id != player.capitalProvince,
+        'effect': 0,
+      },
+    ];
   }
 
   Json? _goodsForecast(Simulation sim, ProvinceState province, NationState? controller) {
@@ -1000,6 +1090,27 @@ class GameBridge {
         return command(CommandType.setGovernment, amount: _int(args, 'kind', 0));
       case 'minister':
         return command(CommandType.appointMinister, amount: _int(args, 'portfolio', 0));
+      case 'festival':
+        return command(CommandType.festival, provinceId: _int(args, 'province', -1));
+      case 'assimilate':
+        return command(CommandType.assimilate, provinceId: _int(args, 'province', -1));
+      case 'investeconomy':
+        return command(CommandType.investEconomy, provinceId: _int(args, 'province', -1));
+      case 'investinfra':
+        return command(CommandType.investInfrastructure, provinceId: _int(args, 'province', -1));
+      case 'plunder':
+        return command(CommandType.plunder, provinceId: _int(args, 'province', -1));
+      case 'genocide':
+        return command(CommandType.genocide, provinceId: _int(args, 'province', -1));
+      case 'abandonp':
+        return command(CommandType.abandonProvince, provinceId: _int(args, 'province', -1));
+      case 'recruitq':
+        return command(CommandType.recruitQueue,
+            provinceId: _int(args, 'province', -1),
+            amount: _int(args, 'strength', 0),
+            textId: _int(args, 'moveTo', -1) + 1);
+      case 'cancelrecruit':
+        return command(CommandType.cancelRecruit, provinceId: _int(args, 'province', -1));
       case 'build':
         return command(CommandType.buildBuilding,
             provinceId: _int(args, 'province', -1), amount: _int(args, 'kind', 0));
