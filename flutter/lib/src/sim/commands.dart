@@ -97,6 +97,8 @@ class CommandType {
   static const int applyCheat = 80;
   static const int establishTradeRoute = 123;
   static const int dissolveTradeRoute = 124;
+  static const int sailFleet = 125;
+  static const int unloadFleet = 126;
 }
 
 class CommandOutcome {

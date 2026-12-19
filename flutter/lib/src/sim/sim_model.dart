@@ -406,6 +406,10 @@ class Fleet {
   int id = 0;
   int nation = 0;
   int provinceId = 0;
+
+  /// The sea zone the fleet is sailing in, or -1 when it is in port. A fleet at
+  /// sea has no province; it puts in at a port to be a fleet in harbour again.
+  int seaZone = -1;
   int ships = 0;
   int strength = 0;
   // FleetMission.patrol: the C# Fleet starts on patrol, and a fleet on no

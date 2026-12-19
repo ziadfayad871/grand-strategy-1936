@@ -16,7 +16,7 @@ import 'world/subject.dart';
 import 'politics/faction_system.dart';
 
 class SaveCodec {
-  static const int version = 39;
+  static const int version = 40;
   static const List<int> _magic = [0x47, 0x53, 0x53, 0x56]; // GSSV
 
   static Uint8List write(WorldState world) {
@@ -93,6 +93,7 @@ class SaveCodec {
       writer.writeByte(fleet.mission);
       writer.writeVarInt(fleet.moveTarget);
       writer.writeByte(fleet.moveProgress);
+      writer.writeVarInt(fleet.seaZone);
     }
     writer.writeVarInt(world.nextWingId);
     writer.writeVarUInt(world.airWings.length);
@@ -477,7 +478,8 @@ class SaveCodec {
           ..strength = reader.readVarInt()
           ..mission = reader.readByte()
           ..moveTarget = reader.readVarInt()
-          ..moveProgress = reader.readByte());
+          ..moveProgress = reader.readByte()
+          ..seaZone = version >= 40 ? reader.readVarInt() : -1);
       }
     }
     if (version >= 18) {

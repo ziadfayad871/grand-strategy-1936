@@ -600,6 +600,86 @@ class CountryCard extends StatelessWidget {
   }
 }
 
+/// The sea, when the player taps it: which water this is, who has ships in it,
+/// and the ports on it that are his. It is the same small box as a province,
+/// because the sea is another place on the same map, not a different screen.
+class SeaCard extends StatelessWidget {
+  const SeaCard({super.key, required this.controller, required this.text});
+  final GameController controller;
+  final L text;
+
+  @override
+  Widget build(BuildContext context) {
+    final Json card = controller.seaCard ?? <String, dynamic>{};
+    final List<Json> fleets =
+        ((card['fleets'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<Json> ports = ((card['ports'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final List<String> next =
+        ((card['neighbourNames'] as List<dynamic>?) ?? <dynamic>[]).cast<String>();
+    final bool hasFleet = controller.selectedFleet >= 0;
+    return _Sheet(
+      closeLabel: text.close,
+      onClose: controller.closeCards,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('${card['name'] ?? ''}',
+              style: ink(15, weight: FontWeight.w700),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 4),
+          Text('${card['oceanName'] ?? ''}', style: ink(11, color: kInkDim)),
+          const SizedBox(height: 8),
+          if (fleets.isEmpty)
+            Text(text.pick('مفيش سفن هنا', 'no ships here'), style: ink(12, color: kInkDim))
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final Json fleet in fleets)
+                  _SmallButton(
+                    label: '${fleet['nameArabic'] ?? fleet['tag'] ?? ''} · ${fleet['ships'] ?? 0}',
+                    onTap: (fleet['mine'] as bool? ?? false)
+                        ? () => controller.selectFleet((fleet['id'] as num).toInt())
+                        : null,
+                  ),
+              ],
+            ),
+          if (hasFleet) ...<Widget>[
+            const SizedBox(height: 8),
+            _SmallButton(
+              label: text.pick('ابحر هنا', 'Sail here'),
+              onTap: controller.sailHere,
+            ),
+          ],
+          if (ports.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final Json port in ports)
+                  _SmallButton(
+                    label: text.pick('انزل · ${port['name'] ?? ''}', 'Put in · ${port['name'] ?? ''}'),
+                    onTap: hasFleet
+                        ? () => controller.unloadHere((port['province'] as num).toInt())
+                        : null,
+                  ),
+              ],
+            ),
+          ],
+          if (next.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(next.take(3).join(' · '),
+                style: ink(11, color: kInkDim), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// A country move: the label, what it costs, and why it cannot be pressed when it
 /// cannot be pressed - all in one chip.
 class _ActionChip extends StatelessWidget {

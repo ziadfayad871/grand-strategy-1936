@@ -11,6 +11,7 @@ import 'map_view.dart';
 import 'palette.dart';
 import 'province_definition.dart';
 import 'province_map.dart';
+import 'sea_zones.dart';
 
 /// Builds the raster base (2048 x 1024) once from the same geometry. Nothing
 /// draws it any more - the vector pass below is what is on screen - but the
@@ -321,10 +322,37 @@ class CountryOutlineCache {
   List<CountryLabel> _labels = const <CountryLabel>[];
   Path _inner = Path();
   Path _outer = Path();
+  Path? _innerDashed;
+
+  /// The internal borders as a dashed line, the way Age of History draws a
+  /// country's own provinces: one country, many provinces, a line that does not
+  /// cut the country in half. Built once per ownership change.
+  double _dashScale = 0;
+
+  Path innerDashedFor(double scale) {
+    final Path? cached = _innerDashed;
+    if (cached != null && _dashScale == scale) return cached;
+    // the dash is measured on screen, so it stays a dotted line at every zoom
+    final double dash = 5.0 / (scale <= 0 ? 1 : scale);
+    final double gap = 4.0 / (scale <= 0 ? 1 : scale);
+    final Path dashed = Path();
+    for (final ui.PathMetric metric in _inner.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final double next = math.min(distance + dash, metric.length);
+        dashed.addPath(metric.extractPath(distance, next), Offset.zero);
+        distance = next + gap;
+      }
+    }
+    _innerDashed = dashed;
+    _dashScale = scale;
+    return dashed;
+  }
 
   void _rebuild(List<int>? owners) {
     _ownersKey = owners == null ? null : List<int>.of(owners);
     _built = true;
+    _innerDashed = null;
     raster.rebuild(owners);
     final Path inner = Path();
     final Path outer = Path();
@@ -413,10 +441,53 @@ class CountryOutlineCache {
 /// Laid-out text, cached: the same name is measured once and drawn scaled.
 class MapLabelCache {
   final Map<String, TextPainter> _painters = <String, TextPainter>{};
+  Map<int, Offset>? _seaAnchors;
+  ProvinceMap? _anchorMap;
 
-  TextPainter painter(String text, {required bool country, MapStyle? style}) {
+  /// Where a sea's name goes: the zone centre, moved out to open water when the
+  /// centre falls on land. It is worked out once per map, not once per frame.
+  Offset seaAnchor(SeaZone zone, ProvinceMap map, bool Function(Offset world) isLand) {
+    if (!identical(_anchorMap, map) || _seaAnchors == null) {
+      _anchorMap = map;
+      _seaAnchors = <int, Offset>{};
+    }
+    final Offset? cached = _seaAnchors![zone.id];
+    if (cached != null) return cached;
+    final double spanLon = map.maxLon - map.minLon;
+    final double spanLat = map.maxLat - map.minLat;
+    Offset world(double lon, double lat) => Offset(
+        (lon - map.minLon) / spanLon * MapViewport.mapWidth,
+        (map.maxLat - lat) / spanLat * MapViewport.mapHeight);
+    Offset best = world(zone.lon, zone.lat);
+    if (isLand(best)) {
+      double bestClearance = -1;
+      for (final double radius in <double>[10, 20, 35, 55, 80, 120, 170]) {
+        for (int k = 0; k < 12; k++) {
+          final double angle = k * math.pi / 6;
+          final Offset candidate =
+              world(zone.lon, zone.lat) + Offset(math.cos(angle) * radius, math.sin(angle) * radius);
+          if (isLand(candidate)) continue;
+          // prefer a spot that has water around it, so the name sits in the sea
+          double clearance = 0;
+          for (int j = 0; j < 4; j++) {
+            final double a2 = j * math.pi / 2;
+            if (!isLand(candidate + Offset(math.cos(a2) * 14, math.sin(a2) * 14))) clearance += 1;
+          }
+          if (clearance > bestClearance) {
+            bestClearance = clearance;
+            best = candidate;
+          }
+        }
+        if (bestClearance >= 3) break;
+      }
+    }
+    _seaAnchors![zone.id] = best;
+    return best;
+  }
+
+  TextPainter painter(String text, {required bool country, MapStyle? style, bool sea = false}) {
     final MapStyle used = style ?? MapStyle.aoc();
-    final String key = (country ? 'c:' : 'p:') + used.name + ':' + text;
+    final String key = (sea ? 's:' : (country ? 'c:' : 'p:')) + used.name + ':' + text;
     TextPainter? cached = _painters[key];
     if (cached != null) return cached;
     cached = TextPainter(
@@ -426,8 +497,8 @@ class MapLabelCache {
           fontFamily: 'Cairo',
           fontSize: 100,
           height: 1.0,
-          fontWeight: country ? used.countryWeight : FontWeight.w600,
-          color: Color(country ? used.countryNameColor : used.provinceLabelColor),
+          fontWeight: sea ? FontWeight.w700 : (country ? used.countryWeight : FontWeight.w600),
+          color: Color(sea ? 0xFFBFE3F2 : (country ? used.countryNameColor : used.provinceLabelColor)),
           shadows: const <Shadow>[
             Shadow(color: Color(0x99000000), blurRadius: 8, offset: Offset(0, 1)),
           ],
@@ -442,6 +513,20 @@ class MapLabelCache {
   }
 
   void clear() => _painters.clear();
+}
+
+/// What the colours of the map mean. Political is the map the game is played on;
+/// the others answer a question about the same provinces without leaving it.
+enum MapMode { political, supply, population }
+
+/// A fleet at sea, drawn on the water it is in rather than in a province.
+class SeaFleetToken {
+  const SeaFleetToken(this.id, this.zone, this.nation, {this.ships = 0});
+
+  final int id;
+  final int zone;
+  final int nation;
+  final int ships;
 }
 
 /// One province's claim to a name: how big it is on screen decides the order.
@@ -468,12 +553,20 @@ class MapPainter extends CustomPainter {
   final int highlightedArmy;
   final int marchTarget;
   final int constructionProvince;
+  final List<SeaFleetToken> seaFleets;
+  final int highlightedFleet;
   final Path Function(int index) pathOf;
   final CountryOutlineCache? outlines;
   final MapLabelCache? labels;
   final MapStyle style;
   final MapBackdropCache? backdropCache;
   final double devicePixelRatio;
+
+  /// True where the point is on land, so a sea name can be moved off the coast.
+  final bool Function(Offset world)? isLand;
+  final MapMode mapMode;
+  final Uint8List? supplyTiers;
+  final Uint8List? populationTiers;
 
   MapPainter({
     required this.map,
@@ -488,10 +581,16 @@ class MapPainter extends CustomPainter {
     this.highlightedArmy = -1,
     this.marchTarget = -1,
     this.constructionProvince = -1,
+    this.seaFleets = const <SeaFleetToken>[],
+    this.highlightedFleet = -1,
     this.outlines,
     this.labels,
     this.backdropCache,
     this.devicePixelRatio = 1.0,
+    this.isLand,
+    this.mapMode = MapMode.political,
+    this.supplyTiers,
+    this.populationTiers,
     this.style = const MapStyle(
       name: 'aoc',
       seaColor: MapPalette.seaColor,
@@ -522,6 +621,7 @@ class MapPainter extends CustomPainter {
     _paintOrders(canvas);
     _paintLabels(canvas, size);
     _paintArmies(canvas, scale);
+    _paintSeaFleets(canvas, scale);
   }
 
   Offset _provincePoint(int id) {
@@ -562,6 +662,39 @@ class MapPainter extends CustomPainter {
 
   /// Army markers: a dot per army at the point the engine says it stands on, in
   /// the colour of the nation that owns it, one screen size at every zoom.
+  void _paintSeaFleets(Canvas canvas, double scale) {
+    if (seaFleets.isEmpty) return;
+    final Paint fill = Paint()..style = PaintingStyle.fill;
+    final Paint ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5 / scale
+      ..color = const Color(0xCC0E1A22);
+    canvas.save();
+    canvas.translate(view.x, view.y);
+    canvas.scale(scale);
+    for (final SeaFleetToken token in seaFleets) {
+      final SeaZone zone = SeaZones.byId(token.zone);
+      final Offset point = view.project(zone.lon, zone.lat, map);
+      final double radius = 6 / scale;
+      fill.color = Color(palette.colorForOwner(token.nation));
+      // a ship is a triangle, so it never reads as an army dot
+      final Path hull = Path()
+        ..moveTo(point.dx, point.dy - radius)
+        ..lineTo(point.dx + radius, point.dy + radius)
+        ..lineTo(point.dx - radius, point.dy + radius)
+        ..close();
+      canvas.drawPath(hull, fill);
+      canvas.drawPath(hull, ring);
+      if (token.id == highlightedFleet) {
+        canvas.drawCircle(point, 9 / scale, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2 / scale
+          ..color = const Color(MapPalette.selectionColor));
+      }
+    }
+    canvas.restore();
+  }
+
   void _paintArmies(Canvas canvas, double scale) {
     if (armyTokens.isEmpty) return;
     final Paint fill = Paint()..style = PaintingStyle.fill;
@@ -651,7 +784,8 @@ class MapPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = countryWidth / scale
       ..color = Color(style.countryBorderColor);
-    canvas.drawPath(outlineCache.innerBorders, innerPen);
+    // the inside of a country is drawn dashed; the edge of it stays solid
+    canvas.drawPath(outlineCache.innerDashedFor(scale), innerPen);
     canvas.drawPath(outlineCache.outerBorders, outerPen);
   }
 
@@ -687,6 +821,38 @@ class MapPainter extends CustomPainter {
     return (share * map.provinces.length).round();
   }
 
+  /// The colour a province takes under the map mode on screen.
+  Color _fillFor(int province, int owner) {
+    switch (mapMode) {
+      case MapMode.political:
+        return Color(style.fillFor(palette, owner, province));
+      case MapMode.supply:
+        final int tier = supplyTiers != null && province < supplyTiers!.length
+            ? supplyTiers![province]
+            : 0;
+        return _heat(1.0 - tier / 100.0);
+      case MapMode.population:
+        final int tier = populationTiers != null && province < populationTiers!.length
+            ? populationTiers![province]
+            : 0;
+        return _heat(1.0 - tier / 255.0);
+    }
+  }
+
+  /// Red where the number is bad, green where it is good, through a dull middle
+  /// so the map still reads as a map.
+  static Color _heat(double badness) {
+    final double t = badness.clamp(0.0, 1.0);
+    const Color good = Color(0xFF2E6B3A);
+    const Color mid = Color(0xFF8A7A32);
+    const Color bad = Color(0xFF8C2F22);
+    if (t < 0.5) {
+      final double k = t * 2;
+      return Color.lerp(good, mid, k)!;
+    }
+    return Color.lerp(mid, bad, (t - 0.5) * 2)!;
+  }
+
   /// The province fills: the owner's colour, with the occupier's colour over it
   /// where the two differ. Called either straight onto the frame or into the
   /// cached image, so it takes the ground it must cover and the scale that
@@ -708,7 +874,7 @@ class MapPainter extends CustomPainter {
       final int owner = _ownerOf(i);
       final int controller = _controllerOf(i, owner);
       final Path path = pathOf(i);
-      fill.color = Color(style.fillFor(palette, owner));
+      fill.color = _fillFor(i, owner);
       canvas.drawPath(path, fill);
       if (controller != owner && controller > 0) {
         fill.color = Color(palette.nationColor[controller]).withValues(alpha: 0.35);
@@ -845,6 +1011,38 @@ class MapPainter extends CustomPainter {
       }
     }
 
+    // The water has names too, the way the reference map does: one flat sea with
+    // its parts written on it. They fade out as the map is pulled in, where the
+    // coast itself is the label.
+    final double seaAlpha = 1.0 - _smooth(scale, from: 2.4, to: 5.0);
+    if (seaAlpha > 0.01) {
+      for (final SeaZone zone in SeaZones.all) {
+        final Offset centre = isLand == null
+            ? view.project(zone.lon, zone.lat, map)
+            : cache.seaAnchor(zone, map, isLand!);
+        if (centre.dx < left || centre.dx > right || centre.dy < top || centre.dy > bottom) continue;
+        final TextPainter painter = cache.painter(zone.nameArabic, country: false, style: style, sea: true);
+        final double target = 17.0 / scale;
+        final double stretch = target / painter.height;
+        final Rect box = Rect.fromCenter(
+          center: Offset(centre.dx * scale + view.x, centre.dy * scale + view.y),
+          width: painter.width * stretch * scale,
+          height: painter.height * stretch * scale,
+        );
+        // two sea names on top of each other read as neither, and a sea name does
+        // not go over a country's name
+        if (taken.any((Rect other) => box.inflate(8).overlaps(other.inflate(4)))) continue;
+        taken.add(box);
+        canvas.save();
+        canvas.translate(view.x, view.y);
+        canvas.scale(scale);
+        canvas.translate(centre.dx, centre.dy);
+        canvas.scale(stretch);
+        _paintFaded(canvas, painter, seaAlpha);
+        canvas.restore();
+      }
+    }
+
     if (!style.provinceLabels) return;
     final double provinceAlpha = _smooth(scale,
         from: style.provinceFadeInAtScale, to: style.provinceFullAtScale);
@@ -961,6 +1159,11 @@ class MapPainter extends CustomPainter {
         oldDelegate.highlightedArmy != highlightedArmy ||
         oldDelegate.marchTarget != marchTarget ||
         oldDelegate.constructionProvince != constructionProvince ||
+        oldDelegate.highlightedFleet != highlightedFleet ||
+        oldDelegate.seaFleets != seaFleets ||
+        oldDelegate.mapMode != mapMode ||
+        oldDelegate.supplyTiers != supplyTiers ||
+        oldDelegate.populationTiers != populationTiers ||
         oldDelegate.armyTokens != armyTokens ||
         oldDelegate.rasterBase != rasterBase ||
         oldDelegate.owners != owners ||

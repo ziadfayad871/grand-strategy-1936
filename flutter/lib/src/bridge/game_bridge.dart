@@ -10,6 +10,7 @@ import '../core/game_time.dart';
 import '../map/province_definition.dart';
 import '../map/map_format.dart';
 import '../map/province_map.dart';
+import '../map/sea_zones.dart';
 import '../sim/commands.dart';
 import '../sim/diplomacy/claims.dart';
 import '../sim/politics/faction_system.dart';
@@ -202,6 +203,8 @@ class GameBridge {
         return _json(campaignLog(_int(args, 'limit', 40)));
       case 'air':
         return _json(airPanel(_int(args, 'province', -1)));
+      case 'seazone':
+        return _json(seaZonePanel(_int(args, 'zone', -1)));
       case 'fleets':
         return _json(fleetsPanel(_int(args, 'province', -1)));
       case 'card':
@@ -247,7 +250,7 @@ class GameBridge {
     'build', 'selecttoggle', 'clearselection', 'selectset', 'alliancescreen', 'organizations', 'debts',
     'lend', 'imfloan', 'buildbase', 'requestbase', 'closebase', 'bases', 'fleets', 'air', 'research',
     'armies', 'provinces', 'startresearch', 'buildair', 'airmission', 'disbandair', 'buildfleet',
-    'movefleet', 'fleetmission', 'disbandfleet', 'invite', 'aid', 'batchbuild', 'fort', 'automation',
+    'movefleet', 'fleetmission', 'disbandfleet', 'sail', 'unload', 'seazone', 'invite', 'aid', 'batchbuild', 'fort', 'automation',
     'reserve', 'merge', 'disband', 'acceptpeace', 'acceptalliance', 'breaktreaty', 'tribute', 'rebels',
     'submit', 'fundnuclear', 'tanks', 'planes', 'nukestrike', 'acceptsubmission', 'refusepeace', 'cheat',
     'peacetribute', 'peacecede', 'refusesubmission', 'why', 'politics', 'press', 'bank', 'resources',
@@ -324,6 +327,29 @@ class GameBridge {
   Json stateResponse() {
     if (_sim == null) return _error('no game running');
     return <String, dynamic>{'ok': true, 'kind': 'state', 'state': statePayload()};
+  }
+
+  /// One byte per province for the map modes: supply as it stands, and
+  /// population scaled against the biggest province so the shading reads.
+  Uint8List _supplyTiers(WorldState world) {
+    final Uint8List tiers = Uint8List(world.provinces.length);
+    for (int i = 0; i < world.provinces.length; i++) {
+      final int supply = world.provinces[i].supplyLevel;
+      tiers[i] = supply < 0 ? 0 : (supply > 100 ? 100 : supply);
+    }
+    return tiers;
+  }
+
+  Uint8List _populationTiers(WorldState world) {
+    int most = 1;
+    for (final ProvinceState province in world.provinces) {
+      if (province.population > most) most = province.population;
+    }
+    final Uint8List tiers = Uint8List(world.provinces.length);
+    for (int i = 0; i < world.provinces.length; i++) {
+      tiers[i] = (world.provinces[i].population * 255 ~/ most).clamp(0, 255);
+    }
+    return tiers;
   }
 
   Json mapPayload() => <String, dynamic>{
@@ -404,6 +430,20 @@ class GameBridge {
       });
     }
 
+    final List<Json> seaFleets = <Json>[];
+    for (final Fleet fleet in world.fleets) {
+      if (fleet.seaZone < 0) continue;
+      final NationState? owner = world.nation(fleet.nation);
+      seaFleets.add(<String, dynamic>{
+        'id': fleet.id,
+        'zone': fleet.seaZone,
+        'nation': fleet.nation,
+        'tag': owner?.tag ?? '',
+        'ships': fleet.ships,
+        'mine': fleet.nation == world.playerNation,
+      });
+    }
+
     final List<String> atWar = <String>[];
     final List<String> allies = <String>[];
     if (player != null) {
@@ -458,8 +498,11 @@ class GameBridge {
       'speed': world.speed,
       'owners': base64Encode(owners),
       'controllers': base64Encode(controllers),
+      'supply': base64Encode(_supplyTiers(world)),
+      'populationTier': base64Encode(_populationTiers(world)),
       'armies': armies,
       'bases': bases,
+      'seaFleets': seaFleets,
       'foreignArmies': foreign,
       'atWar': atWar,
       'allies': allies,
@@ -995,6 +1038,12 @@ class GameBridge {
       case 'fleetmission':
         return command(CommandType.setFleetMission,
             armyId: _int(args, 'fleet', -1), amount: _int(args, 'mission', 1));
+      case 'sail':
+        return command(CommandType.sailFleet,
+            armyId: _int(args, 'fleet', -1), amount: _int(args, 'zone', -1));
+      case 'unload':
+        return command(CommandType.unloadFleet,
+            armyId: _int(args, 'fleet', -1), provinceId: _int(args, 'province', -1));
       case 'disbandfleet':
         return command(CommandType.disbandFleet, armyId: _int(args, 'fleet', -1));
       case 'invite':
@@ -3067,6 +3116,66 @@ class GameBridge {
     return result;
   }
 
+  /// SeaZonePanel: the water itself. What it is called, which fleets are in it,
+  /// the ports it touches that the player holds, and which water is next to it.
+  Json seaZonePanel(int zoneId) {
+    final Simulation? sim = _sim;
+    if (sim == null) return _error('no game running');
+    if (zoneId < 0 || zoneId >= SeaZones.count) return _error('no such water');
+    final WorldState world = sim.world;
+    final NationState? player = world.nation(world.playerNation);
+    final SeaZone zone = SeaZones.byId(zoneId);
+    final List<Json> fleets = <Json>[];
+    for (final Fleet fleet in world.fleets) {
+      if (fleet.seaZone != zoneId) continue;
+      final NationState? owner = world.nation(fleet.nation);
+      fleets.add(<String, dynamic>{
+        'id': fleet.id,
+        'tag': owner?.tag ?? '',
+        'nameArabic': owner?.nameArabic ?? '',
+        'ships': fleet.ships,
+        'mine': fleet.nation == world.playerNation,
+      });
+    }
+    final List<int> ports = SeaZones.portsOfZone(_map, zoneId);
+    ports.sort((int a, int b) {
+      final double da = SeaZones.degreesBetween(
+          _map.provinces[a].centerLon, _map.provinces[a].centerLat, zone.lon, zone.lat);
+      final double db = SeaZones.degreesBetween(
+          _map.provinces[b].centerLon, _map.provinces[b].centerLat, zone.lon, zone.lat);
+      final int c = da.compareTo(db);
+      return c != 0 ? c : a.compareTo(b);
+    });
+    final List<Json> portRows = <Json>[];
+    for (final int port in ports) {
+      if (portRows.length >= 8) break;
+      if (player == null || world.provinces[port].controller != player.id) continue;
+      portRows.add(<String, dynamic>{
+        'province': port,
+        'name': world.provinces[port].nameArabic,
+      });
+    }
+    final List<int> neighbours = <int>[];
+    for (final SeaZone other in SeaZones.all) {
+      if (SeaZones.adjacent(zoneId, other.id)) neighbours.add(other.id);
+    }
+    return <String, dynamic>{
+      'ok': true,
+      'kind': 'seazone',
+      'zone': zoneId,
+      'name': zone.nameArabic,
+      'nameEnglish': zone.name,
+      'ocean': zone.ocean,
+      'oceanName': SeaOceans.nameArabic(zone.ocean),
+      'lon': zone.lon,
+      'lat': zone.lat,
+      'fleets': fleets,
+      'ports': portRows,
+      'neighbours': neighbours,
+      'neighbourNames': <String>[for (final int id in neighbours) SeaZones.byId(id).nameArabic],
+    };
+  }
+
   /// FleetsPanel: the navy, what each fleet is doing, who is blockading whom, and
   /// where a new fleet could be laid down.
   Json fleetsPanel(int provinceId) {
@@ -3090,7 +3199,11 @@ class GameBridge {
       mine.add(<String, dynamic>{
         'id': fleet.id,
         'province': fleet.provinceId,
-        'place': world.provinces[fleet.provinceId].name,
+        'place': fleet.seaZone >= 0
+            ? SeaZones.byId(fleet.seaZone).nameArabic
+            : world.provinces[fleet.provinceId].name,
+        'seaZone': fleet.seaZone,
+        'atSea': fleet.seaZone >= 0,
         'ships': fleet.ships,
         'strength': fleet.strength,
         'mission': FleetMission.name(fleet.mission),

@@ -9,6 +9,8 @@ import 'package:flutter/services.dart' show ByteData, rootBundle;
 import '../bridge/game_bridge.dart';
 import 'save_store.dart';
 import '../map/province_map.dart';
+import '../map/sea_zones.dart';
+import '../map/map_painter.dart' show MapMode;
 import '../sim/economy/buildings.dart';
 import 'coach.dart';
 
@@ -27,6 +29,14 @@ class GameController extends ChangeNotifier {
   String era = '2026';
   bool arabic = true;
   bool cheats = false;
+
+  /// Two looks for the same map: every province its own shade, the way Age of
+  /// Civilizations paints it, or one flat colour per country, the way Age of
+  /// History does. He asked for both, so both are here.
+  bool provinceShading = false;
+
+  /// What the map's colours mean right now.
+  MapMode mapMode = MapMode.political;
   int difficulty = 1;
 
   Json? boot;
@@ -36,6 +46,10 @@ class GameController extends ChangeNotifier {
   Json? countryCard;
   Json? warScreen;
   Json? recruitQuote;
+
+  /// The water the player last tapped, and the fleet he is moving with.
+  Json? seaCard;
+  int selectedFleet = -1;
 
   /// What the last manual turn did to the player, newest last.
   List<Json> monthReport = <Json>[];
@@ -124,6 +138,16 @@ class GameController extends ChangeNotifier {
 
   void setDifficulty(int level) {
     difficulty = level;
+    notifyListeners();
+  }
+
+  void setMapMode(MapMode mode) {
+    mapMode = mode;
+    notifyListeners();
+  }
+
+  void toggleProvinceShading() {
+    provinceShading = !provinceShading;
     notifyListeners();
   }
 
@@ -238,6 +262,49 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A tap on water: the nearest named sea opens, and any province or country
+  /// card makes way for it.
+  void tapSea(double lon, double lat) {
+    final int zone = SeaZones.nearest(lon, lat);
+    seaCard = _call('seazone', <String, dynamic>{'zone': zone});
+    provinceCard = null;
+    countryCard = null;
+    armyCard = null;
+    warScreen = null;
+    selectedProvince = -1;
+    notifyListeners();
+  }
+
+  void selectFleet(int id) {
+    selectedFleet = id;
+    notifyListeners();
+  }
+
+  /// Sail the chosen fleet into the water on screen.
+  void sailHere() {
+    final Json? card = seaCard;
+    if (card == null || selectedFleet < 0 || resolvingTurn) return;
+    final Json answer = _applyOrder('sail', <String, dynamic>{
+      'fleet': selectedFleet,
+      'zone': card['zone'],
+    });
+    if (answer['accepted'] == true) {
+      message = arabic ? 'السفن أبحرت' : 'Fleet sailed';
+    }
+    notifyListeners();
+  }
+
+  /// Put the chosen fleet in at a port on this water.
+  void unloadHere(int province) {
+    if (selectedFleet < 0 || resolvingTurn) return;
+    final Json answer =
+        _applyOrder('unload', <String, dynamic>{'fleet': selectedFleet, 'province': province});
+    if (answer['accepted'] == true) {
+      message = arabic ? 'السفن دخلت الميناء' : 'Fleet in port';
+    }
+    notifyListeners();
+  }
+
   void tapProvince(int id) {
     coach.advanceTo(1);
     selectedProvince = id;
@@ -330,6 +397,9 @@ class GameController extends ChangeNotifier {
   String countryTag = '';
 
   void _refreshOpenCards() {
+    if (seaCard != null) {
+      seaCard = _call('seazone', <String, dynamic>{'zone': seaCard!['zone']});
+    }
     if (countryCard != null && countryTag.isNotEmpty) {
       countryCard = _call('countrypanel', <String, dynamic>{'tag': countryTag});
     }

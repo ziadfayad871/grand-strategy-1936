@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -28,11 +29,25 @@ class MapCanvas extends StatefulWidget {
   final int highlightedArmy;
   final int marchTarget;
   final int constructionProvince;
+  final List<SeaFleetToken> seaFleets;
+  final int highlightedFleet;
+
+  /// Fired when the tap lands on water: the sea is a place too, and it needs a
+  /// longitude and latitude rather than a province id.
+  final void Function(double lon, double lat)? onSeaTap;
 
   /// Which script the map's names are written in. AoC's map labels are Latin, and
   /// that is the look he picked; the interface stays Arabic. This is the single
   /// switch between the two scripts.
   final bool latinNames;
+
+  /// Every province its own shade, or one flat colour per country.
+  final bool provinceShading;
+
+  /// What the colours mean, and the per-province numbers behind the other modes.
+  final MapMode mapMode;
+  final Uint8List? supplyTiers;
+  final Uint8List? populationTiers;
 
   const MapCanvas({
     super.key,
@@ -47,7 +62,14 @@ class MapCanvas extends StatefulWidget {
     this.highlightedArmy = -1,
     this.marchTarget = -1,
     this.constructionProvince = -1,
+    this.seaFleets = const <SeaFleetToken>[],
+    this.highlightedFleet = -1,
+    this.onSeaTap,
     this.latinNames = true,
+    this.provinceShading = false,
+    this.mapMode = MapMode.political,
+    this.supplyTiers,
+    this.populationTiers,
   });
 
   @override
@@ -98,9 +120,12 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
     super.didUpdateWidget(oldWidget);
     if (oldWidget.map != widget.map) {
       _initMap();
-    } else if (oldWidget.latinNames != widget.latinNames) {
-      _style = MapStyle.highContrast(widget.map, latin: widget.latinNames);
+    } else if (oldWidget.latinNames != widget.latinNames ||
+        oldWidget.provinceShading != widget.provinceShading) {
+      _style = MapStyle.highContrast(widget.map,
+          latin: widget.latinNames, provinceShading: widget.provinceShading);
       _labels.clear();
+      _backdrop.dispose();
     }
   }
 
@@ -225,7 +250,17 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
       details.localPosition.dy,
       widget.armyTokens,
     );
-    if (result.province < 0) return;
+    if (result.province < 0) {
+      // water: name the sea the tap landed in
+      final Offset world = view.screenToWorld(details.localPosition);
+      final double lon =
+          widget.map.minLon + world.dx / MapViewport.mapWidth * (widget.map.maxLon - widget.map.minLon);
+      final double lat =
+          widget.map.maxLat - world.dy / MapViewport.mapHeight * (widget.map.maxLat - widget.map.minLat);
+      setState(() => _selected = -1);
+      widget.onSeaTap?.call(lon, lat);
+      return;
+    }
     if (view.scale < MapViewport.countryTapBelowScale && widget.onCountryTap != null) {
       final int nation = nationOfProvince(result.province);
       if (nation > 0) {
@@ -292,9 +327,15 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               highlightedArmy: widget.highlightedArmy,
               marchTarget: widget.marchTarget,
               constructionProvince: widget.constructionProvince,
+              seaFleets: widget.seaFleets,
+              highlightedFleet: widget.highlightedFleet,
               pathOf: _paths.pathOf,
               backdropCache: _backdrop,
               devicePixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0,
+              isLand: (Offset world) => _hitter.pick(world.dx, world.dy, 0) >= 0,
+              mapMode: widget.mapMode,
+              supplyTiers: widget.supplyTiers,
+              populationTiers: widget.populationTiers,
               outlines: _outlines,
               labels: _labels,
               style: _style,

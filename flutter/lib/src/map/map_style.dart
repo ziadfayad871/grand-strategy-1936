@@ -30,6 +30,7 @@ class MapStyle {
     this.provinceFadeInAtScale = MapViewport.provinceLabelFadeInAtScale,
     this.provinceFullAtScale = MapViewport.provinceLabelFullAtScale,
     this.latinNames = false,
+    this.provinceShading = false,
   });
 
   final String name;
@@ -59,11 +60,34 @@ class MapStyle {
   /// first, so this is the one place the choice is made.
   final bool latinNames;
 
-  int fillFor(MapPalette palette, int owner) {
-    if (fillOverride != null && owner >= 0 && owner < fillOverride!.length) {
-      return fillOverride![owner];
+  /// Age of Civilizations shades every province a little, so a country reads as
+  /// one colour made of many; Age of History paints the whole country flat. Both
+  /// are the same renderer with this one switch.
+  final bool provinceShading;
+
+  int fillFor(MapPalette palette, int owner, [int province = -1]) {
+    final int base = (fillOverride != null && owner >= 0 && owner < fillOverride!.length)
+        ? fillOverride![owner]
+        : palette.colorForOwner(owner);
+    if (!provinceShading || province < 0) return base;
+    return _shade(base, province);
+  }
+
+  /// A few percent either way, from the province id: the same province is always
+  /// the same shade, so the map does not shimmer between frames.
+  static int _shade(int color, int province) {
+    final int hash = (province * 2654435761) & 0x7fffffff;
+    final double amount = ((hash % 100) / 100.0 - 0.5) * 0.16;
+    int channel(int value) {
+      final int next = (value + (value * amount)).round();
+      return next < 0 ? 0 : (next > 255 ? 255 : next);
     }
-    return palette.colorForOwner(owner);
+
+    final int a = (color >> 24) & 0xFF;
+    return (a << 24) |
+        (channel((color >> 16) & 0xFF) << 16) |
+        (channel((color >> 8) & 0xFF) << 8) |
+        channel(color & 0xFF);
   }
 
   /// The pen the map ships with: heavier between countries than inside them,
@@ -153,8 +177,11 @@ class MapStyle {
 
   /// Design 4: high contrast. A handful of bold colours dealt out so that no two
   /// neighbours share one, wide gaps, and names that cannot be missed.
-  static MapStyle highContrast(ProvinceMap map, {bool latin = false}) => MapStyle(
+  static MapStyle highContrast(ProvinceMap map,
+          {bool latin = false, bool provinceShading = false}) =>
+      MapStyle(
         latinNames: latin,
+        provinceShading: provinceShading,
         name: 'high_contrast',
         seaColor: 0xFFC7D6DE,
         fillOverride: highContrastFills(map),

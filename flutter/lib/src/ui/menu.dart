@@ -90,6 +90,27 @@ class MenuSheet extends StatelessWidget {
                 ),
               ],
             ),
+            GestureDetector(
+              onTap: controller.toggleProvinceShading,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: kPanelHigh,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: const Color(0xFF3E3527)),
+                ),
+                child: Text(
+                  controller.arabic
+                      ? (controller.provinceShading
+                          ? 'ألوان المحافظات: مفصّلة'
+                          : 'ألوان المحافظات: لون البلد')
+                      : (controller.provinceShading
+                          ? 'Province colours: shaded'
+                          : 'Province colours: one per country'),
+                  style: ink(13),
+                ),
+              ),
+            ),
             for (final Section section in kSections) ...<Widget>[
               const SizedBox(height: 6),
               Text(section.title, style: ink(12, color: kInkDim)),

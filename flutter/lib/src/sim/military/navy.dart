@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import '../commands.dart';
 import '../sim_events.dart';
 import '../sim_model.dart';
+import '../../map/sea_zones.dart';
 import '../simulation.dart';
 import '../science/research.dart';
 
@@ -47,9 +48,18 @@ class NavySystem {
   static bool seaControl(Simulation simulation, int provinceId, int nation) {
     final WorldState world = simulation.world;
     bool mine = false;
+    List<int>? water;
     for (int i = 0; i < world.fleets.length; i++) {
       final Fleet fleet = world.fleets[i];
-      if (fleet.provinceId != provinceId || fleet.ships <= 0) continue;
+      if (fleet.ships <= 0) continue;
+      bool present = fleet.seaZone < 0 && fleet.provinceId == provinceId;
+      if (!present && fleet.seaZone >= 0 && provinceId >= 0 && provinceId < simulation.map.provinceCount) {
+        // a fleet at sea holds the water its zone covers, which reaches the coast
+        final definition = simulation.map.provinces[provinceId];
+        water ??= SeaZones.zonesOfPort(definition.centerLon, definition.centerLat);
+        present = water.contains(fleet.seaZone);
+      }
+      if (!present) continue;
       final NationState? other = world.nation(fleet.nation);
       if (fleet.nation == nation) {
         mine = true;
@@ -117,6 +127,70 @@ class NavySystem {
     return CommandResult(CommandOutcome.accepted, command, fleet.id);
   }
 
+  /// Put to sea: a fleet in port sails into the water its port opens onto, and a
+  /// fleet already at sea moves to a zone within reach of the one it is in.
+  static CommandResult sail(Simulation simulation, SimCommand command, int actor) {
+    final WorldState world = simulation.world;
+    final Fleet? fleet = find(world, command.armyId);
+    if (fleet == null || fleet.nation != actor) {
+      return CommandResult(CommandOutcome.rejectedNoSuchArmy, command);
+    }
+    final int zone = command.amount;
+    if (zone < 0 || zone >= SeaZones.count) {
+      return CommandResult(CommandOutcome.rejectedInvalidTarget, command);
+    }
+    if (fleet.seaZone >= 0) {
+      if (!SeaZones.adjacent(fleet.seaZone, zone)) {
+        return CommandResult(CommandOutcome.rejectedNotAllowed, command);
+      }
+    } else {
+      final int port = fleet.provinceId;
+      if (port < 0 || port >= simulation.map.provinceCount) {
+        return CommandResult(CommandOutcome.rejectedInvalidTarget, command);
+      }
+      final definition = simulation.map.provinces[port];
+      if (!definition.isCoastal) {
+        return CommandResult(CommandOutcome.rejectedNotAllowed, command);
+      }
+      if (!SeaZones.zonesOfPort(definition.centerLon, definition.centerLat).contains(zone)) {
+        return CommandResult(CommandOutcome.rejectedNotAllowed, command);
+      }
+    }
+    fleet.seaZone = zone;
+    fleet.moveTarget = -1;
+    fleet.moveProgress = 0;
+    world.events.append(SimEvent(world.tick, EventType.armyMoved, actor, 0, fleet.provinceId,
+        fleet.id, zone, -1, Visibility.forNation(actor)));
+    return CommandResult(CommandOutcome.accepted, command, fleet.id);
+  }
+
+  /// Put in at a port: the fleet leaves the water for a coastal province its
+  /// zone touches, and only one its nation holds.
+  static CommandResult unload(Simulation simulation, SimCommand command, int actor) {
+    final WorldState world = simulation.world;
+    final Fleet? fleet = find(world, command.armyId);
+    if (fleet == null || fleet.nation != actor) {
+      return CommandResult(CommandOutcome.rejectedNoSuchArmy, command);
+    }
+    if (fleet.seaZone < 0) return CommandResult(CommandOutcome.rejectedNotAllowed, command);
+    final int target = command.provinceId;
+    if (target < 0 || target >= simulation.map.provinceCount) {
+      return CommandResult(CommandOutcome.rejectedInvalidTarget, command);
+    }
+    final ProvinceState province = world.provinces[target];
+    if (province.controller != actor) return CommandResult(CommandOutcome.rejectedNotAllowed, command);
+    final definition = simulation.map.provinces[target];
+    if (!definition.isCoastal) return CommandResult(CommandOutcome.rejectedNotAllowed, command);
+    if (!SeaZones.zonesOfPort(definition.centerLon, definition.centerLat).contains(fleet.seaZone)) {
+      return CommandResult(CommandOutcome.rejectedNotAllowed, command);
+    }
+    fleet.provinceId = target;
+    fleet.seaZone = -1;
+    fleet.moveTarget = -1;
+    fleet.moveProgress = 0;
+    return CommandResult(CommandOutcome.accepted, command, fleet.id);
+  }
+
   static CommandResult setMission(Simulation simulation, SimCommand command, int actor) {
     final Fleet? fleet = find(simulation.world, command.armyId);
     if (fleet == null || fleet.nation != actor) return CommandResult(CommandOutcome.rejectedNoSuchArmy, command);
@@ -139,7 +213,7 @@ class NavySystem {
     final int step = math.max(5, 100 ~/ per);
     for (int i = 0; i < world.fleets.length; i++) {
       final Fleet fleet = world.fleets[i];
-      if (fleet.moveTarget < 0) continue;
+      if (fleet.seaZone >= 0 || fleet.moveTarget < 0) continue;
       fleet.moveProgress = math.min(100, fleet.moveProgress + step);
       if (fleet.moveProgress >= 100) {
         fleet.provinceId = fleet.moveTarget;

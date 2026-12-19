@@ -339,6 +339,10 @@ class Simulation {
         return NavySystem.move(this, command, actor.id);
       case CommandType.setFleetMission:
         return NavySystem.setMission(this, command, actor.id);
+      case CommandType.sailFleet:
+        return NavySystem.sail(this, command, actor.id);
+      case CommandType.unloadFleet:
+        return NavySystem.unload(this, command, actor.id);
       case CommandType.disbandFleet:
         return NavySystem.disband(this, command, actor.id);
       case CommandType.fundRebels:

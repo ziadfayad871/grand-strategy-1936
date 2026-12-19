@@ -8,8 +8,10 @@ import 'package:flutter/material.dart';
 import '../bridge/game_bridge.dart' show Json;
 import '../map/hit_test.dart';
 import '../map/map_canvas.dart';
+import '../map/map_painter.dart' show MapMode, SeaFleetToken;
 import '../map/map_view.dart';
 import '../map/palette.dart';
+import '../map/sea_zones.dart';
 import 'cards.dart';
 import 'coach.dart';
 import 'diplomacy_screen.dart';
@@ -388,6 +390,26 @@ class _MapScreenState extends State<MapScreen> {
     controllers = base64Decode('${state['controllers']}');
   }
 
+  Uint8List? _tiers(String key) {
+    final Object? encoded = c.state?[key];
+    if (encoded is! String || encoded.isEmpty) return null;
+    return base64Decode(encoded);
+  }
+
+  List<SeaFleetToken> _seaTokens() {
+    final List<SeaFleetToken> tokens = <SeaFleetToken>[];
+    for (final Json fleet
+        in ((c.state?['seaFleets'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>()) {
+      tokens.add(SeaFleetToken(
+        (fleet['id'] as num).toInt(),
+        (fleet['zone'] as num).toInt(),
+        (fleet['nation'] as num?)?.toInt() ?? 0,
+        ships: (fleet['ships'] as num?)?.toInt() ?? 0,
+      ));
+    }
+    return tokens;
+  }
+
   List<ArmyToken> _tokens() {
     final List<ArmyToken> tokens = <ArmyToken>[];
     for (final Json army in c.armies) {
@@ -427,12 +449,19 @@ class _MapScreenState extends State<MapScreen> {
                         child: MapCanvas(
                           map: c.map,
                           palette: palette ?? MapPalette(c.map),
+                          provinceShading: c.provinceShading,
+                          mapMode: c.mapMode,
+                          supplyTiers: _tiers('supply'),
+                          populationTiers: _tiers('populationTier'),
                           playerNation: (player?['tag'] != null)
                               ? c.bridge.simulation?.world.playerNation
                               : null,
                           owners: owners,
                           controllers: controllers,
                           armyTokens: _tokens(),
+                        seaFleets: _seaTokens(),
+                        highlightedFleet: c.selectedFleet,
+                        onSeaTap: c.tapSea,
                           highlightedArmy:
                               c.selectedOwnArmy?['id'] as int? ?? -1,
                           marchTarget:
@@ -468,6 +497,52 @@ class _MapScreenState extends State<MapScreen> {
                             child: SizedBox(
                               width: 258,
                               child: ArmyCard(controller: c, text: t),
+                            ),
+                          ),
+                        ),
+                      PositionedDirectional(
+                        end: 6,
+                        top: 60,
+                        child: Column(
+                          children: <Widget>[
+                            for (final MapMode mode in MapMode.values)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: GestureDetector(
+                                  onTap: () => c.setMapMode(mode),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: c.mapMode == mode ? kAccent : kPanelHigh,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: const Color(0xFF3E3527)),
+                                    ),
+                                    child: Text(
+                                      switch (mode) {
+                                        MapMode.political => t.pick('سياسي', 'Political'),
+                                        MapMode.supply => t.pick('تموين', 'Supply'),
+                                        MapMode.population => t.pick('سكان', 'People'),
+                                      },
+                                      style: ink(11,
+                                          weight: FontWeight.w700,
+                                          color: c.mapMode == mode ? kBg : kInk),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (c.seaCard != null)
+                        PositionedDirectional(
+                          start: 12,
+                          top: 12,
+                          bottom: 12,
+                          child: Align(
+                            alignment: AlignmentDirectional.topStart,
+                            child: SizedBox(
+                              width: 258,
+                              child: SeaCard(controller: c, text: t),
                             ),
                           ),
                         ),
