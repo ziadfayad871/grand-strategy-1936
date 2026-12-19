@@ -474,7 +474,7 @@ class _MapScreenState extends State<MapScreen> {
                           onCountryTap: c.openCountryById,
                         ),
                       ),
-                      if (c.provinceCard != null)
+                      if (c.provinceCard != null && c.countryCard == null && !c.ordersOpen && !c.recruitOpen)
                         PositionedDirectional(
                           start: 12,
                           top: 12,
@@ -486,6 +486,52 @@ class _MapScreenState extends State<MapScreen> {
                               child: ProvinceCard(controller: c, text: t),
                             ),
                           ),
+                        ),
+                      if (c.ordersOpen && c.provinceCard != null)
+                        PositionedDirectional(
+                          start: 12,
+                          top: 12,
+                          bottom: c.actionBarOpen ? 88 : 12,
+                          child: Align(
+                            alignment: AlignmentDirectional.topStart,
+                            child: SizedBox(
+                              width: 300,
+                              child: ProvinceOrdersSheet(controller: c, text: t),
+                            ),
+                          ),
+                        ),
+                      if (c.recruitOpen && c.provinceCard != null)
+                        PositionedDirectional(
+                          start: 12,
+                          top: 12,
+                          bottom: c.actionBarOpen ? 88 : 12,
+                          child: Align(
+                            alignment: AlignmentDirectional.topStart,
+                            child: SizedBox(
+                              width: 300,
+                              child: RecruitSheet(
+                                controller: c,
+                                text: t,
+                                marchOn: c.moveToTarget >= 0,
+                                onMarchOn: (bool on) {
+                                  if (on) {
+                                    c.startMoveTo();
+                                  } else {
+                                    c.moveToTarget = -1;
+                                    c.pickMoveTarget = false;
+                                  }
+                                  c.notifyListeners();
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (c.actionBarOpen && c.provinceCard != null)
+                        PositionedDirectional(
+                          start: 12,
+                          end: 12,
+                          bottom: 12,
+                          child: ProvinceActionBar(controller: c, text: t),
                         ),
                       if (c.armyCard != null)
                         PositionedDirectional(
@@ -546,7 +592,7 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                           ),
                         ),
-                      if (c.countryCard != null)
+                      if (c.countryCard != null && !c.ordersOpen && !c.recruitOpen)
                         PositionedDirectional(
                           start: 12,
                           top: 12,

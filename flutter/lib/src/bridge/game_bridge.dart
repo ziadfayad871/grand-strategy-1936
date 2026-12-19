@@ -1465,6 +1465,7 @@ class GameBridge {
       'relation': relation,
       'relationLabel': _relationLabel(relation),
       'provinces': theirProvinces,
+      'cores': ProvinceOrders.coresOf(world, other.id),
       'mine': myProvinces,
       'atWar': atWar,
       'allied': allied,

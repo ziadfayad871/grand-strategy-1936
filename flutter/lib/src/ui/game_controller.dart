@@ -42,6 +42,16 @@ class GameController extends ChangeNotifier {
   Json? boot;
   Json? state;
   Json? provinceCard;
+
+  /// The province tap flow from the reference: a foreign province puts the
+  /// action bar at the bottom, MORE opens the orders panel, RECRUIT opens the
+  /// training panel, MOVE TO waits for a destination tap.
+  bool actionBarOpen = false;
+  bool ordersOpen = false;
+  bool recruitOpen = false;
+  bool pickMoveTarget = false;
+  int moveToTarget = -1;
+  String moveToLine = '';
   Json? armyCard;
   Json? countryCard;
   Json? warScreen;
@@ -307,13 +317,130 @@ class GameController extends ChangeNotifier {
 
   void tapProvince(int id) {
     coach.advanceTo(1);
+    if (pickMoveTarget) {
+      _confirmMoveTo(id);
+      return;
+    }
     selectedProvince = id;
     if (selectedOwnArmy == null) selectedArmy = -1;
     armyCard = null;
-    provinceCard = _call('selectprovince', <String, dynamic>{'id': id});
-    countryCard = null;
+    final Json card = _call('selectprovince', <String, dynamic>{'id': id});
+    provinceCard = card;
+    ordersOpen = false;
+    recruitOpen = false;
+    moveToTarget = -1;
+    moveToLine = '';
+    final String tag = player?['tag'] as String? ?? '';
+    final bool mine = tag.isNotEmpty && card['controllerTag'] == tag;
+    // His reference: your own province opens your country on the left, someone
+    // else's puts the action bar along the bottom.
+    countryCard = mine ? _call('countrypanel', <String, dynamic>{'tag': tag}) : null;
+    actionBarOpen = !mine;
     notifyListeners();
   }
+
+  bool get provinceIsMine =>
+      provinceCard != null &&
+      player?['tag'] != null &&
+      provinceCard!['controllerTag'] == player!['tag'];
+
+  void openOrders() {
+    if (provinceCard == null) return;
+    ordersOpen = true;
+    recruitOpen = false;
+    notifyListeners();
+  }
+
+  void openRecruit() {
+    if (provinceCard == null) return;
+    recruitOpen = true;
+    ordersOpen = false;
+    notifyListeners();
+  }
+
+  void closeOrders() {
+    ordersOpen = false;
+    recruitOpen = false;
+    notifyListeners();
+  }
+
+  /// MOVE TO: the next tap on the map is the destination.
+  void startMoveTo() {
+    pickMoveTarget = true;
+    moveToTarget = -1;
+    moveToLine = '';
+    notifyListeners();
+  }
+
+  void _confirmMoveTo(int id) {
+    pickMoveTarget = false;
+    final Json? army = selectedOwnArmy;
+    if (army == null) {
+      moveToLine = arabic ? 'اختار جيش الأول' : 'Pick an army first';
+      notifyListeners();
+      return;
+    }
+    final Json preview = _call('movepreview', <String, dynamic>{
+      'army': army['id'],
+      'province': id,
+    });
+    final Json answer = _applyOrder('move', <String, dynamic>{
+      'army': army['id'],
+      'province': id,
+    });
+    moveToTarget = id;
+    final int strength = (army['strength'] as num?)?.toInt() ?? 0;
+    final Object? turns = preview['turns'] ?? preview['months'];
+    moveToLine = arabic
+        ? 'نقل $strength وحدة ($strength)'
+        : 'Move $strength units ($strength)';
+    if (turns is num) {
+      moveToLine = arabic
+          ? '$moveToLine · $turns تيرن'
+          : '$moveToLine · $turns turns';
+    }
+    if (answer['accepted'] == false) {
+      moveToLine = arabic ? 'مش قادر يوصل' : 'Cannot reach it';
+    }
+    notifyListeners();
+  }
+
+  /// A decree from the MORE panel: festival, assimilate, the two investments,
+  /// plunder, genocide or abandoning the province.
+  void decree(String verb) {
+    if (provinceCard == null || resolvingTurn) return;
+    final Json answer = _applyOrder(verb, <String, dynamic>{'province': selectedProvince});
+    if (answer['accepted'] == true) {
+      message = arabic ? 'اتنفذ الأمر' : 'Order given';
+    }
+    notifyListeners();
+  }
+
+  /// Recruit: pay now, train over the next months, optionally march on when ready.
+  void orderRecruit(int strength, {bool marchOn = false}) {
+    if (provinceCard == null || resolvingTurn) return;
+    final Json answer = _applyOrder('recruitq', <String, dynamic>{
+      'province': selectedProvince,
+      'strength': strength,
+      'moveTo': marchOn && moveToTarget >= 0 ? moveToTarget : -1,
+    });
+    if (answer['accepted'] == true) {
+      message = arabic ? 'بدأ التجنيد' : 'Recruitment started';
+    }
+    notifyListeners();
+  }
+
+  void cancelRecruitHere() {
+    if (provinceCard == null || resolvingTurn) return;
+    final Json answer =
+        _applyOrder('cancelrecruit', <String, dynamic>{'province': selectedProvince});
+    if (answer['accepted'] == true) {
+      message = arabic ? 'اتلغى التجنيد' : 'Recruitment cancelled';
+    }
+    notifyListeners();
+  }
+
+  void genocideHere() => decree('genocide');
 
   /// A tap on the map at world zoom names a nation, not a province.
   void openCountryById(int nationId) {
@@ -383,6 +510,10 @@ class GameController extends ChangeNotifier {
   void closeCards() {
     panel = null;
     menuOpen = false;
+    actionBarOpen = false;
+    ordersOpen = false;
+    recruitOpen = false;
+    pickMoveTarget = false;
     provinceCard = null;
     countryCard = null;
     armyCard = null;

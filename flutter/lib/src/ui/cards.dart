@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../bridge/game_bridge.dart' show Json;
+import '../sim/economy/buildings.dart';
 import 'army_arabic.dart';
 import 'game_controller.dart';
 import 'screens.dart';
@@ -560,6 +561,10 @@ class CountryCard extends StatelessWidget {
                 value:
                     '${card['provinces'] ?? 0} · ${text.pick('عندنا', 'ours')} ${card['mine'] ?? 0}',
               ),
+              _Figure(
+                icon: Icons.flag,
+                value: '${text.pick('كور', 'CORES')} ${card['cores'] ?? 0}',
+              ),
               _Figure(icon: Icons.shield, value: '${power['army'] ?? 0}'),
               _Figure(
                 icon: Icons.account_balance,
@@ -802,6 +807,391 @@ class WarSheet extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 10),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+Widget _section(String title) {
+  return Padding(
+    padding: const EdgeInsets.only(top: 10, bottom: 6),
+    child: Row(
+      children: <Widget>[
+        Text(
+          title,
+          style: ink(11, weight: FontWeight.w700, color: kAccent),
+        ),
+        const SizedBox(width: 8),
+        const Expanded(child: Divider(color: Color(0xFF3A3226), height: 1)),
+      ],
+    ),
+  );
+}
+
+/// The bar that appears along the bottom when the province is not yours, in the
+/// order the reference puts it: MOVE, RECRUIT, MORE, MOVE TO, GENOCIDE, with the
+/// owner and its cores written underneath.
+class ProvinceActionBar extends StatelessWidget {
+  const ProvinceActionBar({
+    super.key,
+    required this.controller,
+    required this.text,
+  });
+  final GameController controller;
+  final L text;
+
+  @override
+  Widget build(BuildContext context) {
+    final Json card = controller.provinceCard ?? <String, dynamic>{};
+    final bool busy = controller.resolvingTurn;
+    final String owner = '${card['ownerName'] ?? card['ownerTag'] ?? ''}';
+    final int cores = (card['ownerCores'] as num?)?.toInt() ?? 0;
+    final List<(String, bool, VoidCallback)> buttons = <(String, bool, VoidCallback)>[
+      (text.pick('تحريك', 'MOVE'), !busy && controller.canMoveHere, controller.moveHere),
+      (text.pick('تجنيد', 'RECRUIT'), !busy, controller.openRecruit),
+      (text.pick('المزيد', 'MORE'), true, controller.openOrders),
+      (text.pick('تنقل إلى', 'MOVE TO'), !busy, controller.startMoveTo),
+      (text.pick('إبادة', 'GENOCIDE'), !busy, controller.genocideHere),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: kPanel,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF3A3226)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Color(0x66000000), blurRadius: 16, offset: Offset(0, -4)),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              for (int i = 0; i < buttons.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: _BarButton(
+                    label: buttons[i].$1,
+                    enabled: buttons[i].$2,
+                    onTap: buttons[i].$3,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            owner.isEmpty
+                ? ''
+                : (cores > 0 ? '$owner · ${text.pick('كور', 'CORES')} $cores' : owner),
+            style: ink(11, color: kInkDim),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarButton extends StatelessWidget {
+  const _BarButton({required this.label, required this.enabled, required this.onTap});
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: enabled ? kPanelHigh : const Color(0xFF191510),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: enabled ? const Color(0xFF6B5A38) : const Color(0xFF241F18),
+          ),
+        ),
+        child: Text(
+          label,
+          style: ink(12, weight: FontWeight.w700, color: enabled ? kInk : kInkDim),
+        ),
+      ),
+    );
+  }
+}
+
+/// MORE: the scrolling province panel, sectioned the way the reference sections
+/// it. Every row is an order the engine really takes, with its price and effect.
+class ProvinceOrdersSheet extends StatelessWidget {
+  const ProvinceOrdersSheet({
+    super.key,
+    required this.controller,
+    required this.text,
+  });
+  final GameController controller;
+  final L text;
+
+  @override
+  Widget build(BuildContext context) {
+    final Json card = controller.provinceCard ?? <String, dynamic>{};
+    final List<Json> decrees =
+        ((card['decrees'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
+    final bool busy = controller.resolvingTurn;
+    final bool mine = controller.provinceIsMine;
+    final List<(String, bool, String, VoidCallback)> buildings =
+        <(String, bool, String, VoidCallback)>[
+      (
+        text.pick('ابنِ الكل', 'BUILD ALL'),
+        !busy && mine,
+        text.pick('مصنع في كل محافظة تخصك', 'A factory in every province you hold'),
+        () => controller.order('batchbuild', <String, dynamic>{'kind': BuildingKind.civilianFactory}),
+      ),
+      (
+        text.pick('تحصين', 'FORTRESS'),
+        !busy && mine,
+        '${text.pick('تحصين', 'fortification')} ${card['fortification'] ?? 0}',
+        () => controller.order('fort', <String, dynamic>{'province': card['province']}),
+      ),
+      for (final BuildingSpec spec in Buildings.all)
+        (
+          spec.nameArabic,
+          !busy && mine && card['building'] == 'Nothing',
+          '${spec.cost} · ${spec.months} ${text.pick('شهر', 'months')} · ${_effectWords(spec, text)}',
+          () => controller.order('build', <String, dynamic>{
+            'province': card['province'],
+            'kind': spec.kind,
+          }),
+        ),
+    ];
+    String decreeLabel(String id) {
+      switch (id) {
+        case 'festival':
+          return text.pick('مهرجان', 'FESTIVAL');
+        case 'assimilate':
+          return text.pick('استيعاب', 'ASSIMILATE');
+        case 'investEconomy':
+          return text.pick('استثمار اقتصادي', 'INVEST (ECONOMY)');
+        case 'investInfrastructure':
+          return text.pick('استثمار بنية تحتية', 'INVEST (INFRASTRUCTURE)');
+        case 'plunder':
+          return text.pick('نهب', 'PLUNDER');
+        case 'genocide':
+          return text.pick('إبادة', 'GENOCIDE');
+        case 'abandon':
+          return text.pick('ترك المحافظة', 'ABANDON');
+        default:
+          return id;
+      }
+    }
+
+    return _Sheet(
+      closeLabel: text.close,
+      onClose: controller.closeOrders,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '${card['title'] ?? ''}',
+            style: ink(15, weight: FontWeight.w700),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 8),
+          _section(text.pick('مباني', 'BUILDINGS')),
+          for (final (String, bool, String, VoidCallback) row in buildings)
+            _CardButton(
+              label: row.$1,
+              effect: row.$3,
+              enabled: row.$2,
+              hint: row.$2 ? '' : text.pick('مش متاح دلوقتي', 'Not available now'),
+              onTap: row.$4,
+            ),
+          _section(text.pick('مراسيم', 'DECREES')),
+          for (final Json decree in decrees)
+            _CardButton(
+              label: decreeLabel('${decree['id']}'),
+              effect: _decreeEffect(decree, text),
+              enabled: !busy && decree['enabled'] == true,
+              hint: text.pick('مش متاح دلوقتي', 'Not available now'),
+              onTap: () => controller.decree(_decreeVerb('${decree['id']}')),
+            ),
+          _section(text.pick('الجيش', 'ARMY')),
+          _CardButton(
+            label: text.pick('تجنيد', 'CONSCRIPT'),
+            effect: text.pick('جيش يتدرّب على مدى شهور', 'Troops trained over months'),
+            enabled: !busy && mine,
+            hint: '',
+            onTap: controller.openRecruit,
+          ),
+          _CardButton(
+            label: text.pick('تسريح الجيش', 'DISBAND ARMY'),
+            effect: '',
+            enabled: !busy && controller.armies.any((Json a) => a['province'] == card['province'] && a['mine'] == true),
+            hint: text.pick('مفيش جيش هنا', 'No army here'),
+            onTap: () {
+              for (final Json army in controller.armies) {
+                if (army['province'] == card['province'] && army['mine'] == true) {
+                  controller.order('disband', <String, dynamic>{'army': army['id']});
+                  return;
+                }
+              }
+            },
+          ),
+          _CardButton(
+            label: text.pick('نهب', 'PLUNDER'),
+            effect: '',
+            enabled: !busy && decrees.any((Json d) => d['id'] == 'plunder' && d['enabled'] == true),
+            hint: text.pick('لازم تكون محتل المحافظة', 'You have to hold it by force'),
+            onTap: () => controller.decree('plunder'),
+          ),
+          _section(text.pick('المحافظة', 'PROVINCE')),
+          _CardButton(
+            label: text.pick('ترك المحافظة', 'ABANDON'),
+            effect: '',
+            enabled: !busy && decrees.any((Json d) => d['id'] == 'abandon' && d['enabled'] == true),
+            hint: text.pick('مش متاح دلوقتي', 'Not available now'),
+            onTap: () => controller.decree('abandonp'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _decreeVerb(String id) {
+    switch (id) {
+      case 'investEconomy':
+        return 'investeconomy';
+      case 'investInfrastructure':
+        return 'investinfra';
+      case 'abandon':
+        return 'abandonp';
+      default:
+        return id;
+    }
+  }
+
+  static String _decreeEffect(Json decree, L text) {
+    final int cost = (decree['cost'] as num?)?.toInt() ?? 0;
+    final int effect = (decree['effect'] as num?)?.toInt() ?? 0;
+    final String money = cost > 0 ? '$cost' : text.pick('ببلاش', 'free');
+    return '$money · ${effect >= 0 ? '+' : ''}$effect';
+  }
+
+  static String _effectWords(BuildingSpec spec, L text) {
+    final List<String> parts = <String>[];
+    if (spec.food != 0) parts.add('${text.pick('أكل', 'food')} +${spec.food}');
+    if (spec.water != 0) parts.add('${text.pick('مياه', 'water')} +${spec.water}');
+    if (spec.goods != 0) parts.add('${text.pick('بضائع', 'goods')} +${spec.goods}');
+    if (spec.weapons != 0) parts.add('${text.pick('سلاح', 'weapons')} +${spec.weapons}');
+    if (spec.trade != 0) parts.add('${text.pick('تجارة', 'trade')} +${spec.trade}');
+    if (spec.defense != 0) parts.add('${text.pick('دفاع', 'defence')} +${spec.defense}');
+    if (spec.movement != 0) parts.add('${text.pick('حركة', 'movement')} +${spec.movement}');
+    if (spec.tax != 0) parts.add('${text.pick('ضرائب', 'tax')} +${spec.tax}');
+    return parts.join(' · ');
+  }
+}
+
+/// RECRUIT: the conscript row with what it costs, then the order in progress
+/// with how many of them are ready and how many turns are left.
+class RecruitSheet extends StatelessWidget {
+  const RecruitSheet({
+    super.key,
+    required this.controller,
+    required this.text,
+    required this.marchOn,
+    required this.onMarchOn,
+  });
+  final GameController controller;
+  final L text;
+  final bool marchOn;
+  final ValueChanged<bool> onMarchOn;
+
+  @override
+  Widget build(BuildContext context) {
+    final Json card = controller.provinceCard ?? <String, dynamic>{};
+    final Json? order = card['recruitOrder'] is Json ? card['recruitOrder'] as Json : null;
+    final bool busy = controller.resolvingTurn;
+    final int target = (order?['target'] as num?)?.toInt() ?? 100;
+    final int ready = (order?['ready'] as num?)?.toInt() ?? 0;
+    final int turns = (order?['turnsLeft'] as num?)?.toInt() ?? 0;
+    final int cost = (order?['cost'] as num?)?.toInt() ?? 0;
+    final double progress = target <= 0 ? 0 : (ready / target).clamp(0, 1).toDouble();
+    return _Sheet(
+      closeLabel: text.close,
+      onClose: controller.closeOrders,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '${card['title'] ?? ''}',
+            style: ink(15, weight: FontWeight.w700),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 8),
+          _Row(
+            label: text.pick('تجنيد', 'CONSCRIPT'),
+            value: '$target · $cost',
+            accent: order == null,
+          ),
+          const SizedBox(height: 6),
+          GestureDetector(
+            onTap: () => onMarchOn(!marchOn),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  marchOn ? Icons.check_box : Icons.check_box_outline_blank,
+                  size: 16,
+                  color: marchOn ? kAccent : kInkDim,
+                ),
+                const SizedBox(width: 6),
+                Text(text.pick('جنّد وتحرّك', 'Recruit and move'), style: ink(12)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (order == null)
+            _CardButton(
+              label: text.pick('ابدأ التجنيد', 'START RECRUITMENT'),
+              effect: '$cost · $target',
+              enabled: !busy,
+              hint: '',
+              onTap: () => controller.orderRecruit(target, marchOn: marchOn),
+            )
+          else ...<Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 10,
+                backgroundColor: const Color(0xFF191510),
+                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF3E7D3A)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$ready / $target · $turns ${text.pick('تيرن', 'turns')}',
+              style: ink(11, color: kInkDim),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                _SmallButton(
+                  label: text.pick('التيرن الجاي', 'NEXT TURN'),
+                  onTap: busy ? null : controller.nextMonth,
+                ),
+                const SizedBox(width: 8),
+                _SmallButton(
+                  label: text.pick('تسريح', 'DISBAND'),
+                  onTap: busy ? null : controller.cancelRecruitHere,
+                ),
+              ],
+            ),
           ],
         ],
       ),
