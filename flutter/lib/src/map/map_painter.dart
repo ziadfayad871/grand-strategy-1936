@@ -965,14 +965,9 @@ class MapPainter extends CustomPainter {
     _paintFillsInto(canvas, worldRect, pixelsPerWorld);
     _paintBorders(canvas, pixelsPerWorld);
     canvas.restore();
-    // names are laid out in screen pixels, so the image is read as a screen of
-    // its own: the same scale, offset so the recorded ground starts at its corner
-    final MapViewport labelView = MapViewport()
-      ..viewport = imageSize
-      ..scale = pixelsPerWorld
-      ..x = -worldRect.left * pixelsPerWorld
-      ..y = -worldRect.top * pixelsPerWorld;
-    _paintLabels(canvas, imageSize, at: labelView);
+    // Names are not part of the image. They are laid out in screen pixels and
+    // drawn on the frame itself, so they stay sharp while the ground is coarse
+    // during a pinch, and they never land twice at two different scales.
   }
 
   /// Roughly how many provinces are on screen: the share of the world the window
