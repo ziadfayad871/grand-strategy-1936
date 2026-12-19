@@ -97,6 +97,12 @@ class MapBackdropCache {
   Rect get world => _world;
 
   static const double _zoomTolerance = 0.06;
+
+  /// While a pinch is in progress the cached ground is stretched a little
+  /// further instead of being redrawn every frame: a fifth of a zoom step is
+  /// invisible on a flat fill, and it turns a rebuild per frame into a rebuild
+  /// every few frames. The sharp redraw lands as soon as the fingers stop.
+  static const double _gestureZoomTolerance = 0.45;
   static const double _margin = 0.35;
   static const double _pixelCap = 3072;
 
@@ -111,11 +117,12 @@ class MapBackdropCache {
   static const int _usefulAbove = 500;
 
   bool _covers(
-      Rect viewWorld, Rect worldBounds, double scale, double dpr, int ownersId, int controllersId) {
+      Rect viewWorld, Rect worldBounds, double scale, double dpr, int ownersId, int controllersId,
+      {double tolerance = _zoomTolerance}) {
     final ui.Image? image = _image;
     if (image == null || _scale <= 0) return false;
     if (dpr != _dpr || ownersId != _owners || controllersId != _controllers) return false;
-    if ((math.log(scale / _scale)).abs() > _zoomTolerance) return false;
+    if ((math.log(scale / _scale)).abs() > tolerance) return false;
     // the window may be wider than the world when the map is pulled right back:
     // only the ground inside the world has to be covered
     final Rect need = viewWorld.intersect(worldBounds);
@@ -132,8 +139,12 @@ class MapBackdropCache {
     required Rect worldBounds,
     required void Function(Canvas canvas, Rect worldRect, double pixelsPerWorld, Size imageSize)
         paintLayer,
+    bool gesturing = false,
   }) {
-    if (_covers(viewWorld, worldBounds, scale, dpr, ownersId, controllersId)) return true;
+    if (_covers(viewWorld, worldBounds, scale, dpr, ownersId, controllersId,
+        tolerance: gesturing ? _gestureZoomTolerance : _zoomTolerance)) {
+      return true;
+    }
     final Rect want = Rect.fromLTRB(
       viewWorld.left - viewWorld.width * _margin,
       viewWorld.top - viewWorld.height * _margin,
@@ -568,6 +579,10 @@ class MapPainter extends CustomPainter {
 
   /// True where the point is on land, so a sea name can be moved off the coast.
   final bool Function(Offset world)? isLand;
+
+  /// True while a pinch is in progress, which lets the cached ground stretch
+  /// rather than being redrawn on every frame of the gesture.
+  final bool gesturing;
   final MapMode mapMode;
   final Uint8List? supplyTiers;
   final Uint8List? populationTiers;
@@ -593,6 +608,7 @@ class MapPainter extends CustomPainter {
     this.labels,
     this.backdropCache,
     this.devicePixelRatio = 1.0,
+    this.gesturing = false,
     this.isLand,
     this.mapMode = MapMode.political,
     this.supplyTiers,
@@ -800,6 +816,7 @@ class MapPainter extends CustomPainter {
           controllersId: identityHashCode(controllers),
           worldBounds: Rect.fromLTWH(0, 0, MapViewport.mapWidth, MapViewport.mapHeight),
           paintLayer: _paintLayerInto,
+          gesturing: gesturing,
         );
     if (cached) {
       final ui.Image image = cache.image!;

@@ -1,0 +1,163 @@
+// What a frame costs with the sea layer on, at the size and zoom of the phone.
+// This measures the work the app does on the CPU to build a frame (paths,
+// labels, fills). The GPU pass on a real handset is not part of a host test, so
+// the number here is a floor, not the phone's frame time.
+//
+//   flutter test test/sea_perf_benchmark_test.dart
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:imperium/src/map/map_format.dart';
+import 'package:imperium/src/map/map_painter.dart';
+import 'package:imperium/src/map/map_style.dart';
+import 'package:imperium/src/map/map_view.dart';
+import 'package:imperium/src/map/palette.dart';
+import 'package:imperium/src/map/province_map.dart';
+import 'package:imperium/src/map/sea_zones.dart';
+
+void main() {
+  test('a world-zoom frame with and without the sea layer', () {
+    SeaZoneShapes.loadFromJson(
+        File('assets/maps/sea-zones.json').readAsStringSync());
+    final String mapPath =
+        Platform.environment['AOC_MAP'] ?? 'assets/maps/world-aoc.gsmap';
+    final ProvinceMap map = MapFormat.read(File(mapPath).readAsBytesSync());
+    stdout.writeln('map: $mapPath, ${map.provinces.length} provinces');
+    final MapPalette palette = MapPalette(map);
+    final ProvincePathCache paths = ProvincePathCache(map)..warmAll();
+    final CountryOutlineCache outlines = CountryOutlineCache(map);
+    final MapStyle style = MapStyle.highContrast(map, latin: true);
+    final MapLabelCache labels = MapLabelCache();
+    final MapBackdropCache backdrop = MapBackdropCache();
+    const Size size = Size(1600, 720);
+
+    MapViewport worldView() => MapViewport()
+      ..viewport = size
+      ..centreOn(const Offset(MapViewport.mapWidth / 2, MapViewport.mapHeight / 2));
+
+    void record(MapViewport view,
+        {required bool seas, bool gesturing = false, bool labelsOn = true}) {
+      final ui.PictureRecorder recorder = ui.PictureRecorder();
+      final Canvas canvas = Canvas(recorder);
+      MapPainter(
+        map: map,
+        palette: palette,
+        view: view,
+        rasterBase: null,
+        selectedProvince: -1,
+        pathOf: paths.pathOf,
+        outlines: outlines,
+        labels: labelsOn ? labels : null,
+        style: style,
+        backdropCache: backdrop,
+        devicePixelRatio: 2,
+        seas: seas ? SeaZoneShapes.loaded : null,
+        selectedSea: -1,
+        gesturing: gesturing,
+      ).paint(canvas, size);
+      recorder.endRecording().dispose();
+    }
+
+    double average(MapViewport Function(int i) viewAt,
+        {required bool seas, bool gesturing = false, bool labelsOn = true, int runs = 30}) {
+      record(viewAt(0), seas: seas, gesturing: gesturing, labelsOn: labelsOn);
+      final Stopwatch watch = Stopwatch()..start();
+      for (int i = 0; i < runs; i++) {
+        record(viewAt(i), seas: seas, gesturing: gesturing, labelsOn: labelsOn);
+      }
+      watch.stop();
+      return watch.elapsedMicroseconds / 1000 / runs;
+    }
+
+    final MapViewport world = worldView();
+    final double stillOn = average((_) => world, seas: true);
+    final double stillOff = average((_) => world, seas: false);
+    final double panOn = average((int i) {
+      final MapViewport v = worldView();
+      v.x -= 6.0 * i;
+      v.clampToViewport();
+      return v;
+    }, seas: true);
+    final double panOff = average((int i) {
+      final MapViewport v = worldView();
+      v.x -= 6.0 * i;
+      v.clampToViewport();
+      return v;
+    }, seas: false);
+    final double zoomOn = average((int i) {
+      final MapViewport v = worldView();
+      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
+      v.clampToViewport();
+      return v;
+    }, seas: true);
+    final double zoomOff = average((int i) {
+      final MapViewport v = worldView();
+      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
+      v.clampToViewport();
+      return v;
+    }, seas: false);
+
+    final double zoomNoLabels = average((int i) {
+      final MapViewport v = worldView();
+      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
+      v.clampToViewport();
+      return v;
+    }, seas: true, labelsOn: false);
+
+    final double zoomGesture = average((int i) {
+      final MapViewport v = worldView();
+      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
+      v.clampToViewport();
+      return v;
+    }, seas: true, gesturing: true);
+
+    int zoomRebuilds({required bool gesturing}) {
+      final MapBackdropCache cache = MapBackdropCache();
+      void frame(int i) {
+        final MapViewport v = worldView();
+        v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
+        v.clampToViewport();
+        final ui.PictureRecorder recorder = ui.PictureRecorder();
+        final Canvas canvas = Canvas(recorder);
+        MapPainter(
+          map: map,
+          palette: palette,
+          view: v,
+          rasterBase: null,
+          selectedProvince: -1,
+          pathOf: paths.pathOf,
+          outlines: outlines,
+          labels: labels,
+          style: style,
+          backdropCache: cache,
+          devicePixelRatio: 2,
+          seas: SeaZoneShapes.loaded,
+          selectedSea: -1,
+          gesturing: gesturing,
+        ).paint(canvas, size);
+        recorder.endRecording().dispose();
+      }
+
+      frame(0);
+      final int before = cache.builds;
+      for (int i = 1; i <= 30; i++) {
+        frame(i);
+      }
+      return cache.builds - before;
+    }
+
+    stdout.writeln(
+        '  cache redraws over 30 pinch frames: normal ${zoomRebuilds(gesturing: false)}, pinching ${zoomRebuilds(gesturing: true)}');
+
+    stdout.writeln('host frame build, 1600x720 at world zoom, 1364 provinces:');
+    stdout.writeln('  still  sea on ${stillOn.toStringAsFixed(2)} ms   off ${stillOff.toStringAsFixed(2)} ms   sea layer ${(stillOn - stillOff).toStringAsFixed(2)} ms');
+    stdout.writeln('  pan    sea on ${panOn.toStringAsFixed(2)} ms   off ${panOff.toStringAsFixed(2)} ms');
+    stdout.writeln('  zoom   sea on ${zoomOn.toStringAsFixed(2)} ms   off ${zoomOff.toStringAsFixed(2)} ms');
+    stdout.writeln('  zoom while pinching, sea on ${zoomGesture.toStringAsFixed(2)} ms');
+    stdout.writeln('  zoom with no labels at all ${zoomNoLabels.toStringAsFixed(2)} ms');
+    expect(stillOn, greaterThan(0));
+  });
+}

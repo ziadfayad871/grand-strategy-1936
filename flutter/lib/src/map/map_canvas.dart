@@ -108,6 +108,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
   // the fingers when it started. details.scale is cumulative, so multiplying the
   // running scale by it compounds and the zoom runs away from the fingers.
   double _gestureScale = 1;
+  bool _gesturing = false;
   Offset _gestureAnchorWorld = Offset.zero;
 
   static const double _flingFriction = 4.5;
@@ -296,13 +297,17 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
         onDoubleTapDown: (TapDownDetails details) => _lastDoubleTap = details.localPosition,
         onDoubleTap: _handleDoubleTap,
         onScaleStart: (ScaleStartDetails details) {
+          _gesturing = true;
           // a new gesture takes over from a fling or a zoom already in flight
           _flinging = false;
           _zooming = false;
           _gestureScale = view.scale;
           _gestureAnchorWorld = view.screenToWorld(details.localFocalPoint);
         },
-        onScaleEnd: _startFling,
+        onScaleEnd: (ScaleEndDetails details) {
+          _gesturing = false;
+          _startFling(details);
+        },
         onScaleUpdate: (ScaleUpdateDetails details) {
           setState(() {
             // details.scale is measured from the start of the gesture, so the new
@@ -335,6 +340,7 @@ class MapCanvasState extends State<MapCanvas> with SingleTickerProviderStateMixi
               seaFleets: widget.seaFleets,
               seas: SeaZoneShapes.loaded,
               selectedSea: widget.selectedSea,
+              gesturing: _gesturing,
               highlightedFleet: widget.highlightedFleet,
               pathOf: _paths.pathOf,
               backdropCache: _backdrop,

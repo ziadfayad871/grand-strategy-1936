@@ -696,7 +696,7 @@ class SeaCard extends StatelessWidget {
           if (hasFleet) ...<Widget>[
             const SizedBox(height: 8),
             _SmallButton(
-              label: text.pick('ابحر هنا', 'Sail here'),
+              label: text.pick('أبحر هنا', 'Sail here'),
               onTap: controller.sailHere,
             ),
           ],
@@ -708,7 +708,7 @@ class SeaCard extends StatelessWidget {
               children: <Widget>[
                 for (final Json port in ports)
                   _SmallButton(
-                    label: text.pick('انزل · ${port['name'] ?? ''}', 'Put in · ${port['name'] ?? ''}'),
+                    label: text.pick('أنزل · ${port['name'] ?? ''}', 'Put in · ${port['name'] ?? ''}'),
                     onTap: hasFleet
                         ? () => controller.unloadHere((port['province'] as num).toInt())
                         : null,

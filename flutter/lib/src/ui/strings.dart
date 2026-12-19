@@ -19,7 +19,7 @@ class L {
   String get chooseCountry => pick('اختار بلدك', 'Choose your country');
   String get search => pick('دوّر', 'Search');
   String get era2026 => pick('العالم الحديث', 'Modern world');
-  String get era1936 => pick('١٩٣٦', '1936');
+  String get era1936 => pick('1936', '1936');
   String get difficulty => pick('الصعوبة', 'Difficulty');
   String get easy => pick('سهل', 'Easy');
   String get normal => pick('عادي', 'Normal');

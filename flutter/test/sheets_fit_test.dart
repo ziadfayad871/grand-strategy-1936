@@ -85,7 +85,11 @@ void main() {
   testWidgets('a province card and the coach share the map without touching', (WidgetTester tester) async {
     final GameController controller = await campaign(tester);
     controller.coach.start();
-    controller.tapProvince(2115);
+    // a province of another country: the player's own opens his country card
+    final int foreign = controller.map.provinces.indexWhere(
+      (p) => controller.map.nations[p.nationId].tag == 'SAU',
+    );
+    controller.tapProvince(foreign);
     await tester.pump();
 
     expect(find.byType(ProvinceCard), findsOneWidget);
