@@ -1067,7 +1067,7 @@ class MapPainter extends CustomPainter {
       final double py1 = (map.maxLat - province.minLat) / spanLat * MapViewport.mapHeight;
       if (px1 < left || px0 > right || py1 < top || py0 > bottom) continue;
       // a name only earns its place when the province is big enough on screen
-      if ((px1 - px0) * scale < 52 || (py1 - py0) * scale < 26) continue;
+      if ((px1 - px0) * scale < 34 || (py1 - py0) * scale < 18) continue;
       candidates.add(_ProvinceLabel(
         i,
         (px1 - px0) * scale * (py1 - py0) * scale,
