@@ -820,31 +820,73 @@ class MapPainter extends CustomPainter {
 
   /// The sea provinces: one flat water colour, the borders between them a
   /// hairline, and the open one lifted so the player can see which sea it is.
+  /// The rings are stored in degrees, so they are projected into map space the
+  /// same way the province paths are.
   void _paintSeas(Canvas canvas, double scale) {
     final SeaZoneShapes? shapes = seas;
     if (shapes == null) return;
+    final ui.Path all = _projectedSeas(shapes);
     if (selectedSea >= 0) {
+      final ui.Path one = _projectedSea(shapes, selectedSea);
       canvas.drawPath(
-        shapes.pathOfZone(selectedSea),
+        one,
         Paint()
           ..style = PaintingStyle.fill
-          ..color = const Color(0x33FFFFFF),
+          ..color = const Color(0x7AFFF3C4),
       );
       canvas.drawPath(
-        shapes.pathOfZone(selectedSea),
+        one,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2 / scale
-          ..color = const Color(0xCCBFE0FF),
+          ..strokeWidth = 3.0 / scale
+          ..color = const Color(0xFFFFE9A8),
       );
     }
     canvas.drawPath(
-      shapes.paths,
+      all,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.6 / scale
-        ..color = const Color(0x2EA8CDF0),
+        ..strokeWidth = 1.0 / scale
+        ..color = const Color(0x59BFE0FF),
     );
+  }
+
+  ui.Path? _seaAll;
+  ui.Path? _seaOne;
+  int _seaOneId = -2;
+
+  ui.Path _projectedSeas(SeaZoneShapes shapes) {
+    if (_seaAll != null) return _seaAll!;
+    _seaAll = _project(shapes, null);
+    return _seaAll!;
+  }
+
+  ui.Path _projectedSea(SeaZoneShapes shapes, int zone) {
+    if (_seaOne != null && _seaOneId == zone) return _seaOne!;
+    _seaOneId = zone;
+    _seaOne = _project(shapes, zone);
+    return _seaOne!;
+  }
+
+  ui.Path _project(SeaZoneShapes shapes, int? only) {
+    final ui.Path path = ui.Path();
+    final double w = MapViewport.mapWidth;
+    final double h = MapViewport.mapHeight;
+    final double lonSpan = map.maxLon - map.minLon;
+    final double latSpan = map.maxLat - map.minLat;
+    shapes.forEachRing(only, (List<double> ring) {
+      if (ring.length < 6) return;
+      double x = (ring[0] - map.minLon) / lonSpan * w;
+      double y = (map.maxLat - ring[1]) / latSpan * h;
+      path.moveTo(x, y);
+      for (int i = 2; i < ring.length; i += 2) {
+        x = (ring[i] - map.minLon) / lonSpan * w;
+        y = (map.maxLat - ring[i + 1]) / latSpan * h;
+        path.lineTo(x, y);
+      }
+      path.close();
+    });
+    return path;
   }
 
   /// The two boundary layers, drawn under the transform already in place: the

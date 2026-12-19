@@ -15,7 +15,7 @@ void main() {
   testWidgets('the map draws the sea provinces and lifts the open one', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(800, 360));
+    await tester.binding.setSurfaceSize(const Size(1600, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await loadArabicFont();
     SeaZoneShapes.loadFromJson(File('assets/maps/sea-zones.json').readAsStringSync());

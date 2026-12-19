@@ -222,29 +222,14 @@ class SeaZoneShapes {
     _loaded = SeaZoneShapes._(rings, bounds, waters);
   }
 
-  ui.Path? _paths;
-  ui.Path? _selectedPath;
-
-  /// Every sea province outline as one path, built once.
-  ui.Path get paths => _paths ??= _buildPath(null);
-
-  /// One sea province's outline, for the highlight.
-  ui.Path pathOfZone(int zone) => _buildPath(zone) ?? ui.Path();
-
-  ui.Path _buildPath(int? only) {
-    final ui.Path path = ui.Path();
+  /// Every ring of every zone (or of one zone), in degrees.
+  void forEachRing(int? only, void Function(List<double> ring) visit) {
     _rings.forEach((int id, List<List<double>> rings) {
       if (only != null && id != only) return;
       for (final List<double> ring in rings) {
-        if (ring.length < 6) continue;
-        path.moveTo(ring[0], ring[1]);
-        for (int i = 2; i < ring.length; i += 2) {
-          path.lineTo(ring[i], ring[i + 1]);
-        }
-        path.close();
+        visit(ring);
       }
     });
-    return path;
   }
 
   /// The named water a sea province belongs to.
