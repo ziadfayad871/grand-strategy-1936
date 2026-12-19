@@ -25,6 +25,28 @@ const Map<String, String> kReligionArabic = <String, String>{
   'Others': 'أخرى',
 };
 
+/// The engine writes some faiths in lower case and with a bare count, so the
+/// lookup ignores case and knows the plurals it uses.
+String _religionName(String raw) {
+  final String key = raw.trim();
+  final String? exact = kReligionArabic[key];
+  if (exact != null) return exact;
+  final String lower = key.toLowerCase();
+  for (final MapEntry<String, String> e in kReligionArabic.entries) {
+    if (e.key.toLowerCase() == lower) return e.value;
+  }
+  const Map<String, String> extra = <String, String>{
+    'other': 'أخرى',
+    'others': 'أخرى',
+    'faiths': 'أديان أخرى',
+    'folk religion': 'ديانات شعبية',
+    'irreligion': 'بلا دين',
+    'no religion': 'بلا دين',
+    'spiritism': 'روحانية',
+  };
+  return extra[lower] ?? key;
+}
+
 /// "Muslims 90% · Christians 10%" -> "مسلمون 90% · مسيحيون 10%", with each
 /// figure embedded left-to-right so Arabic does not push the % in front of it.
 String religionLineArabic(String raw, bool arabic) {
@@ -35,12 +57,12 @@ String religionLineArabic(String raw, bool arabic) {
     if (trimmed.isEmpty) continue;
     final RegExpMatch? match = RegExp(r'^(.*?)\s+(\d+)%$').firstMatch(trimmed);
     if (match == null) {
-      parts.add(kReligionArabic[trimmed] ?? trimmed);
+      parts.add(_religionName(trimmed));
       continue;
     }
     final String name = match.group(1)!;
     parts.add(
-      '${kReligionArabic[name] ?? name} \u202A${match.group(2)}%\u202C',
+      '${_religionName(name)} \u202A${match.group(2)}%\u202C',
     );
   }
   return parts.join(' · ');
@@ -320,7 +342,7 @@ class _ProvinceEconomyLine extends StatelessWidget {
       'سلع ${forecast['goods']}/شهر',
       '${forecast['goods']} goods/mo',
     );
-    final String unit = text.pick('سلع/شهر', 'goods/mo');
+    final String unit = text.pick('بضائع/شهر', 'goods/mo');
     final Object? cost = forecast['factoryCost'];
     final String gain = '\u2066+${forecast['factoryGoodsGain']}\u2069 $unit';
     final String line = cost == null
@@ -559,11 +581,11 @@ class CountryCard extends StatelessWidget {
               _Figure(
                 icon: Icons.map,
                 value:
-                    '${card['provinces'] ?? 0} · ${text.pick('عندنا', 'ours')} ${card['mine'] ?? 0}',
+                    '${text.pick('عندنا', 'ours')} ${card['mine'] ?? 0} · ${text.pick('لهم', 'theirs')} ${card['provinces'] ?? 0}',
               ),
               _Figure(
                 icon: Icons.flag,
-                value: '${text.pick('كور', 'CORES')} ${card['cores'] ?? 0}',
+                value: '${text.pick('أقاليم أساسية', 'CORES')} ${card['cores'] ?? 0}',
               ),
               _Figure(icon: Icons.shield, value: '${power['army'] ?? 0}'),
               _Figure(
@@ -886,7 +908,7 @@ class ProvinceActionBar extends StatelessWidget {
           Text(
             owner.isEmpty
                 ? ''
-                : (cores > 0 ? '$owner · ${text.pick('كور', 'CORES')} $cores' : owner),
+                : (cores > 0 ? '$owner · ${text.pick('أقاليم أساسية', 'CORES')} $cores' : owner),
             style: ink(11, color: kInkDim),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -946,9 +968,9 @@ class ProvinceOrdersSheet extends StatelessWidget {
     final List<(String, bool, String, VoidCallback)> buildings =
         <(String, bool, String, VoidCallback)>[
       (
-        text.pick('ابنِ الكل', 'BUILD ALL'),
+        text.pick('بناء الكل', 'BUILD ALL'),
         !busy && mine,
-        text.pick('مصنع في كل محافظة تخصك', 'A factory in every province you hold'),
+        text.pick('مصنع في كل محافظة تملكها', 'A factory in every province you hold'),
         () => controller.order('batchbuild', <String, dynamic>{'kind': BuildingKind.civilianFactory}),
       ),
       (

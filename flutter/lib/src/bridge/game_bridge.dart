@@ -1375,7 +1375,7 @@ class GameBridge {
         player.treasury >= DiplomacySystem.propagandaCost, DiplomacySystem.propagandaCost));
     actions.add(_actionRow('tradepact', 'اتفاق تجاري', 'فتح التجارة بين البلدين', 40, !atWar,
         atWar ? 'إحنا في حرب معاهم' : null, player.treasury >= 40, 40));
-    actions.add(_actionRow('alliance', 'حلف دفاعي', 'يدخلوا معانا في حلف', 0,
+    actions.add(_actionRow('alliance', 'حلف دفاعي', 'يدخلون معك في حلف', 0,
         !atWar && !allied && relation >= 40,
         atWar
             ? 'إحنا في حرب معاهم'
