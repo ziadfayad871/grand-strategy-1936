@@ -24,40 +24,65 @@ void main(List<String> args) {
   final double east = 180;
   final int cols = ((east - west) / cell).ceil();
   final int rows = ((north - south) / cell).ceil();
-  final Uint8List land = Uint8List(cols * rows);
   stdout.writeln('grid ${cols}x$rows at ${cell}deg');
 
-  // ---- 1. the land, scanline filled from every province ring ----
+  // ---- 1. the land: a cell is land when a province's outline holds its centre ----
+  // A scanline across every ring flooded the enclosed seas (the Mediterranean,
+  // the Black Sea, the Baltic, the Caspian), so each cell is tested against the
+  // outlines themselves, with a coarse tile index to keep it cheap.
+  const double tile = 5.0;
+  final int tileCols = ((east - west) / tile).ceil();
+  final int tileRows = ((north - south) / tile).ceil();
+  final List<List<ProvinceDefinition>> byTile =
+      List<List<ProvinceDefinition>>.generate(tileCols * tileRows, (_) => <ProvinceDefinition>[]);
   for (final ProvinceDefinition p in map.provinces) {
-    final int r0 = math.max(0, ((p.minLat - south) / cell).floor());
-    final int r1 = math.min(rows - 1, ((p.maxLat - south) / cell).ceil());
+    final int c0 = math.max(0, ((p.minLon - west) / tile).floor());
+    final int c1 = math.min(tileCols - 1, ((p.maxLon - west) / tile).floor());
+    final int r0 = math.max(0, ((p.minLat - south) / tile).floor());
+    final int r1 = math.min(tileRows - 1, ((p.maxLat - south) / tile).floor());
     for (int r = r0; r <= r1; r++) {
-      final double lat = south + (r + 0.5) * cell;
-      final List<double> crossings = <double>[];
-      for (int ring = 0; ring < p.ringStart.length; ring++) {
-        final int start = p.ringStart[ring] * 2;
-        final int count = p.ringLength[ring];
-        if (count < 3) continue;
-        for (int i = 0, j = count - 1; i < count; j = i++) {
-          final double yi = p.points[start + i * 2 + 1];
-          final double yj = p.points[start + j * 2 + 1];
-          if ((yi > lat) == (yj > lat)) continue;
-          final double xi = p.points[start + i * 2];
-          final double xj = p.points[start + j * 2];
-          crossings.add(xi + (lat - yi) * (xj - xi) / (yj - yi));
+      for (int c = c0; c <= c1; c++) {
+        byTile[r * tileCols + c].add(p);
+      }
+    }
+  }
+  bool insideProvince(ProvinceDefinition p, double lon, double lat) {
+    if (lon < p.minLon || lon > p.maxLon || lat < p.minLat || lat > p.maxLat) return false;
+    for (int r = 0; r < p.ringStart.length; r++) {
+      final int start = p.ringStart[r] * 2;
+      final int count = p.ringLength[r];
+      bool inside = false;
+      for (int i = 0, j = count - 1; i < count; j = i++) {
+        final double xi = p.points[start + i * 2], yi = p.points[start + i * 2 + 1];
+        final double xj = p.points[start + j * 2], yj = p.points[start + j * 2 + 1];
+        if ((yi > lat) != (yj > lat) && lon < xi + (lat - yi) * (xj - xi) / (yj - yi)) {
+          inside = !inside;
         }
       }
-      if (crossings.isEmpty) continue;
-      crossings.sort();
-      for (int k = 0; k + 1 < crossings.length; k += 2) {
-        final int from = math.max(0, ((crossings[k] - west) / cell).floor());
-        final int to = math.min(cols - 1, ((crossings[k + 1] - west) / cell).ceil());
-        for (int c = from; c <= to; c++) {
+      if (inside) return true;
+    }
+    return false;
+  }
+  final Uint8List land = Uint8List(cols * rows);
+  for (int r = 0; r < rows; r++) {
+    final double lat = south + (r + 0.5) * cell;
+    final int tr = ((lat - south) / tile).floor().clamp(0, tileRows - 1);
+    for (int c = 0; c < cols; c++) {
+      final double lon = west + (c + 0.5) * cell;
+      final int tc = ((lon - west) / tile).floor().clamp(0, tileCols - 1);
+      for (final ProvinceDefinition p in byTile[tr * tileCols + tc]) {
+        if (insideProvince(p, lon, lat)) {
           land[r * cols + c] = 1;
+          break;
         }
       }
     }
   }
+  int landCells = 0;
+  for (int i = 0; i < land.length; i++) {
+    landCells += land[i];
+  }
+  stdout.writeln('land cells $landCells of ${land.length}');
 
   // ---- 2. every water cell belongs to the nearest named water ----
   final Int16List owner = Int16List(cols * rows)..fillRange(0, cols * rows, -1);
@@ -87,8 +112,8 @@ void main(List<String> args) {
   // province does, jittered so the borders read as a chart and not as a grid,
   // and every cell goes to its nearest seed of the same water: the borders
   // between zones are the midlines between seeds.
-  final double targetDeg2 = args.length > 3 ? double.parse(args[3]) : 60.0;
-  final double spacing = math.sqrt(targetDeg2);
+  final double targetDeg2 = args.length > 3 ? double.parse(args[3]) : 90.0;
+  final double inlandDeg2 = args.length > 4 ? double.parse(args[4]) : 25.0;
   final Int32List zoneOf = Int32List(cols * rows)..fillRange(0, cols * rows, -1);
   final List<int> zoneWater = <int>[];
   final List<double> zoneLon = <double>[], zoneLat = <double>[];
@@ -101,6 +126,10 @@ void main(List<String> args) {
     cellsOfWater.putIfAbsent(w, () => <int>[]).add(i);
   }
   cellsOfWater.forEach((int water, List<int> cells) {
+    final SeaZone waterZone = SeaZones.byId(water);
+    final bool enclosed = waterZone.ocean == SeaOceans.inland ||
+        waterZone.name == 'Mediterranean';
+    final double spacing = math.sqrt(enclosed ? inlandDeg2 : targetDeg2);
     double minLon = double.infinity, minLat = double.infinity;
     double maxLon = -double.infinity, maxLat = -double.infinity;
     for (final int at in cells) {
@@ -189,7 +218,7 @@ void main(List<String> args) {
     ..clear()
     ..addAll(keptLat);
   stdout.writeln('subdivided into ${zoneWater.length} sea provinces '
-      '(target $targetDeg2 deg2, spacing ${spacing.toStringAsFixed(2)}deg)');
+      '(open water $targetDeg2 deg2, enclosed $inlandDeg2 deg2)');
 
   // ---- 3b. adjacency from shared edges ----
   final List<Set<int>> neighbours =
