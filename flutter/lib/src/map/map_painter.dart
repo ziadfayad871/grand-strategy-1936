@@ -140,6 +140,7 @@ class MapBackdropCache {
     required void Function(Canvas canvas, Rect worldRect, double pixelsPerWorld, Size imageSize)
         paintLayer,
     bool gesturing = false,
+    double resolutionScale = 1.0,
   }) {
     if (_covers(viewWorld, worldBounds, scale, dpr, ownersId, controllersId,
         tolerance: gesturing ? _gestureZoomTolerance : _zoomTolerance)) {
@@ -152,9 +153,12 @@ class MapBackdropCache {
       viewWorld.bottom + viewWorld.height * _margin,
     ).intersect(worldBounds);
     if (want.width <= 0 || want.height <= 0) return false;
-    double pixelsPerWorld = scale * dpr * supersampleFor(dpr);
+    double pixelsPerWorld = scale * dpr * supersampleFor(dpr) * resolutionScale;
     final double longest = math.max(want.width, want.height);
-    if (longest * pixelsPerWorld > _pixelCap) pixelsPerWorld = _pixelCap / longest;
+    // the cap is what keeps a cheap phone's memory in check, and it shrinks with
+    // the resolution asked for, so a build made during a pinch is truly smaller
+    final double cap = _pixelCap * resolutionScale;
+    if (longest * pixelsPerWorld > cap) pixelsPerWorld = cap / longest;
     if (pixelsPerWorld <= 0) return false;
     final int width = math.max(1, (want.width * pixelsPerWorld).ceil());
     final int height = math.max(1, (want.height * pixelsPerWorld).ceil());
@@ -817,6 +821,9 @@ class MapPainter extends CustomPainter {
           worldBounds: Rect.fromLTWH(0, 0, MapViewport.mapWidth, MapViewport.mapHeight),
           paintLayer: _paintLayerInto,
           gesturing: gesturing,
+          // a pinch is a moving picture: the ground is redrawn coarser while the
+          // fingers are down, and sharp once they stop
+          resolutionScale: gesturing ? 0.55 : 1.0,
         );
     if (cached) {
       final ui.Image image = cache.image!;

@@ -73,46 +73,21 @@ void main() {
     }
 
     final MapViewport world = worldView();
-    final double stillOn = average((_) => world, seas: true);
-    final double stillOff = average((_) => world, seas: false);
-    final double panOn = average((int i) {
-      final MapViewport v = worldView();
-      v.x -= 6.0 * i;
-      v.clampToViewport();
-      return v;
-    }, seas: true);
-    final double panOff = average((int i) {
-      final MapViewport v = worldView();
-      v.x -= 6.0 * i;
-      v.clampToViewport();
-      return v;
-    }, seas: false);
-    final double zoomOn = average((int i) {
-      final MapViewport v = worldView();
-      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
-      v.clampToViewport();
-      return v;
-    }, seas: true);
-    final double zoomOff = average((int i) {
-      final MapViewport v = worldView();
-      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
-      v.clampToViewport();
-      return v;
-    }, seas: false);
 
-    final double zoomNoLabels = average((int i) {
-      final MapViewport v = worldView();
-      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
-      v.clampToViewport();
-      return v;
-    }, seas: true, labelsOn: false);
+    // the three numbers a pinch is made of: a frame that reuses the cached
+    // ground, a frame that redraws it at full resolution, and a frame that
+    // redraws it coarser because the fingers are still down
+    double reuseCost() {
+      record(world, seas: true);
+      final Stopwatch watch = Stopwatch()..start();
+      for (int i = 0; i < 40; i++) {
+        record(world, seas: true);
+      }
+      watch.stop();
+      return watch.elapsedMicroseconds / 1000 / 40;
+    }
 
-    final double zoomGesture = average((int i) {
-      final MapViewport v = worldView();
-      v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
-      v.clampToViewport();
-      return v;
-    }, seas: true, gesturing: true);
+    final double reuse = reuseCost();
 
     int zoomRebuilds({required bool gesturing}) {
       final MapBackdropCache cache = MapBackdropCache();
@@ -152,12 +127,78 @@ void main() {
     stdout.writeln(
         '  cache redraws over 30 pinch frames: normal ${zoomRebuilds(gesturing: false)}, pinching ${zoomRebuilds(gesturing: true)}');
 
-    stdout.writeln('host frame build, 1600x720 at world zoom, 1364 provinces:');
-    stdout.writeln('  still  sea on ${stillOn.toStringAsFixed(2)} ms   off ${stillOff.toStringAsFixed(2)} ms   sea layer ${(stillOn - stillOff).toStringAsFixed(2)} ms');
-    stdout.writeln('  pan    sea on ${panOn.toStringAsFixed(2)} ms   off ${panOff.toStringAsFixed(2)} ms');
-    stdout.writeln('  zoom   sea on ${zoomOn.toStringAsFixed(2)} ms   off ${zoomOff.toStringAsFixed(2)} ms');
-    stdout.writeln('  zoom while pinching, sea on ${zoomGesture.toStringAsFixed(2)} ms');
-    stdout.writeln('  zoom with no labels at all ${zoomNoLabels.toStringAsFixed(2)} ms');
-    expect(stillOn, greaterThan(0));
+    // what one rebuild of the cached ground costs, full and coarser: the same
+    // painter the app uses, on a cold cache
+    double rebuildCost({required bool gesturing}) {
+      final MapBackdropCache cache = MapBackdropCache();
+      final MapViewport v = worldView();
+      final ui.PictureRecorder recorder = ui.PictureRecorder();
+      final Canvas canvas = Canvas(recorder);
+      final Stopwatch watch = Stopwatch()..start();
+      MapPainter(
+        map: map,
+        palette: palette,
+        view: v,
+        rasterBase: null,
+        selectedProvince: -1,
+        pathOf: paths.pathOf,
+        outlines: outlines,
+        labels: labels,
+        style: style,
+        backdropCache: cache,
+        devicePixelRatio: 2,
+        seas: SeaZoneShapes.loaded,
+        selectedSea: -1,
+        gesturing: gesturing,
+      ).paint(canvas, size);
+      watch.stop();
+      recorder.endRecording().dispose();
+      return watch.elapsedMicroseconds / 1000;
+    }
+
+    double pinchAverage({required bool gesturing}) {
+      final MapBackdropCache cache = MapBackdropCache();
+      void frame(int i) {
+        final MapViewport v = worldView();
+        v.scale = v.scale * math.pow(1.03, i + 1).toDouble();
+        v.clampToViewport();
+        final ui.PictureRecorder recorder = ui.PictureRecorder();
+        final Canvas canvas = Canvas(recorder);
+        MapPainter(
+          map: map,
+          palette: palette,
+          view: v,
+          rasterBase: null,
+          selectedProvince: -1,
+          pathOf: paths.pathOf,
+          outlines: outlines,
+          labels: labels,
+          style: style,
+          backdropCache: cache,
+          devicePixelRatio: 2,
+          seas: SeaZoneShapes.loaded,
+          selectedSea: -1,
+          gesturing: gesturing,
+        ).paint(canvas, size);
+        recorder.endRecording().dispose();
+      }
+
+      frame(0);
+      final Stopwatch watch = Stopwatch()..start();
+      for (int i = 1; i <= 30; i++) {
+        frame(i);
+      }
+      watch.stop();
+      return watch.elapsedMicroseconds / 1000 / 30;
+    }
+
+    stdout.writeln('  30-frame pinch, average per frame: before-style ${pinchAverage(gesturing: false).toStringAsFixed(1)} ms, with the fix ${pinchAverage(gesturing: true).toStringAsFixed(1)} ms');
+
+
+    stdout.writeln('1600x720, world zoom, ${map.provinces.length} provinces, sea layer on:');
+    stdout.writeln('  frame that reuses the cached ground: ${reuse.toStringAsFixed(2)} ms');
+    stdout.writeln('  frame that redraws it, full resolution: ${rebuildCost(gesturing: false).toStringAsFixed(0)} ms');
+    stdout.writeln('  frame that redraws it, coarser during a pinch: ${rebuildCost(gesturing: true).toStringAsFixed(0)} ms');
+    expect(reuse, greaterThan(0));
   });
 }
