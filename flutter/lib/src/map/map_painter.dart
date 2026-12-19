@@ -676,8 +676,18 @@ class MapPainter extends CustomPainter {
     return image;
   }
 
+  /// Set by a benchmark to print where a frame's time goes.
+  static bool debugTimings = false;
+
   @override
   void paint(Canvas canvas, Size size) {
+    final Stopwatch? clock = debugTimings ? (Stopwatch()..start()) : null;
+    void mark(String what) {
+      if (clock == null) return;
+      // ignore: avoid_print
+      print('  [frame] $what ${clock.elapsedMicroseconds / 1000} ms');
+      clock.reset();
+    }
     canvas.drawRect(Offset.zero & size, Paint()..color = Color(style.seaColor));
     canvas.drawImageRect(
       _seaTint(style.seaColor),
@@ -687,10 +697,14 @@ class MapPainter extends CustomPainter {
     );
 
     final double scale = view.scale;
+    mark('background');
     _paintVectors(canvas, size);
+    mark('vectors');
     _paintSelection(canvas, scale);
     _paintOrders(canvas);
+    mark('selection+orders');
     _paintLabels(canvas, size);
+    mark('labels');
     _paintArmies(canvas, scale);
     _paintSeaFleets(canvas, scale);
   }

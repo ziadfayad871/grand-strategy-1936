@@ -192,6 +192,17 @@ void main() {
       return watch.elapsedMicroseconds / 1000 / 30;
     }
 
+    MapPainter.debugTimings = true;
+    {
+      final MapViewport v = worldView();
+      v.scale = v.scale * 1.6;
+      v.clampToViewport();
+      record(v, seas: true, gesturing: true);
+      stdout.writeln('  --- stages of one mid-pinch frame ---');
+      record(v, seas: true, gesturing: true);
+    }
+    MapPainter.debugTimings = false;
+
     stdout.writeln('  30-frame pinch, average per frame: before-style ${pinchAverage(gesturing: false).toStringAsFixed(1)} ms, with the fix ${pinchAverage(gesturing: true).toStringAsFixed(1)} ms');
 
 
