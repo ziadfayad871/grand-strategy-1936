@@ -13,7 +13,7 @@ import 'package:imperium/src/map/province_map.dart';
 
 void main(List<String> args) {
   final String path = args.isNotEmpty ? args[0] : '../data/provinces/world-aoc.gsmap';
-  final double cell = args.length > 1 ? double.parse(args[1]) : 0.04;
+  final double cell = args.length > 1 ? double.parse(args[1]) : 0.06;
   final ProvinceMap map = MapFormat.read(File(path).readAsBytesSync());
   stdout.writeln('rebuilding ${map.provinces.length} outlines at ${cell}deg');
 
@@ -128,7 +128,10 @@ List<List<double>> _trace(ProvinceDefinition p, double cell) {
       if (to == startKey) break;
       current = to;
     }
-    if (ring.length >= 8) rings.add(_simplify(ring, cell * 0.9));
+    final List<double> simple = ring.length >= 8 ? _simplify(ring, cell * 1.4) : ring;
+    // drop the single-cell specks the tracing leaves along a broken coast
+    if (_ringArea(simple) < cell * cell * 2.5) continue;
+    rings.add(simple);
   }
   return rings;
 }
@@ -174,6 +177,15 @@ List<double> _simplify(List<double> pts, double tolerance) {
     out.add(pts[i * 2 + 1]);
   }
   return out;
+}
+
+double _ringArea(List<double> ring) {
+  double area = 0;
+  final int n = ring.length ~/ 2;
+  for (int i = 0, j = n - 1; i < n; j = i++) {
+    area += ring[j * 2] * ring[i * 2 + 1] - ring[i * 2] * ring[j * 2 + 1];
+  }
+  return (area / 2).abs();
 }
 
 List<List<double>> _simplifiedRings(ProvinceDefinition p) {

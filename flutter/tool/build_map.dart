@@ -83,7 +83,7 @@ void main(List<String> args) {
 
   // after grouping, the specks are already inside a province; this catches the
   // ones that survived on their own
-  const double speckArea = 0.004;
+  const double speckArea = 0.02;
   for (final ProvinceDefinition p in map.provinces) {
     if (p.areaDeg2 >= speckArea) continue;
     int best = -1;
@@ -160,9 +160,44 @@ void main(List<String> args) {
 
   for (final int root in roots) {
     final List<int> members = groups[root]!;
-    final ProvinceDefinition lead = members
+    final List<ProvinceDefinition> sorted = members
         .map((int id) => map.provinces[id])
-        .reduce((ProvinceDefinition a, ProvinceDefinition b) => b.areaDeg2 > a.areaDeg2 ? b : a);
+        .toList()
+      ..sort((ProvinceDefinition a, ProvinceDefinition b) => b.areaDeg2.compareTo(a.areaDeg2));
+    final NationDefinition? country =
+        map.provinces[members.first].nationId < map.nations.length
+            ? map.nations[map.provinces[members.first].nationId]
+            : null;
+    // A province named after its own country reads as a mistake on the map, so
+    // the name comes from the biggest division that is not the country's name.
+    const List<String> generic = <String>[
+      'northern', 'southern', 'eastern', 'western', 'central', 'north', 'south',
+      'east', 'west', 'upper', 'lower', 'interior', 'coastal', 'border',
+      'borders', 'region', 'province', 'district', 'department', 'state',
+    ];
+    bool isFragment(String name) {
+      final List<String> words = name
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z ]'), ' ')
+          .split(' ')
+          .where((String w) => w.isNotEmpty)
+          .toList();
+      if (words.isEmpty) return true;
+      return words.every(generic.contains);
+    }
+
+    bool sameCountry(ProvinceDefinition p) =>
+        country != null &&
+        (p.name.toLowerCase() == country.name.toLowerCase() ||
+            (country.nameArabic.isNotEmpty && p.nameArabic == country.nameArabic));
+
+    ProvinceDefinition lead = sorted.first;
+    for (final ProvinceDefinition candidate in sorted) {
+      if (sameCountry(candidate) || isFragment(candidate.name)) continue;
+      lead = candidate;
+      break;
+    }
+    final bool nameless = sameCountry(lead) || isFragment(lead.name);
     final List<List<double>> rings = <List<double>>[];
     double minLon = double.infinity, minLat = double.infinity;
     double maxLon = -double.infinity, maxLat = -double.infinity;
@@ -229,8 +264,8 @@ void main(List<String> args) {
       ..id = merged.length
       ..nationId = lead.nationId
       ..adm1Code = lead.adm1Code
-      ..name = lead.name
-      ..nameArabic = lead.nameArabic.isNotEmpty ? lead.nameArabic : lead.name
+      ..name = nameless ? '' : lead.name
+      ..nameArabic = nameless ? '' : (lead.nameArabic.isNotEmpty ? lead.nameArabic : lead.name)
       ..centerLon = weight > 0 ? lonSum / weight : lead.centerLon
       ..centerLat = weight > 0 ? latSum / weight : lead.centerLat
       ..minLon = minLon
@@ -252,6 +287,42 @@ void main(List<String> args) {
       rootOfOld[id] = out.id;
     }
     merged.add(out);
+  }
+
+  // ---- 2b. drop the rocks ----------------------------------------------
+  // A province that is a small island with no land neighbour and almost no
+  // ground is a speck on the map, not a place to fight over.
+  final Set<int> drop = <int>{};
+  for (final ProvinceDefinition p in merged) {
+    if (p.areaDeg2 >= 0.012) continue;
+    bool hasLandNeighbour = false;
+    for (int old = 0; old < rootOfOld.length; old++) {
+      if (rootOfOld[old] != p.id) continue;
+      if (map.neighborCount(old) > 0) {
+        hasLandNeighbour = true;
+        break;
+      }
+    }
+    if (!hasLandNeighbour) drop.add(p.id);
+  }
+  if (drop.isNotEmpty) {
+    final Map<int, int> renumber = <int, int>{};
+    final List<ProvinceDefinition> kept = <ProvinceDefinition>[];
+    for (final ProvinceDefinition p in merged) {
+      if (drop.contains(p.id)) continue;
+      renumber[p.id] = kept.length;
+      p.id = kept.length;
+      kept.add(p);
+    }
+    merged
+      ..clear()
+      ..addAll(kept);
+    for (int i = 0; i < rootOfOld.length; i++) {
+      final int r = rootOfOld[i];
+      if (r < 0) continue;
+      rootOfOld[i] = renumber[r] ?? -1;
+    }
+    stdout.writeln('dropped ${drop.length} island specks');
   }
 
   // ---- 3. adjacency between the surviving provinces ---------------------
