@@ -12,7 +12,7 @@ void main() {
   testWidgets('the month report sits over the map and closes on tap', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(800, 360));
+    await tester.binding.setSurfaceSize(const Size(1600, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await loadArabicFont();
     final GameBridge bridge = GameBridge(
@@ -23,7 +23,10 @@ void main() {
     controller.coach.skip();
     controller.monthReport = <Json>[
       <String, dynamic>{'text': 'مصر احتلت مرسى مطروح من ليبيا', 'kind': 15},
-      <String, dynamic>{'text': 'معركة في السلوم: 42 خسارة', 'kind': 14},
+      <String, dynamic>{
+        'text': 'معركة في مقاطعة غباربولو: سيراليون بتهجم على ليبيريا على مدى ١٢ جولة، والخساير ١٢، وسيراليون احتلها',
+        'kind': 14,
+      },
       <String, dynamic>{'text': 'خلص بناء المصنع المدني', 'kind': 25},
     ];
     await tester.pumpWidget(

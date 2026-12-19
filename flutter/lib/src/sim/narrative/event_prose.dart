@@ -161,6 +161,15 @@ class EventProse {
     }
   }
 
+  /// A count of rounds said the way Arabic counts them: one, two, three to ten,
+  /// and eleven and up each take a different word.
+  static String rounds(int count) {
+    if (count == 1) return 'جولة واحدة';
+    if (count == 2) return 'جولتين';
+    if (count <= 10) return '${ArabicText.digits(count)} جولات';
+    return '${ArabicText.digits(count)} جولة';
+  }
+
   static String provinceName(WorldState world, int provinceId) {
     if (provinceId < 0 || provinceId >= world.provinces.length) return 'أرض مجهولة';
     final ProvinceState province = world.provinces[provinceId];
@@ -174,8 +183,8 @@ class EventProse {
     final String attackerName = attacker != null ? attacker.nameArabic : '';
     final String defenderName = defender != null ? defender.nameArabic : '';
     String text =
-        'معركة ${provinceName(world, line.provinceId)}: $attackerName بتهجم على $defenderName';
-    if (line.rounds > 1) text += ' على مدى ${ArabicText.digits(line.rounds)} جولة';
+        'معركة في ${provinceName(world, line.provinceId)}: $attackerName بتهجم على $defenderName';
+    if (line.rounds > 1) text += ' على مدى ${rounds(line.rounds)}';
     text += '، والخساير ${ArabicText.digits(line.casualties)}';
     if (line.occupations > 1) {
       final NationState? holder = world.nation(line.holder);
