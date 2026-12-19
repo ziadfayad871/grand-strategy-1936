@@ -5,12 +5,15 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
+import 'day_night.dart';
 import 'hit_test.dart';
+import 'map_layers.dart';
 import 'map_style.dart';
 import 'map_view.dart';
 import 'palette.dart';
 import 'province_definition.dart';
 import 'province_map.dart';
+import 'satellite_tiles.dart';
 import 'sea_zones.dart';
 
 /// Builds the raster base (2048 x 1024) once from the same geometry. Nothing
@@ -87,8 +90,9 @@ class MapBackdropCache {
   Rect _world = Rect.zero;
   double _scale = 0;
   double _dpr = 0;
-  int _owners = 0;
-  int _controllers = 0;
+  List<int>? _owners;
+  List<int>? _controllers;
+  int _variant = 0;
 
   /// How many times the map had to be drawn into the image. Tests read it.
   int builds = 0;
@@ -116,34 +120,53 @@ class MapBackdropCache {
   /// image would only cost more.
   static const int _usefulAbove = 500;
 
+  /// The owners are rebuilt as fresh lists from the bridge payload on every
+  /// screen rebuild, so the cache keys on their contents, not their identity.
+  static bool _sameOwners(List<int>? a, List<int>? b) =>
+      identical(a, b) || (a == null && b == null) || (a != null && b != null && listEquals(a, b));
+
   bool _covers(
-      Rect viewWorld, Rect worldBounds, double scale, double dpr, int ownersId, int controllersId,
-      {double tolerance = _zoomTolerance}) {
+      Rect viewWorld, Rect worldBounds, double scale, double dpr, List<int>? owners, List<int>? controllers,
+      {double tolerance = _zoomTolerance, int variant = 0}) {
     final ui.Image? image = _image;
     if (image == null || _scale <= 0) return false;
-    if (dpr != _dpr || ownersId != _owners || controllersId != _controllers) return false;
+    if (dpr != _dpr ||
+        variant != _variant ||
+        !_sameOwners(owners, _owners) ||
+        !_sameOwners(controllers, _controllers)) {
+      return false;
+    }
     if ((math.log(scale / _scale)).abs() > tolerance) return false;
     // the window may be wider than the world when the map is pulled right back:
     // only the ground inside the world has to be covered
     final Rect need = viewWorld.intersect(worldBounds);
     if (need.isEmpty) return false;
-    return _world.contains(need.topLeft) && _world.contains(need.bottomRight);
+    // Rect.contains excludes the right and bottom edges, and at world zoom the
+    // needed ground reaches the edge of the recorded ground exactly: without
+    // the tolerance the cache would be thrown away on every single frame.
+    const double edge = 1e-6;
+    return need.left >= _world.left - edge &&
+        need.top >= _world.top - edge &&
+        need.right <= _world.right + edge &&
+        need.bottom <= _world.bottom + edge;
   }
 
   bool ensure({
     required Rect viewWorld,
     required double scale,
     required double dpr,
-    required int ownersId,
-    required int controllersId,
+    required List<int>? owners,
+    required List<int>? controllers,
     required Rect worldBounds,
-    required void Function(Canvas canvas, Rect worldRect, double pixelsPerWorld, Size imageSize)
+    required void Function(
+            Canvas canvas, Rect worldRect, double pixelsPerWorld, double screenScale, Size imageSize)
         paintLayer,
     bool gesturing = false,
     double resolutionScale = 1.0,
+    int variant = 0,
   }) {
-    if (_covers(viewWorld, worldBounds, scale, dpr, ownersId, controllersId,
-        tolerance: gesturing ? _gestureZoomTolerance : _zoomTolerance)) {
+    if (_covers(viewWorld, worldBounds, scale, dpr, owners, controllers,
+        tolerance: gesturing ? _gestureZoomTolerance : _zoomTolerance, variant: variant)) {
       return true;
     }
     final Rect want = Rect.fromLTRB(
@@ -164,7 +187,7 @@ class MapBackdropCache {
     final int height = math.max(1, (want.height * pixelsPerWorld).ceil());
     final ui.PictureRecorder recorder = ui.PictureRecorder();
     final Canvas canvas = Canvas(recorder);
-    paintLayer(canvas, want, width / want.width, Size(width.toDouble(), height.toDouble()));
+    paintLayer(canvas, want, width / want.width, scale, Size(width.toDouble(), height.toDouble()));
     final ui.Picture picture = recorder.endRecording();
     final ui.Image image = picture.toImageSync(width, height);
     picture.dispose();
@@ -173,8 +196,9 @@ class MapBackdropCache {
     _world = want;
     _scale = scale;
     _dpr = dpr;
-    _owners = ownersId;
-    _controllers = controllersId;
+    _owners = owners == null ? null : List<int>.of(owners);
+    _controllers = controllers == null ? null : List<int>.of(controllers);
+    _variant = variant;
     builds++;
     return true;
   }
@@ -337,30 +361,59 @@ class CountryOutlineCache {
   List<CountryLabel> _labels = const <CountryLabel>[];
   Path _inner = Path();
   Path _outer = Path();
+
+  /// The internal border segments kept as raw coordinates. The dashed pen is
+  /// built from these, never by walking a Path's metrics and extracting every
+  /// dash: that walk took seconds at close zoom and is what made a redraw there
+  /// feel frozen.
+  Float32List _innerSegments = Float32List(0);
   Path? _innerDashed;
+  int _dashBucket = 0;
+  Rect? _dashCull;
 
   /// The internal borders as a dashed line, the way Age of History draws a
   /// country's own provinces: one country, many provinces, a line that does not
-  /// cut the country in half. Built once per ownership change.
-  double _dashScale = 0;
-
-  Path innerDashedFor(double scale) {
+  /// cut the country in half. Built once per ownership change and zoom bucket,
+  /// and only for the ground the window can see.
+  Path innerDashedFor(double scale, {Rect? cull}) {
+    final double safeScale = scale <= 0 ? 1 : scale;
+    // 8% steps: a dash a few percent longer reads the same, and the cached path
+    // survives every frame of a zoom without being thrown away
+    final int bucket = (math.log(safeScale) / math.log(1.08) * 1000).round();
     final Path? cached = _innerDashed;
-    if (cached != null && _dashScale == scale) return cached;
+    if (cached != null && _dashBucket == bucket && _dashCull == cull) return cached;
+    final double quant = math.pow(1.08, bucket / 1000).toDouble();
     // the dash is measured on screen, so it stays a dotted line at every zoom
-    final double dash = 5.0 / (scale <= 0 ? 1 : scale);
-    final double gap = 4.0 / (scale <= 0 ? 1 : scale);
+    final double dash = 5.0 / quant;
+    final double gap = 4.0 / quant;
+    final double period = dash + gap;
+    final Float32List segments = _innerSegments;
     final Path dashed = Path();
-    for (final ui.PathMetric metric in _inner.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        final double next = math.min(distance + dash, metric.length);
-        dashed.addPath(metric.extractPath(distance, next), Offset.zero);
-        distance = next + gap;
+    for (int i = 0; i < segments.length; i += 4) {
+      final double x1 = segments[i], y1 = segments[i + 1];
+      final double x2 = segments[i + 2], y2 = segments[i + 3];
+      if (cull != null) {
+        final double minX = x1 < x2 ? x1 : x2;
+        final double maxX = x1 > x2 ? x1 : x2;
+        final double minY = y1 < y2 ? y1 : y2;
+        final double maxY = y1 > y2 ? y1 : y2;
+        if (maxX < cull.left || minX > cull.right || maxY < cull.top || minY > cull.bottom) {
+          continue;
+        }
+      }
+      final double dx = x2 - x1, dy = y2 - y1;
+      final double length = math.sqrt(dx * dx + dy * dy);
+      if (length < 0.0001) continue;
+      final double ux = dx / length, uy = dy / length;
+      for (double distance = 0; distance < length; distance += period) {
+        final double next = math.min(distance + dash, length);
+        dashed.moveTo(x1 + ux * distance, y1 + uy * distance);
+        dashed.lineTo(x1 + ux * next, y1 + uy * next);
       }
     }
     _innerDashed = dashed;
-    _dashScale = scale;
+    _dashBucket = bucket;
+    _dashCull = cull;
     return dashed;
   }
 
@@ -368,9 +421,12 @@ class CountryOutlineCache {
     _ownersKey = owners == null ? null : List<int>.of(owners);
     _built = true;
     _innerDashed = null;
+    _dashBucket = 0;
+    _dashCull = null;
     raster.rebuild(owners);
     final Path inner = Path();
     final Path outer = Path();
+    final List<double> innerSegments = <double>[];
     for (int e = 0; e < edges.edgeCount; e++) {
       final int base = e * 4;
       final double x1 = edges.coords[base], y1 = edges.coords[base + 1];
@@ -386,9 +442,13 @@ class CountryOutlineCache {
       final Path target = left == right ? inner : outer;
       target.moveTo(x1, y1);
       target.lineTo(x2, y2);
+      if (left == right) {
+        innerSegments.addAll(<double>[x1, y1, x2, y2]);
+      }
     }
     _inner = inner;
     _outer = outer;
+    _innerSegments = Float32List.fromList(innerSegments);
 
     final Map<int, List<int>> byNation = <int, List<int>>{};
     for (int i = 0; i < map.provinces.length; i++) {
@@ -544,6 +604,48 @@ class SeaFleetToken {
   final int ships;
 }
 
+/// The sea zones projected once into map space: each zone's rings as one path,
+/// its bounds, and the path of every zone together. The painter keeps one of
+/// these per map and sea shape set, so a frame or a ground rebuild never
+/// reprojects a half thousand zones from degrees.
+class _SeaProjection {
+  _SeaProjection(this.shapes, this.map) {
+    final double w = MapViewport.mapWidth;
+    final double h = MapViewport.mapHeight;
+    final double lonSpan = map.maxLon - map.minLon;
+    final double latSpan = map.maxLat - map.minLat;
+    final ui.Path all = ui.Path();
+    shapes.forEachZone((int id) {
+      bool any = false;
+      final ui.Path path = ui.Path();
+      shapes.forEachRing(id, (List<double> ring) {
+        if (ring.length < 6) return;
+        any = true;
+        double x = (ring[0] - map.minLon) / lonSpan * w;
+        double y = (map.maxLat - ring[1]) / latSpan * h;
+        path.moveTo(x, y);
+        for (int i = 2; i < ring.length; i += 2) {
+          x = (ring[i] - map.minLon) / lonSpan * w;
+          y = (map.maxLat - ring[i + 1]) / latSpan * h;
+          path.lineTo(x, y);
+        }
+        path.close();
+      });
+      if (!any) return;
+      zones[id] = path;
+      bounds[id] = path.getBounds();
+      all.addPath(path, Offset.zero);
+    });
+    allPath = all;
+  }
+
+  final SeaZoneShapes shapes;
+  final ProvinceMap map;
+  final Map<int, ui.Path> zones = <int, ui.Path>{};
+  final Map<int, Rect> bounds = <int, Rect>{};
+  late final ui.Path allPath;
+}
+
 /// One province's claim to a name: how big it is on screen decides the order.
 class _ProvinceLabel {
   _ProvinceLabel(this.index, this.area, this.box);
@@ -575,6 +677,21 @@ class MapPainter extends CustomPainter {
   final MapLabelCache? labels;
   final MapStyle style;
   final MapBackdropCache? backdropCache;
+
+  /// The satellite ground, when it has finished loading. It is drawn from the
+  /// source picture on every frame and never baked into the cached political
+  /// layer, so a zoom keeps the terrain sharp and a ground rebuild does not pay
+  /// for resampling it.
+  final ui.Image? terrain;
+
+  /// The visible satellite tiles (real imagery) drawn over the base picture,
+  /// and the visible hillshade tiles of the terrain layer.
+  final List<MapTileDraw> satelliteTiles;
+  final List<MapTileDraw> hillshadeTiles;
+
+  /// What is switched on, and the sun when the day/night layer is on.
+  final MapLayerSettings layers;
+  final SolarPosition? sun;
 
   /// The water as sea provinces, and the one the player has open.
   final SeaZoneShapes? seas;
@@ -611,6 +728,11 @@ class MapPainter extends CustomPainter {
     this.outlines,
     this.labels,
     this.backdropCache,
+    this.terrain,
+    this.satelliteTiles = const <MapTileDraw>[],
+    this.hillshadeTiles = const <MapTileDraw>[],
+    this.layers = const MapLayerSettings(),
+    this.sun,
     this.devicePixelRatio = 1.0,
     this.gesturing = false,
     this.isLand,
@@ -637,45 +759,6 @@ class MapPainter extends CustomPainter {
   int _ownerOf(int i) => owners != null ? owners![i] : map.provinces[i].nationId;
   int _controllerOf(int i, int owner) => controllers != null ? controllers![i] : owner;
 
-  /// Each named sea gets its own faint shade, the way the reference paints its
-  /// sea provinces a shade apart from the open water. The shades are worked out
-  /// once into a small image and stretched over the map, so painting stays one
-  /// draw call per frame.
-  static final Map<int, ui.Image> _seaTintCache = <int, ui.Image>{};
-
-  static const int _seaTintCols = 128;
-  static const int _seaTintRows = 64;
-
-  static ui.Image _seaTint(int seaColor) {
-    final ui.Image? cached = _seaTintCache[seaColor];
-    if (cached != null) return cached;
-    final ui.PictureRecorder recorder = ui.PictureRecorder();
-    final Canvas canvas = Canvas(recorder);
-    final int r = (seaColor >> 16) & 0xFF;
-    final int g = (seaColor >> 8) & 0xFF;
-    final int b = seaColor & 0xFF;
-    for (int row = 0; row < _seaTintRows; row++) {
-      final double lat = 90 - (row + 0.5) / _seaTintRows * 180;
-      for (int col = 0; col < _seaTintCols; col++) {
-        final double lon = -180 + (col + 0.5) / _seaTintCols * 360;
-        final int zone = SeaZones.nearest(lon, lat);
-        // a stable shade per sea, from -9% to +9% of the water colour
-        final int step = ((zone * 2654435761) % 19) - 9;
-        int shade(int channel) {
-          final int v = channel + channel * step ~/ 100;
-          return v < 0 ? 0 : (v > 255 ? 255 : v);
-        }
-        canvas.drawRect(
-          Rect.fromLTWH(col.toDouble(), row.toDouble(), 1, 1),
-          Paint()..color = Color.fromARGB(255, shade(r), shade(g), shade(b)),
-        );
-      }
-    }
-    final ui.Image image = recorder.endRecording().toImageSync(_seaTintCols, _seaTintRows);
-    _seaTintCache[seaColor] = image;
-    return image;
-  }
-
   /// Set by a benchmark to print where a frame's time goes.
   static bool debugTimings = false;
 
@@ -688,14 +771,20 @@ class MapPainter extends CustomPainter {
       print('  [frame] $what ${clock.elapsedMicroseconds / 1000} ms');
       clock.reset();
     }
-    canvas.drawRect(Offset.zero & size, Paint()..color = Color(style.seaColor));
-    canvas.drawImageRect(
-      _seaTint(style.seaColor),
-      Rect.fromLTWH(0, 0, _seaTintCols.toDouble(), _seaTintRows.toDouble()),
-      Offset.zero & size,
-      Paint()..filterQuality = FilterQuality.low,
-    );
-
+    // The cached ground carries the sea provinces themselves, so the plain
+    // water below only shows outside the map or for the instant before the
+    // first ground image lands. With terrain underneath, the margins take the
+    // sea colour already mixed with the satellite ocean so the edge of the
+    // world does not read as a blue frame.
+    final Color backdrop = !_satelliteGround
+        ? Color(style.seaColor)
+        : Color.lerp(_terrainOcean, Color(style.seaColor), _terrainSeaAlpha)!;
+    canvas.drawRect(Offset.zero & size, Paint()..color = backdrop);
+    // Base picture first (offline fallback), then the real tiles over it, tile
+    // by tile, so the picture sharpens as tiles arrive and never goes blank.
+    if (_satelliteGround) _paintTerrain(canvas, size);
+    if (layers.satellite) _paintTileLayer(canvas, size, satelliteTiles, TileKind.imagery);
+    if (layers.terrain) _paintTileLayer(canvas, size, hillshadeTiles, TileKind.hillshade);
     final double scale = view.scale;
     mark('background');
     _paintVectors(canvas, size);
@@ -703,10 +792,90 @@ class MapPainter extends CustomPainter {
     _paintSelection(canvas, scale);
     _paintOrders(canvas);
     mark('selection+orders');
-    _paintLabels(canvas, size);
+    if (layers.labels) _paintLabels(canvas, size);
     mark('labels');
-    _paintArmies(canvas, scale);
-    _paintSeaFleets(canvas, scale);
+    if (layers.units) {
+      _paintArmies(canvas, scale);
+      _paintSeaFleets(canvas, scale);
+    }
+    if (layers.dayNight && sun != null) _paintNight(canvas, size, sun!);
+  }
+
+  /// True when the bundled satellite ground is the base the overlays sit on.
+  bool get _satelliteGround => terrain != null && layers.satellite;
+
+  /// Real Web Mercator tiles on the equirectangular map: each tile is cut into
+  /// horizontal strips and every strip is placed at the latitude its Mercator
+  /// row stands for, so north-south compression is undone and the imagery lands
+  /// on the coastlines and borders.
+  void _paintTileLayer(Canvas canvas, Size size, List<MapTileDraw> tiles, TileKind kind) {
+    if (tiles.isEmpty) return;
+    final double scale = view.scale;
+    if (scale <= 0) return;
+    final double lonSpan = map.maxLon - map.minLon;
+    final double latSpan = map.maxLat - map.minLat;
+    if (lonSpan <= 0 || latSpan <= 0) return;
+    final int z = tiles.first.key.z;
+    final int n = 1 << z;
+    const int strips = 6;
+    final Paint paint = kind == TileKind.hillshade
+        ? (Paint()
+          ..blendMode = BlendMode.overlay
+          ..color = const Color(0x70FFFFFF)
+          ..filterQuality = FilterQuality.medium
+          ..isAntiAlias = false)
+        : (Paint()
+          ..filterQuality = FilterQuality.medium
+          ..isAntiAlias = false);
+    for (final MapTileDraw tile in tiles) {
+      if (tile.key.z != z) continue;
+      final double lon0 = tile.key.x / n * 360.0 - 180.0;
+      final double lon1 = (tile.key.x + 1) / n * 360.0 - 180.0;
+      if (lon1 < map.minLon || lon0 > map.maxLon) continue;
+      final double wx0 = (lon0 - map.minLon) / lonSpan * MapViewport.mapWidth;
+      final double wx1 = (lon1 - map.minLon) / lonSpan * MapViewport.mapWidth;
+      final double sx0 = view.x + wx0 * scale;
+      final double sx1 = view.x + wx1 * scale;
+      if (sx1 < 0 || sx0 > size.width) continue;
+      final ui.Image image = tile.image;
+      final double iw = image.width.toDouble(), ih = image.height.toDouble();
+      for (int i = 0; i < strips; i++) {
+        final double f0 = i / strips, f1 = (i + 1) / strips;
+        final double latN = TileMath.tileYToLat(tile.key.y + f0, z);
+        final double latS = TileMath.tileYToLat(tile.key.y + f1, z);
+        double wy0 = (map.maxLat - latN) / latSpan * MapViewport.mapHeight;
+        double wy1 = (map.maxLat - latS) / latSpan * MapViewport.mapHeight;
+        if (wy1 < 0 || wy0 > MapViewport.mapHeight) continue;
+        if (wy0 < 0) wy0 = 0;
+        if (wy1 > MapViewport.mapHeight) wy1 = MapViewport.mapHeight;
+        final double sy0 = view.y + wy0 * scale;
+        final double sy1 = view.y + wy1 * scale;
+        if (sy1 < 0 || sy0 > size.height) continue;
+        final Rect src = Rect.fromLTRB(0, f0 * ih, iw, f1 * ih);
+        final Rect dst = Rect.fromLTRB(sx0, sy0, sx1, sy1);
+        if (dst.width <= 0.01 || dst.height <= 0.01) continue;
+        canvas.drawImageRect(image, src, dst, paint);
+      }
+    }
+  }
+
+  /// The night side of the planet for the simulation clock: a real solar
+  /// terminator, dark on the side away from the sun.
+  void _paintNight(Canvas canvas, Size size, SolarPosition at) {
+    if (view.scale <= 0) return;
+    final Path night = nightPath(map, at, mapWidth: MapViewport.mapWidth, mapHeight: MapViewport.mapHeight);
+    canvas.save();
+    canvas.translate(view.x, view.y);
+    canvas.scale(view.scale);
+    canvas.drawPath(night, Paint()..color = const Color(0x8C06101F));
+    canvas.drawPath(
+      night,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0 / view.scale
+        ..color = const Color(0x6687B9F0),
+    );
+    canvas.restore();
   }
 
   Offset _provincePoint(int id) {
@@ -821,20 +990,26 @@ class MapPainter extends CustomPainter {
 
     final Rect viewWorld = Rect.fromLTRB(left, top, right, bottom);
     final MapBackdropCache? cache = backdropCache;
-    // The province names are what costs a frame; below the zoom where they
-    // appear the vector pass is already cheaper than an image.
-    final bool worthCaching = scale >= MapViewport.provinceLabelFadeInAtScale;
+    // The whole ground is cached at every zoom: even at fit zoom the world map
+    // is thousands of provinces, and one image is a small fraction of drawing
+    // them again on every pan or pinch frame.
+    final int variant = (layers.satellite ? 1 : 0) |
+        (layers.political ? 2 : 0) |
+        (layers.provinceBorders ? 4 : 0) |
+        (layers.countryBorders ? 8 : 0) |
+        (mapMode.index << 4) |
+        ((_satelliteGround ? 1 : 0) << 8);
     final bool cached = cache != null &&
-        worthCaching &&
         cache.ensure(
           viewWorld: viewWorld,
           scale: scale,
           dpr: devicePixelRatio,
-          ownersId: identityHashCode(owners),
-          controllersId: identityHashCode(controllers),
+          owners: owners,
+          controllers: controllers,
           worldBounds: Rect.fromLTWH(0, 0, MapViewport.mapWidth, MapViewport.mapHeight),
           paintLayer: _paintLayerInto,
           gesturing: gesturing,
+          variant: variant,
           // a pinch is a moving picture: the ground is redrawn coarser while the
           // fingers are down, and sharp once they stop
           resolutionScale: gesturing ? 0.55 : 1.0,
@@ -848,93 +1023,103 @@ class MapPainter extends CustomPainter {
         Paint()..filterQuality = FilterQuality.medium,
       );
     } else {
+      _paintSeaGround(canvas, scale, viewWorld);
       _paintFillsInto(canvas, viewWorld, scale);
+      _paintBorders(canvas, scale, cull: viewWorld);
     }
 
+    // Only the open sea is drawn live; the other water is part of the ground.
     _paintSeas(canvas, scale);
-    _paintBorders(canvas, scale);
     canvas.restore();
   }
 
-  /// The sea provinces: one flat water colour, the borders between them a
-  /// hairline, and the open one lifted so the player can see which sea it is.
-  /// The rings are stored in degrees, so they are projected into map space the
-  /// same way the province paths are.
-  void _paintSeas(Canvas canvas, double scale) {
+  static _SeaProjection? _seaProjection;
+
+  static _SeaProjection _projectionFor(SeaZoneShapes shapes, ProvinceMap map) {
+    final _SeaProjection? existing = _seaProjection;
+    if (existing != null && identical(existing.shapes, shapes) && identical(existing.map, map)) {
+      return existing;
+    }
+    return _seaProjection = _SeaProjection(shapes, map);
+  }
+
+  /// Every sea province filled with its own close shade of the water colour,
+  /// then the hairlines between them. It is painted into the cached ground, so
+  /// the sea costs nothing per frame, and the tint belongs to the map instead of
+  /// sticking to the window while the map is panned.
+  void _paintSeaGround(Canvas canvas, double scale, Rect cull) {
     final SeaZoneShapes? shapes = seas;
     if (shapes == null) return;
-    final ui.Path all = _projectedSeas(shapes);
-    if (selectedSea >= 0) {
-      // an open sea is marked the way an open province is: the player's colour
-      // laid over the water, and the same gold line at the same weight
-      final ui.Path one = _projectedSea(shapes, selectedSea);
-      final List<int> player = MapPalette.playerColor;
-      canvas.drawPath(
-        one,
-        Paint()
-          ..style = PaintingStyle.fill
-          ..color = Color.fromARGB(0x59, player[0], player[1], player[2]),
-      );
-      canvas.drawPath(
-        one,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 3.0 / scale
-          ..color = const Color(MapPalette.selectionColor),
-      );
-    }
-    canvas.drawPath(
-      all,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0 / scale
-        ..color = const Color(0x1FB4D8F2),
+    final _SeaProjection projection = _projectionFor(shapes, map);
+    final Paint fill = Paint()..style = PaintingStyle.fill;
+    final Paint line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0 / scale
+      ..color = const Color(0x33B4D8F2);
+    projection.zones.forEach((int zone, ui.Path path) {
+      final Rect? box = projection.bounds[zone];
+      if (box != null && !box.overlaps(cull)) return;
+      final Color shade = _seaShade(style.seaColor, shapes.waterOf(zone), zone);
+      // Over the satellite ocean the sea provinces keep their own close
+      // shades, but as a wash so the shelf and the trenches still show.
+      fill.color = _satelliteGround ? shade.withValues(alpha: _terrainSeaAlpha) : shade;
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, line);
+    });
+  }
+
+  /// Water reads as water: a few percent either way from the sea colour, a
+  /// touch lighter in the polar water and deeper in the inland seas.
+  static Color _seaShade(int seaColor, int water, int zone) {
+    final int ocean = water >= 0 && water < SeaZones.count ? SeaZones.byId(water).ocean : SeaOceans.atlantic;
+    final int oceanStep = switch (ocean) {
+      SeaOceans.atlantic => 0,
+      SeaOceans.pacific => 2,
+      SeaOceans.indian => 1,
+      SeaOceans.arctic => 4,
+      _ => -3,
+    };
+    final int hash = (zone * 2654435761) & 0x7fffffff;
+    final int step = oceanStep + (hash % 13) - 6;
+    int shade(int channel) => (channel + channel * step ~/ 100).clamp(0, 255);
+    return Color.fromARGB(
+      255,
+      shade((seaColor >> 16) & 0xFF),
+      shade((seaColor >> 8) & 0xFF),
+      shade(seaColor & 0xFF),
     );
   }
 
-  ui.Path? _seaAll;
-  ui.Path? _seaOne;
-  int _seaOneId = -2;
-
-  ui.Path _projectedSeas(SeaZoneShapes shapes) {
-    if (_seaAll != null) return _seaAll!;
-    _seaAll = _project(shapes, null);
-    return _seaAll!;
-  }
-
-  ui.Path _projectedSea(SeaZoneShapes shapes, int zone) {
-    if (_seaOne != null && _seaOneId == zone) return _seaOne!;
-    _seaOneId = zone;
-    _seaOne = _project(shapes, zone);
-    return _seaOne!;
-  }
-
-  ui.Path _project(SeaZoneShapes shapes, int? only) {
-    final ui.Path path = ui.Path();
-    final double w = MapViewport.mapWidth;
-    final double h = MapViewport.mapHeight;
-    final double lonSpan = map.maxLon - map.minLon;
-    final double latSpan = map.maxLat - map.minLat;
-    shapes.forEachRing(only, (List<double> ring) {
-      if (ring.length < 6) return;
-      double x = (ring[0] - map.minLon) / lonSpan * w;
-      double y = (map.maxLat - ring[1]) / latSpan * h;
-      path.moveTo(x, y);
-      for (int i = 2; i < ring.length; i += 2) {
-        x = (ring[i] - map.minLon) / lonSpan * w;
-        y = (map.maxLat - ring[i + 1]) / latSpan * h;
-        path.lineTo(x, y);
-      }
-      path.close();
-    });
-    return path;
+  /// The open sea is lifted out of the water with the player's colour and a
+  /// gold line, the way an open province is marked on land.
+  void _paintSeas(Canvas canvas, double scale) {
+    final SeaZoneShapes? shapes = seas;
+    if (shapes == null || selectedSea < 0) return;
+    final _SeaProjection projection = _projectionFor(shapes, map);
+    final ui.Path? one = projection.zones[selectedSea];
+    if (one == null) return;
+    final List<int> player = MapPalette.playerColor;
+    canvas.drawPath(
+      one,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = Color.fromARGB(0x59, player[0], player[1], player[2]),
+    );
+    canvas.drawPath(
+      one,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 3.0 / scale
+        ..color = const Color(MapPalette.selectionColor),
+    );
   }
 
   /// The two boundary layers, drawn under the transform already in place: the
-  /// pens are given in screen pixels and divided by the scale, so the line keeps
-  /// its weight at every zoom.
-  void _paintBorders(Canvas canvas, double scale) {
+  /// pens are given in logical screen pixels and divided by the screen scale, so
+  /// the line keeps its weight at every zoom. The cached ground records them at
+  /// the same weight however densely the image is rasterised.
+  void _paintBorders(Canvas canvas, double scale, {Rect? cull}) {
     final CountryOutlineCache? outlineCache = outlines;
     if (outlineCache == null) return;
     final double thin = scale < MapViewport.worldZoom ? 0.8 : 1.0;
@@ -950,35 +1135,26 @@ class MapPainter extends CustomPainter {
       ..strokeWidth = countryWidth / scale
       ..color = Color(style.countryBorderColor);
     // the inside of a country is drawn dashed; the edge of it stays solid
-    canvas.drawPath(outlineCache.innerDashedFor(scale), innerPen);
-    canvas.drawPath(outlineCache.outerBorders, outerPen);
+    if (layers.provinceBorders) canvas.drawPath(outlineCache.innerDashedFor(scale, cull: cull), innerPen);
+    if (layers.countryBorders) canvas.drawPath(outlineCache.outerBorders, outerPen);
   }
 
   /// Everything that does not change between frames unless the world or the
-  /// window does: fills, borders and names. It is drawn into the cached image in
-  /// that image's own pixels, so a pan is one image and a zoom bucket change is
-  /// one redraw of this.
-  void _paintLayerInto(Canvas canvas, Rect worldRect, double pixelsPerWorld, Size imageSize) {
+  /// window does: the sea provinces, the fills and the borders. It is drawn into
+  /// the cached image in that image's own pixels, so a pan is one image and a
+  /// zoom bucket change is one redraw of this.
+  void _paintLayerInto(
+      Canvas canvas, Rect worldRect, double pixelsPerWorld, double screenScale, Size imageSize) {
     canvas.save();
     canvas.scale(pixelsPerWorld, pixelsPerWorld);
     canvas.translate(-worldRect.left, -worldRect.top);
+    _paintSeaGround(canvas, screenScale, worldRect);
     _paintFillsInto(canvas, worldRect, pixelsPerWorld);
-    _paintBorders(canvas, pixelsPerWorld);
+    _paintBorders(canvas, screenScale, cull: worldRect);
     canvas.restore();
     // Names are not part of the image. They are laid out in screen pixels and
     // drawn on the frame itself, so they stay sharp while the ground is coarse
     // during a pinch, and they never land twice at two different scales.
-  }
-
-  /// Roughly how many provinces are on screen: the share of the world the window
-  /// covers, times the provinces in it. It decides whether an image is worth
-  /// more than drawing them.
-  int _visibleProvinceEstimate(Rect viewWorld) {
-    final Rect world = Rect.fromLTWH(0, 0, MapViewport.mapWidth, MapViewport.mapHeight);
-    final Rect on = viewWorld.intersect(world);
-    if (on.width <= 0 || on.height <= 0) return 0;
-    final double share = (on.width * on.height / (world.width * world.height)).clamp(0.0, 1.0);
-    return (share * map.provinces.length).round();
   }
 
   /// The colour a province takes under the map mode on screen.
@@ -1018,9 +1194,15 @@ class MapPainter extends CustomPainter {
   /// cached image, so it takes the ground it must cover and the scale that
   /// decides which specks are too small to draw.
   void _paintFillsInto(Canvas canvas, Rect cull, double pixelsPerWorld) {
+    if (mapMode == MapMode.political && !layers.political) return;
     final double spanLon = map.maxLon - map.minLon;
     final double spanLat = map.maxLat - map.minLat;
     final Paint fill = Paint()..style = PaintingStyle.fill;
+    // With satellite ground underneath the political colour is a wash and the
+    // terrain reads through it; a heat map stays heavier so the numbers win.
+    final double alpha = !_satelliteGround
+        ? 1.0
+        : (mapMode == MapMode.political ? style.terrainFillAlpha : 0.76);
     for (int i = 0; i < map.provinces.length; i++) {
       final ProvinceDefinition province = map.provinces[i];
       final double px0 = (province.minLon - map.minLon) / spanLon * MapViewport.mapWidth;
@@ -1034,7 +1216,8 @@ class MapPainter extends CustomPainter {
       final int owner = _ownerOf(i);
       final int controller = _controllerOf(i, owner);
       final Path path = pathOf(i);
-      fill.color = _fillFor(i, owner);
+      final Color colour = _fillFor(i, owner);
+      fill.color = alpha >= 1.0 ? colour : colour.withValues(alpha: colour.a * alpha);
       canvas.drawPath(path, fill);
       if (controller != owner && controller > 0) {
         fill.color = Color(palette.nationColor[controller]).withValues(alpha: 0.35);
@@ -1058,6 +1241,47 @@ class MapPainter extends CustomPainter {
         ..color = const Color(MapPalette.selectionColor),
     );
     canvas.restore();
+  }
+
+  /// Average ocean colour of the bundled satellite picture, so the water drawn
+  /// by the map and the water in the picture can be mixed to the same shade.
+  static const Color _terrainOcean = Color(0xFF27375E);
+
+  /// How strongly the map's own sea colour washes over the satellite ocean.
+  static const double _terrainSeaAlpha = 0.18;
+
+  /// Draws the satellite ground for the part of the world the map file covers.
+  /// The table is equirectangular (-180..180 across, 90..-90 down) and the map
+  /// is the same linear projection over its own bounds, so the source rectangle
+  /// is read straight from the bounds and lands on the provinces underneath.
+  void _paintTerrain(Canvas canvas, Size size) {
+    final ui.Image? image = terrain;
+    final double scale = view.scale;
+    if (image == null || scale <= 0) return;
+    final double lonSpan = map.maxLon - map.minLon;
+    final double latSpan = map.maxLat - map.minLat;
+    if (lonSpan <= 0 || latSpan <= 0) return;
+    final Rect source = Rect.fromLTRB(
+      (map.minLon + 180.0) / 360.0 * image.width,
+      (90.0 - map.maxLat) / 180.0 * image.height,
+      (map.maxLon + 180.0) / 360.0 * image.width,
+      (90.0 - map.minLat) / 180.0 * image.height,
+    );
+    final Rect destination = Rect.fromLTRB(
+      view.x,
+      view.y,
+      view.x + MapViewport.mapWidth * scale,
+      view.y + MapViewport.mapHeight * scale,
+    );
+    if (!destination.overlaps(Offset.zero & size)) return;
+    canvas.drawImageRect(
+      image,
+      source,
+      destination,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..isAntiAlias = false,
+    );
   }
 
   /// Names on the map. The country name is drawn large and spread across the
@@ -1181,7 +1405,9 @@ class MapPainter extends CustomPainter {
             ? view.project(zone.lon, zone.lat, map)
             : cache.seaAnchor(zone, map, isLand!);
         if (centre.dx < left || centre.dx > right || centre.dy < top || centre.dy > bottom) continue;
-        final TextPainter painter = cache.painter(zone.nameArabic, country: false, style: style, sea: true);
+        final String seaName = style.latinNames ? zone.name : zone.nameArabic;
+        if (seaName.isEmpty) continue;
+        final TextPainter painter = cache.painter(seaName, country: false, style: style, sea: true);
         final double target = 17.0 / scale;
         final double stretch = target / painter.height;
         final Rect box = Rect.fromCenter(
@@ -1312,6 +1538,13 @@ class MapPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant MapPainter oldDelegate) {
     return oldDelegate.style != style ||
+        oldDelegate.map != map ||
+        oldDelegate.palette != palette ||
+        oldDelegate.terrain != terrain ||
+        oldDelegate.layers != layers ||
+        oldDelegate.sun != sun ||
+        !identical(oldDelegate.satelliteTiles, satelliteTiles) ||
+        !identical(oldDelegate.hillshadeTiles, hillshadeTiles) ||
         oldDelegate.view.scale != view.scale ||
         oldDelegate.view.x != view.x ||
         oldDelegate.view.y != view.y ||
@@ -1326,7 +1559,16 @@ class MapPainter extends CustomPainter {
         oldDelegate.populationTiers != populationTiers ||
         oldDelegate.armyTokens != armyTokens ||
         oldDelegate.rasterBase != rasterBase ||
-        oldDelegate.owners != owners ||
-        oldDelegate.controllers != controllers;
+        oldDelegate.gesturing != gesturing ||
+        oldDelegate.devicePixelRatio != devicePixelRatio ||
+        oldDelegate.seas != seas ||
+        oldDelegate.selectedSea != selectedSea ||
+        oldDelegate.labels != labels ||
+        oldDelegate.outlines != outlines ||
+        oldDelegate.backdropCache != backdropCache ||
+        oldDelegate.isLand != isLand ||
+        oldDelegate.pathOf != pathOf ||
+        !listEquals(oldDelegate.owners, owners) ||
+        !listEquals(oldDelegate.controllers, controllers);
   }
 }

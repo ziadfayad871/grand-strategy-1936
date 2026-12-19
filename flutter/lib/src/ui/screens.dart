@@ -1,6 +1,7 @@
 // The screens, in the order a player meets them. Content and order follow the
 // WebView build; the look is the same parchment-on-dark the map already uses.
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,10 +9,12 @@ import 'package:flutter/material.dart';
 import '../bridge/game_bridge.dart' show Json;
 import '../map/hit_test.dart';
 import '../map/map_canvas.dart';
+import '../map/map_layers.dart';
 import '../map/map_painter.dart' show MapMode, SeaFleetToken;
 import '../map/map_view.dart';
 import '../map/palette.dart';
-import '../map/sea_zones.dart';
+import '../map/province_map.dart';
+import '../map/satellite_tiles.dart';
 import 'cards.dart';
 import 'coach.dart';
 import 'diplomacy_screen.dart';
@@ -371,8 +374,23 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> {
   MapPalette? palette;
+  ProvinceMap? _paletteMap;
   Uint8List? owners;
   Uint8List? controllers;
+  String? _ownersRaw;
+  String? _controllersRaw;
+  final Map<String, String?> _tierRaw = <String, String?>{};
+  final Map<String, Uint8List?> _tierCache = <String, Uint8List?>{};
+  Json? _tokenState;
+  List<ArmyToken> _armyTokens = const <ArmyToken>[];
+  List<SeaFleetToken> _fleetTokens = const <SeaFleetToken>[];
+
+  // The satellite map controls: zoom buttons and the layer panel act on the
+  // canvas through its state; the readout follows the camera.
+  final GlobalKey<MapCanvasState> _mapKey = GlobalKey<MapCanvasState>();
+  bool _layersOpen = false;
+  final ValueNotifier<_ViewReading> _viewReading =
+      ValueNotifier<_ViewReading>(const _ViewReading(1, 30.045, 31.235));
 
   GameController get c => widget.controller;
 
@@ -382,18 +400,51 @@ class _MapScreenState extends State<MapScreen> {
     _syncFromState();
   }
 
+  @override
+  void dispose() {
+    _viewReading.dispose();
+    super.dispose();
+  }
+
+  /// The bridge hands back the owners and controllers base64-encoded with the
+  /// whole state. Rebuilding this screen decodes them, the map tiers and the
+  /// army/fleet markers only when the state actually changed, so opening a
+  /// card or a message does not rebuild the map's inputs.
   void _syncFromState() {
-    palette ??= MapPalette(c.map);
+    if (palette == null || !identical(_paletteMap, c.map)) {
+      palette = MapPalette(c.map);
+      _paletteMap = c.map;
+    }
     final Json? state = c.state;
     if (state == null) return;
-    owners = base64Decode('${state['owners']}');
-    controllers = base64Decode('${state['controllers']}');
+    final Object? ownersRaw = state['owners'];
+    final String? nextOwners = ownersRaw is String && ownersRaw.isNotEmpty ? ownersRaw : null;
+    if (nextOwners != _ownersRaw) {
+      _ownersRaw = nextOwners;
+      owners = nextOwners == null ? null : base64Decode(nextOwners);
+    }
+    final Object? controllersRaw = state['controllers'];
+    final String? nextControllers =
+        controllersRaw is String && controllersRaw.isNotEmpty ? controllersRaw : null;
+    if (nextControllers != _controllersRaw) {
+      _controllersRaw = nextControllers;
+      controllers = nextControllers == null ? null : base64Decode(nextControllers);
+    }
+    if (!identical(_tokenState, state)) {
+      _tokenState = state;
+      _armyTokens = _tokens();
+      _fleetTokens = _seaTokens();
+    }
   }
 
   Uint8List? _tiers(String key) {
     final Object? encoded = c.state?[key];
-    if (encoded is! String || encoded.isEmpty) return null;
-    return base64Decode(encoded);
+    final String? raw = encoded is String && encoded.isNotEmpty ? encoded : null;
+    if (_tierRaw.containsKey(key) && _tierRaw[key] == raw) return _tierCache[key];
+    _tierRaw[key] = raw;
+    final Uint8List? decoded = raw == null ? null : base64Decode(raw);
+    _tierCache[key] = decoded;
+    return decoded;
   }
 
   List<SeaFleetToken> _seaTokens() {
@@ -447,10 +498,15 @@ class _MapScreenState extends State<MapScreen> {
                     children: <Widget>[
                       Positioned.fill(
                         child: MapCanvas(
+                          key: _mapKey,
                           map: c.map,
                           palette: palette ?? MapPalette(c.map),
                           provinceShading: c.provinceShading,
                           mapMode: c.mapMode,
+                          worldTick: (c.state?['tick'] as num?)?.toInt() ?? 0,
+                          onViewChanged: (double scale, double lon, double lat) {
+                            _viewReading.value = _ViewReading(scale, lat, lon);
+                          },
                           supplyTiers: _tiers('supply'),
                           populationTiers: _tiers('populationTier'),
                           playerNation: (player?['tag'] != null)
@@ -458,11 +514,12 @@ class _MapScreenState extends State<MapScreen> {
                               : null,
                           owners: owners,
                           controllers: controllers,
-                          armyTokens: _tokens(),
-                        seaFleets: _seaTokens(),
-                        highlightedFleet: c.selectedFleet,
-                        selectedSea: c.selectedSea,
-                        onSeaTap: c.tapSea,
+                          armyTokens: _armyTokens,
+                          seaFleets: _fleetTokens,
+                          highlightedFleet: c.selectedFleet,
+                          latinNames: !c.arabic,
+                          selectedSea: c.selectedSea,
+                          onSeaTap: c.tapSea,
                           highlightedArmy:
                               c.selectedOwnArmy?['id'] as int? ?? -1,
                           marchTarget:
@@ -472,7 +529,8 @@ class _MapScreenState extends State<MapScreen> {
                               ? c.selectedProvince
                               : -1,
                           onProvinceTap: c.tapProvince,
-                          onCountryTap: c.openCountryById,
+                          onCountryTap: (int nation, int province) =>
+                              c.openCountryById(nation, province),
                         ),
                       ),
                       if (c.provinceCard != null && c.countryCard == null && !c.ordersOpen && !c.recruitOpen)
@@ -547,37 +605,87 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                           ),
                         ),
+                      // Satellite map controls: layers, zoom in, zoom out, and
+                      // the colour modes, in one column on the map's edge.
                       PositionedDirectional(
                         end: 6,
-                        top: 60,
-                        child: Column(
-                          children: <Widget>[
-                            for (final MapMode mode in MapMode.values)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: GestureDetector(
-                                  onTap: () => c.setMapMode(mode),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color: c.mapMode == mode ? kAccent : kPanelHigh,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFF8E7233)),
-                                    ),
-                                    child: Text(
-                                      switch (mode) {
-                                        MapMode.political => t.pick('سياسي', 'Political'),
-                                        MapMode.supply => t.pick('تموين', 'Supply'),
-                                        MapMode.population => t.pick('سكان', 'People'),
-                                      },
-                                      style: ink(11,
-                                          weight: FontWeight.w700,
-                                          color: c.mapMode == mode ? kBg : kInk),
+                        top: 10,
+                        child: ListenableBuilder(
+                          listenable: MapLayers.instance,
+                          builder: (BuildContext context, Widget? _) {
+                            final MapLayerSettings layers = MapLayers.instance.value;
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                if (_layersOpen)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(end: 6),
+                                    child: _MapLayersPanel(
+                                      controller: c,
+                                      text: t,
+                                      layers: layers,
+                                      onClose: () => setState(() => _layersOpen = false),
                                     ),
                                   ),
+                                Column(
+                                  children: <Widget>[
+                                    _MapMiniButton(
+                                      label: t.pick('طبقات', 'Layers'),
+                                      active: _layersOpen,
+                                      onTap: () => setState(() => _layersOpen = !_layersOpen),
+                                    ),
+                                    _MapMiniButton(
+                                      label: '+',
+                                      onTap: () => _mapKey.currentState?.zoomBy(MapViewport.step),
+                                    ),
+                                    _MapMiniButton(
+                                      label: '−',
+                                      onTap: () => _mapKey.currentState?.zoomBy(1 / MapViewport.step),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    for (final MapMode mode in MapMode.values)
+                                      _MapMiniButton(
+                                        label: switch (mode) {
+                                          MapMode.political => t.pick('سياسي', 'Political'),
+                                          MapMode.supply => t.pick('تموين', 'Supply'),
+                                          MapMode.population => t.pick('سكان', 'People'),
+                                        },
+                                        active: c.mapMode == mode,
+                                        onTap: () => c.setMapMode(mode),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                      // Coordinates, the six-level zoom name, the scale bar and
+                      // the imagery credit, away from the cards.
+                      PositionedDirectional(
+                        start: 6,
+                        bottom: 4,
+                        child: IgnorePointer(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              ValueListenableBuilder<_ViewReading>(
+                                valueListenable: _viewReading,
+                                builder: (BuildContext context, _ViewReading view, Widget? _) =>
+                                    _MapReadout(view: view, arabic: c.arabic),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  c.arabic
+                                      ? 'الصور: Esri، Maxar، Earthstar Geographics · Sentinel-2 cloudless © EOX (CC BY 4.0) · التضاريس: Esri، NASA، NGA، USGS'
+                                      : 'Imagery © Esri, Maxar, Earthstar Geographics · Sentinel-2 cloudless © EOX (CC BY 4.0) · Relief © Esri, NASA, NGA, USGS',
+                                  style: ink(8, color: const Color(0xCCEAF1FA)),
                                 ),
                               ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                       if (c.seaCard != null)
@@ -774,6 +882,48 @@ class _MapScreenState extends State<MapScreen> {
                                     coach: c.coach,
                                   ),
                               ],
+                            ),
+                          ),
+                        ),
+                      if (c.resolvingTurn)
+                        Positioned.fill(
+                          child: ColoredBox(
+                            color: const Color(0x9914100C),
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: kPanel,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: const Color(0xFFB08A3E),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: kAccent,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      t.pick(
+                                        'الجولة بتحسب…',
+                                        'Resolving the month…',
+                                      ),
+                                      style: ink(13, color: kInk),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -1093,6 +1243,227 @@ class _BarButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What the camera shows, as the readout needs it: scale and centre.
+@immutable
+class _ViewReading {
+  const _ViewReading(this.scale, this.lat, this.lon);
+  final double scale;
+  final double lat;
+  final double lon;
+}
+
+class _MapMiniButton extends StatelessWidget {
+  const _MapMiniButton({required this.label, required this.onTap, this.active = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 34),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? kAccent : kPanelHigh,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFF8E7233)),
+          ),
+          child: Text(
+            label,
+            style: ink(11, weight: FontWeight.w700, color: active ? kBg : kInk),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The layer switches, quality, cache size and credits. Compact so it never
+/// covers the map at phone size.
+class _MapLayersPanel extends StatelessWidget {
+  const _MapLayersPanel({
+    required this.controller,
+    required this.text,
+    required this.layers,
+    required this.onClose,
+  });
+
+  final GameController controller;
+  final L text;
+  final MapLayerSettings layers;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final MapLayers live = MapLayers.instance;
+    final List<List<dynamic>> rows = <List<dynamic>>[
+      <dynamic>[text.pick('صور الأقمار', 'Satellite'), layers.satellite, live.toggleSatellite],
+      <dynamic>[text.pick('تضاريس', 'Relief'), layers.terrain, live.toggleTerrain],
+      <dynamic>[text.pick('ألوان سياسية', 'Political'), layers.political, live.togglePolitical],
+      <dynamic>[text.pick('حدود الدول', 'Country lines'), layers.countryBorders, live.toggleCountryBorders],
+      <dynamic>[text.pick('حدود المقاطعات', 'Province lines'), layers.provinceBorders, live.toggleProvinceBorders],
+      <dynamic>[text.pick('الأسماء', 'Names'), layers.labels, live.toggleLabels],
+      <dynamic>[text.pick('الوحدات', 'Units'), layers.units, live.toggleUnits],
+      <dynamic>[text.pick('ليل ونهار', 'Day / night'), layers.dayNight, live.toggleDayNight],
+    ];
+    final int cacheBytes = SatelliteTileManager.instance.diskCacheBytes;
+    return Container(
+      width: 204,
+      constraints: const BoxConstraints(maxHeight: 320),
+      decoration: BoxDecoration(
+        color: kPanel,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFB08A3E)),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(8, 6, 6, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(child: Text(text.pick('الخريطة', 'Map layers'), style: ink(12, weight: FontWeight.w700))),
+                GestureDetector(onTap: onClose, child: Text('✕', style: ink(12, color: kInkDim))),
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (final List<dynamic> row in rows)
+              GestureDetector(
+                onTap: row[2] as VoidCallback,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: (row[1] as bool) ? kAccent : const Color(0xFF132540),
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(color: const Color(0xFF8E7233)),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(child: Text('${row[0]}', style: ink(11),
+                          maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                ),
+              ),
+            const Divider(height: 10, color: Color(0x33EAF1FA)),
+            Text(text.pick('الجودة', 'Quality'), style: ink(10, color: kInkDim)),
+            const SizedBox(height: 3),
+            Row(
+              children: <Widget>[
+                for (final MapQuality q in MapQuality.values)
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => live.setQuality(q),
+                      child: Container(
+                        margin: const EdgeInsetsDirectional.only(end: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: layers.quality == q ? kAccent : kPanelHigh,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          controller.arabic ? q.labelAr : q.labelEn,
+                          style: ink(10, weight: FontWeight.w700, color: layers.quality == q ? kBg : kInk),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            GestureDetector(
+              onTap: () {
+                SatelliteTileManager.instance.clearDiskCache();
+                // bumping the layer revision rebuilds this panel with the new size
+                MapLayers.instance.update(MapLayers.instance.value.copyWith());
+              },
+              child: Text(
+                text.pick(
+                  'مسح الكاش (${(cacheBytes / 1048576).toStringAsFixed(1)} م.ب)',
+                  'Clear tile cache (${(cacheBytes / 1048576).toStringAsFixed(1)} MB)',
+                ),
+                style: ink(10, color: kInkDim),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              text.pick('يعمل بدون إنترنت بالصور المحفوظة', 'Works offline from cached tiles'),
+              style: ink(9, color: kInkDim),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Coordinate, zoom level and scale bar under the map.
+class _MapReadout extends StatelessWidget {
+  const _MapReadout({required this.view, required this.arabic});
+  final _ViewReading view;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final int level = ZoomLevels.indexFor(view.scale);
+    final String levelName = ZoomLevels.nameFor(view.scale, arabic: arabic);
+    final String ns = view.lat >= 0 ? 'N' : 'S';
+    final String ew = view.lon >= 0 ? 'E' : 'W';
+    final String coords =
+        '${view.lat.abs().toStringAsFixed(3)}°$ns  ${view.lon.abs().toStringAsFixed(3)}°$ew';
+    final double km = scaleBarKm(scale: view.scale, latDeg: view.lat);
+    // the bar's width in screen pixels for that rounded length
+    const double kmPerMapPixel = 111.32 * 360 / MapViewport.mapWidth;
+    final double cosLat = math.cos(view.lat.clamp(-85.0, 85.0) * math.pi / 180.0).abs().clamp(0.05, 1.0);
+    final double barWidth = (km * view.scale / (kmPerMapPixel * cosLat)).clamp(8.0, 90.0);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0x99122840),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(coords, style: ink(9, color: kInk), textDirection: TextDirection.ltr),
+          const SizedBox(width: 8),
+          Text('L${level + 1}/6 $levelName', style: ink(9, color: kAccent)),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(formatKm(km), style: ink(8, color: kInk), textDirection: TextDirection.ltr),
+              Container(
+                width: barWidth,
+                height: 3,
+                margin: const EdgeInsets.only(top: 2),
+                decoration: BoxDecoration(
+                  color: kInk,
+                  border: Border.all(color: kAccent, width: 0.6),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -12,6 +12,15 @@ import 'strings.dart';
 
 Json _asJson(Object? value) => value is Json ? value : <String, dynamic>{};
 
+/// A province's name the way the map is labelled: Arabic first when the UI is
+/// Arabic and the engine knows the Arabic name, the Latin map name otherwise.
+String _provinceName(Json? card, L text) {
+  if (card == null) return '';
+  final String arabic = '${card['titleArabic'] ?? ''}';
+  if (text.arabic && arabic.isNotEmpty) return arabic;
+  return '${card['title'] ?? ''}';
+}
+
 /// The engine names religions in English (`ReligionSlot.NameArabic` holds English
 /// words in the C# reference), so the card says the known ones in Arabic and lets
 /// anything it does not know through as it came.
@@ -217,7 +226,8 @@ class ProvinceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Json card = controller.provinceCard ?? <String, dynamic>{};
-    final String title = '${card['title'] ?? ''}';
+    final String title = _provinceName(card, text);
+    final String latinName = '${card['title'] ?? ''}';
     final String owner = '${card['ownerTag'] ?? ''}';
     final String building = '${card['building'] ?? ''}';
     final Json forecast = _asJson(card['goodsForecast']);
@@ -236,9 +246,9 @@ class ProvinceCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          if ('${card['titleArabic'] ?? ''}'.isNotEmpty)
+          if (latinName.isNotEmpty && latinName != title)
             Text(
-              '${card['titleArabic']}',
+              latinName,
               style: ink(11, color: kInkDim),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -568,6 +578,13 @@ class CountryCard extends StatelessWidget {
         ((card['actions'] as List<dynamic>?) ?? <dynamic>[]).cast<Json>();
     final String tag = '${card['tag'] ?? ''}';
     final String stanceText = '${stance['text'] ?? ''}';
+    // Your own province opens your country card so the map stays about the
+    // country, with the province's orders, recruit and build one tap away.
+    final Json? province = controller.provinceCard;
+    final String mineTag = '${controller.player?['tag'] ?? ''}';
+    final bool ownProvince =
+        province != null && tag.isNotEmpty && tag == mineTag;
+    final String provinceTitle = _provinceName(province, text);
     return _Sheet(
       closeLabel: text.close,
       onClose: controller.closeCards,
@@ -614,24 +631,58 @@ class CountryCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ],
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: <Widget>[
-              for (final Json action in actions)
-                _ActionChip(
-                  label: '${action['label'] ?? ''}',
-                  effect: '${action['effect'] ?? ''}',
-                  hint: '${action['reason'] ?? ''}',
-                  enabled: action['enabled'] == true,
-                  onTap: () => controller.order(
-                    '${action['verb']}',
-                    <String, dynamic>{'tag': tag},
-                  ),
+          if (ownProvince) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              '${text.pick('المحافظة', 'Province')}: $provinceTitle',
+              style: ink(12, weight: FontWeight.w700, color: kAccent),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                _SmallButton(
+                  label: text.pick('أوامر المحافظة', 'Province orders'),
+                  onTap: controller.openOrders,
                 ),
-            ],
-          ),
+                _SmallButton(
+                  label: text.pick('تجنيد', 'Recruit'),
+                  onTap: controller.canRecruitHere
+                      ? controller.openRecruit
+                      : null,
+                ),
+                _SmallButton(
+                  label: text.pick('ابنِ', 'Build'),
+                  onTap: controller.canBuildHere ? controller.buildHere : null,
+                ),
+                if (controller.canMoveHere)
+                  _SmallButton(label: text.move, onTap: controller.moveHere),
+              ],
+            ),
+          ],
+          if (!ownProvince) ...<Widget>[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final Json action in actions)
+                  _ActionChip(
+                    label: '${action['label'] ?? ''}',
+                    effect: '${action['effect'] ?? ''}',
+                    hint: '${action['reason'] ?? ''}',
+                    enabled: action['enabled'] == true,
+                    onTap: () => controller.order(
+                      '${action['verb']}',
+                      <String, dynamic>{'tag': tag},
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1038,7 +1089,7 @@ class ProvinceOrdersSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '${card['title'] ?? ''}',
+            _provinceName(controller.provinceCard, text),
             style: ink(15, weight: FontWeight.w700),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1170,7 +1221,7 @@ class RecruitSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            '${card['title'] ?? ''}',
+            _provinceName(card, text),
             style: ink(15, weight: FontWeight.w700),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

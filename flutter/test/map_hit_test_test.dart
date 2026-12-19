@@ -178,7 +178,7 @@ void main() {
     view.scale = 1000;
     view.viewport = const Size(1000, 1000);
     expect(view.minScale, closeTo(1000 / 2048, 1e-9));
-    expect(MapViewport.maxScale, 120);
+    expect(MapViewport.maxScale, 1600);
     expect(MapViewport.vectorThreshold, 1.9);
     expect(MapViewport.provinceZoom, 2.2);
     expect(MapViewport.step, 1.6);
