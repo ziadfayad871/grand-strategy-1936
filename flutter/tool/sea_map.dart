@@ -81,13 +81,166 @@ void main(List<String> args) {
     }
   }
 
-  // ---- 3. trace each zone's cells into rings ----
+  // ---- 3. cut each named water into zones of bounded size ----
+  // One ocean is not a province a player crosses in turns. Each water gets a
+  // lattice of seeds spaced so a zone covers about the ground a big land
+  // province does, jittered so the borders read as a chart and not as a grid,
+  // and every cell goes to its nearest seed of the same water: the borders
+  // between zones are the midlines between seeds.
+  final double targetDeg2 = args.length > 3 ? double.parse(args[3]) : 60.0;
+  final double spacing = math.sqrt(targetDeg2);
+  final Int32List zoneOf = Int32List(cols * rows)..fillRange(0, cols * rows, -1);
+  final List<int> zoneWater = <int>[];
+  final List<double> zoneLon = <double>[], zoneLat = <double>[];
+  final List<int> zoneCells = <int>[];
+  final math.Random random = math.Random(1936);
+  final Map<int, List<int>> cellsOfWater = <int, List<int>>{};
+  for (int i = 0; i < cols * rows; i++) {
+    final int w = owner[i];
+    if (w < 0) continue;
+    cellsOfWater.putIfAbsent(w, () => <int>[]).add(i);
+  }
+  cellsOfWater.forEach((int water, List<int> cells) {
+    double minLon = double.infinity, minLat = double.infinity;
+    double maxLon = -double.infinity, maxLat = -double.infinity;
+    for (final int at in cells) {
+      final double lon = west + (at % cols + 0.5) * cell;
+      final double lat = south + (at ~/ cols + 0.5) * cell;
+      minLon = math.min(minLon, lon);
+      maxLon = math.max(maxLon, lon);
+      minLat = math.min(minLat, lat);
+      maxLat = math.max(maxLat, lat);
+    }
+    final List<List<double>> seeds = <List<double>>[];
+    for (double lat = minLat; lat <= maxLat + spacing; lat += spacing) {
+      for (double lon = minLon; lon <= maxLon + spacing; lon += spacing) {
+        seeds.add(<double>[
+          lon + (random.nextDouble() - 0.5) * spacing * 0.7,
+          lat + (random.nextDouble() - 0.5) * spacing * 0.7,
+        ]);
+      }
+    }
+    final List<int> first = List<int>.filled(seeds.length, 0);
+    final List<int> count = List<int>.filled(seeds.length, 0);
+    final List<double> lonSum = List<double>.filled(seeds.length, 0);
+    final List<double> latSum = List<double>.filled(seeds.length, 0);
+    for (int i = 0; i < seeds.length; i++) {
+      first[i] = zoneWater.length + i;
+    }
+    for (final int at in cells) {
+      final double lon = west + (at % cols + 0.5) * cell;
+      final double lat = south + (at ~/ cols + 0.5) * cell;
+      int best = 0;
+      double bestDistance = double.infinity;
+      for (int i = 0; i < seeds.length; i++) {
+        final double dLon = (seeds[i][0] - lon) * math.cos(lat * math.pi / 180);
+        final double dLat = seeds[i][1] - lat;
+        final double d = dLon * dLon + dLat * dLat;
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = i;
+        }
+      }
+      zoneOf[at] = first[best];
+      count[best]++;
+      lonSum[best] += lon;
+      latSum[best] += lat;
+    }
+    for (int i = 0; i < seeds.length; i++) {
+      // a seed that took no cell (land swallowed it) is not a province
+      zoneWater.add(water);
+      zoneLon.add(count[i] == 0 ? seeds[i][0] : lonSum[i] / count[i]);
+      zoneLat.add(count[i] == 0 ? seeds[i][1] : latSum[i] / count[i]);
+      zoneCells.add(count[i]);
+    }
+  });
+  // drop the empty seeds and renumber
+  final List<int> keep = <int>[];
+  for (int z = 0; z < zoneWater.length; z++) {
+    if (zoneCells[z] > 0) keep.add(z);
+  }
+  final Map<int, int> renumber = <int, int>{};
+  for (int i = 0; i < keep.length; i++) {
+    renumber[keep[i]] = i;
+  }
+  for (int i = 0; i < cols * rows; i++) {
+    final int z = zoneOf[i];
+    if (z < 0) continue;
+    zoneOf[i] = renumber[z] ?? -1;
+  }
+  final List<int> keptWater = <int>[], keptCells = <int>[];
+  final List<double> keptLon = <double>[], keptLat = <double>[];
+  for (final int z in keep) {
+    keptWater.add(zoneWater[z]);
+    keptCells.add(zoneCells[z]);
+    keptLon.add(zoneLon[z]);
+    keptLat.add(zoneLat[z]);
+  }
+  zoneWater
+    ..clear()
+    ..addAll(keptWater);
+  zoneCells
+    ..clear()
+    ..addAll(keptCells);
+  zoneLon
+    ..clear()
+    ..addAll(keptLon);
+  zoneLat
+    ..clear()
+    ..addAll(keptLat);
+  stdout.writeln('subdivided into ${zoneWater.length} sea provinces '
+      '(target $targetDeg2 deg2, spacing ${spacing.toStringAsFixed(2)}deg)');
+
+  // ---- 3b. adjacency from shared edges ----
+  final List<Set<int>> neighbours =
+      List<Set<int>>.generate(zoneWater.length, (_) => <int>{});
+  for (int r = 0; r < rows; r++) {
+    for (int c = 0; c < cols; c++) {
+      final int a = zoneOf[r * cols + c];
+      if (a < 0) continue;
+      if (c + 1 < cols) {
+        final int b = zoneOf[r * cols + c + 1];
+        if (b >= 0 && b != a) {
+          neighbours[a].add(b);
+          neighbours[b].add(a);
+        }
+      }
+      if (r + 1 < rows) {
+        final int b = zoneOf[(r + 1) * cols + c];
+        if (b >= 0 && b != a) {
+          neighbours[a].add(b);
+          neighbours[b].add(a);
+        }
+      }
+    }
+  }
+
+  // ---- 3c. a name from the water and the zone's place in it ----
+  final Map<int, List<double>> waterBox = <int, List<double>>{};
+  for (int z = 0; z < zoneWater.length; z++) {
+    final List<double> box = waterBox.putIfAbsent(
+        zoneWater[z], () => <double>[double.infinity, double.infinity, -double.infinity, -double.infinity]);
+    box[0] = math.min(box[0], zoneLon[z]);
+    box[1] = math.min(box[1], zoneLat[z]);
+    box[2] = math.max(box[2], zoneLon[z]);
+    box[3] = math.max(box[3], zoneLat[z]);
+  }
+  String partOf(int z) {
+    final List<double> box = waterBox[zoneWater[z]]!;
+    final double fx = box[2] - box[0] < 1e-6 ? 0.5 : (zoneLon[z] - box[0]) / (box[2] - box[0]);
+    final double fy = box[3] - box[1] < 1e-6 ? 0.5 : (zoneLat[z] - box[1]) / (box[3] - box[1]);
+    final String ns = fy < 0.34 ? 'الشمالي' : (fy > 0.66 ? 'الجنوبي' : 'الأوسط');
+    final String we = fx < 0.34 ? 'الغربي' : (fx > 0.66 ? 'الشرقي' : '');
+    return we.isEmpty ? ns : '$ns $we';
+  }
+
+  // ---- 4. trace each zone's cells into rings ----
   final List<Map<String, Object>> zones = <Map<String, Object>>[];
   int totalPoints = 0;
-  for (final SeaZone zone in SeaZones.all) {
+  for (int zoneId = 0; zoneId < zoneWater.length; zoneId++) {
     bool has(int c, int r) {
       if (c < 0 || r < 0 || c >= cols || r >= rows) return false;
-      return owner[r * cols + c] == zone.id;
+      return zoneOf[r * cols + c] == zoneId;
     }
 
     final Map<int, List<int>> next = <int, List<int>>{};
@@ -131,10 +284,15 @@ void main(List<String> args) {
       points += r.length ~/ 2;
     }
     totalPoints += points;
+    final SeaZone water = SeaZones.byId(zoneWater[zoneId]);
+    final String part = partOf(zoneId);
     zones.add(<String, Object>{
-      'id': zone.id,
-      'name': zone.name,
-      'nameArabic': zone.nameArabic,
+      'id': zoneId,
+      'water': water.id,
+      'name': '${water.name} $part'.trim(),
+      'nameArabic': '${water.nameArabic} $part'.trim(),
+      'cells': zoneCells[zoneId],
+      'neighbours': neighbours[zoneId].toList()..sort(),
       'rings': rings,
     });
   }
