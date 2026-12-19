@@ -52,10 +52,10 @@ class _ImperiumAppState extends State<ImperiumApp> with WidgetsBindingObserver {
 
   Future<void> _boot() async {
     try {
-      final ByteData bytes = await rootBundle.load('assets/maps/world-2026.gsmap');
+      final ByteData bytes = await rootBundle.load('assets/maps/world-aoc.gsmap');
       final GameBridge bridge = GameBridge(bytes.buffer.asUint8List());
       final GameController next = GameController(bridge)..saves = _saves;
-      await next.loadEra('2026');
+      await next.loadEra('aoc');
       // a campaign already on the device comes back instead of a fresh menu
       final bool restored = await next.restoreFromDevice(_saves);
       if (!mounted) return;

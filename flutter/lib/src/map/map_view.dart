@@ -42,8 +42,8 @@ class MapViewport {
   static const double countryLabelFadeOutAtScale = 2.1;
 
   /// Province names: gone below this zoom, full strength above the next one.
-  static const double provinceLabelFadeInAtScale = 1.6;
-  static const double provinceLabelFullAtScale = 2.2;
+  static const double provinceLabelFadeInAtScale = 1.4;
+  static const double provinceLabelFullAtScale = 1.9;
 
   /// A province name is this many logical pixels tall on the phone.
   static const double provinceLabelScreenSize = 13;

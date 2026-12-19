@@ -98,7 +98,7 @@ class MapStyle {
         countryWidth: 2.2,
         provinceWidth: 0.7,
         countryBorderColor: 0xCC12181F,
-        provinceBorderColor: MapPalette.hairlineInk,
+        provinceBorderColor: 0x33121820,
         countryWeight: FontWeight.w700,
         countryMaxHeight: 20,
         countrySmallHeight: 13,
